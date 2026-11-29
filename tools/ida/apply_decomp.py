@@ -9,6 +9,8 @@ usage, in IDA: File > Script file... runs every layer on build/cd2/idb beside th
 Hex-Rays pass over the first 1000 functions. From IDAPython (an IDA MCP session):
     exec(open(r'<repo>\tools\ida\apply_decomp.py').read())
     apply()                                  every layer; apply(['names', 'comments']) for some
+    apply(['comments'], function_source=False)   function comments without the function's code (or set
+                                             FUNCTION_SOURCE = False below for every run, File > Script file too)
     hexrays(limit=1000)                      the Hex-Rays pass, resumable: call until it reports left 0
     revert()                                 every logged address back to its state before the first sync
 Layers, in order:
@@ -27,8 +29,9 @@ Layers, in order:
   data      the types of globals and vtables at their addresses, where IDA has no code there, and a comment naming
             the file that defines each
   frames    stack frame members named and typed after the stack locals (the disassembly's var_20 reads it)
-  comments  each matched function's source in its function comment (Hex-Rays prints it above the pseudocode), and for
-            the functions whose plain code is CD2's, each source line above its first instruction
+  comments  each matched function's source in its function comment (Hex-Rays prints it above the pseudocode; with
+            function_source False the comment holds only its file, line and match), and for the functions whose
+            plain code is CD2's, each source line above its first instruction
 The Hex-Rays pass (hexrays()) sets, per function, the user settings Hex-Rays keeps: stack locals' names, types and
 comments; each source line as a comment on its statement; number formats (hex, enumerators) where the statement's
 source line writes them; goto labels. Union member selections are not set (hexrays() says why). Optimized code has no
@@ -51,6 +54,9 @@ PDB_BASE = 0x10000000  # no CD2 segment lies there: the PDB's names cannot land 
 MAX_COMMENT = 64 * 1024
 STALE = '__cd2_stale'  # the suffix of a type set aside during an import (layer_types)
 LAYERS = ('types', 'vtables', 'bounds', 'names', 'protos', 'data', 'frames', 'comments')
+# False: a function comment says where the function's source is and how it matches, without the code itself (the
+# source lines on statements and instructions still go in)
+FUNCTION_SOURCE = True
 _here = globals().get('__file__')
 EXPORT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_here)))), 'build', 'cd2',
                       'idb') if _here else None
@@ -567,12 +573,13 @@ def strip_block(text):
     return re.sub(r'\n?%s.*?%s\n?' % (re.escape(MARK), re.escape(END_MARK)), '', text or '', flags=re.S).strip('\n')
 
 
-def source_block(e, sources, old_name):
+def source_block(e, sources, old_name, code=True):
+    """The sync's part of a function comment: where the source is and how it matches, then (code) the source itself"""
     head = '%s %s' % (MARK, e['file'])
     lines = []
     if 'source' in e:
         rel, a, b = e['source']
-        text = sources[rel].split('\n')[a - 1:b]
+        text = sources[rel].split('\n')[a - 1:b] if code else []
         indent = min((len(s) - len(s.lstrip()) for s in text if s.strip()), default=0)
         lines = [s[indent:] for s in text]
         head = '%s %s:%d' % (MARK, rel, a)
@@ -588,7 +595,7 @@ def source_block(e, sources, old_name):
     return head + ('\n' + body if body else '') + '\n' + END_MARK
 
 
-def layer_comments(ex, log, out):
+def layer_comments(ex, log, out, function_source=True):
     sources = ex['sources']
     cmts = lines = 0
     for key in list(log.data['lines']):  # the source lines a previous sync wrote
@@ -606,7 +613,7 @@ def layer_comments(ex, log, out):
         log.keep(e['ea'], 'cmt', old)
         before = log.data['before'].get('%X' % e['ea'], {}).get('name')
         rest = strip_block(old)
-        text = source_block(dict(e, alts=e.get('alts', []) + folded.get(e['ea'], [])), sources, before)
+        text = source_block(dict(e, alts=e.get('alts', []) + folded.get(e['ea'], [])), sources, before, function_source)
         ida_funcs.set_func_cmt(f, text + ('\n' + rest if rest else ''), False)
         cmts += 1
         if e.get('lines') and e['exact']:
@@ -641,7 +648,8 @@ def write_lines(e, sources, log):
     return n
 
 
-def apply(layers=LAYERS, export_dir=None):
+def apply(layers=LAYERS, export_dir=None, function_source=None):
+    """Run the layers; function_source (default FUNCTION_SOURCE) False keeps the function's code out of its comment"""
     ex = load(export_dir or EXPORT)
     guard(ex)
     log = Log()
@@ -652,7 +660,9 @@ def apply(layers=LAYERS, export_dir=None):
             types = Types()  # the new types
         elif layer in ('vtables', 'protos', 'data', 'frames'):
             globals()['layer_' + layer](ex, log, out, types)
-        elif layer in ('bounds', 'names', 'comments'):
+        elif layer == 'comments':
+            layer_comments(ex, log, out, FUNCTION_SOURCE if function_source is None else function_source)
+        elif layer in ('bounds', 'names'):
             globals()['layer_' + layer](ex, log, out)
         log.save()
     if types.missing:

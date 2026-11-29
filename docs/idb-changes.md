@@ -36,7 +36,7 @@ What the matched code proves went in through `tools/idb_export.py` (repository s
 | protos | 14,212 matched functions and 2,602 referenced ones; the 884 without one are adjustor and vcall thunks |
 | data | 9,869 globals and vtables typed, each with a comment naming the file that defines it |
 | frames | 387 stack frame members named after the stack locals (`0x70+var_20(r1)` reads `0x70+it(r1)`), 160 of them typed; the rest keep IDA's type, whose size differs |
-| comments | 15,095 function comments holding the function's source; 31,423 source lines placed above their first instruction in the 11,794 functions whose plain code is CD2's |
+| comments | 15,095 function comments, which first held the function's source and were then rewritten with `function_source=False` to hold only its file, line and match; 31,423 source lines placed above their first instruction in the 11,794 functions whose plain code is CD2's |
 | Hex-Rays pass (10,577 functions) | 17,425 source lines as comments on their statements; 1,518 numbers shown as the source writes them (836 hex, 682 enumerators); 2 goto labels named after the source's; 313 stack locals named and typed (76 without a unique frame slot left alone). Every one of these functions prints with no orphan comment |
 
 Hex-Rays still decompiles all 200 functions of a random sample, as before. Names went from 30,712 to 57,723.
