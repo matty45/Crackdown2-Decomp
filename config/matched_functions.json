@@ -51124,6 +51124,21 @@
         "address": "0x826B1AF8",
         "size": 92,
         "symbol": "?IsA@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B1C00",
+        "size": 60,
+        "symbol": "?SpawnFromPrototype@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B1C40",
+        "size": 4,
+        "symbol": "?vf340@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B2318",
+        "size": 4,
+        "symbol": "?Slot13@cTransformingTruck@unknown@@"
       }
     ],
     "src/cWeaponisedHelicopter.cpp": [

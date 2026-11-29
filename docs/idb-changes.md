@@ -18,6 +18,63 @@ IDB: `<CD2 dir>\default_patched_vibe.xex.i64` (title-update build only).
 3. **Existing names were never overwritten.** 141 functions that already had a user-assigned name kept it. Their reference suggestions are in `data/symbols/review_kept_names_2026-10-23.csv` for manual review. Some are placeholders (e.g. `default_0017` → `??0GWaitCondition@@QAA@XZ`); others are descriptive hand names (e.g. `MoppVM_AabbCast_queryRayOnTree__84opcodes` → `hkMoppAabbCastVirtualMachine::queryRayOnTree`).
 4. The database was saved after steps 1–3.
 
+## 2026-11-29: the decompiled code synced in
+
+**Backup taken first:** `Crackdown 2\backup_2026-11-29_before_decomp_apply\default_patched_vibe.xex.i64` (packed, SHA-1
+`ff19c44c…`, identical to the database as it was). To roll back, close IDA and copy it back. `revert()` (below) also
+undoes the sync address by address.
+
+What the matched code proves went in through `tools/idb_export.py` (repository side) and `tools/ida/apply_decomp.py`
+(IDAPython), from the 15,107 matched functions (exact only: none marked work in progress):
+
+| Layer | Result |
+|---|---|
+| types | 3,730 types from a PDB linked from every `/Z7` object, imported with the PDB plugin's names left out (no name added); a forward declaration for each type our headers only declare |
+| vtables | 1,704 `<Class>_vtbl` structs from CD2's own tables, slots named after their methods and typed with the slots' prototypes |
+| bounds | 663 functions IDA ended early (mostly after `bl atexit`) extended to their matched size |
+| names | 15,095 matched functions (12 folded copies go in their owner's comment). 112 had a non-dummy name, replaced and logged; 8,066 per-file copies of one name (header-constant initializers) carry IDA's `_N` suffix. 12,630 addresses their references and data reach (callees, globals, vtables, slot targets); 47 hand or script names there kept |
+| protos | 14,212 matched functions and 2,602 referenced ones; the 884 without one are adjustor and vcall thunks |
+| data | 9,869 globals and vtables typed, each with a comment naming the file that defines it |
+| frames | 387 stack frame members named after the stack locals (`0x70+var_20(r1)` reads `0x70+it(r1)`), 160 of them typed; the rest keep IDA's type, whose size differs |
+| comments | 15,095 function comments holding the function's source; 31,423 source lines placed above their first instruction in the 11,794 functions whose plain code is CD2's |
+| Hex-Rays pass (10,577 functions) | 17,425 source lines as comments on their statements; 1,518 numbers shown as the source writes them (836 hex, 682 enumerators); 2 goto labels named after the source's; 313 stack locals named and typed (76 without a unique frame slot left alone). Every one of these functions prints with no orphan comment |
+
+Hex-Rays still decompiles all 200 functions of a random sample, as before. Names went from 30,712 to 57,723.
+
+Hex-Rays user settings the pass does not set, and why: union member selections (the source rarely names the union
+access Hex-Rays sees: Lua's `clvalue()` hides it in a macro, and a matching member name was as likely another
+struct's; a first version set 29, all removed), collapsed items (`iflags`, view state only), user casts and
+user-defined call types (nothing in the source or CodeView gives them). Optimized code has no CodeView records of the
+locals it keeps in registers.
+
+**hrtng on this machine:** its autorename (`DISABLE_AUTORENAME = NO` in the install's `cfg\hrtng.cfg`) names a
+variable after the comment on its assignment, so the pass's source-line comments turned `v3` into `· 33: switch (…)`.
+It is off through a user override, `%APPDATA%\Hex-Rays\IDA Pro\cfg\hrtng.cfg` (`DISABLE_AUTORENAME = YES`); the install's
+file is unchanged. hrtng warns that some of its other features rely on autorename.
+
+**Worker crash during the first frames run:** a dangling member reference in the script (fixed) crashed the IDA worker
+before anything was saved. The worker's unpacked files are in
+`Crackdown 2\default_patched_vibe.xex.i64.crash-20261129T200621Z-frames-layer\`; the database was reopened from the
+`.i64` saved just before, and the layer run again.
+
+**How it works, and what to know before running it again:**
+- It runs in any database of `default_patched.xex`, whatever its name: the export carries the entry point and
+  hashes of 257 matched functions' bytes, which the database must match. Rerun after new matches with
+  `py -I tools/idb_export.py`, then `apply()` and `hexrays()` in IDA (the script's header has the commands). A second
+  run changes nothing; the Hex-Rays pass redoes only the functions whose export changed.
+- The netnode `$ cd2 decomp` logs, before the sync's first change at an address, its name, type, end, comments,
+  frame members and every Hex-Rays user setting the pass changes (local variables, comments, number formats, labels,
+  unions); `revert()` restores them. Tested on three functions (names, types, frame members, all Hex-Rays settings
+  back as before), then re-applied to the identical state. The pass replaces only its own settings on a re-run: a
+  comment, number format or label someone else set stays.
+- The PDB plugin refuses a PDB whose GUID and age differ from the image's CodeView record (`$ PE header`, blob `s`).
+  The types layer sets that record aside for the plugin call and puts it back byte for byte.
+- The plugin skips a type name the database already has, and the database refers to types by ordinal. A later
+  import therefore sets the types an earlier one added aside first and makes their ordinals aliases of the new
+  definitions: tested by changing a member, re-importing (3,394 types updated) and seeing the fresh layout.
+- IDA's own `_vtbl` structs from the PDB pass a hidden return pointer after `this`; CD2's compiler passes it in r3,
+  before `this` (130 matched functions return a class by value, every one so). The sync's structs replace them.
+
 ## Type import: not completed
 - **Attempt 1:** export RuffKing's local types as C declarations (16.7 MB, 43,061 types) and parse them into a temporary type library. This failed: IDA's printed C++ declarations don't round-trip through its parser (templates and `::` scopes), so only 38 types parsed after 17 minutes. Nothing was copied into CD2.
 - **Attempt 2:** export RuffKing's types into a binary type library (`Crackdown 2\ruffking_types.til`) to attach to the CD2 database. It was still running very slowly in the RuffKing IDA worker when the session stopped. If the file appears, attach it in IDA via *View → Type libraries → Load* (it never modifies CD2's own local types).

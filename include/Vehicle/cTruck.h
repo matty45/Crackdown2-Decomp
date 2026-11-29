@@ -31,6 +31,8 @@ namespace Vehicle
         };
 
         cTruck();
+        // CD2's table 0x8201C850 holds 0x8232EBA8 at slot 13, where cCar's holds 0x826B6940 (which it calls first).
+        virtual void Slot13();
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // CD2 primary slot 18, 0x826CB638
         void RemoveWedge();
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);

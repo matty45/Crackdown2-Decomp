@@ -25,6 +25,7 @@
 #include "cd2/memory.h"
 #include "unknown/cTransformingTruckPrototype.h"
 #include "unknown/cTransforming.h"
+#include <new>
 
 namespace unknown
 {
@@ -64,6 +65,23 @@ namespace unknown
     const char *cTransformingTruck::RetClassName() const
     {
         return "cTransformingTruck";
+    }
+
+    RWS::CAttributeHandler *cTransformingTruck::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)
+    {
+        if (memory)
+            return new (memory) cTransformingTruck;
+        return 0;
+    }
+
+    void cTransformingTruck::vf340()
+    {
+        Vehicle::cTruck::vf340();
+    }
+
+    void cTransformingTruck::Slot13()
+    {
+        Vehicle::cTruck::Slot13();
     }
 
     Fun_Runtime::RetVal cTransformingTruckPrototype::Init(const RWS::CAttributePacket &)

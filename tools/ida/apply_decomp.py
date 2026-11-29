@@ -1,0 +1,1126 @@
+r"""Apply tools/idb_export.py's export to a Crackdown 2 IDB (IDAPython, IDA 9.x, PowerPC with Hex-Rays).
+
+It runs in any IDA database of default_patched.xex (the title-update build), whatever its name, and refuses any other:
+the export carries the image's entry point and hashes of matched functions' bytes, and the database's bytes must
+agree. Back the database up first. Every layer can run again after a new export: what a layer changes at an address
+is logged in the netnode '$ cd2 decomp' before its first change there, and revert() restores it.
+
+usage, in IDA: File > Script file... runs every layer on build/cd2/idb beside this script's repository, then the
+Hex-Rays pass over the first 1000 functions. From IDAPython (an IDA MCP session):
+    exec(open(r'<repo>\tools\ida\apply_decomp.py').read())
+    apply()                                  every layer; apply(['names', 'comments']) for some
+    hexrays(limit=1000)                      the Hex-Rays pass, resumable: call until it reports left 0
+    revert()                                 every logged address back to its state before the first sync
+Layers, in order:
+  types     types.pdb's types, through IDA's PDB plugin with its names left out (they would land outside the image
+            anyway). The plugin skips names the database has, so the types an earlier sync imported are set aside
+            first and their ordinals made aliases of the new definitions (layer_types)
+  vtables   <Class>_vtbl structs from the exported tables, named after the slots' methods, with the slots' prototypes
+            (IDA's own from the PDB put a hidden return pointer after `this`; CD2's compiler passes it first)
+  bounds    a matched function's end set to its matched size where no other function or chunk lies in between
+  names     matched functions take their compiled name, whatever name they had (the old one goes in the comment);
+            the names their references and data give other addresses replace only IDA's own names (dummies, string
+            labels, j_ thunk names) or a name this sync set; a name taken elsewhere gets IDA's _N suffix (it still
+            demangles)
+  protos    prototypes, built through the type API from the export's type trees; a class or struct returned by value
+            comes back through a hidden pointer in r3 (CD2's compiler always does so)
+  data      the types of globals and vtables at their addresses, where IDA has no code there, and a comment naming
+            the file that defines each
+  frames    stack frame members named and typed after the stack locals (the disassembly's var_20 reads it)
+  comments  each matched function's source in its function comment (Hex-Rays prints it above the pseudocode), and for
+            the functions whose plain code is CD2's, each source line above its first instruction
+The Hex-Rays pass (hexrays()) sets, per function, the user settings Hex-Rays keeps: stack locals' names, types and
+comments; each source line as a comment on its statement; number formats (hex, enumerators) where the statement's
+source line writes them; goto labels. Union member selections are not set (hexrays() says why). Optimized code has no
+records of the locals it keeps in registers; collapsed items (iflags), casts and user-defined call types have nothing
+in the source to come from, and the pass leaves them alone. With hrtng installed, turn its autorename off
+(DISABLE_AUTORENAME = YES): it names a variable after the comment on its assignment.
+"""
+import bisect, collections, hashlib, json, os, re
+
+import ida_auto, ida_bytes, ida_entry, ida_funcs, ida_hexrays, ida_ida, ida_lines, ida_loader, ida_name, ida_nalt
+import ida_frame, ida_idaapi, ida_netnode, ida_pro, ida_segment, ida_typeinf
+
+NODE = '$ cd2 decomp'
+MARK, END_MARK = '[cd2-decomp]', '[/cd2-decomp]'
+LINE_MARK = '//·'  # starts each anterior source line this sync writes
+PSEUDO_MARK = '·'  # starts each source line the Hex-Rays pass writes (Hex-Rays prints the // itself)
+DUMMY = re.compile(r'^(sub|nullsub|j_sub|off|dword|word|byte|qword|unk|loc|locret|flt|dbl|stru|asc|xmmword|'
+                   r'funcs|jpt|def|algn)_[0-9A-Fa-f]+(_\d+)?$')
+PDB_BASE = 0x10000000  # no CD2 segment lies there: the PDB's names cannot land on anything
+MAX_COMMENT = 64 * 1024
+STALE = '__cd2_stale'  # the suffix of a type set aside during an import (layer_types)
+LAYERS = ('types', 'vtables', 'bounds', 'names', 'protos', 'data', 'frames', 'comments')
+_here = globals().get('__file__')
+EXPORT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_here)))), 'build', 'cd2',
+                      'idb') if _here else None
+
+
+def guard(ex):
+    """Refuse a database of another image: its entry point and the bytes of the export's sample functions must be
+    CD2's (tools/idb_export.py image_identity)"""
+    img = ex.get('image') or {}
+    entries = {ida_entry.get_entry(ida_entry.get_entry_ordinal(i)) for i in range(ida_entry.get_entry_qty())}
+    if img.get('entry') not in entries | {ida_ida.inf_get_start_ea(), ida_ida.inf_get_main()}:
+        raise RuntimeError('%X is not an entry point of this database: it is not of default_patched.xex'
+                           % (img.get('entry') or 0))
+    bad = [ea for ea, size, digest in img.get('functions', ())
+           if hashlib.sha256(ida_bytes.get_bytes(ea, size) or b'').hexdigest() != digest]
+    if bad or not img.get('functions'):
+        raise RuntimeError('%d of %d sample functions differ from default_patched.xex (first at %X): this database is '
+                           'of another image, or its bytes were patched' % (len(bad), len(img.get('functions', ())),
+                                                                            bad[0] if bad else 0))
+
+
+# ---- the log of what each address held before the first sync
+
+class Log:
+    def __init__(self):
+        self.node = ida_netnode.netnode(NODE, 0, True)
+        blob = self.node.getblob(0, 'L')
+        self.data = json.loads(blob.decode('utf-8')) if blob else {}
+        for k in ('before', 'named', 'lines', 'state', 'types'):
+            self.data.setdefault(k, {})
+
+    def save(self):
+        self.node.delblob(0, 'L')
+        self.node.setblob(json.dumps(self.data).encode('utf-8'), 0, 'L')
+
+    def keep(self, ea, what, value):
+        """Record value as ea's `what` before the first change (later calls keep the first)"""
+        self.data['before'].setdefault('%X' % ea, {}).setdefault(what, value)
+
+
+def type_blob(ea):
+    t = ida_typeinf.tinfo_t()
+    if not ida_nalt.get_tinfo(t, ea):
+        return None
+    r = t.serialize()
+    return [r[0].hex(), (r[1] or b'').hex()] if r else None
+
+
+def func_comment(ea):
+    f = ida_funcs.get_func(ea)
+    return (ida_funcs.get_func_cmt(f, False) or '') if f else ''
+
+
+def extra_lines(ea):
+    out, i = [], 0
+    while True:
+        s = ida_lines.get_extra_cmt(ea, ida_lines.E_PREV + i)
+        if s is None:
+            return out
+        out.append(s)
+        i += 1
+
+
+# ---- types from the export's trees (tools/cvsyms.py)
+
+class Types:
+    def __init__(self):
+        self.til, self.cache, self.missing = ida_typeinf.get_idati(), {}, set()
+
+    def parse(self, decl):
+        """A primitive type by its C name"""
+        if decl not in self.cache:
+            t = ida_typeinf.tinfo_t()
+            if decl == 'void':
+                t = ida_typeinf.tinfo_t(ida_typeinf.BT_VOID)
+            elif ida_typeinf.parse_decl(t, self.til, decl + ' __cd2_x;', ida_typeinf.PT_SIL) is None:
+                t = None
+            self.cache[decl] = t
+        t = self.cache[decl]
+        return ida_typeinf.tinfo_t(t) if t is not None else None
+
+    def blob(self, size):
+        if size == 4 or not size:
+            return self.parse('unsigned int')
+        x = ida_typeinf.tinfo_t()
+        x.create_array(self.parse('unsigned char'), size)
+        return x
+
+    def get(self, t):
+        if 'p' in t:
+            return self.parse(t['p']) or self.blob(4)
+        if 'n' in t:
+            x = ida_typeinf.tinfo_t()
+            if x.get_named_type(self.til, t['n']):
+                return x
+            # a type our headers only declare: a forward declaration, as in the source (a later import defines it)
+            self.missing.add(t['n'])
+            kind = dict(union=ida_typeinf.BTF_UNION, enum=ida_typeinf.BTF_ENUM).get(t.get('k'), ida_typeinf.BTF_STRUCT)
+            if x.create_forward_decl(self.til, kind, t['n']) == ida_typeinf.TERR_OK:
+                return x
+            return self.blob(t.get('s') or 4)
+        if 'ptr' in t or 'ref' in t:
+            inner = self.get(t.get('ptr') or t.get('ref'))
+            x = ida_typeinf.tinfo_t()
+            x.create_ptr(inner)
+            return x
+        if 'c' in t or 'v' in t:
+            x = self.get(t.get('c') or t.get('v'))
+            if 'c' in t:
+                x.set_const()
+            else:
+                x.set_volatile()
+            return x
+        if 'a' in t:
+            elem = self.get(t['a'])
+            n = t['s'] // elem.get_size() if elem.get_size() and elem.get_size() != ida_typeinf.BADSIZE else 0
+            x = ida_typeinf.tinfo_t()
+            x.create_array(elem, n)
+            return x
+        if 'f' in t:
+            return self.func(t['f']) if t['f'] else self.blob(4)
+        return self.blob(t.get('blob', 4))
+
+    def func(self, proto, params=()):
+        """A function type: `this` first (named), then the arguments, named after the parameter records that hold
+        them (a record is missing for an argument the code never reads); a class or struct returned by value comes
+        back through a hidden pointer in r3"""
+        ftd = ida_typeinf.func_type_data_t()
+        ftd.set_cc(ida_typeinf.CM_CC_ELLIPSIS if proto['varargs'] else ida_typeinf.CM_CC_FASTCALL)
+        ret = proto['ret']
+        hidden = 'n' in ret and ret.get('k') in ('class', 'struct', 'union')
+        args = []
+        if hidden:
+            p = ida_typeinf.tinfo_t()
+            p.create_ptr(self.get(ret))
+            ftd.rettype = p
+            args.append(('result', p, ida_typeinf.FAI_RETPTR))
+        else:
+            ftd.rettype = self.get(ret)
+        names = [p['name'] for p in params]
+        if proto['this'] is not None:
+            this = proto['this'].get('c', proto['this'])  # `X *const this` reads better as `X *this`
+            args.append(('this', self.get(this), 0))
+            names = names[1:] if names and names[0] == 'this' else names
+        for i, a in enumerate(proto['args']):
+            n = names[i] if i < len(names) and names[i] not in ('this', '__formal') else ''
+            args.append((n, self.get(a), 0))
+        for n, t, flags in args:
+            fa = ida_typeinf.funcarg_t()
+            fa.name, fa.type, fa.flags = n, t, flags
+            ftd.push_back(fa)
+        x = ida_typeinf.tinfo_t()
+        x.create_func(ftd)
+        return x
+
+
+# ---- the layers
+
+def load(export_dir):
+    with open(os.path.join(export_dir, 'export.json'), encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def type_names(til):
+    """{name: ordinal} of the database's local types"""
+    out = {}
+    for i in range(1, ida_typeinf.get_ordinal_limit(til)):
+        n = ida_typeinf.get_numbered_type_name(til, i)
+        if n:
+            out[n] = i
+    return out
+
+
+def layer_types(ex, log, out):
+    """Import types.pdb's types. The PDB plugin skips a name the database already has, and the database refers to a
+    type by its ordinal, so a type an earlier sync imported (or declared forward) is set aside under another name
+    first, keeping its ordinal, and after the import that ordinal becomes an alias of the new definition: whatever
+    referred to the old one (a prototype, a member, a variable) now refers to the new one."""
+    pdb = ex.get('pdb')
+    if not pdb or not os.path.exists(pdb):
+        out['types'] = 'no types.pdb in the export'
+        return
+    til = ida_typeinf.get_idati()
+    state = log.data['state']
+    stale = {}
+    for name in state.get('imported', []):
+        t = ida_typeinf.tinfo_t()
+        o = ida_typeinf.get_type_ordinal(til, name)
+        if o and name not in log.data['types'] and t.get_named_type(til, name) and \
+                t.rename_type(name + STALE) == ida_typeinf.TERR_OK:
+            stale[name] = o
+    before = type_names(til)
+    names_before = ida_name.get_nlist_size()
+    n = ida_netnode.netnode('$ pdb', 0, True)
+    n.altset(0, PDB_BASE)  # PDB_DLLBASE_NODE_IDX
+    n.supset(0, pdb)  # PDB_DLLNAME_NODE_IDX
+    n.altset(2, 1)  # types only: the plugin then clears its load-names flag
+    # the plugin checks a PDB against the CodeView record the loader keeps of the image (GUID and age) and refuses
+    # ours, which is not the game's: set the record aside for the call, and put it back exactly
+    pe = ida_netnode.netnode('$ PE header', 0, False)
+    record = pe.getblob(0, 's') if pe != ida_netnode.BADNODE else None
+    try:
+        if record:
+            pe.delblob(0, 's')
+        ida_loader.load_and_run_plugin('pdb', 3)  # PDB_CC_USER_WITH_DATA
+    finally:
+        if record:
+            pe.setblob(record, 0, 's')
+        n.altdel(2)
+    if record and pe.getblob(0, 's') != record:
+        raise RuntimeError("the image's CodeView record was not restored")
+    ida_auto.auto_wait()
+    after = type_names(til)
+    added = [k for k in after if k not in before]
+    updated = kept = 0
+    for name, o in stale.items():
+        fresh = after.get(name)
+        if fresh:
+            ida_typeinf.del_numbered_type(til, o)
+            ida_typeinf.set_type_alias(til, o, fresh)
+            updated += 1
+        else:  # the export no longer has it: it stays as it was
+            t = ida_typeinf.tinfo_t()
+            if t.get_named_type(til, name + STALE):
+                t.rename_type(name)
+            kept += 1
+    state['imported'] = sorted((set(state.get('imported', [])) | set(added)) - set(log.data['types']))
+    state['types_pdb'] = pdb
+    out['types'] = dict(new=len(added) - updated, updated=updated, kept=kept,
+                        names_added=ida_name.get_nlist_size() - names_before)
+
+
+def vtable_class(name):
+    """(class, base or None) of a vtable's mangled name, from IDA's demangler"""
+    d = ida_name.demangle_name(name, ida_name.MNG_SHORT_FORM) or ''
+    m = re.match(r"^(?:const )?(.*)::`vftable'(?:\{for `(.*)'\})?$", d)
+    return (m.group(1), m.group(2)) if m else (None, None)
+
+
+def vtable_struct(vt):
+    """The name of the struct of an exported vtable: <Class>_vtbl for a class's primary table, <Class>_<Base>_vtbl
+    for the one it has for a base"""
+    cls, base = vtable_class(vt['name'])
+    if cls is None:
+        return None
+    return cls + '_vtbl' if base is None else '%s_%s_vtbl' % (cls, base)
+
+
+def method_name(name):
+    if name.startswith(('??_G', '??_E')):
+        return '__vecDelDtor'
+    if name.startswith('??1'):
+        return 'dtor'
+    if name.startswith('?') and not name.startswith('??'):
+        m = name[1:].split('@', 1)[0]
+        if re.match(r'^[A-Za-z_]\w*$', m):
+            return m
+    if not name.startswith('?'):
+        return name if re.match(r'^[A-Za-z_]\w*$', name) else None
+    return None
+
+
+def layer_vtables(ex, log, out, types):
+    made = typed = 0
+    for vt in ex['vtables']:
+        cls, base = vtable_class(vt['name'])
+        sname = vtable_struct(vt)
+        if sname is None:
+            continue
+        udt = ida_typeinf.udt_type_data_t()
+        seen = {}
+        for s in sorted(vt['slots'], key=lambda s: s['off']):
+            m = method_name(s['name']) or 'slot%X' % s['off']
+            seen[m] = seen.get(m, 0) + 1
+            if seen[m] > 1:
+                m = '%s_%d' % (m, seen[m] - 1)
+            pt = ida_typeinf.tinfo_t()
+            pt.create_ptr(types.func(s['proto']) if s['proto'] else types.parse('void'))
+            udm = ida_typeinf.udm_t()
+            udm.name, udm.type, udm.offset, udm.size = m, pt, s['off'] * 8, 32
+            udt.push_back(udm)
+        t = ida_typeinf.tinfo_t()
+        if not t.create_udt(udt, ida_typeinf.BTF_STRUCT):
+            continue
+        if t.set_named_type(types.til, sname, ida_typeinf.NTF_REPLACE) != ida_typeinf.TERR_OK:
+            continue
+        made += 1
+        log.data['types'][sname] = True
+        if base is None:
+            typed += set_vftable(cls, sname, types)
+    out['vtables'] = dict(structs=made, classes_typed=typed)
+
+
+def set_vftable(cls, sname, types):
+    """Type class cls's vtable pointer at offset 0 (IDA's PDB import names it __vftable) as sname *"""
+    c = ida_typeinf.tinfo_t()
+    if not c.get_named_type(types.til, cls) or not c.is_udt():
+        return 0
+    udt = ida_typeinf.udt_type_data_t()
+    if not c.get_udt_details(udt):
+        return 0
+    for i in range(udt.size()):
+        m = udt[i]
+        if m.offset == 0 and m.name == '__vftable':
+            v = ida_typeinf.tinfo_t()
+            v.get_named_type(types.til, sname)
+            p = ida_typeinf.tinfo_t()
+            p.create_ptr(v)
+            return int(c.set_udm_type(i, p) == ida_typeinf.TERR_OK)
+    return 0
+
+
+def layer_bounds(ex, log, out):
+    done = skipped = 0
+    for e in ex['functions']:
+        f = ida_funcs.get_func(e['ea'])
+        end = e['ea'] + e['size']
+        if f is None or f.start_ea != e['ea'] or f.end_ea >= end:
+            continue
+        clash = False
+        ea = f.end_ea
+        while ea < end:
+            g = ida_funcs.get_fchunk(ea)
+            if g is not None and g.start_ea != f.start_ea and ida_funcs.get_func(ea).start_ea != f.start_ea:
+                clash = True
+                break
+            ea += 4
+        if clash:
+            skipped += 1
+            continue
+        log.keep(e['ea'], 'end', f.end_ea)
+        if ida_funcs.set_func_end(e['ea'], end):
+            done += 1
+        else:
+            skipped += 1
+    ida_auto.auto_wait()
+    out['bounds'] = dict(extended=done, skipped=skipped)
+
+
+def set_name(ea, name, log):
+    if ida_name.get_name(ea) == name:
+        return True
+    ok = ida_name.set_name(ea, name, ida_name.SN_NOWARN | ida_name.SN_NOCHECK | ida_name.SN_FORCE)
+    if ok:
+        log.data['named']['%X' % ea] = ida_name.get_name(ea)
+    return ok
+
+
+def ours(ea, log):
+    """Whether ea's current name is IDA's own (a dummy, a string's label, a jump thunk's j_ name) or the one this sync
+    set: a name a person or a script gave it stays"""
+    n = ida_name.get_name(ea)
+    return (not n or DUMMY.match(n) or not ida_bytes.has_user_name(ida_bytes.get_flags(ea))
+            or log.data['named'].get('%X' % ea) == n)
+
+
+def layer_names(ex, log, out):
+    matched = replaced = refs = kept = failed = 0
+    for e in ex['functions']:
+        if e['kind'] == 'folded':
+            continue  # the owner's entry names the address
+        ea, old = e['ea'], ida_name.get_name(e['ea'])
+        log.keep(ea, 'name', old)
+        if old and not DUMMY.match(old) and log.data['named'].get('%X' % ea) != old and old != e['name']:
+            replaced += 1
+        if set_name(ea, e['name'], log):
+            matched += 1
+        else:
+            failed += 1
+    for r in ex['names']:
+        ea = r['ea']
+        if not ida_bytes.is_mapped(ea):
+            continue
+        if ida_name.get_name(ea) == r['name']:
+            refs += 1
+            continue
+        if not ours(ea, log):
+            kept += 1
+            continue
+        log.keep(ea, 'name', ida_name.get_name(ea))
+        if set_name(ea, r['name'], log):
+            refs += 1
+        else:
+            failed += 1
+    out['names'] = dict(matched=matched, replaced=replaced, references=refs, kept_existing=kept, failed=failed)
+
+
+def apply_func_type(ea, tif, log):
+    log.keep(ea, 'type', type_blob(ea))
+    return ida_typeinf.apply_tinfo(ea, tif, ida_typeinf.TINFO_DEFINITE)
+
+
+def layer_protos(ex, log, out, types):
+    done = failed = refs = 0
+    for e in ex['functions']:
+        if 'proto' not in e or e['kind'] == 'folded':
+            continue
+        try:
+            ok = apply_func_type(e['ea'], types.func(e['proto'], e.get('params', ())), log)
+        except Exception:
+            ok = False
+        done += ok
+        failed += not ok
+    for r in ex['names']:
+        if 'proto' in r and ida_bytes.is_code(ida_bytes.get_flags(r['ea'])):
+            if log.data['named'].get('%X' % r['ea']) != ida_name.get_name(r['ea']):
+                continue  # not named by this sync: its type is someone else's
+            try:
+                refs += bool(apply_func_type(r['ea'], types.func(r['proto']), log))
+            except Exception:
+                failed += 1
+    out['protos'] = dict(matched=done, references=refs, failed=failed)
+
+
+def data_place(ea):
+    seg = ida_segment.getseg(ea)
+    return seg is not None and seg.type != ida_segment.SEG_CODE and not ida_bytes.is_code(ida_bytes.get_flags(ea))
+
+
+def layer_data(ex, log, out, types):
+    """The types of the globals and vtables this sync named, and a comment saying which file defines each"""
+    done = skipped = cmts = 0
+    todo = [(r['ea'], types.get(r['type']), r.get('file')) for r in ex['names'] if 'type' in r]
+    for vt in ex['vtables']:
+        t = ida_typeinf.tinfo_t()
+        if vtable_struct(vt) in log.data['types'] and t.get_named_type(types.til, vtable_struct(vt)):
+            todo.append((vt['ea'], t, vt.get('file')))
+    for ea, t, src in todo:
+        if not data_place(ea) or log.data['named'].get('%X' % ea) != ida_name.get_name(ea):
+            skipped += 1
+            continue
+        log.keep(ea, 'type', type_blob(ea))
+        if ida_typeinf.apply_tinfo(ea, t, ida_typeinf.TINFO_DEFINITE):
+            done += 1
+        else:
+            skipped += 1
+        if src:
+            old = ida_bytes.get_cmt(ea, False) or ''
+            log.keep(ea, 'dcmt', old)
+            rest = [s for s in old.split('\n') if s and not s.startswith(MARK)]
+            ida_bytes.set_cmt(ea, '\n'.join(['%s defined in %s' % (MARK, src)] + rest), False)
+            cmts += 1
+    out['data'] = dict(typed=done, skipped=skipped, comments=cmts)
+
+
+def frame_member(pfn, soff):
+    """(index, name, size, type) of the member of pfn's frame at byte offset soff, or None"""
+    frame = ida_typeinf.tinfo_t()
+    if not ida_frame.get_func_frame(frame, pfn):
+        return None
+    i = frame.find_udm(soff * 8)
+    if i < 0:
+        return None
+    u = ida_typeinf.udt_type_data_t()
+    frame.get_udt_details(u)
+    m = u[i]
+    # copies: m belongs to u, which goes when this returns
+    return (i, str(m.name), m.size // 8, ida_typeinf.tinfo_t(m.type)) if m.offset == soff * 8 else None
+
+
+def layer_frames(ex, log, out, types):
+    """The stack frame members of the matched functions' stack locals, named after them (the disassembly's
+    0x70+var_20(r1) reads 0x70+it(r1)) and typed where the member is the type's size or there is none"""
+    named = typed = skipped = 0
+    for e in ex['functions']:
+        pfn = ida_funcs.get_func(e['ea'])
+        if e['kind'] == 'folded' or not e.get('locals') or pfn is None or pfn.start_ea != e['ea']:
+            continue
+        before = log.data['before'].setdefault('%X' % e['ea'], {}).setdefault('frame', {})
+        taken = set()
+        for loc in e['locals']:
+            if loc.get('base') != 'r1':
+                skipped += 1
+                continue
+            soff, name, k = loc['off'], loc['name'], 1
+            while name in taken:
+                k += 1
+                name = '%s_%d' % (loc['name'], k)
+            taken.add(name)
+            m = frame_member(pfn, soff)
+            if str(soff) not in before:
+                r = m[3].serialize() if m else None
+                before[str(soff)] = [m[1], [r[0].hex(), (r[1] or b'').hex()] if r else None] if m else None
+            t = types.get(loc['type'])
+            fits = t is not None and (m is None or t.get_size() == m[2])
+            if ida_frame.define_stkvar(pfn, name, ida_frame.soff_to_fpoff(pfn, soff), t if fits else m[3]
+                                       if m else types.blob(4)):
+                named += 1
+                typed += fits
+            else:
+                skipped += 1
+    out['frames'] = dict(named=named, typed=typed, skipped=skipped)
+
+
+def restore_frame(ea, before):
+    """Put back the frame members layer_frames renamed, and remove those it added"""
+    pfn = ida_funcs.get_func(ea)
+    if pfn is None:
+        return
+    for soff, old in before.items():
+        soff = int(soff)
+        m = frame_member(pfn, soff)
+        if old is None:
+            if m:
+                ida_frame.delete_frame_members(pfn, soff, soff + m[2])
+        else:
+            t = ida_typeinf.tinfo_t()
+            if old[1]:
+                t.deserialize(ida_typeinf.get_idati(), bytes.fromhex(old[1][0]), bytes.fromhex(old[1][1]))
+            ida_frame.define_stkvar(pfn, old[0], ida_frame.soff_to_fpoff(pfn, soff), t if old[1] else m[3])
+
+
+def strip_block(text):
+    return re.sub(r'\n?%s.*?%s\n?' % (re.escape(MARK), re.escape(END_MARK)), '', text or '', flags=re.S).strip('\n')
+
+
+def source_block(e, sources, old_name):
+    head = '%s %s' % (MARK, e['file'])
+    lines = []
+    if 'source' in e:
+        rel, a, b = e['source']
+        text = sources[rel].split('\n')[a - 1:b]
+        indent = min((len(s) - len(s.lstrip()) for s in text if s.strip()), default=0)
+        lines = [s[indent:] for s in text]
+        head = '%s %s:%d' % (MARK, rel, a)
+    kind = dict(plain='exact', ltcg='exact under LTCG', folded='exact (folded)')[e['kind']]
+    head += '  (%s)' % kind
+    if old_name and not DUMMY.match(old_name) and old_name != e['name']:
+        head += '\nwas: ' + old_name
+    if e.get('alts'):
+        head += '\nalso: ' + ', '.join(e['alts'])
+    body = '\n'.join(lines)
+    if len(body) > MAX_COMMENT:
+        body = body[:MAX_COMMENT] + '\n... (%s)' % head.split('\n')[0][len(MARK) + 1:]
+    return head + ('\n' + body if body else '') + '\n' + END_MARK
+
+
+def layer_comments(ex, log, out):
+    sources = ex['sources']
+    cmts = lines = 0
+    for key in list(log.data['lines']):  # the source lines a previous sync wrote
+        clear_lines(int(key, 16))
+    log.data['lines'] = {}
+    folded = {}
+    for e in ex['functions']:
+        if e['kind'] == 'folded':
+            folded.setdefault(e['ea'], []).append('%s (%s)' % (e['name'], e['file']))
+    for e in ex['functions']:
+        f = ida_funcs.get_func(e['ea'])
+        if f is None or f.start_ea != e['ea'] or e['kind'] == 'folded':
+            continue
+        old = func_comment(e['ea'])
+        log.keep(e['ea'], 'cmt', old)
+        before = log.data['before'].get('%X' % e['ea'], {}).get('name')
+        rest = strip_block(old)
+        text = source_block(dict(e, alts=e.get('alts', []) + folded.get(e['ea'], [])), sources, before)
+        ida_funcs.set_func_cmt(f, text + ('\n' + rest if rest else ''), False)
+        cmts += 1
+        if e.get('lines') and e['exact']:
+            lines += write_lines(e, sources, log)
+    out['comments'] = dict(functions=cmts, source_lines=lines)
+
+
+def clear_lines(ea):
+    keep = [s for s in extra_lines(ea) if not s.startswith(LINE_MARK)]
+    ida_lines.delete_extra_cmts(ea, ida_lines.E_PREV)
+    for i, s in enumerate(keep):
+        ida_lines.update_extra_cmt(ea, ida_lines.E_PREV + i, s)
+
+
+def write_lines(e, sources, log):
+    by_ea = {}
+    own = e['source'][0] if 'source' in e else e['file']
+    for off, rel, ln in e['lines']:
+        text = sources.get(rel, '').split('\n')
+        if not 0 < ln <= len(text):
+            continue
+        s = text[ln - 1].strip()
+        where = str(ln) if rel == own else '%s:%d' % (rel.rsplit('/', 1)[-1], ln)
+        by_ea.setdefault(e['ea'] + off, []).append('%s %s: %s' % (LINE_MARK, where, s))
+    n = 0
+    for ea, ls in sorted(by_ea.items()):
+        start = len(extra_lines(ea))
+        for i, s in enumerate(ls):
+            ida_lines.update_extra_cmt(ea, ida_lines.E_PREV + start + i, s)
+        log.data['lines']['%X' % ea] = len(ls)
+        n += len(ls)
+    return n
+
+
+def apply(layers=LAYERS, export_dir=None):
+    ex = load(export_dir or EXPORT)
+    guard(ex)
+    log = Log()
+    types, out = Types(), {}
+    for layer in layers:
+        if layer == 'types':
+            layer_types(ex, log, out)
+            types = Types()  # the new types
+        elif layer in ('vtables', 'protos', 'data', 'frames'):
+            globals()['layer_' + layer](ex, log, out, types)
+        elif layer in ('bounds', 'names', 'comments'):
+            globals()['layer_' + layer](ex, log, out)
+        log.save()
+    if types.missing:
+        out['missing_types'] = sorted(types.missing)[:50] + (['...'] if len(types.missing) > 50 else [])
+        out['missing_type_count'] = len(types.missing)
+        # declared forward here: a later import defines them (layer_types)
+        log.data['state']['imported'] = sorted(set(log.data['state'].get('imported', [])) | types.missing)
+        log.save()
+    return out
+
+
+# ---- Hex-Rays user settings, resumable
+
+HX_VERSION = 5  # a change to what the pass writes redoes every function
+
+
+def lvar_settings_data(lv):
+    """A function's Hex-Rays local-variable settings (lvar_uservec_t) as plain data; None when they hold what this
+    cannot write back exactly (merged variables, locations other than one register or one stack slot)"""
+    if lv.lmaps.size():
+        return None
+    out = []
+    for i in range(lv.lvvec.size()):
+        v = lv.lvvec[i]
+        loc = v.ll.location
+        if loc.is_stkoff():
+            where = ['s', loc.stkoff()]
+        elif loc.is_reg1():
+            where = ['r', loc.reg1()]
+        else:
+            return None
+        r = v.type.serialize() if not v.type.empty() else None
+        out.append([where, v.ll.defea, v.name, [r[0].hex(), (r[1] or b'').hex()] if r else None, v.cmt, v.size,
+                    v.flags])
+    return dict(lvvec=out, stkoff_delta=lv.stkoff_delta, ulv_flags=lv.ulv_flags)
+
+
+def lvar_settings(data):
+    lv = ida_hexrays.lvar_uservec_t()
+    for where, defea, name, typ, cmt, size, flags in data['lvvec']:
+        v = ida_hexrays.lvar_saved_info_t()
+        if where[0] == 's':
+            v.ll.location.set_stkoff(where[1])
+        else:
+            v.ll.location.set_reg1(where[1])
+        v.ll.defea, v.name, v.cmt, v.size, v.flags = defea, name, cmt, size, flags
+        if typ:
+            t = ida_typeinf.tinfo_t()
+            t.deserialize(ida_typeinf.get_idati(), bytes.fromhex(typ[0]), bytes.fromhex(typ[1]))
+            v.type = t
+        lv.lvvec.push_back(v)
+    lv.stkoff_delta, lv.ulv_flags = data['stkoff_delta'], data['ulv_flags']
+    return lv
+
+
+def map_items(m, prefix):
+    """The (key, value) pairs of a Hex-Rays user map, through its iterator functions"""
+    out, it = [], getattr(ida_hexrays, prefix + '_begin')(m)
+    while it != getattr(ida_hexrays, prefix + '_end')(m):
+        out.append((getattr(ida_hexrays, prefix + '_first')(it), getattr(ida_hexrays, prefix + '_second')(it)))
+        it = getattr(ida_hexrays, prefix + '_next')(it)
+    return out
+
+
+def numform_data(nf):
+    return [nf.flags, ord(nf.opnum), ord(nf.props), nf.serial, ord(nf.org_nbytes), nf.type_name]
+
+
+def numform(data):
+    nf = ida_hexrays.number_format_t()
+    nf.flags, nf.opnum, nf.props, nf.serial, nf.org_nbytes, nf.type_name = data
+    return nf
+
+
+def hx_snapshot(ea):
+    """Every Hex-Rays user setting of the function at ea that the pass changes, as plain data (hx_restore)"""
+    snap = {}
+    lv = ida_hexrays.lvar_uservec_t()
+    if ida_hexrays.restore_user_lvar_settings(lv, ea) and (lv.lvvec.size() or lv.lmaps.size()):
+        snap['lvars'] = lvar_settings_data(lv) or 'complex'
+    m = ida_hexrays.restore_user_cmts(ea)
+    if m:
+        snap['cmts'] = [[k.ea, k.itp, str(v)] for k, v in map_items(m, 'user_cmts')]
+        ida_hexrays.user_cmts_free(m)
+    m = ida_hexrays.restore_user_numforms(ea)
+    if m:
+        snap['numforms'] = [[k.ea, k.opnum, numform_data(v)] for k, v in map_items(m, 'user_numforms')]
+        ida_hexrays.user_numforms_free(m)
+    m = ida_hexrays.restore_user_labels(ea)
+    if m:
+        snap['labels'] = [[k, str(v)] for k, v in map_items(m, 'user_labels')]
+        ida_hexrays.user_labels_free(m)
+    m = ida_hexrays.restore_user_unions(ea)
+    if m:
+        snap['unions'] = [[k, list(v)] for k, v in map_items(m, 'user_unions')]
+        ida_hexrays.user_unions_free(m)
+    return snap
+
+
+def hx_restore(ea, snap):
+    """Write back the Hex-Rays user settings hx_snapshot recorded (a category it did not record had none)"""
+    if snap.get('lvars') != 'complex':
+        ida_hexrays.save_user_lvar_settings(ea, lvar_settings(snap['lvars']) if snap.get('lvars')
+                                            else ida_hexrays.lvar_uservec_t())
+    m = ida_hexrays.user_cmts_new()
+    for a, itp, text in snap.get('cmts', ()):
+        tl = ida_hexrays.treeloc_t()
+        tl.ea, tl.itp = a, itp
+        ida_hexrays.user_cmts_insert(m, tl, ida_hexrays.citem_cmt_t(text))
+    ida_hexrays.save_user_cmts(ea, m)
+    ida_hexrays.user_cmts_free(m)
+    m = ida_hexrays.user_numforms_new()
+    for a, opnum, nf in snap.get('numforms', ()):
+        ida_hexrays.user_numforms_insert(m, ida_hexrays.operand_locator_t(a, opnum), numform(nf))
+    ida_hexrays.save_user_numforms(ea, m)
+    ida_hexrays.user_numforms_free(m)
+    m = ida_hexrays.user_labels_new()
+    for num, name in snap.get('labels', ()):
+        ida_hexrays.user_labels_insert(m, num, name)
+    ida_hexrays.save_user_labels(ea, m)
+    ida_hexrays.user_labels_free(m)
+    m = ida_hexrays.user_unions_new()
+    for a, path in snap.get('unions', ()):
+        iv = ida_pro.intvec_t()
+        for x in path:
+            iv.push_back(x)
+        ida_hexrays.user_unions_insert(m, a, iv)
+    ida_hexrays.save_user_unions(ea, m)
+    ida_hexrays.user_unions_free(m)
+
+
+SEMI_STATEMENTS = {ida_hexrays.cit_expr, ida_hexrays.cit_return, ida_hexrays.cit_goto, ida_hexrays.cit_break,
+                   ida_hexrays.cit_continue, ida_hexrays.cit_asm}  # those printed with a semicolon
+
+
+class Ctree(ida_hexrays.ctree_visitor_t):
+    """The statements (in ctree order), numbers and gotos of a decompilation"""
+    def __init__(self):
+        ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
+        self.insns, self.nums, self.gotos = [], [], []
+        self.exprs = set()  # the addresses expressions have
+
+    def visit_insn(self, i):
+        if i.ea != ida_idaapi.BADADDR and i.op not in (ida_hexrays.cit_block, ida_hexrays.cit_empty):
+            self.insns.append((i.ea, i.op))
+        if i.op == ida_hexrays.cit_goto and i.ea != ida_idaapi.BADADDR:
+            self.gotos.append((i.ea, i.cgoto.label_num))
+        return 0
+
+    def visit_expr(self, e):
+        self.exprs.add(e.ea)
+        if e.op == ida_hexrays.cot_num and e.ea != ida_idaapi.BADADDR:
+            self.nums.append((e.ea, ord(e.n.nf.opnum), e.n._value, ord(e.n.nf.org_nbytes)))
+        return 0
+
+
+class Lines:
+    """A function's source lines by code address, from its line table (plain-exact functions: CD2's addresses)"""
+    def __init__(self, e, sources):
+        self.start, self.sources = e['ea'], sources
+        self.own = e['source'][0] if 'source' in e else e['file']
+        self.table = sorted(e.get('lines', ()))
+        self.offs = [off for off, _, _ in self.table]
+
+    def at(self, ea):
+        """(file, line) of the code at ea"""
+        k = bisect.bisect_right(self.offs, ea - self.start) - 1
+        return tuple(self.table[k][1:]) if k >= 0 else None
+
+    def text(self, rel, ln):
+        lines = self.sources.get(rel, '').split('\n')
+        return lines[ln - 1] if 0 < ln <= len(lines) else ''
+
+    def label(self, rel, ln):
+        return str(ln) if rel == self.own else '%s:%d' % (rel.rsplit('/', 1)[-1], ln)
+
+
+HEX = re.compile(r'\b0[xX]([0-9A-Fa-f]+)[uUlL]*\b')
+DECIMAL = re.compile(r'(?<![\w.])(\d+)[uUlL]*\b')
+VALUE_NAME = re.compile(r'(?<![\w.>])([A-Za-z_]\w*)\b(?!\s*\()')  # a name used as a value: no member, no call
+GOTO = re.compile(r'\bgoto\s+([A-Za-z_]\w*)')
+
+
+def number_form(value, nbytes, text, enums, til):
+    """('hex', None) or ('enum', its name) when the source line writes this number only one way: a hex literal of its
+    value, or an enumerator of it (a name used as a value, of an enum the database has: `m_Cache.Read(p)` names a
+    method, not vc_attributes::Read); None otherwise, and always where the line also has the value as a decimal"""
+    bits = 8 * nbytes if nbytes else 64
+    mask = (1 << bits) - 1
+    v = value & mask
+    signed = v - (1 << bits) if v >> (bits - 1) else v
+    forms = set()
+    if any(int(h, 16) & mask == v for h in HEX.findall(text)):
+        forms.add(('hex', None))
+    for ident in set(VALUE_NAME.findall(text)):
+        for enum, val in enums.get(ident, ()):
+            if val in (v, signed) and ida_typeinf.tinfo_t().get_named_type(til, enum):
+                forms.add(('enum', enum))
+    if len(forms) != 1 or any(int(d) == v for d in DECIMAL.findall(HEX.sub(' ', text))):
+        return None
+    return forms.pop()
+
+
+def hexrays(limit=1000, export_dir=None):
+    """The Hex-Rays pass over up to `limit` matched functions whose export changed since their last pass (all of them
+    the first time); call again until `left` is 0. Per function, its Hex-Rays user settings are recorded before the
+    first change (revert() restores them) and this pass's own earlier settings are replaced:
+      lvars     stack locals named and typed by frame offset (a comment gives the source's type where its size does
+                not fit the variable)
+      cmts      each source line as a block comment above the first statement Hex-Rays makes of it
+      numforms  a number shown as hex, or as its enumerator, where its statement's source line writes it only so
+      labels    each label a goto jumps to, named after the label its source line's goto names
+    Comments, number formats and labels that are not this pass's are left alone. Union member selections are not
+    set: the source rarely names the union access Hex-Rays sees (Lua's clvalue() hides it in a macro), and a member
+    name that matches is as likely another struct's; earlier versions' selections are removed."""
+    ex = load(export_dir or EXPORT)
+    guard(ex)
+    log, types = Log(), Types()
+    til, sources, enums = types.til, ex['sources'], ex.get('enumerators', {})
+    done = log.data['state'].setdefault('hexrays', {})
+    ours = log.data.setdefault('hexrays_ours', {})
+    log.data['state'].pop('lvars_done', None)  # the first version's pass logged only whether a function had lvars
+    for b in log.data['before'].values():
+        if 'lvars' in b and b.pop('lvars') is False:
+            b.setdefault('hexrays', {})
+    todo = []
+    for e in ex['functions']:
+        if e['kind'] == 'folded' or not (e.get('locals') or (e.get('lines') and e['exact'])):
+            continue
+        lines = Lines(e, sources)
+        digest = hashlib.sha256(json.dumps([HX_VERSION, e.get('locals'), e.get('lines') if e['exact'] else None,
+                                            [lines.text(rel, ln) for _, rel, ln in lines.table]],
+                                           sort_keys=True).encode()).hexdigest()[:16]
+        if done.get('%X' % e['ea']) != digest:
+            todo.append((e, digest))
+    count = collections.Counter()
+    for e, digest in todo[:limit]:
+        ea, key = e['ea'], '%X' % e['ea']
+        log.keep(ea, 'hexrays', hx_snapshot(ea))
+        before = ours.pop(key, {})
+        drop_ours(ea, before)
+        ida_hexrays.mark_cfunc_dirty(ea)  # a cached decompilation still holds the settings just dropped
+        try:
+            c = ida_hexrays.decompile(ea)
+        except ida_hexrays.DecompilationFailure:
+            c = None
+        if c is None:
+            count['failed'] += 1
+            done[key] = digest
+            continue
+        tree = Ctree()
+        tree.apply_to(c.body, None)
+        mine = dict(numforms=[], labels=[])
+        if e.get('locals') and log.data['before'][key]['hexrays'].get('lvars') != 'complex':
+            count.update(hx_lvars(e, c, types))
+        if e.get('lines') and e['exact']:
+            lines = Lines(e, sources)
+            count['cmts'] += hx_cmts(c, tree, lines)
+            count['numforms'] += hx_numforms(c, tree, lines, enums, til, mine)
+            count['labels'] += hx_labels(ea, tree, lines, mine)
+        ours[key] = mine
+        done[key] = digest
+        count['functions'] += 1
+    log.save()
+    return dict(count, left=max(0, len(todo) - limit))
+
+
+def drop_ours(ea, before):
+    """Remove the number formats, labels and union selections this pass set at ea last time (its comments are
+    recognized by their mark)"""
+    if before.get('numforms'):
+        m = ida_hexrays.restore_user_numforms(ea)
+        if m:
+            for a, opnum in before['numforms']:
+                it = ida_hexrays.user_numforms_find(m, ida_hexrays.operand_locator_t(a, opnum))
+                if it != ida_hexrays.user_numforms_end(m):
+                    ida_hexrays.user_numforms_erase(m, it)
+            ida_hexrays.save_user_numforms(ea, m)
+            ida_hexrays.user_numforms_free(m)
+    if before.get('labels'):
+        m = ida_hexrays.restore_user_labels(ea)
+        if m:
+            for num in before['labels']:
+                it = ida_hexrays.user_labels_find(m, num)
+                if it != ida_hexrays.user_labels_end(m):
+                    ida_hexrays.user_labels_erase(m, it)
+            ida_hexrays.save_user_labels(ea, m)
+            ida_hexrays.user_labels_free(m)
+    if before.get('unions'):
+        m = ida_hexrays.restore_user_unions(ea)
+        if m:
+            for a in before['unions']:
+                it = ida_hexrays.user_unions_find(m, a)
+                if it != ida_hexrays.user_unions_end(m):
+                    ida_hexrays.user_unions_erase(m, it)
+            ida_hexrays.save_user_unions(ea, m)
+            ida_hexrays.user_unions_free(m)
+
+
+def hx_lvars(e, c, types):
+    n = collections.Counter()
+    by_off = collections.defaultdict(list)
+    for v in c.get_lvars():
+        if v.location.is_stkoff() and not v.is_arg_var:
+            by_off[v.location.stkoff()].append(v)
+    taken = set()
+    for loc in e['locals']:
+        hits = by_off.get(loc['off'], []) if loc.get('base') == 'r1' else []
+        if len(hits) != 1:
+            n['lvars_ambiguous'] += 1
+            continue
+        v, name, k = hits[0], loc['name'], 1
+        while name in taken:
+            k += 1
+            name = '%s_%d' % (loc['name'], k)
+        taken.add(name)
+        info = ida_hexrays.lvar_saved_info_t()
+        info.ll, info.name = v, name
+        flags = ida_hexrays.MLI_NAME | ida_hexrays.MLI_CMT
+        t = types.get(loc['type'])
+        if t is not None and t.get_size() == v.width:
+            info.type = t
+            flags |= ida_hexrays.MLI_TYPE
+        elif t is not None:
+            info.cmt = 'source type: %s' % t
+        if ida_hexrays.modify_user_lvar_info(e['ea'], flags, info):
+            n['lvars'] += 1
+    return n
+
+
+def treeloc(a, itp):
+    tl = ida_hexrays.treeloc_t()
+    tl.ea, tl.itp = a, itp
+    return tl
+
+
+def is_ours(line):
+    return line.startswith((PSEUDO_MARK, LINE_MARK))
+
+
+def hx_cmts(c, tree, lines):
+    """Each source line as a comment on the first statement made of it: after a simple statement's semicolon
+    (ITP_SEMI); above an if, loop or switch (ITP_BLOCK1) only where no expression shares its address, since a block
+    comment is printed at every item of its address. A comment there that is not this pass's stays, after ours."""
+    want, seen = collections.defaultdict(list), set()
+    for a, op in tree.insns:
+        where = lines.at(a)
+        if where is None or where in seen:
+            continue
+        if op in SEMI_STATEMENTS:
+            itp = ida_hexrays.ITP_SEMI
+        elif a not in tree.exprs:
+            itp = ida_hexrays.ITP_BLOCK1
+        else:
+            continue  # the line can still go on a later statement made of it
+        seen.add(where)
+        text = lines.text(*where).strip()
+        if text not in ('', '{', '}'):
+            want[(a, itp)].append('%s %s: %s' % (PSEUDO_MARK, lines.label(*where), text))
+    # plain copies first: setting a comment changes the map the entries live in
+    existing = [(k.ea, k.itp, str(v)) for k, v in map_items(c.user_cmts, 'user_cmts')] if c.user_cmts else []
+    for a, itp, text in existing:
+        if (a, itp) not in want and any(is_ours(s) for s in text.split('\n')):
+            c.set_user_cmt(treeloc(a, itp), '\n'.join(s for s in text.split('\n') if not is_ours(s)))
+    n = 0
+    for (a, itp), ls in want.items():
+        old = c.get_user_cmt(treeloc(a, itp), ida_hexrays.RETRIEVE_ALWAYS) or ''
+        rest = [s for s in old.split('\n') if s and not is_ours(s)]
+        c.set_user_cmt(treeloc(a, itp), '\n'.join(ls + rest))
+        n += len(ls)
+    c.save_user_cmts()
+    return n
+
+
+def hx_numforms(c, tree, lines, enums, til, mine):
+    n = 0
+    for a, opnum, value, nbytes in tree.nums:
+        where = lines.at(a)
+        form = number_form(value, nbytes, lines.text(*where), enums, til) if where else None
+        loc = ida_hexrays.operand_locator_t(a, opnum)
+        if form is None or ida_hexrays.user_numforms_find(c.numforms, loc) != ida_hexrays.user_numforms_end(c.numforms):
+            continue  # nothing to say, or a format someone set
+        nf = ida_hexrays.number_format_t()
+        nf.flags = ida_bytes.hex_flag() if form[0] == 'hex' else ida_bytes.enum_flag()
+        nf.opnum, nf.props, nf.org_nbytes = opnum, ida_hexrays.NF_FIXED, nbytes
+        if form[0] == 'enum':
+            nf.type_name = form[1]
+        ida_hexrays.user_numforms_insert(c.numforms, loc, nf)
+        mine['numforms'].append([a, opnum])
+        n += 1
+    if n:
+        c.save_user_numforms()
+    return n
+
+
+def hx_labels(ea, tree, lines, mine):
+    """Each label a goto jumps to, named after the source's: the goto's source line names it (goto endloop;)"""
+    if not tree.gotos:
+        return 0
+    m = ida_hexrays.restore_user_labels(ea) or ida_hexrays.user_labels_new()
+    taken = {num: str(name) for num, name in map_items(m, 'user_labels')}
+    n = 0
+    for a, num in tree.gotos:
+        where = lines.at(a)
+        names = set(GOTO.findall(lines.text(*where))) if where else set()
+        if len(names) != 1 or num in taken:
+            continue
+        name = names.pop()
+        if name in taken.values():
+            continue
+        ida_hexrays.user_labels_insert(m, num, name)
+        taken[num] = name
+        mine['labels'].append(num)
+        n += 1
+    if n:
+        ida_hexrays.save_user_labels(ea, m)
+    ida_hexrays.user_labels_free(m)
+    return n
+
+
+# ---- revert
+
+def revert(addresses=None, export_dir=None):
+    """Restore what each logged address held before the first sync (all of them, or the given ones): name, type,
+    function end, comments, source lines, frame members and every Hex-Rays user setting the pass changed. The types
+    the sync imported or made stay (delete them in Local Types if wanted)."""
+    guard(load(export_dir or EXPORT))
+    log = Log()
+    keys = list(log.data['before']) if addresses is None else ['%X' % a for a in addresses]
+    n = 0
+    for key in keys:
+        b = log.data['before'].pop(key, None)
+        if b is None:
+            continue
+        ea = int(key, 16)
+        if 'end' in b:
+            ida_funcs.set_func_end(ea, b['end'])
+        if 'name' in b:
+            ida_name.set_name(ea, b['name'] or '', ida_name.SN_NOWARN | ida_name.SN_NOCHECK)
+            log.data['named'].pop(key, None)
+        if 'type' in b:
+            if b['type']:
+                t = ida_typeinf.tinfo_t()
+                t.deserialize(ida_typeinf.get_idati(), bytes.fromhex(b['type'][0]), bytes.fromhex(b['type'][1]))
+                ida_typeinf.apply_tinfo(ea, t, ida_typeinf.TINFO_DEFINITE)
+            else:
+                ida_nalt.del_tinfo(ea)
+        if 'cmt' in b:
+            f = ida_funcs.get_func(ea)
+            if f:
+                ida_funcs.set_func_cmt(f, b['cmt'], False)
+        if 'dcmt' in b:
+            ida_bytes.set_cmt(ea, b['dcmt'] or '', False)
+        if 'frame' in b:
+            restore_frame(ea, b['frame'])
+        if 'hexrays' in b:
+            hx_restore(ea, b['hexrays'])
+            log.data['state'].get('hexrays', {}).pop(key, None)
+            log.data.get('hexrays_ours', {}).pop(key, None)
+        n += 1
+    for key in list(log.data['lines']):
+        if addresses is None or int(key, 16) in set(addresses):
+            clear_lines(int(key, 16))
+            log.data['lines'].pop(key)
+    log.save()
+    return dict(reverted=n)
+
+
+if __name__ == '__main__' and _here and EXPORT:
+    print(apply())
+    print(hexrays())
