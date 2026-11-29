@@ -676,7 +676,7 @@ def apply(layers=LAYERS, export_dir=None, function_source=None):
 
 # ---- Hex-Rays user settings, resumable
 
-HX_VERSION = 5  # a change to what the pass writes redoes every function
+HX_VERSION = 8  # a change to what the pass writes redoes every function
 
 
 def lvar_settings_data(lv):
@@ -796,24 +796,85 @@ def hx_restore(ea, snap):
 
 SEMI_STATEMENTS = {ida_hexrays.cit_expr, ida_hexrays.cit_return, ida_hexrays.cit_goto, ida_hexrays.cit_break,
                    ida_hexrays.cit_continue, ida_hexrays.cit_asm}  # those printed with a semicolon
+# those printed with a condition in parentheses, whose closing one takes a comment (ITP_BRACE2); a do loop's comment
+# goes after its while (...); (ITP_SEMI: Hex-Rays leaves ITP_BRACE2 there an orphan)
+BRACE_STATEMENTS = {ida_hexrays.cit_if, ida_hexrays.cit_for, ida_hexrays.cit_while, ida_hexrays.cit_switch}
+
+
+def callee_name(e):
+    """The bare name of the function a call expression calls (a vtable slot by its member's name), or None"""
+    x = e.x
+    while x.op == ida_hexrays.cot_cast:
+        x = x.x
+    if x.op == ida_hexrays.cot_obj:
+        name = ida_name.get_short_name(x.obj_ea) or ida_name.get_name(x.obj_ea)
+    elif x.op == ida_hexrays.cot_helper:
+        name = x.helper
+    elif x.op in (ida_hexrays.cot_memptr, ida_hexrays.cot_memref):
+        t = x.x.type.get_pointed_object() if x.op == ida_hexrays.cot_memptr else x.x.type
+        u = ida_typeinf.udt_type_data_t()
+        i = t.find_udm(x.m * 8)
+        name = str(u[i].name) if i >= 0 and t.get_udt_details(u) else None
+    else:
+        name = None
+    return re.sub(r'<.*>', '', name.split('(')[0]).rsplit('::', 1)[-1].strip() if name else None
+
+
+class Calls(ida_hexrays.ctree_visitor_t):
+    """The names of the functions an expression calls"""
+    def __init__(self):
+        ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
+        self.names = set()
+
+    def visit_expr(self, e):
+        if e.op == ida_hexrays.cot_call:
+            name = callee_name(e)
+            if name:
+                self.names.add(name)
+        return 0
+
+
+def statement_exprs(i):
+    """The expressions a statement itself holds (not those of the statements inside it)"""
+    if i.op == ida_hexrays.cit_expr:
+        return [i.cexpr]
+    if i.op == ida_hexrays.cit_return:
+        return [i.creturn.expr]
+    if i.op == ida_hexrays.cit_if:
+        return [i.cif.expr]
+    if i.op == ida_hexrays.cit_while:
+        return [i.cwhile.expr]
+    if i.op == ida_hexrays.cit_do:
+        return [i.cdo.expr]
+    if i.op == ida_hexrays.cit_switch:
+        return [i.cswitch.expr]
+    if i.op == ida_hexrays.cit_for:
+        return [i.cfor.init, i.cfor.expr, i.cfor.step]
+    return []
 
 
 class Ctree(ida_hexrays.ctree_visitor_t):
-    """The statements (in ctree order), numbers and gotos of a decompilation"""
+    """The statements (in ctree order, with the names of the functions each calls itself), numbers and gotos of a
+    decompilation"""
     def __init__(self):
         ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
         self.insns, self.nums, self.gotos = [], [], []
-        self.exprs = set()  # the addresses expressions have
+        self.call_eas = set()  # the addresses calls have
 
     def visit_insn(self, i):
         if i.ea != ida_idaapi.BADADDR and i.op not in (ida_hexrays.cit_block, ida_hexrays.cit_empty):
-            self.insns.append((i.ea, i.op))
+            calls = Calls()
+            for x in statement_exprs(i):
+                if x is not None and x.op != ida_hexrays.cot_empty:
+                    calls.apply_to(x, None)
+            self.insns.append((i.ea, i.op, calls.names))
         if i.op == ida_hexrays.cit_goto and i.ea != ida_idaapi.BADADDR:
             self.gotos.append((i.ea, i.cgoto.label_num))
         return 0
 
     def visit_expr(self, e):
-        self.exprs.add(e.ea)
+        if e.op == ida_hexrays.cot_call:
+            self.call_eas.add(e.ea)
         if e.op == ida_hexrays.cot_num and e.ea != ida_idaapi.BADADDR:
             self.nums.append((e.ea, ord(e.n.nf.opnum), e.n._value, ord(e.n.nf.org_nbytes)))
         return 0
@@ -872,7 +933,8 @@ def hexrays(limit=1000, export_dir=None):
     first change (revert() restores them) and this pass's own earlier settings are replaced:
       lvars     stack locals named and typed by frame offset (a comment gives the source's type where its size does
                 not fit the variable)
-      cmts      each source line as a block comment above the first statement Hex-Rays makes of it
+      cmts      each source line as a comment on a statement made of it: the one making the line's call, else
+                the first in its addresses; a return on the closing brace's code takes its own line
       numforms  a number shown as hex, or as its enumerator, where its statement's source line writes it only so
       labels    each label a goto jumps to, named after the label its source line's goto names
     Comments, number formats and labels that are not this pass's are left alone. Union member selections are not
@@ -1003,25 +1065,52 @@ def is_ours(line):
     return line.startswith((PSEUDO_MARK, LINE_MARK))
 
 
+CALL = re.compile(r'([A-Za-z_]\w*)\s*\(')
+NOT_CALLS = {'if', 'while', 'for', 'switch', 'return', 'sizeof', 'static_cast', 'reinterpret_cast', 'const_cast',
+             'dynamic_cast'}
+
+
+def comment_place(a, op, tree):
+    """Where a statement takes a comment: after a simple statement's semicolon (ITP_SEMI), after an if's, loop's or
+    switch's closing parenthesis (ITP_BRACE2) unless a call there has a closing one of its own; None otherwise"""
+    if op in SEMI_STATEMENTS or op == ida_hexrays.cit_do:
+        return ida_hexrays.ITP_SEMI
+    if op in BRACE_STATEMENTS and a not in tree.call_eas:
+        return ida_hexrays.ITP_BRACE2
+    return None
+
+
 def hx_cmts(c, tree, lines):
-    """Each source line as a comment on the first statement made of it: after a simple statement's semicolon
-    (ITP_SEMI); above an if, loop or switch (ITP_BLOCK1) only where no expression shares its address, since a block
-    comment is printed at every item of its address. A comment there that is not this pass's stays, after ours."""
-    want, seen = collections.defaultdict(list), set()
-    for a, op in tree.insns:
+    """Each source line as a comment on a statement made of it. The compiler schedules code across lines, so a line's
+    addresses can start with another line's instruction (nLevel = 0 inside the next line's range): of the statements
+    in its range, the line goes to the one that makes the line's call, else to the first. A line no statement of its
+    own takes (a return Hex-Rays puts on the epilogue's address) goes to the next statement after its code. A comment
+    there that is not this pass's stays, after ours."""
+    first = {}  # (file, line) -> the offset of its first code
+    for off, rel, ln in lines.table:
+        first.setdefault((rel, ln), off)
+    by_line = collections.defaultdict(list)
+    for a, op, calls in tree.insns:
         where = lines.at(a)
-        if where is None or where in seen:
-            continue
-        if op in SEMI_STATEMENTS:
-            itp = ida_hexrays.ITP_SEMI
-        elif a not in tree.exprs:
-            itp = ida_hexrays.ITP_BLOCK1
-        else:
-            continue  # the line can still go on a later statement made of it
-        seen.add(where)
+        if where is not None:
+            by_line[where].append((a, op, calls))
+    targets = sorted({(a, comment_place(a, op, tree)) for a, op, _ in tree.insns if comment_place(a, op, tree)})
+    want = collections.defaultdict(list)
+    for where, off in sorted(first.items(), key=lambda x: x[1]):
         text = lines.text(*where).strip()
-        if text not in ('', '{', '}'):
-            want[(a, itp)].append('%s %s: %s' % (PSEUDO_MARK, lines.label(*where), text))
+        if text in ('', '{', '}'):
+            continue
+        named = set(CALL.findall(text)) - NOT_CALLS
+        own = [((a, comment_place(a, op, tree)), calls) for a, op, calls in by_line.get(where, ())
+               if comment_place(a, op, tree)]
+        pick = next((t for t, calls in own if calls & named), own[0][0] if own else None)
+        if pick is None:  # only onto a statement on the closing brace's code: elsewhere (a break Hex-Rays turned
+            # into structure) the next statement belongs to other code
+            nxt = next((t for t in targets if t[0] >= lines.start + off), None)
+            if nxt is not None and lines.text(*lines.at(nxt[0])).strip() in ('', '}'):
+                pick = nxt
+        if pick is not None:
+            want[pick].append('%s %s: %s' % (PSEUDO_MARK, lines.label(*where), text))
     # plain copies first: setting a comment changes the map the entries live in
     existing = [(k.ea, k.itp, str(v)) for k, v in map_items(c.user_cmts, 'user_cmts')] if c.user_cmts else []
     for a, itp, text in existing:
