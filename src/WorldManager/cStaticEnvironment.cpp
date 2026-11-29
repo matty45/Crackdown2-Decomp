@@ -99,6 +99,13 @@ namespace WorldManager
         return (m_nResourceState & resources) != 0;
     }
 
+    // CD2 0x82808D38: primary slot 155 (cBody vf155). IDA name FindCollisionResource; RuffKing/Burn declare the
+    // same virtual on cStaticEnvironment. Stores the collision resource payload into cStaticBody::m_pCollisionData.
+    void cStaticEnvironment::FindCollisionResource(GOM::cObjectPrototype *)
+    {
+        m_pCollisionData = (PHYSICS::cColData *)static_cast<RWS::CResource *>(m_apResources[0])->GetResource();
+    }
+
     void cStaticEnvironment::SetVisibility(bool bVisibility)
     {
         // Two expansions of the inline SetVisibility, as CD2 has them: one call with the argument folded to false

@@ -43,6 +43,7 @@ namespace Vehicle
             // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
         public:
             virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x826E1B70
+            virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x826E1C40 (table 0x82135E74)
         private:
             CD2_LAYOUT_CHECKS(cHeliPrototype,
                 CD2_SIZE(cHeliPrototype, 0x4C0)

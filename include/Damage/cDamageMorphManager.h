@@ -9,7 +9,8 @@
 
 #include "cd2/layout.h"
 
-namespace PHYSICS { class cDynamicBody; }
+namespace PHYSICS { class cDynamicBody; class cCustomMaterial; }
+namespace Fun_Runtime { class Vec3; }
 
 namespace Damage
 {
@@ -24,6 +25,8 @@ namespace Damage
         virtual void ClearDamage();
         virtual void ForceDamagedFraction(float fProportion);
         void ClearMorphSections();
+        // RuffKing's; CD2 0x825FC378, called by cVehicle::CalcHitMaterial (0x826D1748) as RuffKing's.
+        bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial);
 
     private:
         PHYSICS::cDynamicBody *m_pParent;               // 0x4

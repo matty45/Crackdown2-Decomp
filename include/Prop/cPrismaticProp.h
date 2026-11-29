@@ -78,7 +78,12 @@ namespace Prop
         {
         public:
             virtual void BeginState(Fun_Runtime::cStateMachine *pSM);
-            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM);
+            // Inline: cSlidingDoor's override expands it (0x82746D90: the cast selected branch-free, which only an
+            // inline call's argument gives). The out-of-line copy is 0x8273CE20.
+            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
+            {
+                static_cast<cPrismaticProp *>(pSM)->ForceToMin();
+            }
         };
         static Fun_Runtime::State *StaticRetSTATE_Min();
         virtual Fun_Runtime::State *RetSTATE_Min();   // slots 351/352
@@ -87,7 +92,11 @@ namespace Prop
         {
         public:
             virtual void BeginState(Fun_Runtime::cStateMachine *pSM);
-            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM);
+            // Inline, as STATE_Min's (cSlidingDoor 0x82746E20; out-of-line copy 0x8273CE38).
+            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
+            {
+                static_cast<cPrismaticProp *>(pSM)->ForceToMax();
+            }
         };
         static Fun_Runtime::State *StaticRetSTATE_Max();
         virtual Fun_Runtime::State *RetSTATE_Max();   // slots 353/354

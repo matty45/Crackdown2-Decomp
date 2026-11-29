@@ -66,3 +66,32 @@
 
     // CD2 0x82FD6DD0: enum object at 0x8383ABB4, table 0x8212CF1C.
     static cGameImportanceScriptRegistration g_cGameImportanceScriptRegistration;
+
+    // RuffKing's statement order, with CD2's extra fields where its constructor stores them.
+    inline void cNonGameBase::ConstructCommon()
+    {
+        m_pPrototype = 0;
+        m_pPreallocatedBlock = 0;
+        m_pOwner = 0;
+        m_pSpawner = 0;
+        m_pSquad = 0;
+        m_nNGBFlags = 0;
+        m_pPrincipalType = 0;
+        m_nUniqueID = 0;
+        m_n68 = -1;
+        m_nGameImportance = eGI_Default;
+        m_fPriority = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+        m_f70 = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+        m_pFirstChild = 0;
+        m_pNextSibling = 0;
+        m_n75 = 4;
+        m_n74 = 0;
+        m_nAVFlags = 0;
+        m_n78 = 1;
+        m_n7A = 0;
+    }
+
+    cNonGameBase::cNonGameBase()
+    {
+        ConstructCommon();
+    }

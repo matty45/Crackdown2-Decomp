@@ -246,7 +246,7 @@ namespace Prop
         virtual void vf281(); // 281: 0x8221A208
         virtual void vf282(); // 282: 0x82457A88
         virtual bool ShouldHaveObjectPathPhantom(); // 288: 0x8272AA00
-        virtual void vf295(); // 295: 0x82729D80
+        virtual void SpawnAttachedVFX(); // 295: 0x82729D80
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x82729DE0
         virtual bool IsA(const Fun_Runtime::cClass &) const; // cRegisteredClass 1: 0x82729318
         virtual bool IsSequential() const; // cReplicatedClass 6: 0x827E56A8

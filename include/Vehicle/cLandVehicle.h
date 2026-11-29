@@ -129,7 +129,8 @@ namespace Vehicle
         virtual void vf140();                                   // 140: 0x826C5B58
         virtual void vf143();                                   // 143: 0x82363D58
         virtual void vf144();                                   // 144: 0x826AB238
-        virtual void vf152();                                   // 152: 0x826C79E0
+        // CD2 slot 152 (CustomiseShapeReferenceFix): CD2 0x826C79E0 inlines hkReferencedObject::removeReference.
+        virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);    // 152: 0x826C79E0
         virtual void vf199();                                   // 199: 0x826C7A20
         virtual void vf200();                                   // 200: 0x826AB1C0
         virtual void vf202();                                   // 202: 0x826AB1B0
@@ -137,7 +138,7 @@ namespace Vehicle
         virtual void FullySubmergedEvent();                                   // 224: 0x826C30B0
         virtual void vf238();                                   // 238: 0x826AB1E8
         virtual float RetFwdMPH();                                   // 240: 0x8236E908
-        virtual void vf295();                                   // 295: 0x8229D758
+        virtual void SpawnAttachedVFX();                                   // 295: 0x8229D758
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);                                   // 296: 0x826C59E0
         virtual void vf319();                                   // 319: 0x826AB280
         virtual void vf321();                                   // 321: 0x826AB2A8

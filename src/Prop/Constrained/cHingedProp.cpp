@@ -286,16 +286,6 @@ namespace Prop
         return Ret_OK;
     }
 
-    void cHingedProp::STATE_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
-    {
-        static_cast<cHingedProp *>(machine)->ForceToMin();
-    }
-
-    void cHingedProp::STATE_Max::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
-    {
-        static_cast<cHingedProp *>(machine)->ForceToMax();
-    }
-
     void cHingedProp::STATE_Rotating_To_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
     {
         cHingedProp *prop = static_cast<cHingedProp *>(machine);

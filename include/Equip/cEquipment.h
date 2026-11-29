@@ -338,7 +338,7 @@ namespace Equip
             if (m_EquipmentStatus == STATUS_FREE)
                 PHYSICS::cNetDynamicBody::TriggerExitWater(fWaterLevel);
         }
-        virtual void vf295(); // 295: 0x82580578
+        virtual void SpawnAttachedVFX(); // 295: 0x82580578
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x82580578
         virtual void EndInterpolationOptional(); // 304: 0x82580578
         virtual void SetDeletingReason(char); // 309: 0x82580578

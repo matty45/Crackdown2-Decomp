@@ -5,6 +5,7 @@
 #include "PHYSICS/cBody.h"
 namespace PHYSICS
 {
+    class cColData;
     class cStaticBody : public cBody
     {
     public:
@@ -12,9 +13,13 @@ namespace PHYSICS
         cStaticBody();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static Fun_Runtime::cClass &StaticCreateClass();
-    private:
-        unsigned char m_unmodelled250[0x10];
-        CD2_LAYOUT_CHECKS(cStaticBody, CD2_SIZE(cStaticBody, 0x260))
+    protected:
+        // RuffKing name/type (0x290 there; Burn 0x200): CD2 0x8268AF20 clears it, 0x82808D38 stores GetResource().
+        PHYSICS::cColData *m_pCollisionData; // 0x250
+        unsigned char m_unmodelled254[0x260 - 0x254];
+        CD2_LAYOUT_CHECKS(cStaticBody,
+            CD2_SIZE(cStaticBody, 0x260)
+            CD2_OFFSET(cStaticBody, m_pCollisionData, 0x250))
     };
 }
 #endif

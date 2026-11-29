@@ -9862,7 +9862,7 @@ src/gom/cGameBase.cpp
 
 src/gom/cNonGameBase.cpp
   hot 0x823CBEA8   # cNonGameBase primary slot 46: forwards through cScriptHost subobject +0x1C, slot 3; reference primary name RetPosition
-  text 0x82652E90 0x82653588   # cNonGameBase descriptor/registration code; eGameImportance getter 0x82652E90 and writer 0x82653498, table 0x8212CF1C installed immediately after this object's named script registrar
+  text 0x82652E90 0x826536C8   # cNonGameBase descriptor/registration code; eGameImportance getter 0x82652E90 and writer 0x82653498, table 0x8212CF1C installed immediately after this object's named script registrar; extended 2026-11-29 to the constructor 0x82653588..0x826536C8, which installs this class's primary table 0x8212CDC0 and follows the range's last function with no other split between
   hot 0x823CBE60   # cNonGameBase class descriptor virtual getter
   init 0x82FD6C50   # cNonGameBase class descriptor pointer initialization
   init 0x82FD6D78   # names cNonGameBase under cScriptHost; registrar table 0x8212CF14

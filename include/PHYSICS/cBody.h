@@ -66,11 +66,16 @@ namespace PHYSICS
         // Primary slots 141..226: cBody's own virtuals. CD2's cBody table (0x8200C938, stored by the constructor
         // 0x82683400) has 227 slots. Names are not recovered yet; vfN is the slot index.
         virtual void vf141(); virtual void vf142(); virtual void vf143(); virtual void vf144(); virtual void vf145(); virtual void vf146();
-        virtual void vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void vf152();
+        // Slot 152: RuffKing's CustomiseShapeReferenceFix (vtable_offset 500). CD2 0x826C79E0 inlines
+        // hkReferencedObject::removeReference on the shape.
+        virtual void vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
         // 153/154 are RuffKing's CreateHavokPhysics/DeleteHavokPhysics: cEquipment's (0x82604F98, 0x82604FA0) create
         // the body physics, and delete it only when there is a rigid body, as RuffKing's do; its ResetHavokPhysics
-        // (0x82604FB8) calls 154 then 153.
-        virtual void CreateHavokPhysics(); virtual void DeleteHavokPhysics(); virtual void vf155(); virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); virtual void vf157(); virtual void vf158();
+        // (0x82604FB8) calls 154 then 153. Slot 155: CD2 cStaticEnvironment override 0x82808D38 is named
+        // FindCollisionResource(GOM::cObjectPrototype*) in IDA; cBody/cStaticBody hold nullsub (0x82580578).
+        // Slot 157 is RuffKing's CollisionEvent, the slot after RetCollidableQuality there too: cVehicle's override
+        // (0x826D4948) passes both arguments on to its controller's CollisionEvent, as RuffKing's does.
+        virtual void CreateHavokPhysics(); virtual void DeleteHavokPhysics(); virtual void FindCollisionResource(GOM::cObjectPrototype *); virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); virtual void CollisionEvent(float fDamage, cBody *pOtherObject); virtual void vf158();
         virtual void vf159(); virtual void vf160(); virtual void vf161(); virtual void vf162(); virtual void vf163(); virtual void vf164();
         virtual void vf165(); virtual void vf166(); virtual void vf167(); virtual void vf168(); virtual void vf169(); virtual void vf170();
         // Ret_pRB is the reference name; CD2 slot 172 at 0x82457858 returns m_pRigidBody (+0x224).

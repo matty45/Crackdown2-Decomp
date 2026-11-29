@@ -152,7 +152,7 @@ namespace Prop
 
     void cSlidingDoor::STATE_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
     {
-        static_cast<cSlidingDoor *>(pSM)->ForceToMin();
+        cPrismaticProp::STATE_Min::EnterPhysicalState(pSM);
         static_cast<cSlidingDoor *>(pSM)->CreatePathObject();
     }
 
@@ -163,7 +163,7 @@ namespace Prop
 
     void cSlidingDoor::STATE_Max::EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
     {
-        static_cast<cSlidingDoor *>(pSM)->ForceToMax();
+        cPrismaticProp::STATE_Max::EnterPhysicalState(pSM);
         static_cast<cSlidingDoor *>(pSM)->CreatePathObject();
     }
 

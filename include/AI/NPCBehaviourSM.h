@@ -43,6 +43,9 @@ namespace AI
     protected:
         virtual void ChangeState(unsigned char stateID);
         virtual IBehaviourState *GetState(unsigned char stateID) = 0;
+        // Burn's protected inline accessor (its m_nState is private). A switch on its result compiles to signed
+        // compares (cmpwi) where a switch on the member itself gives cmplwi (FreakBase::OnStuck).
+        unsigned char GetCurrentStateID() const { return m_nState; }
 
         IBehaviourState *m_pCurrentState;       // 0xC0
         unsigned char m_nState;                 // 0xC4

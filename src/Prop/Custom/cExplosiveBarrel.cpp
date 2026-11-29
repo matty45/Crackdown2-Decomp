@@ -113,6 +113,11 @@ namespace Prop
         UpdateBarrelFade();
     }
 
+    bool cExplosiveBarrel::CanHaveAttachedSatchelCharge(Fun_Runtime::Vec3 const &) const
+    {
+        return IsAlive() > 0;
+    }
+
     void cExplosiveBarrel::ReplicateInitialFields()
     {
         cProp::ReplicateInitialFields();

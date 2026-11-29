@@ -7667,7 +7667,7 @@
         "size": 128,
         "symbol": "?MakeNew@cCrowdZoneDataHolder@AI@@",
         "matching": false,
-        "note": "21.9%: new of a field-less cNonGameBase whose constructor CD2 inlines, storing the vptrs through r3 (the base constructor's return value): cross-module LTCG inlining. A plain compile keeps this in r31 even with __forceinline, and the LTCG model does not inline the constructor"
+        "note": "21.9% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
       }
     ],
     "src/AI/Mission/cDocksMission.cpp": [
@@ -22027,7 +22027,7 @@
         "size": 128,
         "symbol": "?MakeNew@cSurfaceProfile@PHYSICS@@",
         "matching": false,
-        "note": "5.4%: keeps this in r31 where CD2 uses the base constructor's returned r3 (cross-module constructor return, as the crowd/streaming factories); the deleting wrapper and IsA are EXACT. A forced-inline constructor taking the reference packet parameter gives 37 instructions against 32; implicit default construction leaves a constructor call"
+        "note": "5.4% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
       }
     ],
     "src/Prop/Custom/cHingedDoor.cpp": [
@@ -22295,16 +22295,12 @@
       {
         "address": "0x82744820",
         "size": 100,
-        "symbol": "?EnterPhysicalState@STATE_Min@cHingedDoor@Prop@@",
-        "matching": false,
-        "note": "20%: calls ForceToMin then CreatePathObject through the 0xEB0 subobject, as CD2; CD2 keeps pSM-0xE30 in r30 and selects it branch-free (subfic/subfe/and) for both casts, which per-file builds give as cmplwi/bne; looks like cHingedProp::STATE_Min::EnterPhysicalState inlined across files"
+        "symbol": "?EnterPhysicalState@STATE_Min@cHingedDoor@Prop@@"
       },
       {
         "address": "0x827448B0",
         "size": 100,
-        "symbol": "?EnterPhysicalState@STATE_Max@cHingedDoor@Prop@@",
-        "matching": false,
-        "note": "20%: as STATE_Min's (ForceToMax)"
+        "symbol": "?EnterPhysicalState@STATE_Max@cHingedDoor@Prop@@"
       }
     ],
     "src/Prop/Custom/cPintleFaceplate.cpp": [
@@ -23890,6 +23886,11 @@
         "address": "0x826C79C8",
         "size": 20,
         "symbol": "?CustomiseShape@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C79E0",
+        "size": 64,
+        "symbol": "?CustomiseShapeReferenceFix@cLandVehicle@Vehicle@@"
       },
       {
         "address": "0x82FE8A20",
@@ -26351,7 +26352,7 @@
         "size": 128,
         "symbol": "?MakeNew@cStreamingDataHolder@AI@@",
         "matching": false,
-        "note": "as cCrowdZoneDataHolder::MakeNew (21.9%)"
+        "note": "21.9% plain, 7/32 LTCG words: the same factory as cCrowdZoneDataHolder::MakeNew, which is LTCG exact since cNonGameBase's constructor 0x82653588 (a leaf that leaves r3 alone) was matched (2026-11-29); this file's LTCG model does not yet reach that constructor's body"
       }
     ],
     "src/AI/Behaviour/NPC/Mission_Specific/BeaconDropBehaviour.cpp": [
@@ -38634,9 +38635,7 @@
       {
         "address": "0x824B0308",
         "size": 116,
-        "symbol": "?OnStuck@FreakBase@AI@@",
-        "matching": false,
-        "note": "93.1%: only the two state compares differ, CD2 cmpwi against our cmplwi (the byte at 0xC4 read with lbz in both). Tried: switch in both case orders (CD2 lays the FollowRoute body first), if-chains, casts of the state to the enum, int and char, and LTCG; all compile cmplwi"
+        "symbol": "?OnStuck@FreakBase@AI@@"
       },
       {
         "address": "0x824B0380",
@@ -38655,10 +38654,8 @@
       },
       {
         "address": "0x824AD948",
-        "size": 96,
-        "symbol": "?OnCharacterEvent@FreakBase@AI@@",
-        "matching": false,
-        "note": "88%: only the event range test differs, CD2 cmpwi 2 / cmpwi 4 on the zero-extended byte parameter against our cmplwi; the same in LTCG. Tried literals and RuffKing's enum constants; cAgressiveResponseChaseBehaviour's equality form compiles cmplwi in CD2 too"
+        "size": 100,
+        "symbol": "?OnCharacterEvent@FreakBase@AI@@"
       },
       {
         "address": "0x824ADA20",
@@ -40645,7 +40642,7 @@
         "size": 268,
         "symbol": "??0cGenVehicleProfile@Vehicle@@",
         "matching": false,
-        "note": "9.9%: restores the 26-entry VFX array to -1, clears the four 12-entry damage arrays and sets the AI gear-change ratio to 0.6 with the right loop bodies, but keeps this in r31 where CD2 uses the base constructor's returned r3; search finds no improvement. The deleting destructor and three thunks are EXACT with this body present"
+        "note": "9.9% plain; its words are LTCG exact once the model links the matched cNonGameBase constructor (see cSurfaceProfile::MakeNew), but its static members are laid out wrong: the LTCG relocation check finds m_aVehicleVFX and the three damage-threshold/modifier statics at several addresses and initialized data at 0x8377AAC8 where CD2 has none. Fix the statics' types and order first."
       }
     ],
     "src/Prop/cVehicleDamageProp.cpp": [
@@ -42144,6 +42141,11 @@
         "address": "0x82743398",
         "size": 52,
         "symbol": "?TickUpdate@cExplosiveBarrel@Prop@@"
+      },
+      {
+        "address": "0x827435B0",
+        "size": 64,
+        "symbol": "?CanHaveAttachedSatchelCharge@cExplosiveBarrel@Prop@@UBA_NABVVec3@Fun_Runtime@@@Z"
       }
     ],
     "src/Prop/Custom/cGasCanister.cpp": [
@@ -42946,16 +42948,12 @@
       {
         "address": "0x82746D90",
         "size": 100,
-        "symbol": "?EnterPhysicalState@STATE_Min@cSlidingDoor@Prop@@",
-        "matching": false,
-        "note": "20%: as cHingedDoor's state callbacks: ForceToMin then CreatePathObject, CD2 selects pSM-0xE30 branch-free for both casts"
+        "symbol": "?EnterPhysicalState@STATE_Min@cSlidingDoor@Prop@@"
       },
       {
         "address": "0x82746E20",
         "size": 100,
-        "symbol": "?EnterPhysicalState@STATE_Max@cSlidingDoor@Prop@@",
-        "matching": false,
-        "note": "20%: as STATE_Min's (ForceToMax)"
+        "symbol": "?EnterPhysicalState@STATE_Max@cSlidingDoor@Prop@@"
       }
     ],
     "src/Prop/Custom/cTODSlidingDoor.cpp": [
@@ -43923,7 +43921,7 @@
         "size": 128,
         "symbol": "?MakeNew@cVFXSurfaceProfile@VFX@@",
         "matching": false,
-        "note": "as cSurfaceProfile::MakeNew (5.4%): r31 against the base constructor's returned r3"
+        "note": "as cSurfaceProfile::MakeNew (5.4% plain). LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
       }
     ],
     "src/VFX/ParticleSystem/cParticleEffectManager.cpp": [
@@ -51762,7 +51760,7 @@
         "size": 144,
         "symbol": "?MakeNew@cAgencyBuggy@Vehicle@@",
         "matching": false,
-        "note": "36.1%: RuffKing's cAgencyBuggyPrototype is modelled (0x4C0/0x540/0x544, size 0x550). CD2 zeroes the 128-byte suspension block with an inline 16-doubleword stdu loop; value-initialisation and a body memset both compile to a memset call"
+        "note": "36.1%: RuffKing's cAgencyBuggyPrototype is modelled (0x4C0/0x540/0x544, size 0x550). CD2 zeroes the 128-byte suspension block with an inline 16-doubleword stdu loop; value-initialisation and a body memset both compile to a memset call Lab 2026-11-29: c2 emits the counted stdu zero loop only for a value-initialised aggregate temporary (T(), then copied with a memcpy call) or an explicit loop of 64-bit zero stores; memset, XMemSet, member value-initialisation (m_BuggySusp()) and placement value-init stay calls in plain and LTCG builds, also with the class aligned to 8 or 16. CD2 zeroes in place and reuses the zero register for +0x540/+0x544."
       }
     ],
     "src/Vehicle/Agency/cAgencySports.cpp": [
@@ -55514,7 +55512,7 @@
         "size": 128,
         "symbol": "?MakeNew@cOutlines2@unknown@@",
         "matching": false,
-        "note": "as cSurfaceProfile::MakeNew (5.4%): r31 against the base constructor's returned r3"
+        "note": "as cSurfaceProfile::MakeNew (5.4% plain). LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
       }
     ],
     "src/cRenderToTextureManager.cpp": [
@@ -55868,6 +55866,11 @@
         "address": "0x828088B8",
         "size": 92,
         "symbol": "?IsA@cStaticEnvironment@WorldManager@@"
+      },
+      {
+        "address": "0x82808D38",
+        "size": 64,
+        "symbol": "?FindCollisionResource@cStaticEnvironment@WorldManager@@UAAXPAVcObjectPrototype@GOM@@@Z"
       }
     ],
     "src/cZoneManager.cpp": [
@@ -57374,6 +57377,57 @@
         "address": "0x826CFE90",
         "size": 56,
         "symbol": "?Show@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D4948",
+        "size": 68,
+        "symbol": "?CollisionEvent@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D4D58",
+        "size": 88,
+        "symbol": "?SetCollisionQuality@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D9408",
+        "size": 68,
+        "symbol": "?CreateObjectPathPhantom@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D9730",
+        "size": 176,
+        "symbol": "??1cVehiclePrototype@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D96E0",
+        "size": 80,
+        "symbol": "??_GcVehiclePrototype@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826DA5B8",
+        "size": 76,
+        "symbol": "?UpdateRenderMatrix@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D1748",
+        "size": 160,
+        "symbol": "?CalcHitMaterial@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D4990",
+        "size": 172,
+        "symbol": "?EnterGhostState@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D1800",
+        "size": 320,
+        "symbol": "?EventTriggerEndFire@cVehicle@Vehicle@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x826D2F68",
+        "size": 128,
+        "symbol": "?SpawnAttachedVFX@cVehicle@Vehicle@@"
       }
     ],
     "src/Vehicle/cVehicleController.cpp": [
@@ -60022,7 +60076,7 @@
         "size": 156,
         "symbol": "?MakeNew@cParticleEffectResourceHolder@VFX@@",
         "matching": false,
-        "note": "6.8%: keeps r31 where CD2 uses the base constructor's returned r3"
+        "note": "6.8% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
       },
       {
         "address": "0x827EEB98",
@@ -61859,6 +61913,11 @@
         "address": "0x8303FDB0",
         "size": 20,
         "symbol": "??__Fg_cGameImportanceScriptRegistration@@"
+      },
+      {
+        "address": "0x82653588",
+        "size": 320,
+        "symbol": "??0cNonGameBase@@QAA@XZ"
       }
     ],
     "src/PHYSICS/cDynamicBody.cpp": [

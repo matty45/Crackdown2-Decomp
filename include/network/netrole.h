@@ -23,7 +23,8 @@ namespace Network
         etNetRole m_eNetRole;
 
     public:
-        cNetRoleObject();
+        // Inline in Burn; CD2's cNonGameBase constructor (0x82653588) expands it (table 0x82102E64, role 3).
+        cNetRoleObject() : m_eNetRole(eNR_Authority) {}
         // Descriptive accessor name is ours; exposes the reference-named role member.
         etNetRole RetNetRole() const { return m_eNetRole; }
         // RuffKing's name; CD2 expands it (cDocksMission::TickUpdate 0x82474790 compares the role with 3).

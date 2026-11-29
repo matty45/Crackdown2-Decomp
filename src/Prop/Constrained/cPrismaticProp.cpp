@@ -274,13 +274,4 @@ namespace Prop
         return Ret_OK;
     }
 
-    void cPrismaticProp::STATE_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
-    {
-        static_cast<cPrismaticProp *>(machine)->ForceToMin();
-    }
-
-    void cPrismaticProp::STATE_Max::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
-    {
-        static_cast<cPrismaticProp *>(machine)->ForceToMax();
-    }
 }

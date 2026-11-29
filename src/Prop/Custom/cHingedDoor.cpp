@@ -105,7 +105,7 @@ namespace Prop
 
     void cHingedDoor::STATE_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
     {
-        static_cast<cHingedDoor *>(pSM)->ForceToMin();
+        cHingedProp::STATE_Min::EnterPhysicalState(pSM);
         static_cast<cHingedDoor *>(pSM)->CreatePathObject();
     }
 
@@ -116,7 +116,7 @@ namespace Prop
 
     void cHingedDoor::STATE_Max::EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
     {
-        static_cast<cHingedDoor *>(pSM)->ForceToMax();
+        cHingedProp::STATE_Max::EnterPhysicalState(pSM);
         static_cast<cHingedDoor *>(pSM)->CreatePathObject();
     }
 

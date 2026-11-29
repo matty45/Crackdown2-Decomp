@@ -5,10 +5,12 @@
 #include "PHYSICS/cBody.h"
 #include "PHYSICS/cIgnitable.h"
 #include "Havok/hkEntityActivationListener.h"
+#include "fun_runtime/stringc.h"
 namespace CHARACTER { class cCharacter; }
 namespace PHYSICS
 {
     class cBuoyancyAction;
+    class cUsePathPhantom;
 
     class cDynamicBody : public cBody, public cIgnitable, public hkEntityActivationListener
     {
@@ -27,9 +29,14 @@ namespace PHYSICS
             cDynamicBodyPrototype(const RWS::CAttributePacket &);
             // CD2 table 0x82131E40 (installed by the constructor 0x82686DD8) slot 1: 0x82686F98.
             virtual void HandleAttributes(const RWS::CAttributePacket &);
+            // CD2 0x82686F00 (outside the scaffolded files): destroys m_strAudioType, then calls cGameBasePrototype's
+            // destructor; cVehiclePrototype's destructor (0x826D9730) and four others call it.
+            virtual ~cDynamicBodyPrototype();
 
         private:
-            unsigned char m_unmodelled1F0[0x219 - 0x1F0];
+            // RuffKing's name, type and offset.
+            Fun_Runtime::cStringc m_strAudioType;   // 0x1F0
+            unsigned char m_unmodelled20C[0x219 - 0x20C];
         public:
             // RuffKing's name and offset; cProp's RetCollidableQuality (0x8272F1A0) reads it through IsCritical.
             bool m_bIsCritical;                 // 0x219
@@ -38,6 +45,7 @@ namespace PHYSICS
 
             CD2_LAYOUT_CHECKS(cDynamicBodyPrototype,
                 CD2_SIZE(cDynamicBodyPrototype, 0x280)
+                CD2_OFFSET(cDynamicBodyPrototype, m_strAudioType, 0x1F0)
                 CD2_OFFSET(cDynamicBodyPrototype, m_bIsCritical, 0x219))
         };
 
@@ -74,8 +82,12 @@ namespace PHYSICS
         virtual void TriggerEnterWater(float fWaterLevel);
         virtual void TriggerExitWater(float fWaterLevel);
         virtual void vf286();
-        virtual void vf287(); virtual bool ShouldHaveObjectPathPhantom(); virtual void vf289(); virtual void vf290(); virtual void vf291(); virtual bool IsInViewFrustum();
-        virtual void vf293(); virtual void vf294(); virtual void vf295(); virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); virtual void vf297(); virtual void vf298();
+        // 288 and 290 are RuffKing's ShouldHaveObjectPathPhantom and CreateObjectPathPhantom (consecutive there with
+        // IsInObjectPathPhantom between): cVehicle's 290 (0x826D9408) stores a requested path phantom, as RuffKing's.
+        virtual void vf287(); virtual bool ShouldHaveObjectPathPhantom(); virtual void vf289(); virtual void CreateObjectPathPhantom(); virtual void vf291(); virtual bool IsInViewFrustum();
+        // 295 and 296 are RuffKing's SpawnAttachedVFX and ReleaseAttachedVFX (consecutive there too): cVehicle's 295
+        // (0x826D2F68) spawns the engine and fire-point effects when on fire, as RuffKing's does.
+        virtual void vf293(); virtual void vf294(); virtual void SpawnAttachedVFX(); virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); virtual void vf297(); virtual void vf298();
         virtual void vf299(); virtual void vf300(); virtual void vf301(); virtual void vf302(); virtual void vf303();
         // RuffKing's inline query; CD2 inlines it into cVehicle's IsOkToInteract (0x826D6FC8).
         bool IsInWater() { return m_bInWater; }
@@ -99,7 +111,12 @@ namespace PHYSICS
         // RuffKing's name; CD2's EnterGhostState (0x826862F8, inline: cEquipment's 0x82605B90 expands it) sets it.
         bool m_bGhostState;                     // 0x2FE
     private:
-        unsigned char m_unknown2FF[0x420 - 0x2FF];
+        unsigned char m_unknown2FF[0x380 - 0x2FF];
+    protected:
+        // RuffKing's name and type; cVehicle's CreateObjectPathPhantom (0x826D9408) stores it here.
+        cUsePathPhantom *m_pObjectPathPhantom;  // 0x380
+    private:
+        unsigned char m_unknown384[0x420 - 0x384];
         // CD2: cDynamicBody's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
@@ -165,7 +182,8 @@ namespace PHYSICS
             CD2_SIZE(cDynamicBody, 0x420)
             CD2_OFFSET(cDynamicBody, m_pBuoyancyAction, 0x2DC)
             CD2_OFFSET(cDynamicBody, m_bInWater, 0x2F4)
-            CD2_OFFSET(cDynamicBody, m_bGhostState, 0x2FE))
+            CD2_OFFSET(cDynamicBody, m_bGhostState, 0x2FE)
+            CD2_OFFSET(cDynamicBody, m_pObjectPathPhantom, 0x380))
     };
 }
 #endif

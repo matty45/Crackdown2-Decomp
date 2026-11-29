@@ -12,6 +12,8 @@
 #include "Vehicle/cLandVehicle.h"
 #include "PHYSICS/cCustomVehicleInstance.h"
 #include "Havok/hkVehicleDriverInputAnalogStatus.h"
+#include "Havok/hkShape.h"
+#include "Havok/hkReferencedObject.inl"
 #include "rws/classfactory.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
@@ -245,5 +247,10 @@ namespace Vehicle
     void cLandVehicle::CustomiseShape(hkShape **ppCollisionShape)
     {
         CustomiseShape(ppCollisionShape, m_pVehicleData);
+    }
+
+    void cLandVehicle::CustomiseShapeReferenceFix(hkShape *pCollisionShape)
+    {
+        pCollisionShape->removeReference();
     }
 }

@@ -16,6 +16,9 @@ namespace Equip
         // the table store, then DetachAllSatchelCharges (0x82621968, RuffKing's name).
         virtual ~cSatchelChargeTarget() { DetachAllSatchelCharges(); }
         void DetachAllSatchelCharges();
+        // RuffKing's (out of line there, 0x826FAF58). CD2 has no copy: cVehicle's UpdateRenderMatrix (0x826DA5B8) and
+        // 0x82233248 expand it. Defined in Equip/cCWSatchelCharge.h, which has the charge's list link.
+        inline void UpdateAttachedSatchelCharges();
         virtual bool CanHaveAttachedSatchelCharge(const Fun_Runtime::Vec3 &) const;
         virtual cGameBase *RetSatchelAttachObject();
         virtual Fun_Runtime::Mtx RetSCTransform(int);

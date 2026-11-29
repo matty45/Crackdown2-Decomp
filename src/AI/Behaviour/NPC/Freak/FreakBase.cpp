@@ -158,8 +158,14 @@ namespace AI
     {
         if (eEventSubType == CHARACTER::eCEST_FullBodyPlayback)
         {
-            if (eEvent >= CHARACTER::eCE_Failed && eEvent <= CHARACTER::eCE_Interupted)
+            switch (eEvent)
+            {
+            case CHARACTER::eCE_Failed:
+            case CHARACTER::eCE_Finished:
+            case CHARACTER::eCE_Interupted:
                 OnFullBodyAnimFinished();
+                break;
+            }
         }
         else if (eEventType == CHARACTER::eCET_Stand && eEventSubType == CHARACTER::eCEST_180
                  && eEvent == CHARACTER::eCE_Finished)
@@ -260,7 +266,7 @@ namespace AI
 
     bool FreakBase::OnStuck()
     {
-        switch (m_nState)
+        switch (GetCurrentStateID())
         {
         case eState_FollowRoute:
             MoveToNextRouteNode();

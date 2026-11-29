@@ -9,6 +9,11 @@
 #include "WorldManager/cFadeInOutInterface.h"
 #include "fun_runtime/safedeletablepointer.h"
 
+namespace GOM
+{
+    class cObjectPrototype;
+}
+
 namespace WorldManager
 {
     class cStaticEnvironment : public PHYSICS::cStaticBody, public ResourceManager::cStreamingResourceClient, public cFadeInOutInterface
@@ -17,6 +22,10 @@ namespace WorldManager
         // CD2 factory 0x82808918 passes the packet to constructor 0x822A3D30.
         cStaticEnvironment(const RWS::CAttributePacket &);
         virtual ~cStaticEnvironment();
+        // CD2 primary slot 155 (cBody vtable slot; cBody/cStaticBody hold nullsub 0x82580578). IDA names 0x82808D38
+        // ?FindCollisionResource@cStaticEnvironment@WorldManager@@UAAXPAVcObjectPrototype@GOM@@@Z; RuffKing/Burn
+        // declare the same virtual on cStaticEnvironment.
+        virtual void FindCollisionResource(GOM::cObjectPrototype *pPrototype);
         virtual bool HasLoadedResources(eResourcesType);
         virtual unsigned char RetResourceState();
         virtual void TermClump();

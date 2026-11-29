@@ -29,6 +29,7 @@
 #include "Equip/cSatchelChargeTarget.h"
 #include "fun_runtime/vectorip.h"
 #include "fun_runtime/stringc.h"
+#include "fun_runtime/string.h"
 #include "Vehicle/cVehicleTurret.h"
 #include "PHYSICS/cBuoyancyAction.h"
 #include "PHYSICS/cVehicleControls.h"
@@ -40,7 +41,7 @@
 #include "rws/eventid.h"
 #include "rws/msg.h"
 
-namespace VFX { class cGlobalLight; }
+namespace VFX { class cGlobalLight; class cParticleEffectInstance; }
 namespace PHYSICS { class cDynamicBodyInteractionData; }
 namespace VEHICLE_CONTROL { class cVehicleController; }
 namespace CHARACTER { class cCharacterInterface; }
@@ -98,7 +99,7 @@ namespace Vehicle
         // Name, base and size (0x350, as RuffKing's static_assert) from RuffKing; CD2's MakeNew (0x826CC708) allocates
         // 0x350 bytes. Its constructor (0x826D95B8) initializes RuffKing's fields at their offsets from m_sProfileName
         // (0x280) to m_nColourCycleMax (0x318); from there CD2 has one more word, so m_strAudioVehicleType is at 0x334.
-        // The fields are not modelled yet.
+        // Only the fields a matched function uses are declared; the destructor (0x826D9730) destroys the three strings.
         class cVehiclePrototype : public PHYSICS::cDynamicBody::cDynamicBodyPrototype
         {
         public:
@@ -106,7 +107,9 @@ namespace Vehicle
             virtual ~cVehiclePrototype();                       // CD2 0x826D9730 (derived deleting destructors call it)
 
         private:
-            unsigned char m_unmodelled280[0x2B8 - 0x280];
+            // RuffKing's names and types.
+            Fun_Runtime::cString m_sProfileName;            // 0x280
+            Fun_Runtime::cString m_sDamageProfileName;      // 0x29C
         public:
             eVehicleType m_eVehicleType;                    // 0x2B8 (RuffKing's name and offset)
         private:
@@ -116,15 +119,26 @@ namespace Vehicle
             float m_VehicleSeatEntranceAngle;               // 0x2C4
             float m_VehicleSeatEntranceXZDistTolerance;     // 0x2C8
         private:
-            unsigned char m_unmodelled2CC[0x350 - 0x2CC];
+            unsigned char m_unmodelled2CC[0x2FC - 0x2CC];
+        public:
+            // RuffKing's name and offset; cVehicle::CreateObjectPathPhantom (0x826D9408) passes it as the volume.
+            float m_fVehicleSoundVolume;                    // 0x2FC
+        private:
+            unsigned char m_unmodelled300[0x334 - 0x300];
+            Fun_Runtime::cStringc m_strAudioVehicleType;    // 0x334 (RuffKing's name)
 
             // CD2: cVehiclePrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
             // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
         public:
-            virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x82683680
+            virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x826D97E0
+            virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x823BE588
         private:
             CD2_LAYOUT_CHECKS(cVehiclePrototype,
                 CD2_SIZE(cVehiclePrototype, 0x350)
+                CD2_OFFSET(cVehiclePrototype, m_sProfileName, 0x280)
+                CD2_OFFSET(cVehiclePrototype, m_sDamageProfileName, 0x29C)
+                CD2_OFFSET(cVehiclePrototype, m_fVehicleSoundVolume, 0x2FC)
+                CD2_OFFSET(cVehiclePrototype, m_strAudioVehicleType, 0x334)
                 CD2_OFFSET(cVehiclePrototype, m_eVehicleType, 0x2B8)
                 CD2_OFFSET(cVehiclePrototype, m_VehicleSeatEntranceAngle, 0x2C4)
                 CD2_OFFSET(cVehiclePrototype, m_VehicleSeatEntranceXZDistTolerance, 0x2C8))
@@ -206,7 +220,9 @@ namespace Vehicle
         virtual bool CreateParts(const char **, unsigned short); virtual void vf351(); virtual void vf352(); virtual void SetSteeringAngle(float); virtual float RetRoofCover(); virtual void vf355();
         virtual void vf356(); virtual void vf357(); virtual float RetSteeringAngle(); virtual float RetSteeringMaxAngle();
         virtual float RetTheoreticalMaxMPH();   // slot 360, CD2 0x826CC788
-        virtual void vf361(); virtual void vf362(); virtual void SetEngineDamage(float); virtual float RetEngineDamage(); virtual void vf365(); virtual void vf366();
+        // 361 and 362 follow RetTheoreticalMaxMPH as RuffKing's UpdateFunctionalDamage and UpdateVFXDamage do;
+        // SpawnAttachedVFX (0x826D2F68) calls 362 when not on fire, as RuffKing's calls UpdateVFXDamage.
+        virtual void UpdateFunctionalDamage(Damage::cDamage &Damage); virtual void UpdateVFXDamage(); virtual void SetEngineDamage(float); virtual float RetEngineDamage(); virtual void vf365(); virtual void vf366();
         virtual void vf367(); virtual void vf368(); virtual void vf369(); virtual void SetPhysicsLOD(unsigned char nNewLOD); virtual void EventPhysicsLODChange(unsigned char, unsigned char); virtual bool IsOnGround();
         virtual float RetNetworkDoorOpenCloseSpeed(unsigned char nSeatIdx); virtual void vf374(); virtual void vf375(); virtual void vf376(); virtual bool CheckForReplicationActivation(unsigned int *nRetCode); virtual void vf378();
         virtual unsigned char GetForceOpenMask(); virtual void vf380(); virtual void vf381(); virtual bool IsLightActive(VFX::cGlobalLight *pLight, unsigned char nLightType, unsigned char nIndex); virtual void vf383(); virtual void Hide();
@@ -231,11 +247,17 @@ namespace Vehicle
         virtual void vf433(); virtual void vf434(); virtual void vf435(); virtual void vf436(); virtual void vf437(); virtual void vf438();
         virtual void vf439(); virtual void vf440(); virtual void vf441();
 
+        // RuffKing's; CD2 0x826D4D58 (two callers) stores the quality in the rigid body's collidable.
+        void SetCollisionQuality(hkCollidableQualityType cqt);
+
     private:
         unsigned char m_unmodelled7B4[0x7D0 - 0x7B4];
         // RuffKing's names and types; the destructor (0x826CE0E8) destroys each of them (RuffKing order, CD2 offsets).
         Audio::cPhysicsBodyGameObject m_VehicleAudio;   // 0x7D0
-        unsigned char m_unmodelled898[0x8F4 - 0x898];
+        unsigned char m_unmodelled898[0x8E8 - 0x898];
+        // RuffKing's name and type, 0xC before m_Msg_Data_Modified as there; SetCollisionQuality compares it.
+        hkCollidableQualityType m_PrevQualityType;      // 0x8E8
+        unsigned char m_unmodelled8EC[0x8F4 - 0x8EC];
         RWS::CEventId m_Msg_Data_Modified;              // 0x8F4
         unsigned char m_unmodelled8FC[0xCCC - 0x8FC];
         // RuffKing's name and type, after m_apComponentFrames[122] as there (8-byte frames from 0x8FC); HandleEvents
@@ -272,7 +294,16 @@ namespace Vehicle
         // RuffKing's name; HandleEvents (0x826CE3F0) compares the message's ID with it and the destructor (0x826CE0E8)
         // unlinks and unregisters it.
         RWS::CEventId m_Msg_Vehicle_Controls;           // 0x1128
-        unsigned char m_unmodelled1130[0x115C - 0x1130];
+        // RuffKing's names and types, in its order after m_Msg_Vehicle_Controls up to m_fEngineHazeTimer (CD2's offsets
+        // 0x68 below RuffKing's); EventTriggerEndFire (0x826D1800) releases the engine and fire-point effects and
+        // clears the effect ID.
+        int m_nCurrentEngineEffectId;                   // 0x1130
+        VFX::cParticleEffectInstance *m_pEngineVFXInstance;         // 0x1134
+        VFX::cParticleEffectInstance *m_pEngineHazeInstance;        // 0x1138
+        VFX::cParticleEffectInstance *m_apFirePointInstance[2];     // 0x113C
+        cFrame m_aFirePointFrames[2];                   // 0x1144
+        float m_fExplosionTimer;                        // 0x1154
+        float m_fExplosionTimerStart;                   // 0x1158
         float m_fEngineHazeTimer;                       // 0x115C
         unsigned char m_unmodelled1160[0x1180 - 0x1160];
         Fun_Runtime::cVectorip<cVehicleSeat *, 6> m_VehicleSeats;
@@ -317,7 +348,7 @@ namespace Vehicle
         virtual void vf91(); // 91: 0x826D0910
         virtual void vf92(); // 92: 0x821F2308
         virtual void vf93(); // 93: 0x821D71C0
-        virtual void vf96(); // 96: 0x826D1748
+        virtual bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial); // 96: 0x826D1748
         virtual void vf114(); // 114: 0x822EFF00
         virtual float vf132(); // 132: 0x826DAA30
         virtual void vf140(); // 140: 0x826D3098
@@ -326,7 +357,7 @@ namespace Vehicle
         virtual void CreateHavokPhysics(); // 153: 0x821D0CD0
         virtual void DeleteHavokPhysics(); // 154: 0x826AB0F0
         virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); // 156: 0x826D93F0
-        virtual void vf157(); // 157: 0x826D4948
+        virtual void CollisionEvent(float fDamage, PHYSICS::cBody *pOtherObject); // 157: 0x826D4948
         virtual void vf163(); // 163: 0x822F2B50
         virtual void vf164(); // 164: 0x8226AB60
         virtual void vf167(); // 167: 0x826D9308
@@ -357,8 +388,8 @@ namespace Vehicle
         virtual void vf282(); // 282: 0x826AB170
         virtual void vf283(); // 283: 0x826DECE0
         virtual bool ShouldHaveObjectPathPhantom(); // 288: 0x82311E28
-        virtual void vf290(); // 290: 0x826D9408
-        virtual void vf295(); // 295: 0x826D2F68
+        virtual void CreateObjectPathPhantom(); // 290: 0x826D9408
+        virtual void SpawnAttachedVFX(); // 295: 0x826D2F68
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x826D2CF8
         virtual void vf298(); // 298: 0x8288FB78
         virtual void EndInterpolationOptional(); // 304: 0x826DAA40
@@ -409,6 +440,8 @@ namespace Vehicle
         bool IsDoorAngleOk();
         // RuffKing's; CD2's EventTriggerStartFire tail-calls 0x8231C688 with the effect ID, as RuffKing's does.
         void SpawnEngineVFX(int nEffectId);
+        // RuffKing's; CD2 0x822FDDF0, which SpawnAttachedVFX calls for a blown-up vehicle, as RuffKing's does.
+        void SpawnFirePoints(int nEffectId);
         // RuffKing's (out of line there, 0x82B40978); CD2's HandleEvents inlines the copy.
         void SetControls(cVehicleControls &VehicleControls) { m_VehicleControls = VehicleControls; }
     public:
@@ -432,6 +465,7 @@ namespace Vehicle
             CD2_OFFSET(cVehicle, m_VehicleTurrets, 0x1410)
             CD2_OFFSET(cVehicle, m_strName, 0x15C4)
             CD2_OFFSET(cVehicle, m_VehicleAudio, 0x7D0)
+            CD2_OFFSET(cVehicle, m_PrevQualityType, 0x8E8)
             CD2_OFFSET(cVehicle, m_Msg_Data_Modified, 0x8F4)
             CD2_OFFSET(cVehicle, m_VehicleControls, 0xCCC)
             CD2_OFFSET(cVehicle, m_pVehicleController, 0xD08)
@@ -447,6 +481,9 @@ namespace Vehicle
             CD2_OFFSET(cVehicle, m_ForceOpen, 0x1115)
             CD2_OFFSET(cVehicle, m_nPhysicsLOD, 0x111C)
             CD2_OFFSET(cVehicle, m_eEngineState, 0x1120)
+            CD2_OFFSET(cVehicle, m_nCurrentEngineEffectId, 0x1130)
+            CD2_OFFSET(cVehicle, m_apFirePointInstance, 0x113C)
+            CD2_OFFSET(cVehicle, m_aFirePointFrames, 0x1144)
             CD2_OFFSET(cVehicle, m_fEngineHazeTimer, 0x115C)
             CD2_OFFSET(cVehicle, m_nSystemGroup, 0x15E6))
     };

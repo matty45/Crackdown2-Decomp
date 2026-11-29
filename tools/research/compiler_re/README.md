@@ -97,6 +97,55 @@ an inline decision:
 
 Result: 13,613 of 13,613 in both models, and `verify` gates both.
 
+## Kill sets: which registers survive a call (2026-11-29)
+Read in IDA on c2.dll (names now in the XDK's `c2.dll.i64`) and confirmed by lab links:
+- **Recording.** `dop2_EncodeAndRelated` (0x10B751EC) calls `MscRecordInterProcRegInfo` (0x10B792A0) when
+  `0x10C262E4` is set (x86's `_BottomOpt`).
+  - `MscCollectUsedRegs` (0x10B79228) walks the final instruction list and adds every destination register (operand
+    kind 1) and the kill operand of every call (kind 11), skipping a self-call. The set is therefore transitive.
+  - The set is stored at call-graph node +0x60 when the node is the function's own (node +4).
+  - The gate (0x10B791EA) refuses a function whose COMDAT selection byte is 2 (pick-any): inline functions,
+    class-body members and template instances never record a set.
+- **Use.** Call lowering (0x10C0610E) starts from the default volatile set. For a direct call to a symbol with flag
+  0x100000 at +0x37 whose node holds a set, it removes each register the set lacks. Eligible are r3..r10 and the
+  FPR/VMX ranges; r0, r11 and r12 always die.
+- **Lab A/B.**
+  - Within one plain compile, and across files under `/LTCG`, a caller keeps values in r3 or f12 across a leaf that
+    does not write them.
+  - The callee may come before or after the caller in the file: callees are compiled first.
+  - A directly called virtual counts.
+  - An inline or template callee, or an indirect call, keeps the values in r31/f31.
+  - cSurfaceProfile::MakeNew became instruction-for-instruction CD2's when linked against a leaf cNonGameBase
+    constructor that leaves r3 alone (matching-notes, "Registers that survive a call").
+- **The per-file model (open).** Once the real constructor matched, the model still stubbed cNonGameBase.cpp. The
+  factory files also take the XDK's std exception deleting destructors from it, which every object can emit and
+  which the files reach only through vtables. `verify_ltcg.dependencies` links a file only if every symbol taken
+  from it is a matched function.
+  - Trial (2026-11-29, reverted): apply that test only to the symbols the file's code relocates against.
+  - Result: five factories and cGenVehicleProfile's constructor became LTCG exact. But many files gained
+    dependencies through the same header COMDATs: PedestrianGuard.cpp went from none to three. Its vf98 (no calls,
+    five float constants) then differed (4/14 words) through the float pool layout, while the whole-program model
+    keeps it exact.
+  - The rule change needs a model answer for the pool first.
+
+## Compare signedness of bytes (2026-11-29)
+`cmplwi` on a zero-extended byte appears only when the widening is in the compare's own expression. An inline
+getter's result, a local, or a switch over a contiguous case range keeps `cmpwi` (matching-notes, "A zero-extended
+byte compared with `cmpwi`"). The internals were not read.
+
+## c2scope (D:\Documents\Repos\c2scope)
+A tracer for c2.dll that patches a private copy and hooks c2's own functions: IL at any pass, register allocation,
+the scheduler, symbol keys. Its `docs/c2/port-x360.md` maps this exact c2.dll (sha256 `54c9b25b…`): Color, Globregs,
+Schedule, the driver passes, the symbol table. Its x86 docs (`ltcg.md`, `callee.md`, `ipa.md`) describe the kill-set
+and memory-summary machinery. Set up on Windows (2026-11-29):
+- `work/xdk/stage`: a copy of the XDK's `bin/win32` without IDA's files, with junctions for `include/xbox` and
+  `lib/xbox`.
+- `uv run tools/c2build.py setup --c2 xbox360`. Its tracer DLL is built with VS2008 SP1, which this machine lacks, so
+  `c2trace.dll` was built from `c2trace.DLL_SRC` with VS 18's `vcvars32` (`cl /O2 /MT /LD`) into the trace
+  toolchain's `VC/Bin`.
+- Then, for example: `uv run tools/c2trace.py --c2 xbox360 il t.cpp --func F -- /Ox /Ob1 /Gy /GF /GR- /GS-
+  /fp:fast /D_XBOX /DNDEBUG`.
+
 ## Source-shape sweeps (`tools/sweep.py`)
 Compiles named variants (text replacements in the source and headers) and reports each target function's match. Specs live in `sweeps/`. Results so far:
 - **`CalcRand*`:** `fmuls` operand order follows definition order (a local for the random value).
@@ -106,7 +155,14 @@ Compiles named variants (text replacements in the source and headers) and report
 
 ## Open
 - What enables the inliner and other dumps (the `-db#` / `-schdat#` semantics).
-- Operand order of commutative float ops (`CalcRand*`: CD2 `fmuls f7,f8,f11`, ours `f7,f11,f8`; source operand order does not change it).
+- Operand order of commutative float ops (`CalcRand*`: CD2 `fmuls f7,f8,f11`, ours `f7,f11,f8`; source operand order
+  does not change it). The mechanism is known from c2scope (`docs/c2/symkeys.md`, ported to this c2.dll):
+  `OptLeftWeightTree` sorts commutative operands by a weight whose low bits hash each operand's symbol key, and keys
+  are allocated in first-reference IL order (parameters first). That is why defining the value in its own statement
+  moves it. `uv run tools/symkeys.py --c2 xbox360 sites ...` lists a function's sorts.
+- The counted `stdu` zero loop (cAgencyBuggy's prototype): c2 emits it for a value-initialised aggregate temporary
+  and for explicit 64-bit zero loops, never for `memset`/`XMemSet` or member value-initialisation (lab 2026-11-29).
+  The in-place form CD2 has is not reproduced.
 
 ## Scripts
 | Script | Purpose |

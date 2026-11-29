@@ -29,7 +29,8 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   pointer and FOV. Default member construction followed by event type 1, vector Zero(), null safe-pointer assignment
   and FOV 60 reproduces the operations, but retains this in r31 across cBasePatrolRouteEvent's call; plain diff has
   68 instructions against CD2's 61, and the local LTCG check reaches 7.4%. CD2 uses the base constructor's returned
-  pointer directly (0x824BFA80, unscaffolded). Probe removed; the reference-named typed layout remains.
+  pointer directly (0x824BFA80, unscaffolded). Probe removed; the reference-named typed layout remains. Cause: the
+  base constructor's kill set, not its return value (matching notes, "Registers that survive a call"): match 0x824BFA80 as a leaf first.
 
 ## src/AI/cBreachHole.cpp
 
@@ -64,7 +65,8 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cCellStrongholdMission::Update` (0x82475148): RuffKing's body (early return when complete, then a two-case switch)
   gives every instruction, but CD2 keeps m_fResetTimer and m_fCurrResetTime in f9/f10 across the call to
   RWS::Time::RetDeltaTimeSecs (0x827671D0): whole-program LTCG knows the callee leaves them alone; the single-file
-  models reload them (30.6% plain and LTCG). Body removed; the declaration stays for TickUpdate.
+  models reload them (30.6% plain and LTCG). Body removed; the declaration stays for TickUpdate. The mechanism is the
+  callee's kill set (matching notes, "Registers that survive a call"): match 0x827671D0 out of line first.
 
 ## src/AI/Mission/cTacticalObjective.cpp
 
@@ -97,7 +99,10 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cExplosivesSkillProfile::MakeNew` (0x827530D0): typed shared base/string/event layout gives 38/48 words with
   forced-inline construction; initializer-list versus body assignment is identical. CD2 stores the primary vptr through
   the base constructor's returned pointer before the secondary tables; the current compiler schedules that store through
-  the saved object pointer. Ordinary inline leaves a constructor call. Probe removed.
+  the saved object pointer. Ordinary inline leaves a constructor call. Probe removed. Cause: cNonGameBase's
+  constructor 0x82653588 is a leaf that never writes r3 (matching notes, "Registers that survive a call"); it is
+  matched since 2026-11-29, but the per-file LTCG model does not link it yet
+  (tools/research/compiler_re/README.md, "The per-file model").
 
 ## src/cGodRaysControl.cpp
 
@@ -170,7 +175,7 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 
 - `Equip::cWeapon::ProcessReloading` (0x8221BF38): the typed timer decrement and idle transition have the right
   structure, but CD2 keeps this in r3 across its delta-time call (0x827671D0), where the current plain/LTCG model uses
-  r31 and restores r3. The callee is unmatched and therefore correctly remains opaque to LTCG; reconstruct and match it
+  r31 and restores r3: the callee's kill set (matching notes, "Registers that survive a call"). The callee is unmatched and therefore correctly remains opaque to LTCG; reconstruct and match it
   before retrying. Probe removed.
 - `Equip::cWeapon` constructor (0x82609AA8): typed own fields and the shared Mtx default identity constructor give 20/63
   words in plain and LTCG. CD2 retains a matrix-address calculation, reverses the live zero/one constant registers, and
@@ -215,11 +220,12 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 
 ## src/PHYSICS/cWaterProfile.cpp
 
-- `cWaterProfile` factory, deleting wrapper and attribute handler (0x82697560/0x826976B0/0x82697740): construction sets
-  the shared max height to 50.0f and the ground level to `CONST_FLOAT_0`. An inline constructor stays out of line;
-  `__forceinline` expands the right body but adds five instructions keeping `this` across the external `cNonGameBase`
-  constructor, where CD2 uses its returned r3 (the cross-module constructor return of the surface-profile factories):
-  recover the base constructor before retrying. The deleting wrapper has the water-zone wrapper's problem. Typed 0x2C
+- `cWaterProfile` factory and attribute handler (0x82697560/0x82697740): construction sets the shared max height to
+  50.0f and the ground level to `CONST_FLOAT_0`. An inline constructor stays out of line; `__forceinline` expands the
+  right body but adds five instructions keeping `this` across the external `cNonGameBase` constructor, where CD2 uses
+  r3: the leaf 0x82653588's kill set, not a return value (matching notes, "Registers that survive a call"). That
+  constructor is matched (2026-11-29); a retry also needs the per-file LTCG model to link cNonGameBase.cpp
+  (tools/research/compiler_re/README.md, "The per-file model"). Typed 0x2C
   water settings and case order 0..4,6..8,5,9,10 give 216/219 plain handler words; LTCG hoists its shared float pool
   into an extra saved register, and the expanded cWave::Setup reads another object's g_GlobalConstants. Probes removed;
   the inline empty destructor and design-build override keep the existing IsA's virtual ABI (23/23 words in both modes).
@@ -240,7 +246,12 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   runtime-initializer probe; removed, unpromoted.
 - Shared prop-state BeginState (0x8273F8D8): SetMotion(eMT_DYNAMIC), followed by a typed owner conversion and
   physical-state flag test, gives all 33 instructions but branches for the second base conversion where CD2 masks it.
-  Probe removed.
+  Probe removed. 2026-11-29: the test is RuffKing's cNonGameBase::IsInPhysicalState (bit 0 of +0x79, `NGB_PHYSICAL`),
+  then virtual slot 3 (EnterPhysicalState). `static_cast<cSpinningProp *>(pSM)->IsInPhysicalState()` with an inline
+  accessor still branches (78.8%): the masked select needs the cast computed inside an inlined body (matching notes,
+  "A null-checked cast selected branch-free"). Open first: whose function this is. Nine state tables hold it, one
+  installed from the order-list region (0x8220B240), and RuffKing defines cPivotBasedProp::STATE_Base::BeginState
+  out of line, so it may be STATE_Base's inherited BeginState rather than eight folded overrides.
 
 ## src/Prop/cProp.cpp
 
@@ -301,7 +312,8 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cVehicle::HandleTryToCloseAlterantiveDoorPermissionQuery` (0x826DEA30, slot 424): RuffKing's body (RetSwapSeat,
   inline RetVehicleSeat, seat RetStatus == eVSS_Unoccupied, CanSeatDoorBeClosed, IsUpRight) gives every instruction, but
   CD2 keeps the swap seat in r4 across the call to the leaf cVehicleSeat::RetStatus (0x826DFBE8): whole-program LTCG
-  knows the callee leaves r4 alone; plain and LTCG models keep it in a saved register (30.6%). Removed.
+  knows the callee leaves r4 alone; plain and LTCG models keep it in a saved register (30.6%). Removed. The mechanism is
+  the callee's kill set (matching notes, "Registers that survive a call"): RetStatus must be an out-of-line (not class-body) function, matched first.
 
 ## src/VEHICLE_CONTROL/cHelicopterController.cpp
 
@@ -333,7 +345,7 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 ## src/VFX/cPlaceableLight.cpp
 
 - cPlaceableLight::MakeNew (0x82801E18): needs the base constructor's returned r3 (as the surface-profile factories);
-  probe removed.
+  probe removed. That is the kill set of its base constructor 0x823D1F80 (matching notes, "Registers that survive a call").
 
 ## src/WorldManager/cStaticEnvironment.cpp
 
@@ -360,7 +372,8 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - Patrol-event factories (`cFreakExplodeEvent`, `cFreakSniperEvent`, `cReaperJumpEvent`, `cReaperPropAttackEvent`):
   corrected shared RWS bases and the 0x90-byte layout; still 5 extra instructions because CD2 uses the return of
   cBasePatrolRouteEvent's constructor directly, while the standard build retains this in r31. The base constructor at
-  0x824BFA80 is not in a scaffolded split, so it cannot be promoted as a matched LTCG dependency.
+  0x824BFA80 is not in a scaffolded split, so it cannot be promoted as a matched LTCG dependency. The mechanism is that
+  constructor's kill set, not its return value (matching notes, "Registers that survive a call").
 - `cGameBase::RetClass` (0x824CDC40) and `cScriptHost::RetClass` (0x823E5800): byte-exact probes, but they lie outside
   both the order-list region and their classes' cold ranges; excluded until the source ownership of these surviving
   COMDAT copies is established. Do not disguise cold code as a hot split entry.

@@ -75,7 +75,12 @@ namespace Prop
         {
         public:
             virtual void BeginState(Fun_Runtime::cStateMachine *pSM);
-            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM);
+            // Inline: cHingedDoor's override expands it (0x82744820: the cast selected branch-free, which only an
+            // inline call's argument gives). The out-of-line copy is 0x82738A40.
+            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
+            {
+                static_cast<cHingedProp *>(pSM)->ForceToMin();
+            }
         };
         static Fun_Runtime::State *StaticRetSTATE_Min();
         virtual Fun_Runtime::State *RetSTATE_Min();                       // slots 347/348 (0x82737300)
@@ -84,7 +89,11 @@ namespace Prop
         {
         public:
             virtual void BeginState(Fun_Runtime::cStateMachine *);
-            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM);
+            // Inline, as STATE_Min's (cHingedDoor 0x827448B0; out-of-line copy 0x82738A58).
+            virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *pSM)
+            {
+                static_cast<cHingedProp *>(pSM)->ForceToMax();
+            }
         };
         static Fun_Runtime::State *StaticRetSTATE_Max();
         virtual Fun_Runtime::State *RetSTATE_Max();                       // slots 349/350 (0x82737350)

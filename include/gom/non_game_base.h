@@ -30,7 +30,8 @@
 #include "gom/object_prototype.h"
 #include "cd2/layout.h"
 
-namespace GOM { class cSpawner; }
+namespace GOM { class cSpawner; class cMemoryBlock; }
+namespace AI { class Squad; }
 namespace Kaim { class CEntity; }
 namespace Activity { class cSpawnPointBase; }
 
@@ -48,40 +49,50 @@ class cNonGameBase : public RWS::CAttributeHandler, public RWS::CEventHandler, p
     public Network::cNetRoleObject
 {
 private:
+    // The constructor (0x82653588) leaves +0x40 alone.
     unsigned int m_unk40;
 protected:
+    // The fields below carry RuffKing's names. RuffKing's ConstructCommon initialises them in this statement order:
+    // prototype, preallocated block, owner, spawner, squad, flags, principal type, unique ID, importance, priority,
+    // first child, next sibling, AV flags. CD2's constructor stores the same sequence at these offsets.
     GOM::cObjectPrototype *m_pPrototype;    // 0x44
-private:
-    unsigned char m_pad48[0x4C - 0x48];
-    // RuffKing m_pOwner. CD2's constructor 0x82653588 clears +0x4C;
+    GOM::cMemoryBlock *m_pPreallocatedBlock; // 0x48
     // cGameBase::RetOwnerGameObject (0x82651AB8) reads it and tests its runtime class.
-    cNonGameBase *m_pOwner;
-protected:
-    char *m_p50;
-private:
-    unsigned char m_pad54[0x5C - 0x54];
-protected:
-    // RuffKing's name/type; CD2 0x8245B634 reads the mission prop's spawn point here.
-    Activity::cSpawnPointBase *m_pSpawner;
-private:
-    unsigned char m_unknown60[0x64 - 0x60];
-protected:
+    cNonGameBase *m_pOwner;                 // 0x4C
+    cNonGameBase *m_pFirstChild;            // 0x50
+    cNonGameBase *m_pNextSibling;           // 0x54
+    AI::Squad *m_pSquad;                    // 0x58
+    // CD2 0x8245B634 reads the mission prop's spawn point here.
+    Activity::cSpawnPointBase *m_pSpawner;  // 0x5C
+    const Fun_Runtime::cClass *m_pPrincipalType; // 0x60
     int m_nUniqueID;                        // 0x64
 private:
-    unsigned char m_pad68[0x76 - 0x68];
+    // Not in RuffKing; the names are ours. The constructor sets -1, CONST_FLOAT_0, 0 and 4.
+    int m_n68;                              // 0x68
 protected:
-    // RuffKing's names: slot 51 (SetGameImportance, 0x823CBF38) stores the byte at +0x76 and slot 52 returns it; slot 56
-    // (0x823CBF58) returns the byte at +0x77, as RuffKing's RetAVFlags returns m_nAVFlags.
+    float m_fPriority;                      // 0x6C
+private:
+    float m_f70;                            // 0x70
+    unsigned char m_n74;                    // 0x74
+    unsigned char m_n75;                    // 0x75
+protected:
+    // Slot 51 (SetGameImportance, 0x823CBF38) stores the byte at +0x76 and slot 52 returns it; slot 56 (0x823CBF58)
+    // returns the byte at +0x77, as RuffKing's RetAVFlags returns m_nAVFlags.
     unsigned char m_nGameImportance;        // 0x76
     unsigned char m_nAVFlags;               // 0x77
 private:
-    unsigned char m_pad78[0x79 - 0x78];
+    // Not in RuffKing; the name is ours. The constructor sets 1.
+    unsigned char m_n78;                    // 0x78
 protected:
-    // RuffKing's name (its last byte, 0xAA there); cLandVehicle's CanTurnOnPoliceLights (0x826C2B30) and
+    // RuffKing's last byte (0xAA there); cLandVehicle's CanTurnOnPoliceLights (0x826C2B30) and
     // CanTurnOnExhaustFumes (0x826C2BB0) test bit 1 of the byte at 0x79 where RuffKing's test m_nNGBFlags & 2.
     unsigned char m_nNGBFlags;              // 0x79
 private:
-    unsigned char m_pad7A[0x7C - 0x7A];
+    // Not in RuffKing; the name is ours. The constructor clears it.
+    unsigned char m_n7A;                    // 0x7A
+    unsigned char m_pad7B[0x7C - 0x7B];
+    // RuffKing's: the constructors' shared field initialisation (inline: CD2's constructor calls nothing).
+    void ConstructCommon();
 
 public:
         cNonGameBase *RetOwner() const { return m_pOwner; }
@@ -113,7 +124,10 @@ public:
     virtual ~cNonGameBase();
     virtual const Fun_Runtime::cClass &RetClass() const;
     virtual bool IsA(const Fun_Runtime::cClass &) const;
-    virtual void HandleAttributes(const RWS::CAttributePacket &);
+    // Inline, as Burn declares it. CD2's out-of-line copy (0x827FBD60, slot 1 of the table the constructor stores)
+    // only tail-calls CAttributeHandler's empty body (0x82580578), which qualified calls from derived classes
+    // (cRopes::HandleAttributes) reach directly.
+    virtual void HandleAttributes(const RWS::CAttributePacket &packet) { RWS::CAttributeHandler::HandleAttributes(packet); }
     virtual Fun_Runtime::RetVal Term();
     virtual int RetUniqueID();
     virtual void HandleEvents(RWS::CMsg &);
@@ -214,11 +228,23 @@ public:
         CD2_SIZE(cNonGameBase, 0x7C)
         CD2_OFFSET(cNonGameBase, m_pPrototype, 0x44)
         CD2_OFFSET(cNonGameBase, m_pSpawner, 0x5C)
+        CD2_OFFSET(cNonGameBase, m_pPreallocatedBlock, 0x48)
         CD2_OFFSET(cNonGameBase, m_pOwner, 0x4C)
-        CD2_OFFSET(cNonGameBase, m_p50, 0x50)
+        CD2_OFFSET(cNonGameBase, m_pFirstChild, 0x50)
+        CD2_OFFSET(cNonGameBase, m_pNextSibling, 0x54)
+        CD2_OFFSET(cNonGameBase, m_pSquad, 0x58)
+        CD2_OFFSET(cNonGameBase, m_pPrincipalType, 0x60)
         CD2_OFFSET(cNonGameBase, m_nUniqueID, 0x64)
+        CD2_OFFSET(cNonGameBase, m_n68, 0x68)
+        CD2_OFFSET(cNonGameBase, m_fPriority, 0x6C)
+        CD2_OFFSET(cNonGameBase, m_f70, 0x70)
+        CD2_OFFSET(cNonGameBase, m_n74, 0x74)
+        CD2_OFFSET(cNonGameBase, m_n75, 0x75)
         CD2_OFFSET(cNonGameBase, m_nGameImportance, 0x76)
-        CD2_OFFSET(cNonGameBase, m_nNGBFlags, 0x79))
+        CD2_OFFSET(cNonGameBase, m_nAVFlags, 0x77)
+        CD2_OFFSET(cNonGameBase, m_n78, 0x78)
+        CD2_OFFSET(cNonGameBase, m_nNGBFlags, 0x79)
+        CD2_OFFSET(cNonGameBase, m_n7A, 0x7A))
 };
 
 #endif // GOM_NON_GAME_BASE_H

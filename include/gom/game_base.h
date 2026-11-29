@@ -9,6 +9,7 @@
 namespace Damage { class cDamage; }
 namespace GOM { class cPointOfInterest; }
 namespace CHARACTER { class cCharacter; }
+namespace PHYSICS { class cCustomMaterial; }
 __declspec(align(16)) class cGameBase : public RWS::CSystemCommands, public cNonGameBase
 {
     public:
@@ -79,7 +80,10 @@ public:
     virtual void vf77(); virtual void vf78(); virtual void vf79();
     virtual void vf80(); virtual void vf81(); virtual void vf82(); virtual void vf83(); virtual void vf84(); virtual void vf85();
     virtual void vf86(); virtual void vf87(); virtual void vf88(); virtual void vf89(); virtual void vf90(); virtual void vf91();
-    virtual void vf92(); virtual void vf93(); virtual void vf94(); virtual void vf95(); virtual void vf96(); virtual void vf97();
+    // Slot 96: RuffKing's CalcHitMaterial (a cBody virtual there); cGameBase's body (0x827E56A8) returns false and
+    // cVehicle's (0x826D1748) asks its damage morph manager, as RuffKing's cVehicle::CalcHitMaterial does.
+    virtual void vf92(); virtual void vf93(); virtual void vf94(); virtual void vf95();
+    virtual bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial); virtual void vf97();
     // CD2 slot 98 (0x82651D68) copies IdentityMtx into the output, as RuffKing
     // cGameBase::GetAimMatrix (0x8274B830) does. Other vf98 declarations in the
     // non-game behaviour hierarchy belong to a separate interface.

@@ -42,7 +42,11 @@ namespace Equip
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const Fun_Runtime::cClass &RetClass() const;
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // RuffKing's name; CD2 0x8261B358. cSatchelChargeTarget::UpdateAttachedSatchelCharges calls it for each charge.
+        void UpdateAttachment();
     protected:
+        // The target walks the attached charges' list (UpdateAttachedSatchelCharges, inline below).
+        friend class cSatchelChargeTarget;
         // RuffKing's members after the perception base, 0x90 lower in CD2 (the 16-byte alignment of the first matrix puts
         // it at 0x9E0): RetExplosionSurfaceID (0x8261C130) returns the material at +0xAC8 when the stuck flag at +0xACC
         // is set, and CanForceNetTransform (0x8261CA48) first tests the attach object at +0xAC4.
@@ -124,5 +128,12 @@ namespace Equip
         virtual void Reorient(const Fun_Runtime::Vec3 &, const Fun_Runtime::Vec3 &); // 436: 0x8261AAB0
         virtual bool CanAttachToBody(PHYSICS::cBody *) const; // 437: 0x8288FB78
     };
+
+    // Declared in Equip/cSatchelChargeTarget.h; defined here, where cCWSatchelCharge is complete.
+    inline void cSatchelChargeTarget::UpdateAttachedSatchelCharges()
+    {
+        for (cCWSatchelCharge *pSatchel = m_pFirstSatchel; pSatchel; pSatchel = pSatchel->m_pNextAttached)
+            pSatchel->UpdateAttachment();
+    }
 }
 #endif

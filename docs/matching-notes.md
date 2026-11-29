@@ -365,6 +365,19 @@ both. History belongs in git, not here.
   tested with `!= 0` adds `clrlwi; addic; subfe`.
 - An if/else store gives CD2's select: `if (b) p = &m_A; else p = &m_B;` with two members of different derived types
   compiles to the merged form (both addresses computed, one branch, one store) with no ternary or cast.
+- **A null-checked cast selected branch-free (`subfic` / `subfe` / `and`) passed through an inline function.** The
+  pattern is `subfic rT, p, 0; addi rA, p, -k; subfe rM, rX, rX; and rD, rM, rA` for `p ? p - k : 0`. A cast written
+  inside an inlined function's body, or returned by one, compiles to it. A cast written in the function itself
+  compiles to `cmplwi` / `addi` / `bne` / `li 0`, whether it is a call's `this`, an inline accessor's `this` or a
+  named local. Lab A/B (2026-11-29):
+  - `Base::STATE_Min::EnterPhysicalState(pSM)` (an in-class virtual called qualified, casting inside) and
+    `D::RetDoor(pSM)->F()` (an inline returning the cast) give the select;
+  - `static_cast<D *>(pSM)->ForceToMin()` and `D *p = static_cast<D *>(pSM);` branch, and so does
+    `static_cast<D *>(pSM)->IsInPhysicalState()` with an inline accessor.
+  - CD2 also keeps `p - k` in a saved register and repeats only the mask after the call.
+
+  cHingedDoor's and cSlidingDoor's STATE_Min/STATE_Max::EnterPhysicalState became exact by calling the base prop's
+  handler, now in-class inline, before their own CreatePathObject.
 - Constructor called with only `this` (r4 untouched) means the constructor takes no packet argument: `MakeNew` is
   `new X()` / `new X`, even though `MakeNew` itself receives the packet.
 - A `short` member passed to an `int` parameter (`f(m_nHandle)` with `void f(int)`) gives `lhz` + `extsh`; a `short`
@@ -372,6 +385,17 @@ both. History belongs in git, not here.
 - Signed versus unsigned compares follow the expression type exactly: `cmpwi` against a byte-swapped value needs
   `(int)rwSwap32(x) == 1`. `fctidz` + `stfiwx` (not `fctiwz`) is a float converted to an UNSIGNED int: declare the
   destination `unsigned int`.
+- **A zero-extended byte compared with `cmpwi` went through an inline getter or a local.** C promotes an `unsigned char`
+  to `int`, so its compares are signed; c2 turns them into `cmplwi` only when the widening sits in the compare's own
+  expression. Lab A/B (2026-11-29), each with the same `lbz`/`clrlwi`:
+  - `cmplwi`: `switch (s->uc)`, `switch ((int)s->uc)`, `switch ((Enum)s->uc)` with separate cases,
+    `s->uc == 11`, `(int)e >= 2`, `e == 2 || e == 3 || e == 4`;
+  - `cmpwi`: `switch (GetCurrentStateID())` (an inline getter returning `unsigned char`, `int` or an enum),
+    `int v = s->uc; switch (v)`, `Enum e = (Enum)s->uc; if (e == ...)`, and a `switch` whose cases form a range
+    (`case 2: case 3: case 4:` gives `cmpwi 2` / `cmpwi 4`), even on the byte itself.
+  A `signed char` keeps its `extsb` in an if-chain, but a two-case switch on it compiles `lbz` + `cmplwi`. FreakBase's
+  OnStuck (Burn's protected `GetCurrentStateID()`; Burn's `m_nState` is private) and OnCharacterEvent (a switch over
+  the three finishing events) became exact this way.
 - An explicit float `if`/`else` can preserve a branch that a ternary removes. In the spinning prop's anticlockwise
   motor entry (0x8273F7E8), `speed = input < 0 ? input : -input` becomes `fsel` after CreateConstraint
   (29 instructions versus CD2's 35). Assigning `speed` in the two explicit arms emits CD2's branch before
@@ -702,6 +726,27 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   once they are matched. If a function differs only in its frame size or in which registers survive a call, match the
   callee first. Conversely, declare a template instantiation that another file owns (the `std::vector` reserve at
   0x826104B8) as external, or the single-file model specializes it.
+- **Registers that survive a call come from the callee's kill set.** c2 compiles callees before callers and records
+  every register a function's final code writes, through its own calls (`MscCollectUsedRegs`/
+  `MscRecordInterProcRegInfo`, c2 0x10B79228/0x10B792A0). A caller then keeps values in r3..r10 and f-registers across
+  a call to a callee that does not write them. Lab A/B (2026-11-29):
+  - It works within one plain compile, the callee before or after the caller in the file, and across files under
+    `/GL` + `/LTCG`. It is transitive through callees that have bodies.
+  - It covers ordinary functions and directly called virtuals (`T::V()`).
+  - It never covers inline functions, class-body members or template instances, even under LTCG. They are pick-any
+    COMDATs, and c2's recording gate (0x10B791EA) skips selection 2.
+  - It never covers indirect calls or callees without a body. r0, r11 and r12 always die at a call.
+
+  **"Uses the base constructor's returned r3" is this.** cNonGameBase's constructor 0x82653588 is a leaf that writes
+  r4..r11 and f0 but never r3, so CD2's `new` factories store their vptrs through r3 after the call, with no r31 and
+  no `mr`. cSurfaceProfile::MakeNew came out instruction-for-instruction as CD2's in an LTCG link against a leaf
+  constructor that leaves r3 alone, and with r31 against the opaque one. The same holds for "keeps the swap seat in r4"
+  and "keeps f9/f10 across RetDeltaTimeSecs". A caller like that waits for its callee: match the callee as an
+  out-of-line function first. The callee must also really be a leaf. Under `/Ob1` even LTCG expands only functions
+  declared inline. Our cNonGameBase constructor first called cNetRoleObject's out-of-line constructor and then ended
+  with `mr r3`; with that constructor inline (as in Burn) and RuffKing's ConstructCommon inline, it matched
+  (2026-11-29). Its factories are exact in a per-file LTCG model that links cNonGameBase.cpp, which the model
+  does not do yet (tools/research/compiler_re/README.md, "The per-file model").
 - **The LTCG model can drop an unused `this`.** A virtual that never uses `this` (some `IsA` overrides) comes out of
   the model with its argument in r3 instead of r4 (21/23 words) when nothing in its file installs the class's vtable:
   LTCG then treats the virtual as a function whose callers it knows. In CD2 some constructor always installs it. The

@@ -30,6 +30,11 @@
 #include "AI/cHornSoundEvent.h"
 #include "Equip/cCWSatchelCharge.h"
 #include "GameRenderer/cLODClump.h"
+#include "PHYSICS/cPathPhantomManager.h"
+#include "VEHICLE_CONTROL/cHelicopterController.h"
+#include "Havok/hkRigidBody.h"
+#include "PHYSICS/cCustomMaterial.h"
+#include "VFX/cParticleEffectInstance.h"
 #include <new>
 
 namespace AI
@@ -160,9 +165,42 @@ namespace Vehicle
         m_pClump->SetVisibility(true);
     }
 
+    bool cVehicle::CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial)
+    {
+        pMaterial->m_AudioCollisionRef = 0;
+        pMaterial->m_nCollisionFilterIndex = 11;
+        pMaterial->m_PhysicsCollisionRef = 21;
+        pMaterial->m_filterInfo = 11;
+        if (!RetVehicleDamageManager() || !RetVehicleDamageManager()->RetDamageMorphManager())
+            return false;
+        return RetVehicleDamageManager()->RetDamageMorphManager()->CalcHitMaterial(HitPos, pMaterial);
+    }
+
     void cVehicle::EventTriggerStartFire(CHARACTER::cCharacter *)
     {
         SpawnEngineVFX(cGenVehicleProfile::RetVehicleVFXID(4));
+    }
+
+    void cVehicle::EventTriggerEndFire()
+    {
+        if (m_pEngineVFXInstance)
+        {
+            m_pEngineVFXInstance->StopEmitters();
+            m_pEngineVFXInstance->SetAsOrphan();
+            m_pEngineVFXInstance->Release();
+            m_pEngineVFXInstance = 0;
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            if (m_apFirePointInstance[i])
+            {
+                m_apFirePointInstance[i]->StopEmitters();
+                m_apFirePointInstance[i]->SetAsOrphan();
+                m_apFirePointInstance[i]->Release();
+                m_apFirePointInstance[i] = 0;
+            }
+        }
+        m_nCurrentEngineEffectId = -1;
     }
 
     float cVehicle::RetFireRadius() const
@@ -186,6 +224,43 @@ namespace Vehicle
     cFrame cVehicle::RetStartFrame(GameRenderer::cLODClump &pClump)
     {
         return FindPartialNamedFrame("BODY", &pClump);
+    }
+
+    void cVehicle::SpawnAttachedVFX()
+    {
+        if (IsOnFire())
+        {
+            int nEffectId = cGenVehicleProfile::RetVehicleVFXID(4);
+            SpawnEngineVFX(nEffectId);
+            if (m_bBlownUp)
+                SpawnFirePoints(nEffectId);
+        }
+        else
+        {
+            UpdateVFXDamage();
+        }
+    }
+
+    void cVehicle::CollisionEvent(float fDamage, PHYSICS::cBody *pOtherObject)
+    {
+        if (RetPtrVehicleController())
+            RetPtrVehicleController()->CollisionEvent(fDamage, pOtherObject);
+    }
+
+    void cVehicle::EnterGhostState()
+    {
+        PHYSICS::cDynamicBody::EnterGhostState();
+        if (RetVehicleDamageManager())
+            RetVehicleDamageManager()->BreakConstraints();
+    }
+
+    void cVehicle::SetCollisionQuality(hkCollidableQualityType cqt)
+    {
+        if (m_PrevQualityType != cqt)
+        {
+            Ret_pRB()->getCollidableRw()->setQualityType(cqt);
+            m_PrevQualityType = cqt;
+        }
     }
 
     CHARACTER::cCharacter *cVehicle::RetPtrPassenger(int nSeat)
@@ -288,6 +363,16 @@ namespace Vehicle
         return m_bPlayerInteracting ? HK_COLLIDABLE_QUALITY_CRITICAL : HK_COLLIDABLE_QUALITY_MOVING;
     }
 
+    void cVehicle::CreateObjectPathPhantom()
+    {
+        m_pObjectPathPhantom = PHYSICS::GetPathPhantomManager()->RequestObjectPathPhantom(this,
+            static_cast<cVehiclePrototype *>(m_pPrototype)->m_fVehicleSoundVolume);
+    }
+
+    cVehicle::cVehiclePrototype::~cVehiclePrototype()
+    {
+    }
+
     void cVehicle::SetPhysicsLOD(unsigned char nNewLOD)
     {
         if (m_nPhysicsLOD != nNewLOD)
@@ -296,6 +381,12 @@ namespace Vehicle
             m_nPhysicsLOD = nNewLOD;
             EventPhysicsLODChange(nPrevLOD, nNewLOD);
         }
+    }
+
+    void cVehicle::UpdateRenderMatrix()
+    {
+        PHYSICS::cBody::UpdateRenderMatrix();
+        UpdateAttachedSatchelCharges();
     }
 
     void cVehicle::EndInterpolationOptional()
