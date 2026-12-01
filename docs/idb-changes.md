@@ -30,22 +30,23 @@ What the matched code proves went in through `tools/idb_export.py` (repository s
 | Layer | Result |
 |---|---|
 | types | 3,730 types from a PDB linked from every `/Z7` object, imported with the PDB plugin's names left out (no name added); a forward declaration for each type our headers only declare |
+| layouts | 1,966 class layouts checked against the compiler's records; IDA's import had 37 wrong (it lost a 16-byte alignment: `Equip::cCWFirearm` ended at 0xAA8, not 0xAB0, so `cChainGun::m_fBarrelSpeed` read as `m_unmodelledAB8`). 18 rebuilt as fixed-layout structs, which put the other 19 right; none differs now |
 | vtables | 1,704 `<Class>_vtbl` structs from CD2's own tables, slots named after their methods and typed with the slots' prototypes |
 | bounds | 663 functions IDA ended early (mostly after `bl atexit`) extended to their matched size |
 | names | 15,095 matched functions (12 folded copies go in their owner's comment). 112 had a non-dummy name, replaced and logged; 8,066 per-file copies of one name (header-constant initializers) carry IDA's `_N` suffix. 12,630 addresses their references and data reach (callees, globals, vtables, slot targets); 47 hand or script names there kept |
-| protos | 14,212 matched functions and 2,602 referenced ones; the 884 without one are adjustor and vcall thunks |
+| protos | 14,212 matched functions and 2,602 referenced ones; the 884 without one are adjustor and vcall thunks. A `float` return is declared `double` (`FLOAT_RETURN_DOUBLE`): Hex-Rays for PowerPC read a float in f1 as half the register (`double v3; return *(&v3 + 1);` in all 88 such functions); as `double` they read `return this->m_fMaxSpeed;` |
 | data | 9,869 globals and vtables typed, each with a comment naming the file that defines it |
 | frames | 387 stack frame members named after the stack locals (`0x70+var_20(r1)` reads `0x70+it(r1)`), 160 of them typed; the rest keep IDA's type, whose size differs |
-| comments | 15,095 function comments, which first held the function's source and were then rewritten with `function_source=False` to hold only its file, line and match; 31,423 source lines placed above their first instruction in the 11,794 functions whose plain code is CD2's |
-| Hex-Rays pass (10,577 functions) | 20,026 source lines as comments on their statements (each on the statement making the line's call, else the first in its addresses; an `if`/`for`/`while`/`switch` after its condition, a `do` after its `while (...);`, a `return` on the epilogue's code with its own line); 1,518 numbers shown as the source writes them (836 hex, 682 enumerators); 2 goto labels named after the source's; 313 stack locals named and typed (76 without a unique frame slot left alone). Every one of these functions prints with no orphan comment |
+| comments | 15,095 function comments, which first held the function's source and were then rewritten with `function_source=False` to hold only its file, line and match; 31,423 source statements placed above their first instruction in the 11,794 functions whose plain code is CD2's (a statement written over several lines in full: `103-104: return …;`) |
+| Hex-Rays pass (10,577 functions) | 19,921 source statements as comments on their statements (not the function's own declarator line) (each on the statement making the line's call, else the first in its addresses; an `if`/`for`/`while`/`switch` after its condition, a `do` after its `while (...);`, a `return` on the epilogue's code with its own line; a statement over several lines in full); 1,584 numbers shown as the source writes them (hex, enumerators); 3 goto labels named after the source's; 62 casts the source writes put back on the member or variable they cast (an inline accessor such as `RetChainGunPrototype()` casts `m_pPrototype`; inlined, the cast left no trace), and a variable the source declares from a cast typed and named after the declaration (`cTrafficLight::UpdateRenderMatrix`'s `pPrototype`); 313 stack locals named and typed (76 without a unique frame slot left alone). Every one of these functions prints with no orphan comment |
 
 Hex-Rays still decompiles all 200 functions of a random sample, as before. Names went from 30,712 to 57,723.
 
 Hex-Rays user settings the pass does not set, and why: union member selections (the source rarely names the union
 access Hex-Rays sees: Lua's `clvalue()` hides it in a macro, and a matching member name was as likely another
-struct's; a first version set 29, all removed), collapsed items (`iflags`, view state only), user casts and
-user-defined call types (nothing in the source or CodeView gives them). Optimized code has no CodeView records of the
-locals it keeps in registers.
+struct's; a first version set 29, all removed), collapsed items (`iflags`, view state only) and user-defined call
+types (nothing in the source or CodeView gives them). Optimized code has no CodeView records of the locals it keeps in
+registers; only those the source declares from a cast get a name and type (from the declaration).
 
 **hrtng on this machine:** its autorename (`DISABLE_AUTORENAME = NO` in the install's `cfg\hrtng.cfg`) names a
 variable after the comment on its assignment, so the pass's source-line comments turned `v3` into `· 33: switch (…)`.

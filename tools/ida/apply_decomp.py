@@ -17,6 +17,8 @@ Layers, in order:
   types     types.pdb's types, through IDA's PDB plugin with its names left out (they would land outside the image
             anyway). The plugin skips names the database has, so the types an earlier sync imported are set aside
             first and their ordinals made aliases of the new definitions (layer_types)
+  layouts   each struct whose imported layout differs from the compiler's (the import recomputes layouts and loses a
+            16-byte alignment) rebuilt as a fixed-layout struct with the compiler's offsets and size
   vtables   <Class>_vtbl structs from the exported tables, named after the slots' methods, with the slots' prototypes
             (IDA's own from the PDB put a hidden return pointer after `this`; CD2's compiler passes it first)
   bounds    a matched function's end set to its matched size where no other function or chunk lies in between
@@ -25,7 +27,8 @@ Layers, in order:
             labels, j_ thunk names) or a name this sync set; a name taken elsewhere gets IDA's _N suffix (it still
             demangles)
   protos    prototypes, built through the type API from the export's type trees; a class or struct returned by value
-            comes back through a hidden pointer in r3 (CD2's compiler always does so)
+            comes back through a hidden pointer in r3 (CD2's compiler always does so); a float return is declared
+            double unless FLOAT_RETURN_DOUBLE is False (Hex-Rays for PowerPC reads a float in f1 as half the register)
   data      the types of globals and vtables at their addresses, where IDA has no code there, and a comment naming
             the file that defines each
   frames    stack frame members named and typed after the stack locals (the disassembly's var_20 reads it)
@@ -35,9 +38,10 @@ Layers, in order:
 The Hex-Rays pass (hexrays()) sets, per function, the user settings Hex-Rays keeps: stack locals' names, types and
 comments; each source line as a comment on its statement; number formats (hex, enumerators) where the statement's
 source line writes them; goto labels. Union member selections are not set (hexrays() says why). Optimized code has no
-records of the locals it keeps in registers; collapsed items (iflags), casts and user-defined call types have nothing
-in the source to come from, and the pass leaves them alone. With hrtng installed, turn its autorename off
-(DISABLE_AUTORENAME = YES): it names a variable after the comment on its assignment.
+records of the locals it keeps in registers; collapsed items (iflags) and user-defined call types have nothing in the
+source to come from, and the pass leaves them alone. Casts the source writes (or an inline accessor's body does) are
+set where they pin one expression. With hrtng installed, turn its autorename off (DISABLE_AUTORENAME = YES): it names a
+variable after the comment on its assignment.
 """
 import bisect, collections, hashlib, json, os, re
 
@@ -53,10 +57,14 @@ DUMMY = re.compile(r'^(sub|nullsub|j_sub|off|dword|word|byte|qword|unk|loc|locre
 PDB_BASE = 0x10000000  # no CD2 segment lies there: the PDB's names cannot land on anything
 MAX_COMMENT = 64 * 1024
 STALE = '__cd2_stale'  # the suffix of a type set aside during an import (layer_types)
-LAYERS = ('types', 'vtables', 'bounds', 'names', 'protos', 'data', 'frames', 'comments')
+LAYERS = ('types', 'layouts', 'vtables', 'bounds', 'names', 'protos', 'data', 'frames', 'comments')
 # False: a function comment says where the function's source is and how it matches, without the code itself (the
 # source lines on statements and instructions still go in)
 FUNCTION_SOURCE = True
+# True: a function returning float is declared returning double. The value comes back in f1, which holds it as a double,
+# and Hex-Rays for PowerPC reads a 4-byte float return as half of that register (double v3; return *(&v3 + 1);); as
+# double it reads `return this->m_fMaxSpeed;`. The source's float stays in the function's (demangled) name
+FLOAT_RETURN_DOUBLE = True
 _here = globals().get('__file__')
 EXPORT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_here)))), 'build', 'cd2',
                       'idb') if _here else None
@@ -194,6 +202,8 @@ class Types:
             p.create_ptr(self.get(ret))
             ftd.rettype = p
             args.append(('result', p, ida_typeinf.FAI_RETPTR))
+        elif FLOAT_RETURN_DOUBLE and ret.get('c', ret) == {'p': 'float'}:
+            ftd.rettype = self.parse('double')
         else:
             ftd.rettype = self.get(ret)
         names = [p['name'] for p in params]
@@ -317,6 +327,68 @@ def method_name(name):
     if not name.startswith('?'):
         return name if re.match(r'^[A-Za-z_]\w*$', name) else None
     return None
+
+
+def fixed_layout(name, lay, til, fixed=()):
+    """The struct `name` with the compiler's layout lay (the export's layouts), as a fixed-layout udt; None when it
+    already has it (or is not in the database). Members matched by name (a base by its type) take the compiler's
+    offset; the others (an anonymous union, which the compiler's records flatten into its members) move as the
+    matched member before them did. A member whose type is in `fixed` (a layout fixed before) takes its new size; an
+    empty base keeps its 0 bytes."""
+    t = ida_typeinf.tinfo_t()
+    u = ida_typeinf.udt_type_data_t()
+    if not t.get_named_type(til, name) or not t.is_udt() or not t.get_udt_details(u):
+        return None
+    want = {('member', '__vftable') if what == 'vfptr' else (what, nm): off for what, nm, off in lay['members']}
+    members, delta, changed = [], 0, t.get_size() != lay['size']
+    for i in range(u.size()):
+        m = ida_typeinf.udm_t(u[i])
+        off = want.get(('base', str(m.type)) if m.is_baseclass() else ('member', str(m.name)))
+        if off is None:
+            off = m.offset + delta
+        else:
+            delta = off - m.offset
+        if off != m.offset:
+            m.offset, changed = off, True
+        size = m.type.get_size()
+        if str(m.type) in fixed and m.size and size not in (0, ida_typeinf.BADSIZE) and size * 8 != m.size:
+            m.size, changed = size * 8, True
+        members.append(m)
+    if not changed:
+        return None
+    nu = ida_typeinf.udt_type_data_t()
+    for m in sorted(members, key=lambda m: m.offset):
+        nu.push_back(m)
+    nu.is_union, nu.pack = u.is_union, u.pack
+    nu.taudt_bits = u.taudt_bits | ida_typeinf.TAUDT_FIXED
+    nu.total_size = nu.unpadded_size = lay['size']
+    x = ida_typeinf.tinfo_t()
+    return x if x.create_udt(nu, ida_typeinf.BTF_UNION if u.is_union else ida_typeinf.BTF_STRUCT) else False
+
+
+def layer_layouts(ex, log, out, types, dry_run=False):
+    """Hold every struct IDA's PDB import made to the compiler's layout: the import recomputes layouts from the
+    members and loses an alignment the compiler kept (Equip::cCWFirearm ends 8 bytes early, so each class derived
+    from it starts its members 8 bytes early). A wrong one becomes a fixed-layout struct with the compiler's offsets and
+    size. A class holds its bases and members, so the passes repeat until none changes."""
+    fixed, failed = set(), set()
+    for _ in range(8):
+        changed = 0
+        for name, lay in ex.get('layouts', {}).items():
+            if lay.get('virtual') or name in failed:
+                continue
+            x = fixed_layout(name, lay, types.til, fixed)
+            if x is None:
+                continue
+            if x is False or (not dry_run and x.set_named_type(types.til, name, ida_typeinf.NTF_REPLACE)
+                              != ida_typeinf.TERR_OK):
+                failed.add(name)
+                continue
+            fixed.add(name)
+            changed += 1
+        if not changed or dry_run:
+            break
+    out['layouts'] = dict(fixed=len(fixed), failed=sorted(failed)[:20], failed_count=len(failed))
 
 
 def layer_vtables(ex, log, out, types):
@@ -629,15 +701,13 @@ def clear_lines(ea):
 
 
 def write_lines(e, sources, log):
-    by_ea = {}
-    own = e['source'][0] if 'source' in e else e['file']
+    """Each line-table entry's source statement (Lines.statement) above its first instruction"""
+    by_ea, lines = {}, Lines(e, sources)
     for off, rel, ln in e['lines']:
-        text = sources.get(rel, '').split('\n')
-        if not 0 < ln <= len(text):
+        if not lines.text(rel, ln):
             continue
-        s = text[ln - 1].strip()
-        where = str(ln) if rel == own else '%s:%d' % (rel.rsplit('/', 1)[-1], ln)
-        by_ea.setdefault(e['ea'] + off, []).append('%s %s: %s' % (LINE_MARK, where, s))
+        lo, hi, s = lines.statement(rel, ln)
+        by_ea.setdefault(e['ea'] + off, []).append('%s %s: %s' % (LINE_MARK, lines.label(rel, lo, hi), s))
     n = 0
     for ea, ls in sorted(by_ea.items()):
         start = len(extra_lines(ea))
@@ -658,7 +728,7 @@ def apply(layers=LAYERS, export_dir=None, function_source=None):
         if layer == 'types':
             layer_types(ex, log, out)
             types = Types()  # the new types
-        elif layer in ('vtables', 'protos', 'data', 'frames'):
+        elif layer in ('layouts', 'vtables', 'protos', 'data', 'frames'):
             globals()['layer_' + layer](ex, log, out, types)
         elif layer == 'comments':
             layer_comments(ex, log, out, FUNCTION_SOURCE if function_source is None else function_source)
@@ -676,7 +746,7 @@ def apply(layers=LAYERS, export_dir=None, function_source=None):
 
 # ---- Hex-Rays user settings, resumable
 
-HX_VERSION = 8  # a change to what the pass writes redoes every function
+HX_VERSION = 17  # a change to what the pass writes redoes every function
 
 
 def lvar_settings_data(lv):
@@ -759,6 +829,11 @@ def hx_snapshot(ea):
     if m:
         snap['unions'] = [[k, list(v)] for k, v in map_items(m, 'user_unions')]
         ida_hexrays.user_unions_free(m)
+    m = ida_hexrays.restore_user_casts(ea)
+    if m:
+        snap['casts'] = [[k.ea, k.op, [r.hex() if r else '' for r in v.serialize()[:2]]]
+                         for k, v in map_items(m, 'user_casts')]
+        ida_hexrays.user_casts_free(m)
     return snap
 
 
@@ -792,6 +867,13 @@ def hx_restore(ea, snap):
         ida_hexrays.user_unions_insert(m, a, iv)
     ida_hexrays.save_user_unions(ea, m)
     ida_hexrays.user_unions_free(m)
+    m = ida_hexrays.user_casts_new()
+    for a, op, typ in snap.get('casts', ()):
+        t = ida_typeinf.tinfo_t()
+        t.deserialize(ida_typeinf.get_idati(), bytes.fromhex(typ[0]), bytes.fromhex(typ[1]))
+        ida_hexrays.user_casts_insert(m, ida_hexrays.citem_locator_t(a, op), t)
+    ida_hexrays.save_user_casts(ea, m)
+    ida_hexrays.user_casts_free(m)
 
 
 SEMI_STATEMENTS = {ida_hexrays.cit_expr, ida_hexrays.cit_return, ida_hexrays.cit_goto, ida_hexrays.cit_break,
@@ -811,26 +893,49 @@ def callee_name(e):
     elif x.op == ida_hexrays.cot_helper:
         name = x.helper
     elif x.op in (ida_hexrays.cot_memptr, ida_hexrays.cot_memref):
-        t = x.x.type.get_pointed_object() if x.op == ida_hexrays.cot_memptr else x.x.type
-        u = ida_typeinf.udt_type_data_t()
-        i = t.find_udm(x.m * 8)
-        name = str(u[i].name) if i >= 0 and t.get_udt_details(u) else None
+        name = member_name(x)
     else:
         name = None
     return re.sub(r'<.*>', '', name.split('(')[0]).rsplit('::', 1)[-1].strip() if name else None
 
 
+def member_name(e):
+    """The name of the member a cot_memptr/cot_memref expression reaches, or None"""
+    t = e.x.type.get_pointed_object() if e.op == ida_hexrays.cot_memptr else e.x.type
+    u = ida_typeinf.udt_type_data_t()
+    i = t.find_udm(e.m * 8)
+    return str(u[i].name) if i >= 0 and t.get_udt_details(u) else None
+
+
+def base_hop(e):
+    """Whether a member access only steps into a base class: Hex-Rays reaches an inherited member through one per
+    base (this->cCWFirearm.cCWWeapon. ... .m_pPrototype), all at the member's own address"""
+    if e.op not in (ida_hexrays.cot_memptr, ida_hexrays.cot_memref):
+        return False
+    t = e.x.type.get_pointed_object() if e.op == ida_hexrays.cot_memptr else e.x.type
+    u = ida_typeinf.udt_type_data_t()
+    i = t.find_udm(e.m * 8)
+    return i >= 0 and t.get_udt_details(u) and u[i].is_baseclass()
+
+
 class Calls(ida_hexrays.ctree_visitor_t):
-    """The names of the functions an expression calls"""
-    def __init__(self):
+    """The names of the functions an expression calls, and the members and variables it reads: operands
+    [(ea, op, 'member' or 'var', name, type)]"""
+    def __init__(self, lvars=None):
         ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
-        self.names = set()
+        self.names, self.operands, self.lvars = set(), [], lvars
 
     def visit_expr(self, e):
         if e.op == ida_hexrays.cot_call:
             name = callee_name(e)
             if name:
                 self.names.add(name)
+        elif e.op in (ida_hexrays.cot_memptr, ida_hexrays.cot_memref):
+            name = member_name(e)
+            if name:
+                self.operands.append((e.ea, e.op, 'member', name, str(e.type)))
+        elif e.op == ida_hexrays.cot_var and self.lvars is not None and e.v.idx < self.lvars.size():
+            self.operands.append((e.ea, e.op, 'var', str(self.lvars[e.v.idx].name), str(e.type)))
         return 0
 
 
@@ -854,25 +959,37 @@ def statement_exprs(i):
 
 
 class Ctree(ida_hexrays.ctree_visitor_t):
-    """The statements (in ctree order, with the names of the functions each calls itself), numbers and gotos of a
-    decompilation"""
-    def __init__(self):
+    """The statements (in ctree order, with the names of the functions each calls itself and the members and variables
+    it reads: operands), numbers and gotos of a decompilation"""
+    def __init__(self, c=None):
         ida_hexrays.ctree_visitor_t.__init__(self, ida_hexrays.CV_FAST)
         self.insns, self.nums, self.gotos = [], [], []
+        self.operands = collections.defaultdict(list)  # statement address -> its operands (Calls)
+        self.assigns = []  # (statement address, variable index, operands of the value) of each `variable = value;`
         self.call_eas = set()  # the addresses calls have
+        self.locators = collections.Counter()  # (address, op) of every expression: a user cast needs a unique one
+        self.lvars = c.get_lvars() if c is not None else None
 
     def visit_insn(self, i):
         if i.ea != ida_idaapi.BADADDR and i.op not in (ida_hexrays.cit_block, ida_hexrays.cit_empty):
-            calls = Calls()
+            calls = Calls(self.lvars)
             for x in statement_exprs(i):
                 if x is not None and x.op != ida_hexrays.cot_empty:
                     calls.apply_to(x, None)
             self.insns.append((i.ea, i.op, calls.names))
+            self.operands[i.ea] += calls.operands
+            x = i.cexpr if i.op == ida_hexrays.cit_expr else None
+            if x is not None and x.op == ida_hexrays.cot_asg and x.x.op == ida_hexrays.cot_var:
+                rhs = Calls(self.lvars)
+                rhs.apply_to(x.y, None)
+                self.assigns.append((i.ea, x.x.v.idx, rhs.operands))
         if i.op == ida_hexrays.cit_goto and i.ea != ida_idaapi.BADADDR:
             self.gotos.append((i.ea, i.cgoto.label_num))
         return 0
 
     def visit_expr(self, e):
+        if not base_hop(e):  # the hops a member is reached through share its locator; a user cast takes the member
+            self.locators[(e.ea, e.op)] += 1
         if e.op == ida_hexrays.cot_call:
             self.call_eas.add(e.ea)
         if e.op == ida_hexrays.cot_num and e.ea != ida_idaapi.BADADDR:
@@ -897,8 +1014,31 @@ class Lines:
         lines = self.sources.get(rel, '').split('\n')
         return lines[ln - 1] if 0 < ln <= len(lines) else ''
 
-    def label(self, rel, ln):
-        return str(ln) if rel == self.own else '%s:%d' % (rel.rsplit('/', 1)[-1], ln)
+    def statement(self, rel, ln):
+        """(first line, last line, text) of the source statement line ln is part of: the compiler gives a statement
+        written over several lines one line-table entry (a return on its last line, a call's arguments on its first),
+        so the lines around it that have no entry of their own and do not end a statement go with it"""
+        if not hasattr(self, '_entries'):
+            self._entries = {(r, n) for _, r, n in self.table}
+        first = last = ln
+        while first > 1 and ln - first < STATEMENT_LINES and (rel, first - 1) not in self._entries:
+            prev = self.text(rel, first - 1).strip()
+            if not prev or prev.startswith(('#', '//')) or prev.endswith(STATEMENT_ENDS):
+                break
+            first -= 1
+        while last - ln < STATEMENT_LINES and (rel, last + 1) not in self._entries:
+            if self.text(rel, last).strip().endswith(STATEMENT_ENDS) or not self.text(rel, last + 1).strip():
+                break
+            last += 1
+        return first, last, ' '.join(self.text(rel, n).strip() for n in range(first, last + 1))
+
+    def label(self, rel, ln, last=None):
+        ln = '%d-%d' % (ln, last) if last and last != ln else str(ln)
+        return ln if rel == self.own else '%s:%s' % (rel.rsplit('/', 1)[-1], ln)
+
+
+STATEMENT_ENDS = (';', '{', '}', ':')
+STATEMENT_LINES = 6  # how far a statement is followed over lines without code of their own
 
 
 HEX = re.compile(r'\b0[xX]([0-9A-Fa-f]+)[uUlL]*\b')
@@ -937,6 +1077,8 @@ def hexrays(limit=1000, export_dir=None):
                 the first in its addresses; a return on the closing brace's code takes its own line
       numforms  a number shown as hex, or as its enumerator, where its statement's source line writes it only so
       labels    each label a goto jumps to, named after the label its source line's goto names
+      casts     each cast the source writes (or an inline accessor's body does) on the variable or member it casts
+                (a variable the source declares from a cast takes its type and the source's name)
     Comments, number formats and labels that are not this pass's are left alone. Union member selections are not
     set: the source rarely names the union access Hex-Rays sees (Lua's clvalue() hides it in a macro), and a member
     name that matches is as likely another struct's; earlier versions' selections are removed."""
@@ -944,6 +1086,7 @@ def hexrays(limit=1000, export_dir=None):
     guard(ex)
     log, types = Log(), Types()
     til, sources, enums = types.til, ex['sources'], ex.get('enumerators', {})
+    names, accessors = TypeNames(til), ex.get('accessors', {})
     done = log.data['state'].setdefault('hexrays', {})
     ours = log.data.setdefault('hexrays_ours', {})
     log.data['state'].pop('lvars_done', None)  # the first version's pass logged only whether a function had lvars
@@ -975,13 +1118,25 @@ def hexrays(limit=1000, export_dir=None):
             count['failed'] += 1
             done[key] = digest
             continue
-        tree = Ctree()
+        tree = Ctree(c)
         tree.apply_to(c.body, None)
-        mine = dict(numforms=[], labels=[])
+        mine = dict(numforms=[], labels=[], casts=[])
+        # first what retypes (variables, casts): Hex-Rays can rebuild statements around a new type, so the comments,
+        # number formats and labels go on the decompilation made with them
+        typed = collections.Counter()
         if e.get('locals') and log.data['before'][key]['hexrays'].get('lvars') != 'complex':
-            count.update(hx_lvars(e, c, types))
-        if e.get('lines') and e['exact']:
-            lines = Lines(e, sources)
+            typed.update(hx_lvars(e, c, types))
+        lines = Lines(e, sources) if e.get('lines') and e['exact'] else None
+        if lines is not None:
+            scope = (ida_name.get_short_name(ea) or '').split('(')[0].rpartition('::')[0]
+            typed.update(hx_casts(c, tree, lines, names, accessors, scope, mine))
+        count.update(typed)
+        if lines is not None:
+            if typed['lvars'] or typed['casts'] or typed['cast_vars']:
+                ida_hexrays.mark_cfunc_dirty(ea)
+                c = ida_hexrays.decompile(ea)
+                tree = Ctree(c)
+                tree.apply_to(c.body, None)
             count['cmts'] += hx_cmts(c, tree, lines)
             count['numforms'] += hx_numforms(c, tree, lines, enums, til, mine)
             count['labels'] += hx_labels(ea, tree, lines, mine)
@@ -993,8 +1148,8 @@ def hexrays(limit=1000, export_dir=None):
 
 
 def drop_ours(ea, before):
-    """Remove the number formats, labels and union selections this pass set at ea last time (its comments are
-    recognized by their mark)"""
+    """Remove the number formats, labels, union selections and casts this pass set at ea last time (its comments
+    are recognized by their mark)"""
     if before.get('numforms'):
         m = ida_hexrays.restore_user_numforms(ea)
         if m:
@@ -1022,6 +1177,15 @@ def drop_ours(ea, before):
                     ida_hexrays.user_unions_erase(m, it)
             ida_hexrays.save_user_unions(ea, m)
             ida_hexrays.user_unions_free(m)
+    if before.get('casts'):
+        m = ida_hexrays.restore_user_casts(ea)
+        if m:
+            for a, op in before['casts']:
+                it = ida_hexrays.user_casts_find(m, ida_hexrays.citem_locator_t(a, op))
+                if it != ida_hexrays.user_casts_end(m):
+                    ida_hexrays.user_casts_erase(m, it)
+            ida_hexrays.save_user_casts(ea, m)
+            ida_hexrays.user_casts_free(m)
 
 
 def hx_lvars(e, c, types):
@@ -1097,9 +1261,9 @@ def hx_cmts(c, tree, lines):
     targets = sorted({(a, comment_place(a, op, tree)) for a, op, _ in tree.insns if comment_place(a, op, tree)})
     want = collections.defaultdict(list)
     for where, off in sorted(first.items(), key=lambda x: x[1]):
-        text = lines.text(*where).strip()
-        if text in ('', '{', '}'):
-            continue
+        lo, hi, text = lines.statement(*where)
+        if text in ('', '{', '}') or (off == 0 and text.endswith('{')):
+            continue  # nothing to say, or the function's own declarator and brace (the prologue's line)
         named = set(CALL.findall(text)) - NOT_CALLS
         own = [((a, comment_place(a, op, tree)), calls) for a, op, calls in by_line.get(where, ())
                if comment_place(a, op, tree)]
@@ -1110,7 +1274,7 @@ def hx_cmts(c, tree, lines):
             if nxt is not None and lines.text(*lines.at(nxt[0])).strip() in ('', '}'):
                 pick = nxt
         if pick is not None:
-            want[pick].append('%s %s: %s' % (PSEUDO_MARK, lines.label(*where), text))
+            want[pick].append('%s %s: %s' % (PSEUDO_MARK, lines.label(where[0], lo, hi), text))
     # plain copies first: setting a comment changes the map the entries live in
     existing = [(k.ea, k.itp, str(v)) for k, v in map_items(c.user_cmts, 'user_cmts')] if c.user_cmts else []
     for a, itp, text in existing:
@@ -1126,11 +1290,140 @@ def hx_cmts(c, tree, lines):
     return n
 
 
+# a cast the source writes: static_cast<T *>(operand), reinterpret_cast<...>(...), (T *)operand
+NAMED_CAST = re.compile(r'\b(?:static_cast|reinterpret_cast|const_cast)\s*<\s*([^<>]+?)\s*>'
+                        r'\s*\(\s*([A-Za-z_][\w.>\-]*)\s*\)')
+C_CAST = re.compile(r'\(\s*((?:const\s+)?[A-Za-z_][\w:]*\s*\*+\s*(?:const\s*)?)\)\s*\(?\s*([A-Za-z_][\w.>\-]*)')
+CAST_TYPE = re.compile(r'^(const\s+)?([A-Za-z_][\w:]*)\s*((?:\*\s*(?:const\s*)?)+)$')
+
+
+class TypeNames:
+    """The local types' names, to resolve a name the source writes in its scope (cChainGunPrototype inside
+    Equip::cChainGun means Equip::cChainGun::cChainGunPrototype)"""
+    def __init__(self, til):
+        self.til, self.names = til, set(type_names(til))
+
+    def pointer(self, text, scope):
+        """The tinfo of a cast's pointer type text (const T *), or None (a reference, a template parameter, a name
+        that resolves to no type or to several)"""
+        m = CAST_TYPE.match(text.strip())
+        if not m:
+            return None
+        const, base, stars = m.groups()
+        parts = scope.split('::') if scope else []
+        full = next(('::'.join(parts[:k] + [base]) for k in range(len(parts), -1, -1)
+                     if '::'.join(parts[:k] + [base]) in self.names), None)
+        if full is None:
+            others = [n for n in self.names if n.endswith('::' + base)]
+            full = others[0] if len(others) == 1 else None
+        t = ida_typeinf.tinfo_t()
+        if full is None or not t.get_named_type(self.til, full):
+            return None
+        if const:
+            t.set_const()
+        for _ in range(stars.count('*')):
+            p = ida_typeinf.tinfo_t()
+            p.create_ptr(t)
+            t = p
+        return t
+
+
+def source_casts(text, accessors):
+    """[(type text, operand)] of the casts a statement writes: named and C-style casts of a name or member, and calls
+    of an inline accessor whose body is such a cast (RetChainGunPrototype() casts m_pPrototype)"""
+    out = NAMED_CAST.findall(text) + C_CAST.findall(text)
+    for name in set(CALL.findall(text)):
+        if len(accessors.get(name, ())) == 1:
+            out.append(tuple(accessors[name][0]))
+    return out
+
+
+def cast_operands(operand, candidates):
+    """The expressions among candidates (Calls.operands) the source operand names: a variable or a member of this by
+    its name, a member reached through another (p->m_x, s.m_x) by the member's"""
+    operand = operand.strip()
+    if operand.startswith('this->'):
+        operand = operand[len('this->'):]
+    if re.match(r'^\w+$', operand):
+        return [x for x in candidates if x[3] == operand and (x[2] == 'var' or operand.startswith('m_'))]
+    last = re.split(r'->|\.', operand)[-1]
+    return [x for x in candidates if x[2] == 'member' and x[3] == last]
+
+
+def hx_casts(c, tree, lines, names, accessors, scope, mine):
+    """Each cast the source writes, on the one expression it casts: a source statement casts a variable or member
+    (or calls an accessor that does), the code of that line reads it exactly once, its locator is the only one at its
+    address, and it has another type now. A cast someone set stays."""
+    # an expression by the line its own code is in (a return Hex-Rays puts on the epilogue reads its operands in the
+    # return's line), else by its statement's
+    by_line = collections.defaultdict(list)
+    for a, op, _ in tree.insns:
+        for x in tree.operands.get(a, []):
+            where = lines.at(x[0]) if x[0] != ida_idaapi.BADADDR else lines.at(a)
+            if where is not None:
+                by_line[where].append(x)
+    n = 0
+    for where, candidates in by_line.items():
+        for type_text, operand in source_casts(lines.statement(*where)[2], accessors):
+            target = names.pointer(type_text, scope)
+            hits = cast_operands(operand, candidates)
+            if target is None or len(hits) != 1:
+                continue
+            a, op, _, _, now = hits[0]
+            loc = ida_hexrays.citem_locator_t(a, op)
+            if tree.locators[(a, op)] != 1 or now == str(target) or not c.get_user_cast(loc).empty():
+                continue  # get_user_cast gives an empty type where there is none
+            c.set_user_cast(loc, target)
+            mine['casts'].append([a, op])
+            n += 1
+    if n:
+        c.save_user_casts()
+    return collections.Counter(casts=n, cast_vars=hx_cast_vars(c, tree, lines, names, scope))
+
+
+# a declaration initialized with a cast: T *name = static_cast<T *>(operand); or = (T *)operand;
+DECL_CAST = re.compile(r'^(?:const\s+)?[A-Za-z_][\w:]*\s*\*+\s*(?:const\s+)?([A-Za-z_]\w*)\s*=\s*'
+                       r'(?:(?:static_cast|reinterpret_cast)\s*<\s*([^<>]+?)\s*>\s*\(|\(\s*([^()]+?\*)\s*\)\s*\(?)'
+                       r'\s*([A-Za-z_][\w.>\-]*)\s*\)?\s*;$')
+
+
+def hx_cast_vars(c, tree, lines, names, scope):
+    """A variable the source declares from a cast (cTrafficLightPrototype *pPrototype = static_cast<...>(m_pPrototype);)
+    takes the cast's type and the source's name: optimized code describes no variable it keeps in a register, so the
+    declaration is the evidence. Only where one assignment of the line's statements reads the operand, into a variable
+    no one named"""
+    by_line = collections.defaultdict(list)
+    for a, idx, rhs in tree.assigns:
+        where = lines.at(a)
+        if where is not None:
+            by_line[where].append((idx, rhs))
+    taken = {str(v.name) for v in tree.lvars} if tree.lvars is not None else set()
+    n = 0
+    for where, assigns in by_line.items():
+        m = DECL_CAST.match(lines.statement(*where)[2])
+        if not m:
+            continue
+        name, named, c_style, operand = m.groups()
+        target = names.pointer(named or c_style, scope)
+        hits = [idx for idx, rhs in assigns if len(cast_operands(operand, rhs)) == 1]
+        if target is None or len(hits) != 1 or name in taken:
+            continue
+        v = tree.lvars[hits[0]]
+        if v.is_arg_var or v.has_user_name:
+            continue
+        info = ida_hexrays.lvar_saved_info_t()
+        info.ll, info.name, info.type = v, name, target
+        if ida_hexrays.modify_user_lvar_info(c.entry_ea, ida_hexrays.MLI_NAME | ida_hexrays.MLI_TYPE, info):
+            taken.add(name)
+            n += 1
+    return n
+
+
 def hx_numforms(c, tree, lines, enums, til, mine):
     n = 0
     for a, opnum, value, nbytes in tree.nums:
         where = lines.at(a)
-        form = number_form(value, nbytes, lines.text(*where), enums, til) if where else None
+        form = number_form(value, nbytes, lines.statement(*where)[2], enums, til) if where else None
         loc = ida_hexrays.operand_locator_t(a, opnum)
         if form is None or ida_hexrays.user_numforms_find(c.numforms, loc) != ida_hexrays.user_numforms_end(c.numforms):
             continue  # nothing to say, or a format someone set
@@ -1156,7 +1449,7 @@ def hx_labels(ea, tree, lines, mine):
     n = 0
     for a, num in tree.gotos:
         where = lines.at(a)
-        names = set(GOTO.findall(lines.text(*where))) if where else set()
+        names = set(GOTO.findall(lines.statement(*where)[2])) if where else set()
         if len(names) != 1 or num in taken:
             continue
         name = names.pop()

@@ -18,7 +18,7 @@ unnamed type).
 CodeView registers (PowerPC): 1-32 are r0-r31, 42-73 are f0-f31.
 
 usage: CodeView(path of a /Z7 object) -> .procs {mangled name: dict}, .data {mangled name: typeref},
-       .enumerators() {name: [(enum, value)]}
+       .enumerators() {name: [(enum, value)]}, .layouts() {class: its layout}
 """
 import struct
 
@@ -28,7 +28,7 @@ from cvtypes import (LF_MODIFIER, LF_POINTER, LF_ARRAY, LF_CLASS, LF_STRUCTURE, 
                      numeric, cstr)
 
 LF_PROCEDURE, LF_MFUNCTION, LF_ARGLIST, LF_FIELDLIST, LF_METHODLIST = 0x1008, 0x1009, 0x1201, 0x1203, 0x1206
-LF_ONEMETHOD, LF_METHOD, LF_INDEX, LF_ENUMERATE = 0x1511, 0x150F, 0x1404, 0x1502
+LF_ONEMETHOD, LF_METHOD, LF_INDEX, LF_ENUMERATE, LF_BITFIELD = 0x1511, 0x150F, 0x1404, 0x1502, 0x1205
 S_END, S_BLOCK32, S_REGISTER, S_BPREL32, S_REGREL32, S_FRAMEPROC = 0x0006, 0x1103, 0x1106, 0x110B, 0x1111, 0x1012
 S_LPROC32, S_GPROC32, S_LDATA32, S_GDATA32 = 0x110F, 0x1110, 0x110C, 0x110D
 SECREL = 0x0B
@@ -241,6 +241,60 @@ class CodeView:
                     elif kind == LF_INDEX:
                         todo.append(struct.unpack_from('<I', fb, p + 4)[0])
                     p = end
+        return out
+
+    def fields(self, index):
+        """(kind, field list bytes, offset) of each entry of a field list, following its continuations (LF_INDEX)"""
+        todo, seen = [index], set()
+        while todo:
+            index = todo.pop()
+            if index in seen or index not in self.types.records or self.types.records[index][0] != LF_FIELDLIST:
+                continue
+            seen.add(index)
+            fb, p = self.types.records[index][1], 0
+            while p + 2 <= len(fb):
+                kind = struct.unpack_from('<H', fb, p)[0]
+                end = field_end(fb, p, kind)
+                if end is None:
+                    break
+                if kind == LF_INDEX:
+                    todo.append(struct.unpack_from('<I', fb, p + 4)[0])
+                else:
+                    yield kind, fb, p
+                p = end
+
+    def layouts(self):
+        """{name: dict(kind, size, members)} of the classes, structs and unions the object's types define, as the
+        compiler laid them out: members [[what, name, offset in bits]], what being 'base' (named by its type),
+        'member' or 'vfptr' (a class's own vtable pointer); virtual=True for a class with virtual bases"""
+        out = {}
+        for leaf, b in self.types.records.values():
+            if leaf not in (LF_CLASS, LF_STRUCTURE, LF_UNION) or struct.unpack_from('<H', b, 2)[0] & FWDREF:
+                continue
+            name = self.types.name(leaf, b)
+            if not name or '<unnamed' in name or name.startswith('__unnamed') or name in out:
+                continue
+            size = numeric(b, 16 if leaf != LF_UNION else 8)[0]
+            members, virtual = [], False
+            for kind, fb, p in self.fields(struct.unpack_from('<I', b, 4)[0]):
+                if kind == 0x1400:  # LF_BCLASS: attr, type, offset
+                    typ = struct.unpack_from('<I', fb, p + 4)[0]
+                    rec = self.types.records.get(typ)
+                    if rec:
+                        members.append(['base', self.types.name(*rec), numeric(fb, p + 8)[0] * 8])
+                elif kind in (0x1401, 0x1402):  # LF_VBCLASS, LF_IVBCLASS
+                    virtual = True
+                elif kind == 0x1409:  # LF_VFUNCTAB: the class's own vtable pointer, first
+                    members.append(['vfptr', '__vftable', 0])
+                elif kind == 0x150D:  # LF_MEMBER: attr, type, offset, name
+                    typ = struct.unpack_from('<I', fb, p + 4)[0]
+                    off, q = numeric(fb, p + 8)
+                    bit = 0
+                    rec = self.types.records.get(typ)
+                    if rec and rec[0] == LF_BITFIELD:  # its type, length, position
+                        bit = rec[1][5]
+                    members.append(['member', cstr(fb, q)[0], off * 8 + bit])
+            out[name] = dict(kind=KINDS[leaf], size=size, members=members, virtual=virtual)
         return out
 
     def methods(self, cls, name):
