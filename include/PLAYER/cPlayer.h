@@ -147,7 +147,6 @@ namespace PLAYER
         virtual void vf78(); // 78: 0x82721AD8
         virtual void vf82(); // 82: 0x827205C8
         virtual void vf83(); // 83: 0x82386D18
-        virtual void vf84(); // 84: 0x823EF930
         virtual void vf85(); // 85: 0x827203F0
         virtual void vf86(); // 86: 0x82720FF0
         virtual void vf93(); // 93: 0x822E6700

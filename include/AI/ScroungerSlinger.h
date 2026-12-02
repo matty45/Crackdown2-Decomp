@@ -73,6 +73,12 @@ namespace AI
         virtual const char *RetStringForState(unsigned char); // 157: 0x824BF7D8
         virtual void OnRouteEvent(const cBasePatrolRouteEvent &); // 162: 0x824BF768
         virtual void OnFullBodyAnimFinished(); // 165: 0x824BEF28
+
+        // RuffKing's and Burn's Slinger-only state handlers. CD2's GetState (0x824BE908) stores them in the
+        // tBehaviourState<FreakBase> objects of states 0x11..0x14, which RetStringForState (0x824BF7D8) names Slinging,
+        // Tracking, Retreating and Lobbing.
+        void STATE_Update_Retreating(float dt); // 0x824BEDC8: state 0x13's update, calls DetermineCombatState
+        void DetermineCombatState(); // 0x824BF0C0
     };
 }
 

@@ -272,6 +272,11 @@ int cNonGameBase::RetUniqueID()
 
 namespace Equip
 {
+    void cEquipment::vf217()
+    {
+        PHYSICS::cDynamicBody::vf217();
+    }
+
     void cEquipment::CreateHavokPhysics()
     {
         CreateBodyPhysics();

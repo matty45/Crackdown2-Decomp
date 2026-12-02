@@ -17,6 +17,12 @@ namespace Fun_Runtime
         float y;
         float z;
         unsigned int pad;
+
+        // Burn's coldvec3.h declares both inline (its out-of-line copies 0x82C35A00 and 0x82C35A48): the default
+        // clears x, y and z, the other stores the three; neither writes the pad word. CD2's ZeroVec and axis
+        // initializers store three floats, and Mtx builds its rows with the second (mtx.h).
+        OldVec3() : x(0.0f), y(0.0f), z(0.0f) {}
+        OldVec3(float xx, float yy, float zz) : x(xx), y(yy), z(zz) {}
     };
 
     extern const OldVec3 ZeroVec;

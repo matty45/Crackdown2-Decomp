@@ -116,6 +116,9 @@ public:
             // RuffKing declares this destructor; Burn inlines it. CD2 0x82684630
             // restores this prototype's tables before the shared resource cleanup.
             virtual ~cNonGameBasePrototype() {}
+            // CD2 0x823F5048: slot 1 of this prototype's table (0x8212CEE8); every game prototype inherits it.
+            // It forwards to cObjectPrototype's attribute handler (0x82654A60), as RuffKing's override does.
+            virtual void HandleAttributes(const RWS::CAttributePacket &packet); // 1: 0x823F5048
         };
 
     static Fun_Runtime::cClass &StaticCreateClass();

@@ -1694,7 +1694,7 @@ src/AI/Behaviour/NPC/Freak/ScroungerSlinger.cpp
   atexit 0x8303B8E8   # at-exit destructor of ScroungerSlingerSpawningRegistrar, registered by its initializer 0x82F94C38
 
 src/AI/Behaviour/NPC/Freak/cBasePatrolRouteEvent.cpp
-  text 0x824BF9B8 0x824BFA7C   # auto: cBasePatrolRouteEvent; RuffKing cBasePatrolRouteEvent.obj; 4 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x824BF9B8 0x824BFB64   # auto: cBasePatrolRouteEvent; RuffKing cBasePatrolRouteEvent.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-02 over the constructor 0x824BFA80, which installs this class's table 0x82004398 (its slot 11 is this file's RetClass 0x824BF9B8) and follows the range after one padding word
   init 0x82F94D38
   atexit 0x8303B900
   init 0x82F94C80   # class pointer: cBasePatrolRouteEvent::ms_pcBasePatrolRouteEventClass = StaticCreateClass(), which CD2 inlines here (its descriptor "cBasePatrolRouteEvent")

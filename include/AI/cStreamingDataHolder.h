@@ -13,7 +13,9 @@ namespace AI
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcStreamingDataHolderClass;
 
-        cStreamingDataHolder();
+        // RuffKing's takes the packet (out of line there); CD2's MakeNew 0x8244C010 expands it after the cNonGameBase
+        // constructor call, so it is inline here.
+        cStreamingDataHolder(const RWS::CAttributePacket &) {}
         // CD2's deleting destructor 0x8244C1A8 restores the five cNonGameBase vptrs before calling ~cNonGameBase: a
         // user-declared empty destructor, inlined there (docs/matching-notes.md, Destructors).
         virtual ~cStreamingDataHolder() {}

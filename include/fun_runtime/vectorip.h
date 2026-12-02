@@ -33,9 +33,9 @@ namespace Fun_Runtime
     class cVectorip
     {
     public:
-        // CD2 expands the destructor's destroy loop in its owner's destructor (cVehicle's, 0x826CE0E8); with ordinary
-        // inline, /Ob1 keeps both calls.
-        __forceinline ~cVectorip() { destroy(begin(), last_); }
+        // Ordinary inline, left to the LTCG inliner: CD2's cLOD4Environment destructor (0x82807A38) calls its
+        // instantiation's out-of-line copy (0x828087A0), where cVehicle's (0x826CE0E8) expands the destroy loop.
+        inline ~cVectorip() { destroy(begin(), last_); }
         T *begin() { return data_.begin(); }
         const T *begin() const { return data_.begin(); }
         T *end() { return last_; }

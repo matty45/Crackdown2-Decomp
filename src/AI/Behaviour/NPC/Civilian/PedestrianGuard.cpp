@@ -66,6 +66,11 @@ namespace AI
         return 0;
     }
 
+    void PedestrianGuard::OnDied(CHARACTER::cCharacter *pCharacter, cAIEvent *pEvent)
+    {
+        cPedestrianBase::OnDied(pCharacter, pEvent);
+    }
+
     void PedestrianGuard::vf98()
     {
         if (m_nState != 9)

@@ -1028,7 +1028,8 @@ def compare_file(src, funcs, ltcg=False):
     obj = compile_file(src)
     compiled = list(coff.functions(obj))
     try:
-        robj = relocs.Obj(obj, compile_sizes(src, os.path.dirname(obj), env()))
+        sizes = compile_sizes(src, os.path.dirname(obj), env())
+        robj = relocs.Obj(obj, sizes)
     except SystemExit as e:
         raise Fail(str(e)[-3000:])
     results, entries, problems = [], [], []
@@ -1039,8 +1040,8 @@ def compare_file(src, funcs, ltcg=False):
         consts = verify_ltcg.direct_constants(read, funcs)
         d = scratch_dir('ltcg', os.path.basename(src))
         try:
-            lt = verify_ltcg.build_ltcg(os.path.join(ROOT, src), obj, consts, d, env(), extra_flags=file_flags(src),
-                                        deps=verify_ltcg.dependencies(src, obj, d, env(), man))
+            lt = verify_ltcg.build_model(os.path.join(ROOT, src), obj, funcs, read, consts, d, env(), sizes,
+                                         extra_flags=file_flags(src), deps=verify_ltcg.dependencies(src, obj, d, env(), man))[0]
         except RuntimeError as e:
             raise Fail('%s: %s' % (src, str(e)[-3000:]))
     for f in funcs:

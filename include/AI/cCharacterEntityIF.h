@@ -185,8 +185,10 @@ namespace AI
         // RuffKing's cReactionAgent::ActivateAgent parameters; CD2's copy (0x823F2A40, four callers) is this object's.
         void Reaction(const Fun_Runtime::Vec3 &vReactionPos, char nReaction, unsigned int nReactionFlags,
             float fReactionChance, Fun_Runtime::Vec3 *pReactionSourceVelo);
-        void SafeDistancePrimaryFire(float fDistance, float fFirePauseTime, bool bFiringEnabled,
-            bool bFaceTargetWhenNotFiring);
+        // CD2's script invoke (0x823FB070) passes the object handle in r4, then distance, firing, face, fire
+        // pause; the body does not use the handle (the C++ parameter is present only for the script signature).
+        void SafeDistancePrimaryFire(Fun_Runtime::cScriptHost *pTarget, float fDistance, bool bFiringEnabled,
+            bool bFaceTargetWhenNotFiring, float fFirePauseTime);
         void ProtectPosition(float fRadius, Fun_Runtime::OldVec3 vPosition, float fSuppressingFireTime);
         void ClearBrainState();
         void CloseAttack(float fTime);
@@ -245,6 +247,7 @@ namespace AI
         virtual void vf76(); // 76: 0x82360140
         virtual void vf80(); // 80: 0x823EF740
         virtual void vf81(); // 81: 0x823EF860
+        virtual void vf84(); // 84: 0x823EF930
         virtual void vf87(); // 87: 0x823F0230
         virtual void vf90(); // 90: 0x823F0180
         virtual bool ForceIntoVehicle(Vehicle::cVehicle *,unsigned int); // 100: 0x823F46C0

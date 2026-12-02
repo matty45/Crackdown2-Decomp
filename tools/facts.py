@@ -12,7 +12,8 @@ function in config/matched_functions.json, facts from which a match can be confi
   targets the CD2 address each relocation resolves to; the bytes of the float constants referenced; a SHA-256 of the
           strings referenced (their text is not stored)
   ltcg    a SHA-256 of CD2's words with address immediates masked (tools/verify_ltcg.py), whether the code ends the
-          function, and per file the float constants CD2 loads directly (values, needed to build the LTCG model)
+          function, and per file the float constants CD2 loads directly (values, needed to build the LTCG model) and
+          the globals whose address its model takes (verify_ltcg.model_escapes, which reads CD2's code)
   vtable  whether CD2 puts the function in a vtable (lowest slot, its table, number of tables): a match declared as a
           plain member function fails (R13), since its bytes match whether it is virtual or not
   data    per address of data the matched functions reach (relocs.data_reached: a vtable, an initialized global) and
@@ -85,8 +86,8 @@ def ltcg_hash(ws, start, absolute_offsets=()):
 
 # ---------------------------------------------------------------------------------------------------- record
 
-FACTS_VERSION = 5  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
-# 5: exact data sizes, the zero check, anchors, table lengths, whole strings
+FACTS_VERSION = 6  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
+# 5: exact data sizes, the zero check, anchors, table lengths, whole strings; 6: the LTCG models' escapes
 
 
 def data_offsets(d):
@@ -351,6 +352,15 @@ def record(read, references=None):
             record_data(facts, read, reached)
             ltcg_all += reached
     relocs.check_tables(ltcg_all, oracle.table_words, oracle.own_slot)  # the answers verify's LTCG part replays
+    # the globals each file's LTCG model takes the address of: CD2's code decides (verify_ltcg.model_escapes)
+    efiles = [src for src in man['files'] if ltcg_built(src)]
+
+    def escapes(src):
+        return sorted(verify_ltcg.file_escapes(src, man['files'][src], read, env(),
+                                               os.path.join(tmp, 'esc_' + re.sub(r'\W', '_', os.path.splitext(src)[0])), man))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=verify_ltcg.WORKERS) as pool:
+        for src, esc in zip(efiles, pool.map(escapes, efiles)):
+            facts['files'][src]['escapes'] = esc
     json.dump(facts, open(FACTS, 'w', newline='\n'), indent=1, sort_keys=True)
     return facts
 
@@ -522,7 +532,8 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         consts = [(op, struct.unpack('>d', bytes.fromhex(h))[0]) for op, h in facts['files'].get(src, {}).get('direct_constants', [])]
         lread, fs, _ = verify_ltcg.build_ltcg(override.get(src) or os.path.join(ROOT, src), plain, consts, d, env(),
                                               extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src),
-                                              deps=verify_ltcg.dependencies(src, plain, d, env(), man, override))
+                                              deps=verify_ltcg.dependencies(src, plain, d, env(), man, override),
+                                              escapes=set(facts['files'].get(src, {}).get('escapes', ())))
         return lread, fs, verify_ltcg.StaticNames(d, plain, objs[src][1])
     lfiles = [src for src in man['files'] if ltcg_built(src)]  # a plain object has no LTCG build
     builds = dict(zip(lfiles, pool.map(build, lfiles)))
@@ -556,7 +567,8 @@ def verify(override=None, ltcg=True, out=print, shared=None):
                 e, pr = verify_ltcg.check_references(
                     verify_ltcg.references(lw, a), cd2_refs, syms, lread, no_read, src, f['symbol'],
                     cd2_bytes=lambda addr, k: floats.get('0x%08X:%d' % (addr, k)),
-                    cd2_string=lambda addr, rec=rec, lread=lread: None, obj=names)
+                    cd2_string=lambda addr, rec=rec, lread=lread: None, obj=names,
+                    origins=verify_ltcg.reference_origins(lw, a))
                 # strings: compare the hash of our C string with the recorded one (the text is not stored)
                 pr = [x for x in pr if 'string' not in x]
                 for i, kind, addr, op in verify_ltcg.references(lw, a):
@@ -598,7 +610,8 @@ def verify(override=None, ltcg=True, out=print, shared=None):
                 lw = lw[:n]
             exact = len(lw) == n and ltcg_hash(lw, a, fe['ltcg'].get('absolute_relocations', ())) == fe['ltcg']['sha']
             return exact, 'recorded hash %s' % ('matches' if exact else 'differs')
-        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge)
+        wescapes = {g for src in verify_ltcg.whole_sources() for g in facts['files'].get(src, {}).get('escapes', ())}
+        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge, escapes=wescapes)
         tracked = [r for r in whole['rows'] if r['tracked']]
         whole_total, whole_ok = len(tracked), sum(1 for r in tracked if r['whole'])
         out('whole-program LTCG: %d of %d matched functions exact in the whole-program model (from recorded facts)'

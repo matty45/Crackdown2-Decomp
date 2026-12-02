@@ -10,6 +10,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cPilotBase.h"
 #include "AI/EquipmentDropBehaviour.h"
+#include "AI/BeaconDropBehaviour.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
@@ -24,6 +25,11 @@ namespace AI
         if (memory)
             return new (memory) EquipmentDropBehaviour;
         return 0;
+    }
+
+    void BeaconDropBehaviour::vf113()
+    {
+        cPilotBase::vf113();
     }
 
     const Fun_Runtime::cClass &EquipmentDropBehaviour::RetClass() const

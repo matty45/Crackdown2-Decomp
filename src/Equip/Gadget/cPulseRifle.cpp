@@ -88,7 +88,7 @@ namespace Equip
 
     cPulse::cPulse()
         : m_pProfile(NULL), m_vPosition(Fun_Runtime::ZeroVec), m_vDirection(Fun_Runtime::ZAxis), m_fStartTime(0.0f),
-          m_pPhantom(NULL), m_pPulseVFX(NULL), m_bActive(false)
+          m_pPhantom(NULL), m_pPulseVFX(NULL), m_pInstigator(0), m_pExcludedBody(0), m_bActive(false)
     {
         m_vCollected.clear();
     }

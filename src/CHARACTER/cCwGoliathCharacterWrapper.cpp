@@ -56,4 +56,11 @@ namespace CHARACTER
     // CD2 0x82FAD370: register the class descriptor and placement factory.
     static GOM::cProtoRegistrar cCwGoliathCharacterWrapperSpawningRegistrar(
         cCwGoliathCharacterWrapper::StaticCreateClass(), cCwGoliathCharacterWrapper::SpawnFromPrototype);
+
+    // CD2 0x82542EB8: the prototype's slot 1 forwards to cCwCharacterPrototype's attribute handler.
+    void cCwGoliathCharacterWrapper::cCwGoliathCharacterWrapperPrototype::HandleAttributes(
+        const RWS::CAttributePacket &packet)
+    {
+        cCwCharacter::cCwCharacterPrototype::HandleAttributes(packet);
+    }
 }

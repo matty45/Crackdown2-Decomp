@@ -145,7 +145,8 @@ namespace GameManagement
         static Fun_Runtime::cRandGen s_RandGen(GetTime_msec());
         if (list.size() > 0)
         {
-            return static_cast<T *>(list[s_RandGen.Rand(list.size())]);
+            cGameModeSpawnPoint *p = list[s_RandGen.Rand(list.size())];
+            return static_cast<T *>(p);
         }
         return 0;
     }

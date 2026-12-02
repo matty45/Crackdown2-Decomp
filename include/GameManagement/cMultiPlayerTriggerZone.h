@@ -20,6 +20,8 @@ namespace GameManagement
             : m_fRadius(10.0f), m_bActive(false) {}
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
+        // CD2 0x82868E60: slot 1 of the class's table 0x8215DD20 (installed by MakeNew) and of a derived class's.
+        virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual void Destruct();
         virtual void InitTriggerZone();
         virtual void TermTriggerZone();

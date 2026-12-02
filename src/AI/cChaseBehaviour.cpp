@@ -136,7 +136,7 @@ namespace AI
 
     void cChaseBehaviour::cChaseBehaviourPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
     {
-        HandleAttributesBase(packet);
+        GOM::cObjectPrototype::HandleAttributes(packet);
         HandleAttributesNPC(packet);
         for (RWS::CAttributeCommandIterator it(packet, pcChaseBehaviourClassID); !it.IsFinished(); ++it)
         {

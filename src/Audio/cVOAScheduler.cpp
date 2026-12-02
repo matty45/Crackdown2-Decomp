@@ -45,6 +45,10 @@ namespace Audio
         return ms_pcVOASchedulerClass->IsA(c);
     }
 
+    // CD2 0x838015F4. File-local: the link order places it with this object's other statics, and the constructor and
+    // destructor are the only writers; other files reach it through RetInstance().
+    static cVOAScheduler *ms_pInstance;
+
     cVOAScheduler::~cVOAScheduler()
     {
         UnLinkMsg(RWS::iMsgRunningTick);

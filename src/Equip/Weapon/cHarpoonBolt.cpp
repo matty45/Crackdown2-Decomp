@@ -88,6 +88,11 @@ namespace Equip
     {
     }
 
+    void cHarpoonBolt::Slot64()
+    {
+        PHYSICS::cNetDynamicBody::Slot64();
+    }
+
     static RWS::CClassFactory::CRegistrar cHarpoonBoltRegistrar(
         "cHarpoonBolt", cHarpoonBolt::MakeNew, 0x910, false);
 

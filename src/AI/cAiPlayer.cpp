@@ -242,11 +242,24 @@ namespace AI
         return m_DamageCache.Read(pCharacter);
     }
 
+    void cAiPlayer::vf84()
+    {
+        cCharacterEntityIF::vf84();
+    }
+
     void cAiPlayer::SetFields4F8(int v, int w)
     {
         m_n4F8 = v;
         m_n4FC = v;
         m_n500 = w;
+    }
+
+    // CD2 0x823E9BC8 is a four-byte branch to the out-of-line body at 0x8221B138 (order-list region); the linker left
+    // the stub at the member's original address and moved the body. Forwarding reproduces the branch without inventing
+    // a base override: the body uses cAiPlayer's own fields and RecallDamageCaused, so it is this member, not a base's.
+    bool cAiPlayer::CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy)
+    {
+        return Ext_8221B138(this, pNewEnemy);
     }
 
     Fun_Runtime::RetVal cAiPlayer::cAiPlayerPrototype::Init(const RWS::CAttributePacket &)

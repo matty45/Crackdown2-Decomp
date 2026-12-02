@@ -22,6 +22,18 @@ namespace CHARACTER
         // CD2 0x82542128 / 0x82542138: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
+
+        // RuffKing's nested prototype, base CHARACTER::cCwCharacter::cCwCharacterPrototype. CD2's MakeNew
+        // (0x82542198) allocates 0x340 bytes, calls the base prototype's constructor and installs table 0x82005618.
+        class cCwGoliathCharacterWrapperPrototype : public cCwCharacter::cCwCharacterPrototype
+        {
+        public:
+            // CD2 table 0x82005618 slot 1 (0x82542EB8); forwards to the cCwCharacterPrototype implementation.
+            virtual void HandleAttributes(const RWS::CAttributePacket &);
+
+            CD2_LAYOUT_CHECKS(cCwGoliathCharacterWrapperPrototype,
+                CD2_SIZE(cCwGoliathCharacterWrapperPrototype, 0x340))
+        };
     };
 }
 

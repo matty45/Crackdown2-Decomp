@@ -18,7 +18,6 @@ namespace AI
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual const RWS::RWSGUID &RetPrimaryWeapon() const;
         // Existing chase-profile entry points; their original wrapper names remain unresolved.
-        void HandleAttributesBase(const RWS::CAttributePacket &);
         void HandleAttributesNPC(const RWS::CAttributePacket &);
         // RuffKing's; CD2 0x824A8848. cChaseBehaviour::OnEnter calls it with its host, as RuffKing's does.
         void SetupWeapons(cAiPlayer *pHost);

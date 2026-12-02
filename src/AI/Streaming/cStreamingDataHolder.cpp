@@ -16,8 +16,6 @@ namespace AI
 {
     const Fun_Runtime::cClass *cStreamingDataHolder::ms_pcStreamingDataHolderClass = &cStreamingDataHolder::StaticCreateClass();
 
-    cStreamingDataHolder::cStreamingDataHolder() {}
-
     const Fun_Runtime::cClass &cStreamingDataHolder::RetClass() const
     {
         return *ms_pcStreamingDataHolderClass;
@@ -35,7 +33,7 @@ namespace AI
 
     RWS::CAttributeHandler *cStreamingDataHolder::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
-        return new cStreamingDataHolder();
+        return new cStreamingDataHolder(packet);
     }
 }
 

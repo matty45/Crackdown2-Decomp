@@ -65,7 +65,8 @@ namespace Equip
         return "cPortableLaunchPad";
     }
 
-    cPortableLaunchPad::cPortableLaunchPad() : m_nReplicatedTargetID(0x3FFFFF)
+    cPortableLaunchPad::cPortableLaunchPad()
+        : cCWSatchelCharge(), m_nReplicatedTargetID(0x3FFFFF)
     {
     }
 

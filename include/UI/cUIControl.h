@@ -10,6 +10,7 @@ namespace UI
     template <typename T>
     struct cOptionItem
     {
+        cOptionItem(void (*applyFunc)(T)) : mApplyFunc(applyFunc) {}
         void (*mApplyFunc)(T);
         T mDefault;
         T mCurrent;

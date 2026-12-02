@@ -150,6 +150,11 @@ namespace CHARACTER
         return force;
     }
 
+    void cCharacterControllerSimple::PreUpdate(float dt)
+    {
+        cCharacterController::PreUpdate(dt);
+    }
+
     void cCharacterControllerSimple::NoUpdate()
     {
         m_bSupported = true;

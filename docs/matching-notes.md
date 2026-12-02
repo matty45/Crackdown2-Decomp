@@ -303,6 +303,14 @@ both. History belongs in git, not here.
   B1's and B2's stores plus B's plus the derived's. Members always collapse to one store.
 - A base class whose own constructor initialises a field (`B2() : m_bFlag(false)`) leaves a dead `addi` of the subobject
   address in the inlined derived constructor. Initialise the field in the enclosing class's constructor body instead.
+- **A member built in a mem-initializer list by a constructor with arguments keeps its address too.** CD2's `Mtx`
+  is four `OldVec3` rows built as `m_Right(1.0f, 0.0f, 0.0f)` ... in its constructor's list (`include/fun_runtime/mtx.h`):
+  every class with an `Mtx` member then has a dead `addi rX, this, <matrix offset>` that no register reads (four
+  identity-matrix WIPs, 2026-12-02). Assigning the same twelve floats in the constructor body, through an anonymous
+  union, or by a loop gives the stores without the `addi`; so does an array of rows with an empty constructor.
+  In c2 the address survives to register allocation either way; Color deletes it only when nothing uses it there
+  (c2scope `il --count`). An aggregate copy into a member (`m_GUID(g_GUIDNull)`) keeps its destination address the
+  same way, since the copy is lowered after allocation.
 - **`__declspec(novtable)`** on a polymorphic second base removes the dead vptr store its constructor would add. It is
   probably an abstract interface in the original.
 - **Pointers to virtual members** (`&C::Slot`) make the compiler emit 16-byte `vcall` thunks (`??_9C@@$B...`), named
@@ -745,8 +753,17 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   out-of-line function first. The callee must also really be a leaf. Under `/Ob1` even LTCG expands only functions
   declared inline. Our cNonGameBase constructor first called cNetRoleObject's out-of-line constructor and then ended
   with `mr r3`; with that constructor inline (as in Burn) and RuffKing's ConstructCommon inline, it matched
-  (2026-11-29). Its factories are exact in a per-file LTCG model that links cNonGameBase.cpp, which the model
-  does not do yet (tools/research/compiler_re/README.md, "The per-file model").
+  (2026-11-29). Its factories are exact in the per-file LTCG model since it links a matched callee whatever header
+  COMDATs the caller's vtables also take from that file (2026-12-02; tools/research/compiler_re/README.md, "The
+  per-file model"). The same holds for cBasePatrolRouteEvent's constructor 0x824BFA80, a leaf the patrol-event
+  factories call: once matched, cTRCamLookAtStop::MakeNew came out exact.
+- **A global whose address CD2 never takes is unaliased under LTCG.** A store through `this` cannot change it, so CD2
+  loads such a global before a destructor's vptr stores (cSkillProfile's G_pDLCSkillProfile), clears a singleton
+  between them (cBloom, cRenderToTextureManager, cAgencyGarageDoor) and reads a counter once across a constructor's
+  stores (cRenegadeOrbSpawnPoint). Both LTCG models take the address only of the globals CD2's own code or data
+  takes (`verify_ltcg.taken_addresses`, 2026-12-02); before, they took every global's and none of these matched. If
+  a function differs only by where a global is loaded relative to stores through a pointer, write it as CD2 reads
+  and let `check --ltcg` judge.
 - **The LTCG model can drop an unused `this`.** A virtual that never uses `this` (some `IsA` overrides) comes out of
   the model with its argument in r3 instead of r4 (21/23 words) when nothing in its file installs the class's vtable:
   LTCG then treats the virtual as a function whose callers it knows. In CD2 some constructor always installs it. The

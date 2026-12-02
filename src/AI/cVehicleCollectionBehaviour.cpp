@@ -35,6 +35,11 @@ namespace AI
         return ms_pcVehicleCollectionBehaviourClass->IsA(c);
     }
 
+    void cVehicleCollectionBehaviour::vf98()
+    {
+        cPilotBase::vf98();
+    }
+
     RWS::CAttributeHandler *cVehicleCollectionBehaviour::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
         return new cVehicleCollectionBehaviour();

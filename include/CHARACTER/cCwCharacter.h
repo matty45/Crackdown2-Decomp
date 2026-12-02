@@ -37,6 +37,8 @@ namespace CHARACTER
         {
         public:
             cCwCharacterPrototype(const RWS::CAttributePacket &packet);
+            // CD2 table 0x82112A90 slot 1 (0x82540128): processes the "cCwCharacter" attribute command stream.
+            virtual void HandleAttributes(const RWS::CAttributePacket &);
 
         private:
             unsigned char m_unmodelled330[0x340 - 0x330];

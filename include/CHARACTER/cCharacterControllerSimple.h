@@ -15,6 +15,7 @@ namespace CHARACTER
     {
     public:
         virtual ~cCharacterControllerSimple();
+        virtual void PreUpdate(float dt); // slot 3: 0x825659D0
         virtual void SetGravityOverride(float);
         virtual void ResetGravityOverride();
         virtual void GetPositionPhantom(Fun_Runtime::Vec3 &position) const;

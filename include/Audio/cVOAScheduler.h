@@ -29,8 +29,9 @@ namespace Audio
         virtual const Fun_Runtime::cClass &RetClass() const;
         // CD2 0x82836E00: registered-class virtual slot 1.
         virtual bool IsA(const Fun_Runtime::cClass &c) const;
-        // RuffKing's singleton pointer (CD2 0x838015F4).
-        static cVOAScheduler *ms_pInstance;
+        // CD2's singleton pointer (0x838015F4) is file-local, not RuffKing's class static: only with internal linkage
+        // does the compiler schedule the destructor's clear after cDebugPageHandler's vptr restore (docs/matching-notes.md,
+        // "file-local singleton"). RuffKing's RetInstance() accessor is the way other files reach it. See cVOAScheduler.cpp.
         static __forceinline Fun_Runtime::cClass &StaticCreateClass()
         {
             // CD2 inlines the local-static guard and descriptor creation into the global initializer (0x83012FA8);

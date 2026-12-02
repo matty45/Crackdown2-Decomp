@@ -48,10 +48,11 @@ namespace VEHICLE_CONTROL
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // RuffKing: cVehicleControllerPrototype : cNonGameBase::cNonGameBasePrototype (: GOM::cObjectPrototype).
         // Its destructor is out of line (CD2 0x82783498); prototype destructors of derived controllers call it.
-        class cVehicleControllerPrototype : public GOM::cObjectPrototype
+        class cVehicleControllerPrototype : public cNonGameBase::cNonGameBasePrototype
         {
         public:
-            __forceinline cVehicleControllerPrototype(const RWS::CAttributePacket &packet) : GOM::cObjectPrototype(packet) {}
+            __forceinline cVehicleControllerPrototype(const RWS::CAttributePacket &packet)
+                : cNonGameBasePrototype(packet) {}
             virtual ~cVehicleControllerPrototype();
             // CD2: cVehicleControllerPrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
             // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.

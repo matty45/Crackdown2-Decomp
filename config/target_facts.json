@@ -1,9 +1,9 @@
 {
  "coverage": {
-  "defined": 25860,
+  "defined": 25861,
   "files": 570,
-  "located": 11021,
-  "pointers": 43685,
+  "located": 11026,
+  "pointers": 43714,
   "ranged": 3
  },
  "data": {
@@ -35609,6 +35609,118 @@
     }
    }
   ],
+  "0x821055D8": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20,
+     24,
+     28,
+     32,
+     36,
+     40,
+     44,
+     48,
+     52,
+     56,
+     60,
+     64,
+     68,
+     72,
+     76,
+     80,
+     84,
+     88,
+     92
+    ],
+    "sha": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4",
+    "size": 96,
+    "words": {
+     "0": "0x82489C08",
+     "12": "0x82709328",
+     "16": "0x827E56A8",
+     "20": "0x82456978",
+     "24": "0x8288FB78",
+     "28": "0x82489C20",
+     "32": "0x8245A230",
+     "36": "0x8230E318",
+     "4": "0x82489C10",
+     "40": "0x82580578",
+     "44": "0x82580578",
+     "48": "0x82580578",
+     "52": "0x82580578",
+     "56": "0x8283D658",
+     "60": "0x82580578",
+     "64": "0x8288AD98",
+     "68": "0x826712A8",
+     "72": "0x8288B248",
+     "76": "0x82C2BEA0",
+     "8": "0x825DEEE0",
+     "80": "0x82580578",
+     "84": "0x829851F8",
+     "88": "0x8288BDB0",
+     "92": "0x82889A60"
+    }
+   }
+  ],
+  "0x82105638": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "sha": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0",
+    "size": 24,
+    "words": {
+     "0": "0x82489C28",
+     "12": "0x82580578",
+     "16": "0x82580578",
+     "20": "0x82580578",
+     "4": "0x8280FCC0",
+     "8": "0x82580578"
+    }
+   }
+  ],
+  "0x82105650": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20,
+     24,
+     28,
+     32,
+     36,
+     40
+    ],
+    "sha": "85759b3811ff7dc47b03792ac85317be51431a3f9e01dcafce317ed736a391b0",
+    "size": 44,
+    "words": {
+     "0": "0x82489C30",
+     "12": "0x823CDC00",
+     "16": "0x823CDC18",
+     "20": "0x823D9718",
+     "24": "0x82458C20",
+     "28": "0x8288FB78",
+     "32": "0x8288FB78",
+     "36": "0x827E56A8",
+     "4": "0x824899B0",
+     "40": "0x827E56A8",
+     "8": "0x82580578"
+    }
+   }
+  ],
   "0x821056A8": [
    {
     "relocations": [
@@ -38982,6 +39094,28 @@
      "72": "0x82D93650",
      "76": "0x824BFC98",
      "8": "0x82580578"
+    }
+   }
+  ],
+  "0x8210A778": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "sha": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0",
+    "size": 24,
+    "words": {
+     "0": "0x824BFE60",
+     "12": "0x827E56A8",
+     "16": "0x82580578",
+     "20": "0x82580578",
+     "4": "0x827E56A8",
+     "8": "0x8288FB78"
     }
    }
   ],
@@ -96179,6 +96313,28 @@
     }
    }
   ],
+  "0x8215A454": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20
+    ],
+    "sha": "9d908ecfb6b256def8b49a7c504e6c889c4b0e41fe6ce3e01863dd7b61a20aa0",
+    "size": 24,
+    "words": {
+     "0": "0x828373A0",
+     "12": "0x827E56A8",
+     "16": "0x82580578",
+     "20": "0x8239C7E8",
+     "4": "0x827E56A8",
+     "8": "0x8288FB78"
+    }
+   }
+  ],
   "0x8215A46C": [
    {
     "relocations": [
@@ -97351,6 +97507,48 @@
     }
    }
   ],
+  "0x8215DD20": [
+   {
+    "relocations": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20,
+     24,
+     28,
+     32,
+     36,
+     40,
+     44,
+     48,
+     52,
+     56,
+     60
+    ],
+    "sha": "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b",
+    "size": 64,
+    "words": {
+     "0": "0x82777638",
+     "12": "0x823CDC00",
+     "16": "0x823CDC18",
+     "20": "0x823D9718",
+     "24": "0x823D9718",
+     "28": "0x8288FB78",
+     "32": "0x8288FB78",
+     "36": "0x827E56A8",
+     "4": "0x82868E60",
+     "40": "0x827E56A8",
+     "44": "0x82868E50",
+     "48": "0x8273FBA8",
+     "52": "0x828690C0",
+     "56": "0x828690D0",
+     "60": "0x828690E0",
+     "8": "0x82580578"
+    }
+   }
+  ],
   "0x8215F738": [
    {
     "relocations": [
@@ -97808,6 +98006,20 @@
      "40": "0x827E56A8",
      "44": "0x82897B28",
      "8": "0x82580578"
+    }
+   }
+  ],
+  "0x82161F90": [
+   {
+    "relocations": [
+     0,
+     4
+    ],
+    "sha": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc",
+    "size": 8,
+    "words": {
+     "0": "0x82899558",
+     "4": "0x82899688"
     }
    }
   ],
@@ -113427,7 +113639,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Action/Attribute/cHalt.cpp": {
    "direct_constants": [
@@ -113435,7 +113648,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Action/Attribute/cHeadDirection.cpp": {
    "direct_constants": [
@@ -113443,7 +113657,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Action/Attribute/cUpperBodyDirection.cpp": {
    "direct_constants": [
@@ -113451,7 +113666,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Action/cCharacterAction.cpp": {
    "direct_constants": [
@@ -113459,7 +113675,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Agents/cMoveToAndEnterVehicleAgent.cpp": {
    "direct_constants": [
@@ -113467,7 +113684,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Animation/cAIAnimEventProfile.cpp": {
    "direct_constants": [
@@ -113479,7 +113697,8 @@
      48,
      "4024000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/AIBehaviour.cpp": {
    "direct_constants": [
@@ -113487,6 +113706,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Behaviour/NPC/Cell/CellGuard.cpp": {
@@ -113499,7 +113721,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Cell/CellMinigun.cpp": {
    "direct_constants": [
@@ -113507,7 +113730,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Cell/CellRocket.cpp": {
    "direct_constants": [
@@ -113519,6 +113743,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/AI/Behaviour/NPC/Cell/CellTurret.cpp": {
@@ -113539,7 +113766,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Civilian/Pedestrian.cpp": {
    "direct_constants": [
@@ -113547,7 +113775,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Civilian/PedestrianGuard.cpp": {
    "direct_constants": [
@@ -113567,7 +113796,8 @@
      48,
      "4046800000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Civilian/PedestrianInjured.cpp": {
    "direct_constants": [
@@ -113575,7 +113805,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/FreakBase.cpp": {
    "direct_constants": [
@@ -113587,7 +113818,8 @@
      48,
      "3febb645a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/Goliath.cpp": {
    "direct_constants": [
@@ -113599,7 +113831,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/Reaper.cpp": {
    "direct_constants": [
@@ -113607,7 +113840,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/Scrounger.cpp": {
    "direct_constants": [
@@ -113615,7 +113849,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/ScroungerKamikaze.cpp": {
    "direct_constants": [
@@ -113623,16 +113858,31 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/ScroungerSlinger.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Freak/cBasePatrolRouteEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [
+    [
+     48,
+     "0000000000000000"
+    ],
+    [
+     48,
+     "3ff0000000000000"
+    ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
+   ]
   },
   "src/AI/Behaviour/NPC/Freak/cGoliathPatrolRouteEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Mission_Specific/BeaconDropBehaviour.cpp": {
    "direct_constants": [
@@ -113640,7 +113890,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Mission_Specific/TrainingAmbient.cpp": {
    "direct_constants": [
@@ -113648,7 +113899,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Mission_Specific/TrainingDummy.cpp": {
    "direct_constants": [
@@ -113656,7 +113908,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Mission_Specific/TrainingPilot.cpp": {
    "direct_constants": [
@@ -113664,7 +113917,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/NPCArmedBehaviour.cpp": {
    "direct_constants": [
@@ -113676,7 +113930,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/NPCArmoury.cpp": {
    "direct_constants": [
@@ -113684,7 +113939,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/NPCBehaviour.cpp": {
    "direct_constants": [
@@ -113692,6 +113948,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Behaviour/NPC/Peacekeeper/Peacekeeper.cpp": {
@@ -113700,7 +113959,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Peacekeeper/PeacekeeperPrototype.cpp": {
    "direct_constants": [
@@ -113708,7 +113968,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Vehicle/AgressiveResponseBaseBehaviour.cpp": {
    "direct_constants": [
@@ -113716,7 +113977,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Vehicle/AgressiveResponsePilotBehaviour.cpp": {
    "direct_constants": [
@@ -113724,7 +113986,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Vehicle/BreachPilot.cpp": {
    "direct_constants": [
@@ -113732,6 +113995,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::AI::BreachPilot::ms_pBreachPilotClass"
    ]
   },
   "src/AI/Behaviour/NPC/Vehicle/ChaseAndAttackPilotBehaviour.cpp": {
@@ -113740,7 +114006,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Behaviour/NPC/Vehicle/EquipmentDropBehaviour.cpp": {
    "direct_constants": [
@@ -113748,7 +114015,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Brain/cCharacterBrain.cpp": {
    "direct_constants": [
@@ -113756,7 +114024,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Entity/cPathObject.cpp": {
    "direct_constants": [
@@ -113764,7 +114033,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Event/DamageEvents.cpp": {
    "direct_constants": [
@@ -113776,7 +114046,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Event/cSoundEvent.cpp": {
    "direct_constants": [
@@ -113792,6 +114063,10 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::g_cBulletSoundEvent",
+    "::g_cWeaponSoundEvent"
    ]
   },
   "src/AI/Markup/cCoverPoint.cpp": {
@@ -113800,7 +114075,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Markup/cInfo.cpp": {
    "direct_constants": [
@@ -113808,7 +114084,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AU/cAUMission.cpp": {
    "direct_constants": [
@@ -113816,7 +114093,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AU/cAgencyTowerSegmentMission.cpp": {
    "direct_constants": [
@@ -113824,7 +114102,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AU/cBeaconDropPoint.cpp": {
    "direct_constants": [
@@ -113832,7 +114111,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AU/cBeaconMission.cpp": {
    "direct_constants": [
@@ -113840,6 +114120,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::gpCCD2"
    ]
   },
   "src/AI/Mission/AU/cBeaconShock.cpp": {
@@ -113848,7 +114131,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AU/cFinalMission.cpp": {
    "direct_constants": [
@@ -113856,7 +114140,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AchievementMissions/cBaseJumperMission.cpp": {
    "direct_constants": [
@@ -113872,6 +114157,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/AI/Mission/AchievementMissions/cCityGliderMission.cpp": {
@@ -113880,7 +114168,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/AchievementMissions/cPebbleDashMission.cpp": {
    "direct_constants": [
@@ -113888,6 +114177,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Mission/AchievementMissions/cTopOfTheWorldTrigger.cpp": {
@@ -113896,7 +114188,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/BreachHole/cBreachExplosion.cpp": {
    "direct_constants": [
@@ -113904,6 +114197,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/AI/Mission/BreachHole/cBreachHoleMission.cpp": {
@@ -113916,7 +114212,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Delivery_Manager/cAgencyGarage.cpp": {
    "direct_constants": [
@@ -113924,7 +114221,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Training/cForceFieldProfile.cpp": {
    "direct_constants": [
@@ -113932,10 +114230,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Training/cForceFieldVFXProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/Training/cTrainingAimTarget.cpp": {
    "direct_constants": [
@@ -113943,7 +114243,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Training/cTrainingDoorSpawnPoint.cpp": {
    "direct_constants": [
@@ -113951,7 +114252,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Training/cTrainingMission.cpp": {
    "direct_constants": [
@@ -113959,10 +114261,14 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::iMsgRestartPlayer"
    ]
   },
   "src/AI/Mission/Training/cTrainingRouteEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/Training/cTrainingTrigger.cpp": {
    "direct_constants": [
@@ -113970,10 +114276,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/Training/cTrainingVOARouteEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/cAmbientEventMission.cpp": {
    "direct_constants": [
@@ -113981,10 +114289,16 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::gNetGlobalDataVar",
+    "::iMsgTODDawn",
+    "::iMsgTODDusk"
    ]
   },
   "src/AI/Mission/cAttachableLight.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/cCellStrongholdMission.cpp": {
    "direct_constants": [
@@ -114000,7 +114314,8 @@
      48,
      "4010000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cDocksMission.cpp": {
    "direct_constants": [
@@ -114016,7 +114331,8 @@
      48,
      "40c3880000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cHeliCallZone.cpp": {
    "direct_constants": [
@@ -114024,7 +114340,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cMission.cpp": {
    "direct_constants": [
@@ -114032,6 +114349,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Mission/cMissionActivationCylinder.cpp": {
@@ -114040,6 +114360,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Mission/cMissionActivationZone.cpp": {
@@ -114048,6 +114371,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Mission/cMissionCompletionZone.cpp": {
@@ -114056,7 +114382,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cMissionCriticalProp.cpp": {
    "direct_constants": [
@@ -114064,7 +114391,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cMissionCriticalPropSpawnPoint.cpp": {
    "direct_constants": [
@@ -114072,13 +114400,16 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cMissionPropSpawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/cMissionTier.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/cPlayerRejectionZone.cpp": {
    "direct_constants": [
@@ -114086,7 +114417,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cRefineryMission.cpp": {
    "direct_constants": [
@@ -114094,10 +114426,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cRefineryPropSpawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/Mission/cSupplyValve.cpp": {
    "direct_constants": [
@@ -114109,6 +114443,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::g_pParticleEffectManager"
    ]
   },
   "src/AI/Mission/cSupplyValveSpawnPoint.cpp": {
@@ -114117,7 +114454,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Mission/cTacticalObjective.cpp": {
    "direct_constants": [
@@ -114125,6 +114463,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::gNetGlobalDataVar"
    ]
   },
   "src/AI/Navigation/cLogicalGraph.cpp": {
@@ -114133,7 +114474,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Pathfinder/Constraints/cTrafficLawsConstraint.cpp": {
    "direct_constants": [
@@ -114141,7 +114483,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Squad/Squad.cpp": {
    "direct_constants": [
@@ -114149,6 +114492,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cSquadTargetEvent"
    ]
   },
   "src/AI/Streaming/cCrowdZoneDataHolder.cpp": {
@@ -114157,7 +114503,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Streaming/cCrowdZoneHandler.cpp": {
    "direct_constants": [
@@ -114165,7 +114512,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Streaming/cFindNearestDataHandler.cpp": {
    "direct_constants": [
@@ -114173,7 +114521,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Streaming/cGlobalGraphDataHolder.cpp": {
    "direct_constants": [
@@ -114181,7 +114530,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Streaming/cStreamingDataHolder.cpp": {
    "direct_constants": [
@@ -114189,7 +114539,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Targeting/cAITargetingProfile.cpp": {
    "direct_constants": [
@@ -114197,6 +114548,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/Targeting/cAiTargetPositionInfo.cpp": {
@@ -114205,7 +114559,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/Targeting/cFactionTargetingProfile.cpp": {
    "direct_constants": [
@@ -114217,6 +114572,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/AI/cAgentPickup.cpp": {
@@ -114225,7 +114583,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cAgressiveResponseChaseBehaviour.cpp": {
    "direct_constants": [
@@ -114241,7 +114600,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cAiPlayer.cpp": {
    "direct_constants": [
@@ -114277,6 +114637,17 @@
      48,
      "4034000000000000"
     ]
+   ],
+   "escapes": [
+    "::AI::cAiPlayer::ms_pcAiPlayerClass",
+    "::AI::g_838015E0",
+    "::g_cAiPlayer",
+    "::g_cAttackedEvent",
+    "::g_cDangerVocalEvent",
+    "::g_cGrenadeVocalEvent",
+    "::g_cPainVocalEvent",
+    "::g_cShotsCounterEvent",
+    "::g_cVocalEvent"
    ]
   },
   "src/AI/cAiTargetInfo.cpp": {
@@ -114285,7 +114656,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cAmbientTrafficBehaviour.cpp": {
    "direct_constants": [
@@ -114293,7 +114665,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cAmbientWanderAttackBehaviour.cpp": {
    "direct_constants": [
@@ -114301,7 +114674,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cAnimParams.cpp": {
    "direct_constants": [
@@ -114309,7 +114683,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cBeaconProp.cpp": {
    "direct_constants": [
@@ -114317,7 +114692,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cBreachHole.cpp": {
    "direct_constants": [
@@ -114325,7 +114701,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cCharacterEntityIF.cpp": {
    "direct_constants": [
@@ -114365,6 +114742,23 @@
      48,
      "4066800000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec",
+    "::g_cCarriedObjectLostEvent",
+    "::g_cCharacterEntityIF",
+    "::g_cDamageTakenEvent",
+    "::g_cDiedEvent",
+    "::g_cEjectedFromVehicleEvent",
+    "::g_cEndFireEvent",
+    "::g_cEquipmentLostEvent",
+    "::g_cInterestingObjectBasicReactionEvent",
+    "::g_cInterestingObjectEvent",
+    "::g_cObjectApproachingEvent",
+    "::g_cSetOnFireEvent",
+    "::g_cTargetedEvent",
+    "::g_cTouchedEvent",
+    "::g_cTouchedGrenadeEvent"
    ]
   },
   "src/AI/cChaseBehaviour.cpp": {
@@ -114385,10 +114779,14 @@
      48,
      "4014000000000000"
     ]
+   ],
+   "escapes": [
+    "::CHARACTER::cCharacter::ms_pcCharacterClass"
    ]
   },
   "src/AI/cFreakSniperEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/cGoliathBreachHole.cpp": {
    "direct_constants": [
@@ -114396,7 +114794,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cPKDropPilot.cpp": {
    "direct_constants": [
@@ -114404,7 +114803,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cPedestrianBase.cpp": {
    "direct_constants": [
@@ -114420,6 +114820,10 @@
      48,
      "4020000000000000"
     ]
+   ],
+   "escapes": [
+    "::AI::cPedestrianBase::m_fReactTimer",
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/AI/cPilotBase.cpp": {
@@ -114428,7 +114832,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cPilotRespawn.cpp": {
    "direct_constants": [
@@ -114436,10 +114841,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cReaperJumpEvent.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AI/cTRCamLookAtStop.cpp": {
    "direct_constants": [
@@ -114447,7 +114854,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cTrainingHeliPilot.cpp": {
    "direct_constants": [
@@ -114455,7 +114863,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cVehicleAttackedRockingBehaviour.cpp": {
    "direct_constants": [
@@ -114491,7 +114900,8 @@
      48,
      "40b3880000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/cVehicleCollectionBehaviour.cpp": {
    "direct_constants": [
@@ -114499,7 +114909,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/kaimskel/ReachableDestination.cpp": {
    "direct_constants": [
@@ -114507,7 +114918,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/AI/kaimskel/cPointLockManager.cpp": {
    "direct_constants": [
@@ -114515,7 +114927,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/ActivityVolume/cActivityVolume.cpp": {
    "direct_constants": [
@@ -114523,7 +114936,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/LongDistanceProps/cLongDistancePropManager.cpp": {
    "direct_constants": [
@@ -114531,6 +114945,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/Activity/Persistence/cPersistenceProfile.cpp": {
@@ -114539,7 +114956,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cCampaignWeaponSpawnPoint.cpp": {
    "direct_constants": [
@@ -114547,7 +114965,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cGlobalLightPropSpawnPoint.cpp": {
    "direct_constants": [
@@ -114555,10 +114974,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cReaperAerialSpawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cSpawnPoint.cpp": {
    "direct_constants": [
@@ -114566,7 +114987,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cSpawnPointBase.cpp": {
    "direct_constants": [
@@ -114574,7 +114996,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cTurretSpawnPoint.cpp": {
    "direct_constants": [
@@ -114582,7 +115005,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SpawnPoint/cTurretVehicleSpawnPoint.cpp": {
    "direct_constants": [
@@ -114590,7 +115014,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cAmbientEventSpawnPoint.cpp": {
    "direct_constants": [
@@ -114598,7 +115023,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cChopperRespawnPoint.cpp": {
    "direct_constants": [
@@ -114606,7 +115032,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cChopperSpawnPoint.cpp": {
    "direct_constants": [
@@ -114614,7 +115041,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cSquadMemberRespawnPoint.cpp": {
    "direct_constants": [
@@ -114622,7 +115050,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cSquadMemberSpawnPoint.cpp": {
    "direct_constants": [
@@ -114630,7 +115059,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cSquadMemberSpawnPointBase.cpp": {
    "direct_constants": [
@@ -114638,7 +115068,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cSquadSpawnPoint.cpp": {
    "direct_constants": [
@@ -114646,7 +115077,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cTurretSquadMemberSpawnPoint.cpp": {
    "direct_constants": [
@@ -114654,10 +115086,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cWeaponVehicleRespawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Activity/SquadSpawnPoint/cWeaponVehicleSpawnPoint.cpp": {
    "direct_constants": [
@@ -114665,7 +115099,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cAnimHandlerDefault.cpp": {
    "direct_constants": [
@@ -114673,7 +115108,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cAnimHandlerPropInteraction.cpp": {
    "direct_constants": [
@@ -114681,7 +115117,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cAnimationParams.cpp": {
    "direct_constants": [
@@ -114689,7 +115126,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cAnimationProfile.cpp": {
    "direct_constants": [
@@ -114701,7 +115139,8 @@
      48,
      "4059000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cBasePoseAnimationProfile.cpp": {
    "direct_constants": [
@@ -114709,7 +115148,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cBeaconPulseHoverAnimationProfile.cpp": {
    "direct_constants": [
@@ -114717,7 +115157,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cCharacterAnimSetManager.cpp": {
    "direct_constants": [
@@ -114725,6 +115166,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::g_pNullMessage"
    ]
   },
   "src/Anim/cCoverAnimationProfile.cpp": {
@@ -114733,7 +115177,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cCrouchAnimationProfile.cpp": {
    "direct_constants": [
@@ -114741,7 +115186,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cCrowdAnimationProfile.cpp": {
    "direct_constants": [
@@ -114749,7 +115195,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cDamageAnimationProfile.cpp": {
    "direct_constants": [
@@ -114757,7 +115204,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cDeathAnimationProfile.cpp": {
    "direct_constants": [
@@ -114765,7 +115213,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentAimAndFireAnimationProfile.cpp": {
    "direct_constants": [
@@ -114773,7 +115222,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentCarryAnimationProfile.cpp": {
    "direct_constants": [
@@ -114781,7 +115231,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentDetonatorAnimationProfile.cpp": {
    "direct_constants": [
@@ -114789,7 +115240,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentPickUpAnimationProfile.cpp": {
    "direct_constants": [
@@ -114797,7 +115249,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentReloadAnimationProfile.cpp": {
    "direct_constants": [
@@ -114805,7 +115258,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentSwapAnimationProfile.cpp": {
    "direct_constants": [
@@ -114813,7 +115267,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentThrowAnimationProfile.cpp": {
    "direct_constants": [
@@ -114821,7 +115276,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cEquipmentThrowNPCFullAnimationProfile.cpp": {
    "direct_constants": [
@@ -114829,7 +115285,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cGenericFullBodyAnimationProfile.cpp": {
    "direct_constants": [
@@ -114837,7 +115294,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cGenericUpperBodyAnimationProfile.cpp": {
    "direct_constants": [
@@ -114845,7 +115303,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cGoliathAnimationProfile.cpp": {
    "direct_constants": [
@@ -114853,7 +115312,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cHand2HandFullAnimationProfile.cpp": {
    "direct_constants": [
@@ -114861,7 +115321,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cHand2HandUpperAnimationProfile.cpp": {
    "direct_constants": [
@@ -114869,7 +115330,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cJumpAnimationProfile.cpp": {
    "direct_constants": [
@@ -114877,7 +115339,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cJumpLandAnimationProfile.cpp": {
    "direct_constants": [
@@ -114885,7 +115348,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cJumpLandFastAnimationProfile.cpp": {
    "direct_constants": [
@@ -114893,7 +115357,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cJumpLaunchAnimationProfile.cpp": {
    "direct_constants": [
@@ -114901,7 +115366,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cLandVehicleAnimationProfile.cpp": {
    "direct_constants": [
@@ -114909,7 +115375,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cLedgeAnimationProfile.cpp": {
    "direct_constants": [
@@ -114917,7 +115384,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cLedgeLaunchAnimationProfile.cpp": {
    "direct_constants": [
@@ -114925,7 +115393,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cNPCBargeAnimationProfile.cpp": {
    "direct_constants": [
@@ -114933,7 +115402,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropCarryAnimationProfile.cpp": {
    "direct_constants": [
@@ -114945,7 +115415,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropCarryNPCAnimationProfile.cpp": {
    "direct_constants": [
@@ -114953,7 +115424,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropDropAnimationProfile.cpp": {
    "direct_constants": [
@@ -114961,7 +115433,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropPickUpAnimationProfile.cpp": {
    "direct_constants": [
@@ -114969,7 +115442,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropPickUpFullAnimationProfile.cpp": {
    "direct_constants": [
@@ -114977,7 +115451,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropThrowAnimationProfile.cpp": {
    "direct_constants": [
@@ -114985,7 +115460,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cPropThrowNPCAnimationProfile.cpp": {
    "direct_constants": [
@@ -114993,7 +115469,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cRappelAnimationProfile.cpp": {
    "direct_constants": [
@@ -115001,7 +115478,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cReactionAnimationProfile.cpp": {
    "direct_constants": [
@@ -115009,7 +115487,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cReaperJumpAnimationProfile.cpp": {
    "direct_constants": [
@@ -115017,7 +115496,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cReaperPropAttackAnimationProfile.cpp": {
    "direct_constants": [
@@ -115025,7 +115505,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cRunWalkAnimationProfile.cpp": {
    "direct_constants": [
@@ -115033,7 +115514,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cSkeletonProfile.cpp": {
    "direct_constants": [
@@ -115041,7 +115523,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cSprintAnimationProfile.cpp": {
    "direct_constants": [
@@ -115049,7 +115532,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cStandAnimationProfile.cpp": {
    "direct_constants": [
@@ -115057,7 +115541,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cStandTurnAnimationProfile.cpp": {
    "direct_constants": [
@@ -115065,7 +115550,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cStunnedAnimationProfile.cpp": {
    "direct_constants": [
@@ -115073,7 +115559,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cSwimAnimationProfile.cpp": {
    "direct_constants": [
@@ -115081,7 +115568,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cSwimLaunchAnimationProfile.cpp": {
    "direct_constants": [
@@ -115089,7 +115577,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cTransformationAnimationProfile.cpp": {
    "direct_constants": [
@@ -115097,7 +115586,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cTurretsAnimationProfile.cpp": {
    "direct_constants": [
@@ -115105,7 +115595,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Anim/cWingSuitAnimationProfile.cpp": {
    "direct_constants": [
@@ -115113,7 +115604,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Audio/cLightGameObject.cpp": {
    "direct_constants": [
@@ -115121,7 +115613,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Audio/cNPCDialogScheduler.cpp": {
    "direct_constants": [
@@ -115129,7 +115622,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Audio/cVOALine.cpp": {
    "direct_constants": [
@@ -115137,7 +115631,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Audio/cVOAScheduler.cpp": {
    "direct_constants": [
@@ -115145,6 +115640,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/Audio/cWorldGameObject.cpp": {
@@ -115153,22 +115651,28 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Audio/cWorldGameObjectPosition.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AudioEngine/Engine/MSModalSynth/cSynthesisManager.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AudioLogic/cAudioBaseProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AudioLogic/cAudioLandVehicleExtrasProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/AudioLogic/cAudioLandVehicleProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Billboard/BillboardAudioEmitter.cpp": {
    "direct_constants": [
@@ -115176,10 +115680,14 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Billboard/BillboardData.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::Editor::g_GUIDNull"
+   ]
   },
   "src/Billboard/BillboardProfile.cpp": {
    "direct_constants": [
@@ -115187,7 +115695,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CCarController.cpp": {
    "direct_constants": [
@@ -115195,7 +115704,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cActionDataLedge.cpp": {
    "direct_constants": [
@@ -115203,10 +115713,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cAgentTintProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/CHARACTER/cCharacter.cpp": {
    "direct_constants": [
@@ -115214,6 +115726,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::CHARACTER::cCharacter::ms_pcCharacterClass"
    ]
   },
   "src/CHARACTER/cCharacterControllerComplex.cpp": {
@@ -115222,6 +115737,9 @@
      48,
      "0000000000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/CHARACTER/cCharacterControllerSimple.cpp": {
@@ -115250,6 +115768,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/CHARACTER/cCharacterGlobalDlcProfile.cpp": {
@@ -115258,7 +115779,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCharacterInterface.cpp": {
    "direct_constants": [
@@ -115270,6 +115792,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cCharacterInterface"
    ]
   },
   "src/CHARACTER/cCharacterMotion.cpp": {
@@ -115278,7 +115803,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCharacterProfile.cpp": {
    "direct_constants": [
@@ -115286,10 +115812,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCharacterVFXProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/CHARACTER/cCwCharacter.cpp": {
    "direct_constants": [
@@ -115297,7 +115825,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCwCharacterStateProfile.cpp": {
    "direct_constants": [
@@ -115309,7 +115838,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCwCharacterWrapper.cpp": {
    "direct_constants": [
@@ -115317,7 +115847,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cCwGoliathCharacterWrapper.cpp": {
    "direct_constants": [
@@ -115325,7 +115856,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cFrontEndAgent.cpp": {
    "direct_constants": [
@@ -115333,7 +115865,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cGameDamageProfile.cpp": {
    "direct_constants": [
@@ -115341,6 +115874,9 @@
      48,
      "0000000000000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/CHARACTER/cGenCharProfile.cpp": {
@@ -115349,7 +115885,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cGlobalControlsProfile.cpp": {
    "direct_constants": [
@@ -115357,10 +115894,14 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cNPCTintProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::Editor::g_GUIDNull"
+   ]
   },
   "src/CHARACTER/cRagdollProfile.cpp": {
    "direct_constants": [
@@ -115368,7 +115909,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cStrengthSkillProfile.cpp": {
    "direct_constants": [
@@ -115376,7 +115918,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/CHARACTER/cWingSuitUpdraftZone.cpp": {
    "direct_constants": [
@@ -115388,13 +115931,18 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/Cam/Camera_Manager/cCameraManager.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Cam/General/cCameraMarker.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Core/cScheduler.cpp": {
    "direct_constants": [
@@ -115402,7 +115950,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Demo/cDemoSettings.cpp": {
    "direct_constants": [
@@ -115410,7 +115959,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Attachments/cLightAttachmentData.cpp": {
    "direct_constants": [
@@ -115418,7 +115968,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Attachments/cUVLightAttachmentData.cpp": {
    "direct_constants": [
@@ -115426,7 +115977,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/DLCWeapons/cChainGun.cpp": {
    "direct_constants": [
@@ -115438,7 +115990,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/DLCWeapons/cFlocket.cpp": {
    "direct_constants": [
@@ -115450,6 +116003,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::g_GlobalLightPool"
    ]
   },
   "src/Equip/DLCWeapons/cFlocketLauncher.cpp": {
@@ -115462,7 +116018,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/DLCWeapons/cProxMine.cpp": {
    "direct_constants": [
@@ -115470,7 +116027,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Gadget/Refractor/cRefractor.cpp": {
    "direct_constants": [
@@ -115482,7 +116040,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Gadget/cCloakingDevice.cpp": {
    "direct_constants": [
@@ -115494,7 +116053,8 @@
      48,
      "4044000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Gadget/cPortableLaunchPad.cpp": {
    "direct_constants": [
@@ -115502,7 +116062,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Gadget/cPulseRifle.cpp": {
    "direct_constants": [
@@ -115518,6 +116079,13 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::CHARACTER::cCharacter::ms_pcCharacterClass",
+    "::Fun_Runtime::ZAxis",
+    "::Fun_Runtime::ZeroVec",
+    "::VFX::cParticleEffectInstance::ms_pOrphanRoot",
+    "::Vehicle::cVehicle::ms_pcVehicleClass"
    ]
   },
   "src/Equip/Gadget/cRealNadeLauncher.cpp": {
@@ -115534,7 +116102,8 @@
      48,
      "4024000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cAcidBomblet.cpp": {
    "direct_constants": [
@@ -115542,6 +116111,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Equip::cExplosiveGrenadeScriptRegistrar"
    ]
   },
   "src/Equip/Weapon/cBulletData.cpp": {
@@ -115550,7 +116122,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cCWFirearm.cpp": {
    "direct_constants": [
@@ -115558,7 +116131,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cCWHeavyWeapon.cpp": {
    "direct_constants": [
@@ -115566,7 +116140,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cCWSatchelCharge.cpp": {
    "direct_constants": [
@@ -115574,6 +116149,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cGrenadeAppearedEvent"
    ]
   },
   "src/Equip/Weapon/cCWWeapon.cpp": {
@@ -115582,6 +116160,10 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::CHARACTER::cCharacter::ms_pcCharacterClass",
+    "::g_cLowAmmoEvent"
    ]
   },
   "src/Equip/Weapon/cClusterGrenade.cpp": {
@@ -115594,7 +116176,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cExplosiveGrenade.cpp": {
    "direct_constants": [
@@ -115602,6 +116185,10 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Equip::cExplosiveGrenadeScriptRegistrar",
+    "::g_cAcidGrenadeExplodeEvent"
    ]
   },
   "src/Equip/Weapon/cFlakCannon.cpp": {
@@ -115614,7 +116201,8 @@
      48,
      "47efffffe0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cGrenade.cpp": {
    "direct_constants": [
@@ -115626,6 +116214,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::g_cGrenadeSoundEvent"
    ]
   },
   "src/Equip/Weapon/cHWGrenadeProjectile.cpp": {
@@ -115634,7 +116225,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cHWProjectile.cpp": {
    "direct_constants": [
@@ -115642,7 +116234,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cHarpoonBolt.cpp": {
    "direct_constants": [
@@ -115650,7 +116243,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cMag.cpp": {
    "direct_constants": [
@@ -115658,7 +116252,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cMiniGun.cpp": {
    "direct_constants": [
@@ -115670,7 +116265,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cProjectileManager.cpp": {
    "direct_constants": [
@@ -115678,7 +116274,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cSatchelChargeTarget.cpp": {
    "direct_constants": [
@@ -115686,7 +116283,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cShrapnelGrenade.cpp": {
    "direct_constants": [
@@ -115694,7 +116292,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cSmokeGrenade.cpp": {
    "direct_constants": [
@@ -115706,6 +116305,9 @@
      48,
      "408f400000000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::g_pParticleEffectManager"
    ]
   },
   "src/Equip/Weapon/cUVTurret.cpp": {
@@ -115714,7 +116316,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Equip/Weapon/cWeapon.cpp": {
    "direct_constants": [
@@ -115738,6 +116341,9 @@
      48,
      "4008000000000000"
     ]
+   ],
+   "escapes": [
+    "::Fun_Runtime::ZeroVec"
    ]
   },
   "src/Equip/cEquipment.cpp": {
@@ -115754,6 +116360,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::CHARACTER::cPlayerNetManager::m_aNetPlayerList"
    ]
   },
   "src/ExplosionManager/cExplosionLevelInfo.cpp": {
@@ -115782,7 +116391,8 @@
      48,
      "4034000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/ExplosionManager/cExplosionManager.cpp": {
    "direct_constants": [
@@ -115790,7 +116400,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Fun_Runtime/cScriptHost.cpp": {
    "direct_constants": [
@@ -115798,19 +116409,24 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GDb/ConsoleOutput.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GameManagement/cArenaBarrier.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GameManagement/cArenaCameraContainer.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GameManagement/cCD1Barrier.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GameManagement/cCHordeArena.cpp": {
    "direct_constants": [
@@ -115818,10 +116434,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCHordeCaptureProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GameManagement/cCHordeCaptureZone.cpp": {
    "direct_constants": [
@@ -115829,7 +116447,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCHordeProfile.cpp": {
    "direct_constants": [
@@ -115837,7 +116456,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCHordeWave.cpp": {
    "direct_constants": [
@@ -115845,7 +116465,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCampaignGameModePrototype.cpp": {
    "direct_constants": [
@@ -115853,7 +116474,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCampaignParticipant.cpp": {
    "direct_constants": [
@@ -115861,7 +116483,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCampaignPlayerSpawnGroup.cpp": {
    "direct_constants": [
@@ -115869,7 +116492,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCampaignPlayerSpawnPoint.cpp": {
    "direct_constants": [
@@ -115877,7 +116501,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cCheckpointArena.cpp": {
    "direct_constants": [
@@ -115885,7 +116510,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cDeathMatchGameModePrototype.cpp": {
    "direct_constants": [
@@ -115893,7 +116519,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cDeathMatchParticipant.cpp": {
    "direct_constants": [
@@ -115901,7 +116528,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cFinalMissionBarrier.cpp": {
    "direct_constants": [
@@ -115909,7 +116537,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cGameModeArena.cpp": {
    "direct_constants": [
@@ -115921,6 +116550,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::g_pNullMessage"
    ]
   },
   "src/GameManagement/cGameModeCheckpoint.cpp": {
@@ -115929,7 +116561,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cGameModeSpawnPoint.cpp": {
    "direct_constants": [
@@ -115941,7 +116574,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cGameModeStartZone.cpp": {
    "direct_constants": [
@@ -115949,7 +116583,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cGameModeTriggerZone.cpp": {
    "direct_constants": [
@@ -115961,7 +116596,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cGameModeVFXProfile.cpp": {
    "direct_constants": [
@@ -115969,10 +116605,17 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::GameManagement::cGameModeVFXProfile::m_aVFXID",
+    "::VFX::g_pParticleEffectManager"
    ]
   },
   "src/GameManagement/cHUDPingProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::GameManagement::cHUDPingProfile::m_aPingTime"
+   ]
   },
   "src/GameManagement/cMiniGameTier.cpp": {
    "direct_constants": [
@@ -115980,7 +116623,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cMultiPlayerTriggerZone.cpp": {
    "direct_constants": [
@@ -116000,7 +116644,8 @@
      48,
      "4024000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cNetGamePickupSpawnPoint.cpp": {
    "direct_constants": [
@@ -116008,10 +116653,14 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cNetGamePlayerSpawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::RWS::Time::g_bUseStoredTime"
+   ]
   },
   "src/GameManagement/cNetGameSpawnPoint.cpp": {
    "direct_constants": [
@@ -116023,7 +116672,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cPvPGameMode.cpp": {
    "direct_constants": [
@@ -116035,7 +116685,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cRoadRaceGameModePrototype.cpp": {
    "direct_constants": [
@@ -116043,7 +116694,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cRooftopRaceGameModePrototype.cpp": {
    "direct_constants": [
@@ -116051,7 +116703,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cStreamedArenaConfig.cpp": {
    "direct_constants": [
@@ -116059,7 +116712,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTagGameModePrototype.cpp": {
    "direct_constants": [
@@ -116071,7 +116725,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTagParticipant.cpp": {
    "direct_constants": [
@@ -116079,7 +116734,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTeamDeathMatchGameModePrototype.cpp": {
    "direct_constants": [
@@ -116087,7 +116743,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTeamDeathMatchParticipant.cpp": {
    "direct_constants": [
@@ -116095,7 +116752,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTrainingModePrototype.cpp": {
    "direct_constants": [
@@ -116103,7 +116761,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cTrainingRespawnPoint.cpp": {
    "direct_constants": [
@@ -116111,7 +116770,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameManagement/cWeaponPickupSpawnPoint.cpp": {
    "direct_constants": [
@@ -116119,7 +116779,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameRenderer/CNonEntity.cpp": {
    "direct_constants": [
@@ -116127,7 +116788,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameRenderer/cCD2Lighting.cpp": {
    "direct_constants": [
@@ -116135,7 +116797,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameRenderer/cScreenCapture.cpp": {
    "direct_constants": [
@@ -116143,7 +116806,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameRenderer/cTestRenderer.cpp": {
    "direct_constants": [
@@ -116151,10 +116815,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GameRenderer/cVehicleColourPalette.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/GangManager/cAgressiveResponseConfigData.cpp": {
    "direct_constants": [
@@ -116162,7 +116828,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GangManager/cAgressiveResponseTurretVehicleSetup.cpp": {
    "direct_constants": [
@@ -116174,6 +116841,9 @@
      48,
      "3fb99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/GangManager/cFactionConfigData.cpp": {
@@ -116182,6 +116852,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cGangEnforcerLevelChangedEvent"
    ]
   },
   "src/GangManager/cGangInfoPrototype.cpp": {
@@ -116190,7 +116863,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GangManager/cGangManager.cpp": {
    "direct_constants": [
@@ -116198,7 +116872,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GangManager/cPedestrainDataPrototype.cpp": {
    "direct_constants": [
@@ -116206,7 +116881,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GangManager/cTurretDataPrototype.cpp": {
    "direct_constants": [
@@ -116214,7 +116890,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/GangManager/cVehicleDataPrototype.cpp": {
    "direct_constants": [
@@ -116222,7 +116899,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/LaunchPad/LaunchPad/cLaunchPadTargetLocation.cpp": {
    "direct_constants": [
@@ -116234,6 +116912,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/ORB/cSkillPickupProfile.cpp": {
@@ -116242,7 +116923,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/LaunchPad/cLaunchPadConfig.cpp": {
    "direct_constants": [
@@ -116250,6 +116932,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::g_pParticleEffectManager"
    ]
   },
   "src/PHYSICS/LaunchPad/cLaunchPadLocation.cpp": {
@@ -116258,7 +116943,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cBody.cpp": {
    "direct_constants": [
@@ -116266,10 +116952,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cCustomVehicleInstance.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/PHYSICS/cDynamicBody.cpp": {
    "direct_constants": [
@@ -116277,10 +116965,16 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::PHYSICS::cDynamicBody::ms_pcDynamicBodyClass",
+    "::g_cCollisionEvent",
+    "::g_cObjectLockedEvent"
    ]
   },
   "src/PHYSICS/cNetDynamicBody.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/PHYSICS/cOnlineOrb.cpp": {
    "direct_constants": [
@@ -116288,7 +116982,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cPhysicsUniverse.cpp": {
    "direct_constants": [
@@ -116296,7 +116991,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cPickup.cpp": {
    "direct_constants": [
@@ -116312,7 +117008,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cPickupProfile.cpp": {
    "direct_constants": [
@@ -116328,6 +117025,10 @@
      48,
      "4010000000000000"
     ]
+   ],
+   "escapes": [
+    "::PHYSICS::cPickupProfile::m_aEffectID",
+    "::PHYSICS::cPickupProfile::ms_aPickupColData"
    ]
   },
   "src/PHYSICS/cRigidBodyProfile.cpp": {
@@ -116336,7 +117037,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cStaticBody.cpp": {
    "direct_constants": [
@@ -116344,7 +117046,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cSurfaceProfile.cpp": {
    "direct_constants": [
@@ -116352,7 +117055,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cTrajectoryAction.cpp": {
    "direct_constants": [
@@ -116360,7 +117064,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cUniqueStuntZone.cpp": {
    "direct_constants": [
@@ -116368,7 +117073,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cWaterProfile.cpp": {
    "direct_constants": [
@@ -116376,7 +117082,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/PHYSICS/cWaterZone.cpp": {
    "direct_constants": [
@@ -116384,6 +117091,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/PLAYER/cPlayer.cpp": {
@@ -116412,6 +117122,13 @@
      48,
      "401c000000000000"
     ]
+   ],
+   "escapes": [
+    "::GA_CHARACTER_OBJECTDROP",
+    "::GA_CHARACTER_OBJECTINTERACT",
+    "::g_cDeadPlayerEvent",
+    "::g_cPlayerAIBreakoutAttemptEvent",
+    "::g_cReincarnatedEvent"
    ]
   },
   "src/Prop/Constrained/DebugCommands.cpp": {
@@ -116420,7 +117137,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Constrained/cHingedProp.cpp": {
    "direct_constants": [
@@ -116428,6 +117146,10 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cHingedPropRotatedToMaxEvent",
+    "::g_cHingedPropRotatedToMinEvent"
    ]
   },
   "src/Prop/Constrained/cMovingPlatform.cpp": {
@@ -116436,6 +117158,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/Prop/Constrained/cPivotBasedProp.cpp": {
@@ -116444,7 +117169,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Constrained/cPrismaticProp.cpp": {
    "direct_constants": [
@@ -116452,6 +117178,10 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cSlidingPropSlidToMaxEvent",
+    "::g_cSlidingPropSlidToMinEvent"
    ]
   },
   "src/Prop/Constrained/cSpinningProp.cpp": {
@@ -116468,7 +117198,8 @@
      48,
      "4000000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cBoomBox.cpp": {
    "direct_constants": [
@@ -116476,7 +117207,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cExplosiveBarrel.cpp": {
    "direct_constants": [
@@ -116488,7 +117220,8 @@
      48,
      "408f400000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cGasCanister.cpp": {
    "direct_constants": [
@@ -116508,6 +117241,9 @@
      48,
      "4014000000000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::g_pParticleEffectManager"
    ]
   },
   "src/Prop/Custom/cHingedDoor.cpp": {
@@ -116516,7 +117252,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cHingedSpawnDoor.cpp": {
    "direct_constants": [
@@ -116524,7 +117261,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cPintleFaceplate.cpp": {
    "direct_constants": [
@@ -116532,7 +117270,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cSearchLight.cpp": {
    "direct_constants": [
@@ -116544,7 +117283,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cSlidingDoor.cpp": {
    "direct_constants": [
@@ -116552,7 +117292,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cTODSlidingDoor.cpp": {
    "direct_constants": [
@@ -116560,7 +117301,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cTrafficLight.cpp": {
    "direct_constants": [
@@ -116568,7 +117310,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/Custom/cTurretBase.cpp": {
    "direct_constants": [
@@ -116580,7 +117323,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Prop/cProp.cpp": {
    "direct_constants": [
@@ -116588,6 +117332,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cPropSoundEvent"
    ]
   },
   "src/Prop/cVehicleDamageProp.cpp": {
@@ -116596,7 +117343,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cAchievementTargets.cpp": {
    "direct_constants": [
@@ -116604,7 +117352,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cPlayerStatManager.cpp": {
    "direct_constants": [
@@ -116612,7 +117361,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cPvPSkillset.cpp": {
    "direct_constants": [
@@ -116620,6 +117370,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/RPG/cRPGGlobalsInterface.cpp": {
@@ -116628,7 +117381,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cRenegadeOrb.cpp": {
    "direct_constants": [
@@ -116636,7 +117390,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cRenegadeOrbSpawnPoint.cpp": {
    "direct_constants": [
@@ -116648,7 +117403,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cSkillPickupManager.cpp": {
    "direct_constants": [
@@ -116656,10 +117412,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/RPG/cSkillProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/RPG/cSkillSet.cpp": {
    "direct_constants": [
@@ -116667,10 +117425,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/SaveGame/cSaveStream.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Sim/cTimeOfDay.cpp": {
    "direct_constants": [
@@ -116678,6 +117438,16 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick",
+    "::g_cTODDawnEvent",
+    "::g_cTODDuskEvent",
+    "::g_cTimeOfDay",
+    "::g_cTimePeriodChangedEvent",
+    "::iMsgBeginPlay",
+    "::iMsgTODDawn",
+    "::iMsgTODDusk"
    ]
   },
   "src/TGT/cPrecisionAimProfile.cpp": {
@@ -116686,7 +117456,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/UI/cAgentColour.cpp": {
    "direct_constants": [
@@ -116694,7 +117465,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/UI/cLoadingInfo.cpp": {
    "direct_constants": [
@@ -116706,7 +117478,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/UI/cUIControl.cpp": {
    "direct_constants": [
@@ -116730,6 +117503,9 @@
      48,
      "4030000000000000"
     ]
+   ],
+   "escapes": [
+    "::g_AudioSystem"
    ]
   },
   "src/VEHICLE_CONTROL/cHelicopterController.cpp": {
@@ -116754,7 +117530,8 @@
      48,
      "4039000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VEHICLE_CONTROL/cSplineController.cpp": {
    "direct_constants": [
@@ -116762,7 +117539,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VEHICLE_CONTROL/cVehicleCollectionZone.cpp": {
    "direct_constants": [
@@ -116774,7 +117552,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/ParticleSystem/cParticleEffectManager.cpp": {
    "direct_constants": [
@@ -116782,7 +117561,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cAmbientVFXSpawner.cpp": {
    "direct_constants": [
@@ -116798,6 +117578,11 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull",
+    "::RWS::Time::g_bUseStoredTime",
+    "::VFX::cAmbientVFXSpawnerBase::ms_RandGen"
    ]
   },
   "src/VFX/cBarrier.cpp": {
@@ -116806,7 +117591,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cBeaconExplosionEffect.cpp": {
    "direct_constants": [
@@ -116814,7 +117600,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cBeamData.cpp": {
    "direct_constants": [
@@ -116826,22 +117613,30 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cBloom.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
+   ]
   },
   "src/VFX/cDeityRay.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cDepthOfField.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cGlobalLightManager.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cLightData.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cLinkedVFXPrototype.cpp": {
    "direct_constants": [
@@ -116857,6 +117652,9 @@
      48,
      "3ff0000000000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/VFX/cLinkedVFXSpawner.cpp": {
@@ -116865,13 +117663,18 @@
      48,
      "0000000000000000"
     ]
+   ],
+   "escapes": [
+    "::Editor::g_GUIDNull"
    ]
   },
   "src/VFX/cOutlines.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cOvercast.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cParticleEffectResourceHolder.cpp": {
    "direct_constants": [
@@ -116879,16 +117682,20 @@
      48,
      "0000000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cPlaceableLight.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cPostProcessControl.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cPostProcessEffectsControl.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cProjectedDecal.cpp": {
    "direct_constants": [
@@ -116896,6 +117703,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::cPlanarDecalMultiplicativeShader::ms_pInstance"
    ]
   },
   "src/VFX/cReflectionMesh.cpp": {
@@ -116904,7 +117714,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cRopes.cpp": {
    "direct_constants": [
@@ -116916,6 +117727,10 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::cRopes::m_SegmentPool",
+    "::VFX::cRopes::m_bRenderRopes"
    ]
   },
   "src/VFX/cScatterMeshResources.cpp": {
@@ -116924,13 +117739,16 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cSkidMarks.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cSkyDome.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cTracers.cpp": {
    "direct_constants": [
@@ -116938,16 +117756,22 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/VFX/cVFXPriorityTable.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cVFXSurfaceProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/VFX/cWeather.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::Editor::g_GUIDNull"
+   ]
   },
   "src/Vehicle/Agency/cAgencyBuggy.cpp": {
    "direct_constants": [
@@ -116955,7 +117779,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/Agency/cAgencyCar.cpp": {
    "direct_constants": [
@@ -116963,7 +117788,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/Agency/cAgencySUV.cpp": {
    "direct_constants": [
@@ -116991,7 +117817,8 @@
      48,
      "4028000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/Agency/cAgencySports.cpp": {
    "direct_constants": [
@@ -117003,7 +117830,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/Agency/cAgencyTank.cpp": {
    "direct_constants": [
@@ -117011,7 +117839,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cCar.cpp": {
    "direct_constants": [
@@ -117019,10 +117848,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cCarDamageProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Vehicle/cCarProfile.cpp": {
    "direct_constants": [
@@ -117030,7 +117861,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cEightWheelerProfile.cpp": {
    "direct_constants": [
@@ -117038,7 +117870,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cGenVehicleProfile.cpp": {
    "direct_constants": [
@@ -117046,6 +117879,9 @@
      48,
      "3fe3333340000000"
     ]
+   ],
+   "escapes": [
+    "::Vehicle::cGenVehicleProfile::m_aVehicleVFX"
    ]
   },
   "src/Vehicle/cGenericCarDamageProfile.cpp": {
@@ -117054,7 +117890,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cHelicopter.cpp": {
    "direct_constants": [
@@ -117062,10 +117899,12 @@
      48,
      "4001e56040000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cHelicopterDamageProfile.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/Vehicle/cLandVehicle.cpp": {
    "direct_constants": [
@@ -117073,7 +117912,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cLandVehicleProfile.cpp": {
    "direct_constants": [
@@ -117081,7 +117921,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cSixWheelerProfile.cpp": {
    "direct_constants": [
@@ -117089,7 +117930,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cTruck.cpp": {
    "direct_constants": [
@@ -117097,7 +117939,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cVehicle.cpp": {
    "direct_constants": [
@@ -117117,6 +117960,14 @@
      48,
      "403e000000000000"
     ]
+   ],
+   "escapes": [
+    "::VFX::cParticleEffectInstance::ms_pOrphanRoot",
+    "::Vehicle::cGenVehicleProfile::m_aVehicleVFX",
+    "::Vehicle::cVehicle::ms_pcVehicleClass",
+    "::g_cHornSoundEvent",
+    "::g_cVehicleDroppedEvent",
+    "::g_cVehiclePickedUpEvent"
    ]
   },
   "src/Vehicle/cVehicleController.cpp": {
@@ -117125,7 +117976,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/Vehicle/cVehicleWeaponProfile.cpp": {
    "direct_constants": [
@@ -117133,7 +117985,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/WorldManager/cLOD4Environment.cpp": {
    "direct_constants": [
@@ -117141,7 +117994,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/WorldManager/cStaticEnvironment.cpp": {
    "direct_constants": [
@@ -117149,6 +118003,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::WorldManager::cStaticEnvironment::ms_pcStaticEnvironmentClass"
    ]
   },
   "src/WorldManager/cWorldManager.cpp": {
@@ -117157,6 +118014,11 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningPreTick",
+    "::RWS::iMsgRunningTick",
+    "::iMsgBeginPlay"
    ]
   },
   "src/ZoneManager/cAmbienceZone.cpp": {
@@ -117165,10 +118027,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/ZoneManager/cPlayerTriggerZone.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/ZoneManager/cReverbZone.cpp": {
    "direct_constants": [
@@ -117176,7 +118040,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/ZoneManager/cVOAZone.cpp": {
    "direct_constants": [
@@ -117184,7 +118049,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cATVAssaultGameModePrototype.cpp": {
    "direct_constants": [
@@ -117192,7 +118058,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAgencyATV.cpp": {
    "direct_constants": [
@@ -117200,7 +118067,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAgencyGarageDoor.cpp": {
    "direct_constants": [
@@ -117212,7 +118080,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAgencyGaragePlatform.cpp": {
    "direct_constants": [
@@ -117220,7 +118089,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAgencySquadChopper.cpp": {
    "direct_constants": [
@@ -117228,7 +118098,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAudioLog.cpp": {
    "direct_constants": [
@@ -117236,7 +118107,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cAudioLogContainer.cpp": {
    "direct_constants": [
@@ -117244,7 +118116,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cBoostPack.cpp": {
    "direct_constants": [
@@ -117264,7 +118137,8 @@
      48,
      "4059000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cCharacterDLCVFXProfile.cpp": {
    "direct_constants": [
@@ -117272,7 +118146,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cCrowdManager.cpp": {
    "direct_constants": [
@@ -117280,7 +118155,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cCwTransCharacter.cpp": {
    "direct_constants": [
@@ -117292,6 +118168,9 @@
      48,
      "3fd99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::g_pNullMessage"
    ]
   },
   "src/cCwTransCharacterWrapper.cpp": {
@@ -117300,7 +118179,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cDebugPlayer.cpp": {
    "direct_constants": [
@@ -117308,7 +118188,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cDefenderActivationZone.cpp": {
    "direct_constants": [
@@ -117316,7 +118197,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cDelugeKillScoreOverride.cpp": {
    "direct_constants": [
@@ -117324,7 +118206,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cExplosivesSkillProfile.cpp": {
    "direct_constants": [
@@ -117336,10 +118219,15 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cGodRaysControl.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": [
+    "::VFX::g_fGodRaysCloudBlockFactor",
+    "::VFX::g_fGodRaysMagnificationFactor"
+   ]
   },
   "src/cGrappler.cpp": {
    "direct_constants": [
@@ -117347,7 +118235,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cHordeBeam.cpp": {
    "direct_constants": [
@@ -117355,7 +118244,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cHunterGathererGameModePrototype.cpp": {
    "direct_constants": [
@@ -117375,7 +118265,8 @@
      48,
      "4024000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cInterestingObject.cpp": {
    "direct_constants": [
@@ -117383,7 +118274,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cKeysToTheCityGameModePrototype.cpp": {
    "direct_constants": [
@@ -117391,7 +118283,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cLift.cpp": {
    "direct_constants": [
@@ -117399,6 +118292,12 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cLiftInTransitDownEvent",
+    "::g_cLiftInTransitUpEvent",
+    "::g_cLiftStoppedDownEvent",
+    "::g_cLiftStoppedUpEvent"
    ]
   },
   "src/cNetGameAISpawnPoint.cpp": {
@@ -117407,10 +118306,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cNetGameAIVehicleSpawnPoint.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/cNetGameDroppedPickupGroupSpawnPoint.cpp": {
    "direct_constants": [
@@ -117418,7 +118319,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cNetGamePickupGroupMemberSpawnPoint.cpp": {
    "direct_constants": [
@@ -117426,7 +118328,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cNetGamePickupGroupSpawnPoint.cpp": {
    "direct_constants": [
@@ -117434,13 +118337,16 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cNoiseVolumesControl.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/cOutlines2.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/cPhantomBody.cpp": {
    "direct_constants": [
@@ -117448,7 +118354,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cPopulationZone.cpp": {
    "direct_constants": [
@@ -117464,7 +118371,8 @@
      48,
      "3ff0000000000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cPrismaticTrigger.cpp": {
    "direct_constants": [
@@ -117472,10 +118380,12 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cRenderToTextureManager.cpp": {
-   "direct_constants": []
+   "direct_constants": [],
+   "escapes": []
   },
   "src/cRenegadesGameModePrototype.cpp": {
    "direct_constants": [
@@ -117483,7 +118393,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cRenegadesProfile.cpp": {
    "direct_constants": [
@@ -117491,7 +118402,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cScriptManager.cpp": {
    "direct_constants": [
@@ -117499,7 +118411,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cSpawnPortal.cpp": {
    "direct_constants": [
@@ -117507,7 +118420,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cStaticInterestingObject.cpp": {
    "direct_constants": [
@@ -117515,7 +118429,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cStickler.cpp": {
    "direct_constants": [
@@ -117523,7 +118438,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cSticklerGrenade.cpp": {
    "direct_constants": [
@@ -117531,7 +118447,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cSucknBlowGun.cpp": {
    "direct_constants": [
@@ -117539,7 +118456,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cSupplyEntryPoint.cpp": {
    "direct_constants": [
@@ -117547,7 +118465,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTeamATVAssaultGameModePrototype.cpp": {
    "direct_constants": [
@@ -117555,7 +118474,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTeamHunterGathererGameModePrototype.cpp": {
    "direct_constants": [
@@ -117563,7 +118483,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTeleporterDoor.cpp": {
    "direct_constants": [
@@ -117571,7 +118492,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTransVehicleDamageProp.cpp": {
    "direct_constants": [
@@ -117579,7 +118501,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTransformingCar.cpp": {
    "direct_constants": [
@@ -117587,7 +118510,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cTransformingTruck.cpp": {
    "direct_constants": [
@@ -117595,7 +118519,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cVehicleTagGameModePrototype.cpp": {
    "direct_constants": [
@@ -117603,7 +118528,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cVirtualCamera.cpp": {
    "direct_constants": [
@@ -117611,6 +118537,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::g_cCameraAnimationEvent"
    ]
   },
   "src/cWeaponCabinetDoor.cpp": {
@@ -117619,7 +118548,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cWeaponisedHelicopter.cpp": {
    "direct_constants": [
@@ -117627,7 +118557,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/cZoneManager.cpp": {
    "direct_constants": [
@@ -117635,6 +118566,9 @@
      48,
      "3fa99999a0000000"
     ]
+   ],
+   "escapes": [
+    "::RWS::iMsgRunningTick"
    ]
   },
   "src/gom/cGameBase.cpp": {
@@ -117643,7 +118577,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/gom/cLimboListManager.cpp": {
    "direct_constants": [
@@ -117651,7 +118586,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/gom/cManagerBase.cpp": {
    "direct_constants": [
@@ -117659,7 +118595,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/gom/cNonGameBase.cpp": {
    "direct_constants": [
@@ -117667,7 +118604,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/gom/cTargetDebugManager.cpp": {
    "direct_constants": [
@@ -117675,7 +118613,8 @@
      48,
      "3fa99999a0000000"
     ]
-   ]
+   ],
+   "escapes": []
   },
   "src/middleware/libjpeg/jcapimin.c": {
    "direct_constants": [
@@ -125040,6 +125979,33 @@
    },
    "size": 88
   },
+  "0x823E92B0": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x823EF930"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 84,
+    "table": "0x8200B930",
+    "tables": 1
+   }
+  },
   "0x823E92B8": {
    "ltcg": {
     "ends": true,
@@ -125058,6 +126024,28 @@
     "table": "0x8200B930",
     "tables": 1
    }
+  },
+  "0x823E9BC8": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x8221B138"
+     ]
+    ]
+   },
+   "size": 4
   },
   "0x823EB490": {
    "ltcg": {
@@ -127593,6 +128581,56 @@
     "ends": true,
     "sha": "b78643928fef9a7a9d4e942e96a0ff2a7c23591a5a4ab027e479acd015cbf94d"
    },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820EAA44": "3c23d70a"
+    },
+    "relocations": [
+     4,
+     44,
+     48,
+     56,
+     80,
+     100,
+     112,
+     128
+    ],
+    "sha": "b78643928fef9a7a9d4e942e96a0ff2a7c23591a5a4ab027e479acd015cbf94d",
+    "strings": {},
+    "targets": [
+     [
+      4,
+      "call",
+      "0x82F1E40C"
+     ],
+     [
+      44,
+      "call",
+      "0x823F7920"
+     ],
+     [
+      56,
+      "data",
+      "0x820EAA44"
+     ],
+     [
+      100,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      112,
+      "call",
+      "0x823F4758"
+     ],
+     [
+      128,
+      "branch",
+      "0x82F1E45C"
+     ]
+    ]
+   },
    "size": 132
   },
   "0x823F2B48": {
@@ -128628,6 +129666,33 @@
     "targets": []
    },
    "size": 8
+  },
+  "0x823F5048": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x82654A60"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 1,
+    "table": "0x82002A90",
+    "tables": 8
+   }
   },
   "0x823F5050": {
    "ltcg": {
@@ -133486,7 +134551,59 @@
   "0x8244A770": {
    "ltcg": {
     "ends": true,
-    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x82100C20",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x8210B4D8",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x8210BEB0",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x82100D30",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8212CED0",
+      14
+     ]
+    ],
+    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79",
+    "strings": {
+     "0x82100C20": "6e2e96289de2a29ac82293e7ae3d135b39859412145605f766eb803415a2bd13",
+     "0x82100D30": "8f1fcf7fa72c427236bd970665f6ceb4970b03ab220010e1a9b33234b6eec9e1",
+     "0x8210B4D8": "e85895740ad1e541fb70793e3c52dfb11f6befc71659541b913a0fde7c8694ff",
+     "0x8210BEB0": "7b332b2e12c8a2ab194afc1eb30d7e0ef7595dc592f48dc61bbf239ed1b6dfd5",
+     "0x8212CED0": "750f2e71d7f5fccd8db332e981392ab34cc81ff536d67b62d86b106befd14872"
+    }
    },
    "size": 128
   },
@@ -133721,7 +134838,59 @@
   "0x8244C010": {
    "ltcg": {
     "ends": true,
-    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x82100EA0",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x82100FB0",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x82100FC8",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x82100FE0",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x82100FE8",
+      14
+     ]
+    ],
+    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79",
+    "strings": {
+     "0x82100EA0": "e72fc52184f5d872c44c31a15e5370494ccb006d5f05b6a15357a5b0840bd4f2",
+     "0x82100FB0": "d7d44c0282036b2f008851dc9d0028744845a7b120f9a2741fdb03e833b0dd25",
+     "0x82100FC8": "8920ef76f21c27d50ca7d3ed01a3afaeaa9779911568edd25d49c653b2a8b1c2",
+     "0x82100FE0": "066e49fe67a6498ab47d88895554e42ccc9eeaff59e7fa2031b021e6639acfa0",
+     "0x82100FE8": "2262e76b717a3f8b85110cbbbb9daa8568e15be6fb3926e107d18c043beaaff3"
+    }
    },
    "size": 128
   },
@@ -145711,7 +146880,38 @@
   "0x82487338": {
    "ltcg": {
     "ends": true,
-    "sha": "024c2e35e1a8779693b6ffc82d3b3eb518d6ca8434b8c9b33d67261df1cc87d8"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x824BFA80",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x82104B28",
+      14
+     ],
+     [
+      11,
+      "address",
+      "0x8210A778",
+      14
+     ]
+    ],
+    "sha": "024c2e35e1a8779693b6ffc82d3b3eb518d6ca8434b8c9b33d67261df1cc87d8",
+    "strings": {
+     "0x82104B28": "5cafe3b72e22c164a96d2409c81b1b75c87101d05748113bb20c88ebc4f9a6c8",
+     "0x8210A778": "bc3b2227cfe4f8e484b7440154f1a79a76793ea1ac9d4f120172601fb52dd375"
+    }
    },
    "size": 100
   },
@@ -146524,7 +147724,77 @@
   "0x824897A0": {
    "ltcg": {
     "ends": true,
-    "sha": "2854cdd343ef1185221c65e643f730778dcce8f58559feff27e675aadb72a4f9"
+    "floats": {},
+    "refs": [
+     [
+      6,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      10,
+      "call",
+      "0x824592E8",
+      18
+     ],
+     [
+      17,
+      "address",
+      "0x821055D8",
+      14
+     ],
+     [
+      18,
+      "address",
+      "0x82105638",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x82105538",
+      14
+     ],
+     [
+      21,
+      "address",
+      "0x82105650",
+      14
+     ],
+     [
+      23,
+      "address",
+      "0x82104564",
+      14
+     ],
+     [
+      41,
+      "store",
+      "0x838009C4",
+      36
+     ],
+     [
+      42,
+      "call",
+      "0x82954CA0",
+      18
+     ],
+     [
+      46,
+      "call",
+      "0x82954CA0",
+      18
+     ]
+    ],
+    "sha": "2854cdd343ef1185221c65e643f730778dcce8f58559feff27e675aadb72a4f9",
+    "strings": {
+     "0x82104564": "f93425d412406176a56e8e0dd1fbe99e1e6236fce58f3b641110a991bbf347a2",
+     "0x82105538": "99bfaf9b1e6b7497850873bdc52f86d56d048adaaa3299cc16ff6c08d1e71b5a",
+     "0x821055D8": "92c9dedebafd709e6007781e5f4627b4b8c11af59074b8941e98a85eb38200b3",
+     "0x82105638": "37ecbec33219ef1f3113eccb3ee44e440b11f25a5412d7c77598d203f3e14c63",
+     "0x82105650": "6841122de05565dd4076224d631d5d8c82ead88c1b0199d82f7ea4fd1a513a19"
+    }
    },
    "size": 224
   },
@@ -151116,6 +152386,33 @@
    },
    "size": 120
   },
+  "0x824AB478": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x824A96C8"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 79,
+    "table": "0x8200AE78",
+    "tables": 3
+   }
+  },
   "0x824AB480": {
    "ltcg": {
     "ends": true,
@@ -154256,6 +155553,28 @@
    },
    "size": 164
   },
+  "0x824BEDC8": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x824BF0C0"
+     ]
+    ]
+   },
+   "size": 4
+  },
   "0x824BF9B8": {
    "ltcg": {
     "ends": true,
@@ -154382,6 +155701,87 @@
     "table": "0x82004398",
     "tables": 1
    }
+  },
+  "0x824BFA80": {
+   "ltcg": {
+    "ends": true,
+    "sha": "c88535460b4eb34a11638a013feff47f1565113f3630f670d241960291aaf868"
+   },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820F7680": "00000000"
+    },
+    "relocations": [
+     4,
+     12,
+     20,
+     28,
+     32,
+     40,
+     48,
+     52,
+     64,
+     72,
+     80,
+     88,
+     96,
+     112,
+     120,
+     136,
+     172
+    ],
+    "sha": "3ae68e9a9d5d4cc0946a2ca1f6d401ae8bcaafe19d9681807a5fcc0cf42f68de",
+    "strings": {},
+    "targets": [
+     [
+      40,
+      "data",
+      "0x820FAD9C"
+     ],
+     [
+      48,
+      "data",
+      "0x82004398"
+     ],
+     [
+      52,
+      "data",
+      "0x8210A778"
+     ],
+     [
+      64,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      72,
+      "data",
+      "0x820F7680"
+     ],
+     [
+      96,
+      "data",
+      "0x82139BA8"
+     ],
+     [
+      112,
+      "data",
+      "0x834146C4"
+     ],
+     [
+      136,
+      "data",
+      "0x82139BA8"
+     ],
+     [
+      172,
+      "data",
+      "0x834146C4"
+     ]
+    ]
+   },
+   "size": 228
   },
   "0x824BFE68": {
    "ltcg": {
@@ -161335,6 +162735,33 @@
    },
    "size": 164
   },
+  "0x824D2E18": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x824D36D8"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 113,
+    "table": "0x8200B588",
+    "tables": 3
+   }
+  },
   "0x824D31A0": {
    "ltcg": {
     "ends": true,
@@ -162608,6 +164035,33 @@
     ]
    },
    "size": 164
+  },
+  "0x824D6BE8": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x821FFB70"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 98,
+    "table": "0x8210BF10",
+    "tables": 5
+   }
   },
   "0x824D8188": {
    "ltcg": {
@@ -174036,6 +175490,33 @@
    },
    "size": 152
   },
+  "0x82542EB8": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x82540128"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 1,
+    "table": "0x82005618",
+    "tables": 2
+   }
+  },
   "0x82542F70": {
    "ltcg": {
     "ends": true,
@@ -177737,6 +179218,33 @@
     "tables": 1
    }
   },
+  "0x825659D0": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x822C7950"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 3,
+    "table": "0x8200A880",
+    "tables": 1
+   }
+  },
   "0x825659D8": {
    "ltcg": {
     "ends": true,
@@ -179279,6 +180787,33 @@
     "slot": 1,
     "table": "0x820015F4",
     "tables": 154
+   }
+  },
+  "0x82604F40": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x8231A920"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 133,
+    "table": "0x82140008",
+    "tables": 62
    }
   },
   "0x82604F98": {
@@ -187681,6 +189216,85 @@
    "ltcg": {
     "ends": true,
     "sha": "45837ed6867be061a4872984952d69d6057c2c272ad5bd56ad9cfb06734fd7e4"
+   },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820F7680": "00000000"
+    },
+    "relocations": [
+     16,
+     20,
+     28,
+     32,
+     40,
+     48,
+     56,
+     72,
+     80,
+     88,
+     92,
+     96,
+     104,
+     108,
+     112,
+     148,
+     192
+    ],
+    "sha": "0900e3288eb33491ac952d68bd156ac5a24e98957c44ba27e2bd37a02bb3e000",
+    "strings": {},
+    "targets": [
+     [
+      28,
+      "data",
+      "0x8383A850"
+     ],
+     [
+      32,
+      "data",
+      "0x821217D4"
+     ],
+     [
+      48,
+      "data",
+      "0x8383A850"
+     ],
+     [
+      72,
+      "data",
+      "0x8383A880"
+     ],
+     [
+      92,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      104,
+      "data",
+      "0x82155680"
+     ],
+     [
+      108,
+      "data",
+      "0x8383A880"
+     ],
+     [
+      112,
+      "data",
+      "0x82155680"
+     ],
+     [
+      148,
+      "data",
+      "0x820F7680"
+     ],
+     [
+      192,
+      "call",
+      "0x8281E6F8"
+     ]
+    ]
    },
    "size": 220
   },
@@ -198622,6 +200236,33 @@
    },
    "size": 256
   },
+  "0x82627878": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x82689C78"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 63,
+    "table": "0x82010B60",
+    "tables": 1
+   }
+  },
   "0x82629020": {
    "ltcg": {
     "ends": true,
@@ -209525,7 +211166,59 @@
   "0x82695F98": {
    "ltcg": {
     "ends": true,
-    "sha": "4d11628fec05940e351e29cd91c93ee066ab6ba80cc52edc8fb7ce1de56a31fc"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x82009588",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x820015F4",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x82132D1C",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x82132D34",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x82132D3C",
+      14
+     ]
+    ],
+    "sha": "4d11628fec05940e351e29cd91c93ee066ab6ba80cc52edc8fb7ce1de56a31fc",
+    "strings": {
+     "0x820015F4": "ad4efb3e41df40de63d86509a82191ec64152565143ae4cb811e4eeca124c924",
+     "0x82009588": "12841c3d88bcfb66fccf4a3e6e2c7a03a3196c4d6ab73c91a807b6c472a7f41a",
+     "0x82132D1C": "7966cb5d75e37a90d303cfcd197124e98625d6598f2692d66ba82417cb6229e7",
+     "0x82132D34": "fb7842af62af30076d0e033ca4b37e08d58fdf26e4ab61df3d9b91ef64acab90",
+     "0x82132D3C": "fbaf75202f288ee979f497f666d871d7af4f4c44bc8cfe687def51c101adda04"
+    }
    },
    "size": 128
   },
@@ -211179,7 +212872,157 @@
   "0x8269C760": {
    "ltcg": {
     "ends": true,
-    "sha": "cd03db9e905329bd17e49f5d116f372be07011a9c9d4cf4efcab7f6011981f0d"
+    "floats": {
+     "0x82114960:4": "3f19999a"
+    },
+    "refs": [
+     [
+      3,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      6,
+      "address",
+      "0x821332D0",
+      14
+     ],
+     [
+      8,
+      "address",
+      "0x821333E0",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x821333F8",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x82133410",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x82133418",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8377AC18",
+      14
+     ],
+     [
+      23,
+      "address",
+      "0x8377AC14",
+      14
+     ],
+     [
+      25,
+      "store",
+      "0x8377AC18",
+      37
+     ],
+     [
+      29,
+      "address",
+      "0x8377AB54",
+      14
+     ],
+     [
+      31,
+      "address",
+      "0x8377AB50",
+      14
+     ],
+     [
+      33,
+      "store",
+      "0x8377AB54",
+      37
+     ],
+     [
+      37,
+      "address",
+      "0x8377AB84",
+      14
+     ],
+     [
+      39,
+      "address",
+      "0x8377AB80",
+      14
+     ],
+     [
+      41,
+      "store",
+      "0x8377AB84",
+      37
+     ],
+     [
+      45,
+      "address",
+      "0x8377ABB4",
+      14
+     ],
+     [
+      47,
+      "address",
+      "0x8377ABB0",
+      14
+     ],
+     [
+      49,
+      "store",
+      "0x8377ABB4",
+      37
+     ],
+     [
+      53,
+      "address",
+      "0x8377ABE4",
+      14
+     ],
+     [
+      55,
+      "address",
+      "0x8377ABE0",
+      14
+     ],
+     [
+      57,
+      "store",
+      "0x8377ABE4",
+      37
+     ],
+     [
+      61,
+      "load",
+      "0x82114960",
+      48
+     ],
+     [
+      62,
+      "store",
+      "0x8309B8F4",
+      52
+     ]
+    ],
+    "sha": "cd03db9e905329bd17e49f5d116f372be07011a9c9d4cf4efcab7f6011981f0d",
+    "strings": {
+     "0x821332D0": "027ad162e60808bb399de8e65432ce35300ae8bcae548a056d41288406fa312a",
+     "0x821333E0": "bb8e41564619ef02d586a13f3924180d00414eef5d6d7af6b95c3b27408c8567",
+     "0x821333F8": "9fb8569d3b43e2199a3cf15741387d8ef2abb831ea4612ef6601ef87e910906e",
+     "0x82133410": "53ebc0ecd779a19fc4ba9a4de720c734a70fed6442934f984b5778411a30b138",
+     "0x82133418": "bbe0d60eb421469dea9ef39c6d1d3c6a7b43b89e69ddcb37b88fca4fe41d98d7"
+    }
    },
    "size": 268
   },
@@ -228426,7 +230269,140 @@
   "0x82733050": {
    "ltcg": {
     "ends": true,
-    "sha": "bf2f5c436e5c2fa305aa2203582af7f0e4526bdc0b8854205245d27cb3cc3669"
+    "floats": {},
+    "refs": [
+     [
+      1,
+      "call",
+      "0x82F1E3F0",
+      18
+     ],
+     [
+      9,
+      "store",
+      "0x83800F9D",
+      38
+     ],
+     [
+      13,
+      "address",
+      "0x82012DF0",
+      14
+     ],
+     [
+      14,
+      "address",
+      "0x82001F70",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x8213DF28",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x8213DF40",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8213DF48",
+      14
+     ],
+     [
+      21,
+      "address",
+      "0x82000D88",
+      14
+     ],
+     [
+      23,
+      "address",
+      "0x82003568",
+      14
+     ],
+     [
+      36,
+      "address",
+      "0x8213DF60",
+      14
+     ],
+     [
+      37,
+      "address",
+      "0x82120E8C",
+      14
+     ],
+     [
+      38,
+      "address",
+      "0x82005330",
+      14
+     ],
+     [
+      40,
+      "address",
+      "0x8213EF00",
+      14
+     ],
+     [
+      42,
+      "address",
+      "0x82144AD0",
+      14
+     ],
+     [
+      44,
+      "address",
+      "0x8213DF6C",
+      14
+     ],
+     [
+      46,
+      "address",
+      "0x82144970",
+      14
+     ],
+     [
+      50,
+      "store",
+      "0x83800FA4",
+      36
+     ],
+     [
+      51,
+      "call",
+      "0x82746B78",
+      18
+     ],
+     [
+      53,
+      "branch",
+      "0x82F1E440",
+      18
+     ]
+    ],
+    "sha": "bf2f5c436e5c2fa305aa2203582af7f0e4526bdc0b8854205245d27cb3cc3669",
+    "strings": {
+     "0x82000D88": "0b98e59e69eb117559b646667e022116c15887d7651da05657f25a1af9661c0a",
+     "0x82001F70": "12793510b9ac37452d36eab264e3b67c09a65ced4f0f1ca4265ba4ddcbc89ae1",
+     "0x82003568": "e04d7fae5333f42cc9d8b740cd1c44374278c3a7ed66c678c8b263e264b13dde",
+     "0x82005330": "6757113713aa879ece5c68c3b5ef020fe0f589ad190d48725b0bfd8635b016e9",
+     "0x82012DF0": "10c598407850069f210a68449d5a1bed02fb53661b26f7ff9c80fe6747b7f9fc",
+     "0x82120E8C": "601fc7cba3a85bb2258bf9185065e2222504c213ffa0818c26dcb196d6fd31c2",
+     "0x8213DF28": "8af952ea25d0e466c15c93e6be434ec596fbfbfb5fa328df297bdb6cf4133597",
+     "0x8213DF40": "2408d6bea8ed53f9d32ba556125a287bc61d1e0ad89ee9f17f94e86680fa75d5",
+     "0x8213DF48": "ebcf072109b9216ee17f606e0da010540ea14c918f6988ee3140921232079558",
+     "0x8213DF60": "20dcd175c2c272cca3a344e29943d80ce91818a21e7e0d521ead10ae1d7f87d7",
+     "0x8213DF6C": "68b3536009ee1c4c752226c5c7f9181bfee06b857acc61b979c3d3809eb37a45",
+     "0x8213EF00": "fc0c283f10a769bda823844fdb12e166e83f5feaa91c89c5837920adf35040f9",
+     "0x82144970": "7f0115dc335b1ef580748bc0d957aee9793b614a6e6e6725b1b7d99f82fcee38",
+     "0x82144AD0": "698606b2c70f4f9fec7cb5ef3b110512939c989f48a13d3dfa24de6f78909352"
+    }
    },
    "size": 216
   },
@@ -248527,7 +250503,113 @@
   "0x82753888": {
    "ltcg": {
     "ends": true,
-    "sha": "8f12295b2b7e775fdb4f6ff0e841f96c8b452bebb11a7c5bce4477f5b05e34ab"
+    "floats": {},
+    "refs": [
+     [
+      5,
+      "address",
+      "0x82145B70",
+      14
+     ],
+     [
+      6,
+      "address",
+      "0x82145C80",
+      14
+     ],
+     [
+      8,
+      "load",
+      "0x83800FC8",
+      32
+     ],
+     [
+      9,
+      "address",
+      "0x82145C98",
+      14
+     ],
+     [
+      11,
+      "address",
+      "0x82145CB0",
+      14
+     ],
+     [
+      13,
+      "address",
+      "0x82145CB8",
+      14
+     ],
+     [
+      21,
+      "store",
+      "0x83800FC8",
+      36
+     ],
+     [
+      22,
+      "load",
+      "0x83800FBC",
+      32
+     ],
+     [
+      26,
+      "load",
+      "0x83800FC0",
+      32
+     ],
+     [
+      29,
+      "load",
+      "0x83800FC0",
+      32
+     ],
+     [
+      33,
+      "store",
+      "0x83800FC0",
+      36
+     ],
+     [
+      36,
+      "load",
+      "0x83800FC4",
+      32
+     ],
+     [
+      40,
+      "store",
+      "0x83800FC4",
+      36
+     ],
+     [
+      42,
+      "load",
+      "0x83800FBC",
+      32
+     ],
+     [
+      46,
+      "store",
+      "0x83800FBC",
+      36
+     ],
+     [
+      47,
+      "branch",
+      "0x826536C8",
+      18
+     ]
+    ],
+    "sha": "8f12295b2b7e775fdb4f6ff0e841f96c8b452bebb11a7c5bce4477f5b05e34ab",
+    "strings": {
+     "0x82145B70": "2122cabeef82d11f2a760dbeabb70cf470bdf417ba62fca5e7122b9c8d0db89a",
+     "0x82145C80": "a65b57d32687ec386885933595d3283ff73f94bd245c6c5560df60447e22cf87",
+     "0x82145C98": "ebc52893be1461f5884a4fcb96c7ebf8de7dd62f11dea516432e0a6e2802b0bf",
+     "0x82145CB0": "3ad9f6e18a3df7e193b21fed68b07ef9dc56a93faeb093de1da92a663343a57f",
+     "0x82145CB8": "2ff2eef27fe13a16d3ef00d44d47e618e0895ccc91c60e0a632d7cfeb4110e2a"
+    }
    },
    "size": 192
   },
@@ -249689,7 +251771,45 @@
   "0x82758940": {
    "ltcg": {
     "ends": true,
-    "sha": "c0b9cd833bba64074f66123c70a89e9390c42404240209b4144f105fcb76eb47"
+    "floats": {
+     "0x820F7680:4": "00000000"
+    },
+    "refs": [
+     [
+      6,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      14,
+      "load",
+      "0x830AC820",
+      32
+     ],
+     [
+      15,
+      "address",
+      "0x82145EA0",
+      14
+     ],
+     [
+      16,
+      "load",
+      "0x820F7680",
+      48
+     ],
+     [
+      29,
+      "store",
+      "0x830AC820",
+      36
+     ]
+    ],
+    "sha": "c0b9cd833bba64074f66123c70a89e9390c42404240209b4144f105fcb76eb47",
+    "strings": {
+     "0x82145EA0": "7ce6dbdf875412aa27f3675f6e69f5eb9bdd13b04c5ef8074d3d0f6cf083acc4"
+    }
    },
    "size": 252
   },
@@ -253537,7 +255657,65 @@
   "0x827918C8": {
    "ltcg": {
     "ends": true,
-    "sha": "e19da1741ee1ac236bac571d4c42d3ee9570d2cb4770423420337d234cc6fb30"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x8214C650",
+      14
+     ],
+     [
+      14,
+      "address",
+      "0x8214C790",
+      14
+     ],
+     [
+      18,
+      "address",
+      "0x8214C760",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8214C778",
+      14
+     ],
+     [
+      20,
+      "address",
+      "0x8214C798",
+      14
+     ],
+     [
+      26,
+      "store",
+      "0x838010E8",
+      36
+     ]
+    ],
+    "sha": "e19da1741ee1ac236bac571d4c42d3ee9570d2cb4770423420337d234cc6fb30",
+    "strings": {
+     "0x8214C650": "6991b6c4e45971344babb0728e51648ae5566db7c41c49cf14405953c66616a7",
+     "0x8214C760": "1a5f3b4957156732c8f8ede15775fcce73f23334d39d0080c767abaf7b4626ed",
+     "0x8214C778": "c1ba355cd32abf4e6498539a94c089b05fa02d454c21c4c6c591989059d653e2",
+     "0x8214C790": "8f01c88db86b8c90392b8fc05f7a39505989214f0a09d36b9fcd292d2e30ab21",
+     "0x8214C798": "8b7436bd24fa5c4634033a878d66b0e906727fc9cffefd3b78310d71c70c378e"
+    }
    },
    "size": 144
   },
@@ -253607,7 +255785,71 @@
   "0x827919B8": {
    "ltcg": {
     "ends": true,
-    "sha": "ee74d4c7028ccffc18acd2619ec4bd0ad21d13fc7eca7323b04ce3ff5ad9f83e"
+    "floats": {},
+    "refs": [
+     [
+      11,
+      "address",
+      "0x8214C650",
+      14
+     ],
+     [
+      12,
+      "address",
+      "0x8214C760",
+      14
+     ],
+     [
+      13,
+      "address",
+      "0x8214C778",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x8214C790",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8214C798",
+      14
+     ],
+     [
+      21,
+      "store",
+      "0x838010E8",
+      36
+     ],
+     [
+      25,
+      "address",
+      "0x83A05C54",
+      14
+     ],
+     [
+      26,
+      "call",
+      "0x82F016C0",
+      18
+     ],
+     [
+      28,
+      "call",
+      "0x826536C8",
+      18
+     ]
+    ],
+    "sha": "ee74d4c7028ccffc18acd2619ec4bd0ad21d13fc7eca7323b04ce3ff5ad9f83e",
+    "strings": {
+     "0x8214C650": "6991b6c4e45971344babb0728e51648ae5566db7c41c49cf14405953c66616a7",
+     "0x8214C760": "1a5f3b4957156732c8f8ede15775fcce73f23334d39d0080c767abaf7b4626ed",
+     "0x8214C778": "c1ba355cd32abf4e6498539a94c089b05fa02d454c21c4c6c591989059d653e2",
+     "0x8214C790": "8f01c88db86b8c90392b8fc05f7a39505989214f0a09d36b9fcd292d2e30ab21",
+     "0x8214C798": "8b7436bd24fa5c4634033a878d66b0e906727fc9cffefd3b78310d71c70c378e"
+    }
    },
    "size": 136
   },
@@ -255899,7 +258141,59 @@
   "0x827A4000": {
    "ltcg": {
     "ends": true,
-    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x8214D708",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x8214D818",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x8214D830",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x8214D848",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x8214D850",
+      14
+     ]
+    ],
+    "sha": "5884eec036d489dce7bfcab7c8c74d2fb174d821c5565a90ff595f3c73332b79",
+    "strings": {
+     "0x8214D708": "d42d0b1ef0a1471006eb8b5bce37a44d3713f4c8282d4e062404bc481d252945",
+     "0x8214D818": "97f0fe1c07ed25f2435adade9aedd705459dc91d84b8a830009768253c437ff4",
+     "0x8214D830": "e6087861b4c87077ce4479cfa0041e425a24b80c7011f3b62255a7a7ee695b07",
+     "0x8214D848": "44648e80531f6a8aba0bb7271f273ffc0fdc5658ad307d169ada1e52be5ae06c",
+     "0x8214D850": "6567de3b1f16954e432774f7c13755dd391dd00f65cdee13ac6e6504ba19dbe9"
+    }
    },
    "size": 128
   },
@@ -257266,7 +259560,77 @@
   "0x827A9EA8": {
    "ltcg": {
     "ends": true,
-    "sha": "02115c6b37e101757fcd9aa9d08e07a0985df5309f29947172d5985f5d94766e"
+    "floats": {},
+    "refs": [
+     [
+      1,
+      "call",
+      "0x82F1E40C",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x8214E010",
+      14
+     ],
+     [
+      11,
+      "address",
+      "0x8214DFF8",
+      14
+     ],
+     [
+      14,
+      "address",
+      "0x8214DEE8",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x8214E028",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x8214E030",
+      14
+     ],
+     [
+      25,
+      "store",
+      "0x838011AC",
+      36
+     ],
+     [
+      27,
+      "call",
+      "0x8264DCF8",
+      18
+     ],
+     [
+      32,
+      "call",
+      "0x826536C8",
+      18
+     ],
+     [
+      34,
+      "branch",
+      "0x82F1E45C",
+      18
+     ]
+    ],
+    "sha": "02115c6b37e101757fcd9aa9d08e07a0985df5309f29947172d5985f5d94766e",
+    "strings": {
+     "0x8214DEE8": "702e18727feb6e6badf2061d32d80aa9a464540aa365fb377537be493f986c4f",
+     "0x8214DFF8": "6e54565acc564854ec06b46e116158da1bad63832332604bc7fa75d5b6f71c5e",
+     "0x8214E010": "c447b2c386b479c5afa1f5f37d325084d54bd005d861e8c49cd8b9d92e0c9705",
+     "0x8214E028": "f721837147b192bcced6339a180b1b210244944320127a296c378c494e7811f6",
+     "0x8214E030": "a92907985370de6d9141a5cc1c5298b6f294a15b16021080fc0db96b28918664"
+    }
    },
    "size": 140
   },
@@ -258269,7 +260633,59 @@
   "0x827CCBD0": {
    "ltcg": {
     "ends": true,
-    "sha": "4d11628fec05940e351e29cd91c93ee066ab6ba80cc52edc8fb7ce1de56a31fc"
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x82150BA8",
+      14
+     ],
+     [
+      15,
+      "address",
+      "0x82150CB8",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x82150CD0",
+      14
+     ],
+     [
+      17,
+      "address",
+      "0x82150CE8",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x82150CF0",
+      14
+     ]
+    ],
+    "sha": "4d11628fec05940e351e29cd91c93ee066ab6ba80cc52edc8fb7ce1de56a31fc",
+    "strings": {
+     "0x82150BA8": "9428bdea15acfa8d1e4714ef185355861a3125c5ce05b230bb4df824194b93b5",
+     "0x82150CB8": "54f8e3c4b6b550fc04bd17c85c2c48ca4d41888669aada3997ed4e371d4c54ac",
+     "0x82150CD0": "007c07221666a4e8e8cabe651064ec8fed5f7accb8e1d26924603082ef9fa0df",
+     "0x82150CE8": "0a4729678f1681b8313d64376c8b55a1a59498032c23e7f7ad3413af80fabef0",
+     "0x82150CF0": "85e6768cef53118de31a02228f2193f43cd4cea5d7168624aac690f3e63e9842"
+    }
    },
    "size": 128
   },
@@ -259154,7 +261570,67 @@
   "0x827EDB88": {
    "ltcg": {
     "ends": true,
-    "sha": "9bf668a7001a20a3d5b17ce5d119af14eddad984537814d760017973c6727e9e"
+    "floats": {
+     "0x820F7680:4": "00000000"
+    },
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x82653588",
+      18
+     ],
+     [
+      11,
+      "address",
+      "0x82154B50",
+      14
+     ],
+     [
+      13,
+      "address",
+      "0x82154B80",
+      14
+     ],
+     [
+      18,
+      "address",
+      "0x82154B68",
+      14
+     ],
+     [
+      19,
+      "address",
+      "0x82154A40",
+      14
+     ],
+     [
+      20,
+      "address",
+      "0x82154B88",
+      14
+     ],
+     [
+      25,
+      "load",
+      "0x820F7680",
+      48
+     ]
+    ],
+    "sha": "9bf668a7001a20a3d5b17ce5d119af14eddad984537814d760017973c6727e9e",
+    "strings": {
+     "0x82154A40": "d235196c5e2f46498d0f754d51b3b2e4ada4f94e37bcc061f69d48f50efbdc81",
+     "0x82154B50": "6e6db31b965c6706dfb629ba01b8abde1d60deb09132a72122654b20b21c77a8",
+     "0x82154B68": "fc13876cdf499ea1f1c2935bcf2832c65d0c3a75d2d4babcb5c2c36e25772631",
+     "0x82154B80": "9d891d85c12630a57929c6bb70f095281ed1575b5cd3a50d1d5c36929dd06491",
+     "0x82154B88": "252494a27089e9ffb00846af1eb47ee54fb22707d8168b3c26d62fe61f64b84b"
+    }
    },
    "size": 156
   },
@@ -262920,7 +265396,138 @@
   "0x82807A38": {
    "ltcg": {
     "ends": true,
-    "sha": "7c3fc23f77c8a2b3967fddd3f8361b02121a25a8507e5a4a7d3337ade6954502"
+    "floats": {},
+    "refs": [
+     [
+      1,
+      "call",
+      "0x82F1E40C",
+      18
+     ],
+     [
+      9,
+      "load",
+      "0x83801548",
+      32
+     ],
+     [
+      12,
+      "address",
+      "0x8200C348",
+      14
+     ],
+     [
+      13,
+      "address",
+      "0x8215562C",
+      14
+     ],
+     [
+      14,
+      "address",
+      "0x82155644",
+      14
+     ],
+     [
+      16,
+      "address",
+      "0x8215565C",
+      14
+     ],
+     [
+      18,
+      "address",
+      "0x82155664",
+      14
+     ],
+     [
+      20,
+      "address",
+      "0x8215567C",
+      14
+     ],
+     [
+      51,
+      "call",
+      "0x82F17B20",
+      18
+     ],
+     [
+      54,
+      "call",
+      "0x82886178",
+      18
+     ],
+     [
+      56,
+      "call",
+      "0x828087A0",
+      18
+     ],
+     [
+      63,
+      "address",
+      "0x8212CC54",
+      14
+     ],
+     [
+      64,
+      "address",
+      "0x820F9A84",
+      14
+     ],
+     [
+      65,
+      "address",
+      "0x8212CA20",
+      14
+     ],
+     [
+      67,
+      "address",
+      "0x8212CC6C",
+      14
+     ],
+     [
+      69,
+      "address",
+      "0x8212CC84",
+      14
+     ],
+     [
+      71,
+      "address",
+      "0x8212CC8C",
+      14
+     ],
+     [
+      76,
+      "call",
+      "0x826536C8",
+      18
+     ],
+     [
+      78,
+      "branch",
+      "0x82F1E45C",
+      18
+     ]
+    ],
+    "sha": "7c3fc23f77c8a2b3967fddd3f8361b02121a25a8507e5a4a7d3337ade6954502",
+    "strings": {
+     "0x8200C348": "e5e0d5076a4f90c62cb8bd4dde3b72e65daaa84f21eba6ba94981c634e7c50cf",
+     "0x820F9A84": "9f98f675bd06b1637b3215623456e14a767a14850bd2bafeea4de9b957e8288c",
+     "0x8212CA20": "bf390f20073c3df42abe5a233962bc7acd961960a745902d26fcff2250af4f7b",
+     "0x8212CC54": "6899795da51d61885c53598f9441dc38b8c4082d5214c9677b472aba6c60bcdd",
+     "0x8212CC6C": "a1c773abb7c9b676ac3cd2586fb3bd8491f8fbd58028c46eeb271489485cb24d",
+     "0x8212CC84": "d48a32b6579a6efadf2e79100c67866e3e6abb811b1685f0b83db58513a6f2e2",
+     "0x8212CC8C": "e34d12c674b258f3c797f72780053e11c8d74d71d92deff0fdd436a25e47eff8",
+     "0x8215562C": "7700422325e0d47161f60d45a6216c87330d8d3f95e7ebc0dcb120f20f2a895e",
+     "0x82155644": "234018eb270c46649a16e00ce10ce0f5ed191d70fff5094832ddf0278b64b719",
+     "0x8215565C": "a43bb4e585df6c8a353d3b6f7d91974091ec114208992a52d9a9ffe2d2c3b2ca",
+     "0x82155664": "fcea58c5c8558a6791258931874e047ed076a4d3bc8e70e40262f1ab51dddc37",
+     "0x8215567C": "805eec628c34383a9cb1d5cc7251b46b4d0d1b1b4446386c42f1719c7ce53a88"
+    }
    },
    "size": 316
   },
@@ -266337,6 +268944,75 @@
     "ends": true,
     "sha": "f0a762c4bcb4ccce431e45d1e539a04b07200eb792f482d74a82f0324f7858c5"
    },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     20,
+     24,
+     28,
+     32,
+     36,
+     40,
+     60,
+     72,
+     76,
+     80,
+     84,
+     92,
+     104,
+     108,
+     116
+    ],
+    "sha": "f0a762c4bcb4ccce431e45d1e539a04b07200eb792f482d74a82f0324f7858c5",
+    "strings": {},
+    "targets": [
+     [
+      32,
+      "data",
+      "0x8215A420"
+     ],
+     [
+      36,
+      "data",
+      "0x8215A454"
+     ],
+     [
+      40,
+      "data",
+      "0x8215A46C"
+     ],
+     [
+      72,
+      "data",
+      "0x83A05C54"
+     ],
+     [
+      76,
+      "call",
+      "0x82F016C0"
+     ],
+     [
+      92,
+      "data",
+      "0x8212DC9C"
+     ],
+     [
+      104,
+      "data",
+      "0x838015F4"
+     ],
+     [
+      108,
+      "call",
+      "0x82F015A8"
+     ],
+     [
+      116,
+      "call",
+      "0x82F04768"
+     ]
+    ]
+   },
    "size": 144
   },
   "0x82837598": {
@@ -268394,6 +271070,45 @@
     "ends": true,
     "sha": "fea07fe29c7829c91d58019980097531dd75f43f7989242dcba7c34a7faf6543"
    },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820F7680": "00000000"
+    },
+    "relocations": [
+     16,
+     28,
+     32,
+     36,
+     44,
+     56,
+     64
+    ],
+    "sha": "fea07fe29c7829c91d58019980097531dd75f43f7989242dcba7c34a7faf6543",
+    "strings": {},
+    "targets": [
+     [
+      16,
+      "call",
+      "0x8264DDA0"
+     ],
+     [
+      44,
+      "data",
+      "0x8215BBF0"
+     ],
+     [
+      56,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      64,
+      "data",
+      "0x820F7680"
+     ]
+    ]
+   },
    "size": 168
   },
   "0x8284D798": {
@@ -268604,6 +271319,39 @@
    "ltcg": {
     "ends": true,
     "sha": "397b2899acdd5f897e46894041e6548c218f4c489be4cd60a04a0552da1133d3"
+   },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820F7680": "00000000"
+    },
+    "relocations": [
+     0,
+     4,
+     12,
+     28,
+     36,
+     44
+    ],
+    "sha": "397b2899acdd5f897e46894041e6548c218f4c489be4cd60a04a0552da1133d3",
+    "strings": {},
+    "targets": [
+     [
+      28,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      36,
+      "data",
+      "0x820F7680"
+     ],
+     [
+      44,
+      "data",
+      "0x8215BC40"
+     ]
+    ]
    },
    "size": 136
   },
@@ -271206,6 +273954,53 @@
     "ends": true,
     "sha": "447de51795a5a4185652672152a3c929c728fedd62d3f41294af3b94c437ffad"
    },
+   "plain": {
+    "constants": {
+     "0x8208E84C": "3f800000",
+     "0x820F7680": "00000000",
+     "0x821149A4": "41200000"
+    },
+    "relocations": [
+     16,
+     28,
+     32,
+     36,
+     44,
+     52,
+     60,
+     68,
+     124
+    ],
+    "sha": "447de51795a5a4185652672152a3c929c728fedd62d3f41294af3b94c437ffad",
+    "strings": {},
+    "targets": [
+     [
+      16,
+      "call",
+      "0x8264DDA0"
+     ],
+     [
+      44,
+      "data",
+      "0x8215DD20"
+     ],
+     [
+      60,
+      "data",
+      "0x8208E84C"
+     ],
+     [
+      68,
+      "data",
+      "0x820F7680"
+     ],
+     [
+      124,
+      "data",
+      "0x821149A4"
+     ]
+    ]
+   },
    "size": 184
   },
   "0x82868E50": {
@@ -273242,7 +276037,50 @@
   "0x82897FF8": {
    "ltcg": {
     "ends": true,
-    "sha": "04a7dac461bbb26b131d14c6883b9a14f508911d91c0b9fbbf0ac921a1d8c8dd"
+    "floats": {},
+    "refs": [
+     [
+      9,
+      "address",
+      "0x82161F5C",
+      14
+     ],
+     [
+      10,
+      "load",
+      "0x83800FF0",
+      32
+     ],
+     [
+      11,
+      "address",
+      "0x82161F90",
+      14
+     ],
+     [
+      16,
+      "store",
+      "0x837C3130",
+      36
+     ],
+     [
+      19,
+      "call",
+      "0x82F04768",
+      18
+     ],
+     [
+      24,
+      "call",
+      "0x8264DCF8",
+      18
+     ]
+    ],
+    "sha": "04a7dac461bbb26b131d14c6883b9a14f508911d91c0b9fbbf0ac921a1d8c8dd",
+    "strings": {
+     "0x82161F5C": "0102e6532967f885502579fafe3f67298f1a78f31b87de74347425818a66c365",
+     "0x82161F90": "fc13ebbb99d897754ed803144d19fcfca22928ab3303bf2c62caa1b2354b5441"
+    }
    },
    "size": 128,
    "vtable": {
@@ -667850,6 +670688,9 @@
   "0x82105478": 6,
   "0x82105490": 11,
   "0x82105538": 39,
+  "0x821055D8": 24,
+  "0x82105638": 6,
+  "0x82105650": 11,
   "0x821056A8": 20,
   "0x821056F8": 39,
   "0x82105798": 24,
@@ -667897,6 +670738,7 @@
   "0x8210A67C": 6,
   "0x8210A6D8": 20,
   "0x8210A728": 20,
+  "0x8210A778": 6,
   "0x8210A7B0": 20,
   "0x8210A830": 20,
   "0x8210A880": 20,
@@ -668875,6 +671717,7 @@
   "0x8215A394": 5,
   "0x8215A3D4": 15,
   "0x8215A420": 13,
+  "0x8215A454": 6,
   "0x8215A46C": 3,
   "0x8215A508": 15,
   "0x8215AE80": 15,
@@ -668901,20 +671744,20 @@
   "0x8215CAA0": 47,
   "0x8215DA58": 13,
   "0x8215DD20": 16,
-  "0x8215F0A8": 16,
   "0x8215F738": 6,
   "0x8215F860": 44,
   "0x8215FA70": 56,
   "0x8215FDC0": 56,
   "0x82160110": 26,
   "0x82161F5C": 13,
+  "0x82161F90": 2,
   "0x82162130": 13,
   "0x82162A20": 25,
   "0x82162A84": 8,
   "0x8216406C": 13,
   "0x8216C24C": 13
  },
- "version": 5,
+ "version": 6,
  "words": {
   "0x821D1D20": [
    "0x820083EC",
@@ -669445,15 +672288,6 @@
   "0x824BAA10": [
    "0x82001740"
   ],
-  "0x824BF9B8": [
-   "0x820043C4"
-  ],
-  "0x824BF9C8": [
-   "0x820043C8"
-  ],
-  "0x824BFA70": [
-   "0x820043CC"
-  ],
   "0x824BFE68": [
    "0x8210A704"
   ],
@@ -669614,6 +672448,13 @@
   ],
   "0x824D6980": [
    "0x8210D0A8"
+  ],
+  "0x824D6BE8": [
+   "0x8210C098",
+   "0x8210C4C0",
+   "0x8210C960",
+   "0x8210CBE8",
+   "0x8210D028"
   ],
   "0x824D8188": [
    "0x8210D074"
@@ -672016,18 +674857,6 @@
   "0x82835F90": [
    "0x8215A3D4"
   ],
-  "0x82836DF0": [
-   "0x8215A46C"
-  ],
-  "0x82836E00": [
-   "0x8215A470"
-  ],
-  "0x82836EA8": [
-   "0x8215A44C"
-  ],
-  "0x82837000": [
-   "0x8215A420"
-  ],
   "0x82839B58": [
    "0x8215AEAC"
   ],
@@ -672045,24 +674874,6 @@
   ],
   "0x8284D480": [
    "0x8215BBC4"
-  ],
-  "0x82868E50": [
-   "0x8215DD4C",
-   "0x8215F0D4"
-  ],
-  "0x828690C0": [
-   "0x8215D124",
-   "0x8215DD54",
-   "0x8215F0DC"
-  ],
-  "0x828690D0": [
-   "0x8215D128",
-   "0x8215DD58",
-   "0x8215F0E0"
-  ],
-  "0x828690E0": [
-   "0x8215DD5C",
-   "0x8215F0E4"
   ],
   "0x8287E230": [
    "0x8215FB18"
@@ -672122,6 +674933,9 @@
   ],
   "0x82897B28": [
    "0x82161F88"
+  ],
+  "0x82897FF8": [
+   "0x82161F5C"
   ]
  },
  "zero": {
@@ -672133,6 +674947,7 @@
   "0x837C2610:10": "bss",
   "0x837C3130:4": "bss",
   "0x838009C0:4": "bss",
+  "0x838009C4:4": "bss",
   "0x838009C8:4": "bss",
   "0x83800A70:4": "bss",
   "0x83800E28:150": "bss",
@@ -672181,6 +674996,7 @@
   "0x83801540:4": "bss",
   "0x83801548:4": "bss",
   "0x8380154C:4": "bss",
+  "0x838015F4:4": "bss",
   "0x8380203B:1": "bss",
   "0x8380203C:4": "bss",
   "0x83802040:4": "bss",

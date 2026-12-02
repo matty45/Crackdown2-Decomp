@@ -2751,9 +2751,19 @@
         "symbol": "?RetInstigator@cDamageTakenEvent@AI@@"
       },
       {
+        "address": "0x823E92B0",
+        "size": 4,
+        "symbol": "?vf84@cAiPlayer@AI@@"
+      },
+      {
         "address": "0x823E92B8",
         "size": 16,
         "symbol": "?SetFields4F8@cAiPlayer@AI@@"
+      },
+      {
+        "address": "0x823E9BC8",
+        "size": 4,
+        "symbol": "?CanSwitchToEnemy@cAiPlayer@AI@@"
       },
       {
         "address": "0x823EB508",
@@ -3264,6 +3274,11 @@
         "address": "0x823EC1B8",
         "size": 60,
         "symbol": "?IsSpawnedByCrowdSystem@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F5048",
+        "size": 4,
+        "symbol": "?HandleAttributes@cNonGameBasePrototype@cNonGameBase@@"
       },
       {
         "address": "0x82F60DC0",
@@ -3992,9 +4007,7 @@
       {
         "address": "0x823F2AC0",
         "size": 132,
-        "symbol": "?SafeDistancePrimaryFire@cCharacterEntityIF@AI@@",
-        "matching": false,
-        "note": "93.9% (31/33 words): RuffKing's setters (SetFirePauseTime's 0.01 test, SetDistance's m_fUnSafeDistance = d - 1) give every store; only the copy of fFirePauseTime into f31 is placed before the two bool copies, CD2 after them. Four statement orders and search tried"
+        "symbol": "?SafeDistancePrimaryFire@cCharacterEntityIF@AI@@"
       },
       {
         "address": "0x823F4158",
@@ -4276,8 +4289,7 @@
         "address": "0x82733050",
         "size": 216,
         "symbol": "??1cAgencyGarageDoor@unknown@@",
-        "matching": false,
-        "note": "7%: same stores; CD2 clears ms_bUnknown before restoring the vptrs and uses r22..r31, ours after them with r24..r31"
+        "ltcg": true
       }
     ],
     "src/cATVAssaultGameModePrototype.cpp": [
@@ -7666,8 +7678,7 @@
         "address": "0x8244A770",
         "size": 128,
         "symbol": "?MakeNew@cCrowdZoneDataHolder@AI@@",
-        "matching": false,
-        "note": "21.9% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
+        "ltcg": true
       }
     ],
     "src/AI/Mission/cDocksMission.cpp": [
@@ -9186,6 +9197,11 @@
         "address": "0x824AB0A0",
         "size": 12,
         "symbol": "?RetClassName@PedestrianGuard@AI@@"
+      },
+      {
+        "address": "0x824AB478",
+        "size": 4,
+        "symbol": "?OnDied@PedestrianGuard@AI@@"
       },
       {
         "address": "0x82F92E50",
@@ -16625,6 +16641,11 @@
         "symbol": "?RetClassName@cCwGoliathCharacterWrapper@CHARACTER@@"
       },
       {
+        "address": "0x82542EB8",
+        "size": 4,
+        "symbol": "?HandleAttributes@cCwGoliathCharacterWrapperPrototype@cCwGoliathCharacterWrapper@CHARACTER@@"
+      },
+      {
         "address": "0x82FAD320",
         "size": 76,
         "symbol": "??__EcCwGoliathCharacterWrapperRegistrar@CHARACTER@@"
@@ -18975,9 +18996,7 @@
       {
         "address": "0x8284D6F0",
         "size": 168,
-        "symbol": "?MakeNew@cGameModeSpawnPoint@GameManagement@@",
-        "matching": false,
-        "note": "35.7%: the identity-matrix initialization has the right stores but misses CD2's matrix-address calculation; an inline SetIdentity helper (also with its reference return) and search do not restore it"
+        "symbol": "?MakeNew@cGameModeSpawnPoint@GameManagement@@"
       }
     ],
     "src/GameManagement/cGameModeStartZone.cpp": [
@@ -19534,9 +19553,7 @@
       {
         "address": "0x82868D98",
         "size": 184,
-        "symbol": "?MakeNew@cMultiPlayerTriggerZone@GameManagement@@",
-        "matching": false,
-        "note": "32.6%: typed Mtx construction has the right fields and values; scalar row-store order and CD2's retained matrix-address calculation differ in plain and LTCG builds"
+        "symbol": "?MakeNew@cMultiPlayerTriggerZone@GameManagement@@"
       }
     ],
     "src/GameManagement/cNetGamePickupSpawnPoint.cpp": [
@@ -19683,9 +19700,7 @@
       {
         "address": "0x8284D908",
         "size": 136,
-        "symbol": "??0cNetGameSpawnPoint@GameManagement@@QAA@XZ",
-        "matching": false,
-        "note": "44.1%: CD2 keeps a matrix-address calculation absent from the typed identity initialization; search and an inline SetIdentity helper do not improve it. The AI-spawn constructor and vehicle factory likewise keep r31 where CD2 uses the base constructor's returned r3"
+        "symbol": "??0cNetGameSpawnPoint@GameManagement@@QAA@XZ"
       }
     ],
     "src/GameManagement/cRoadRaceGameModePrototype.cpp": [
@@ -22026,8 +22041,7 @@
         "address": "0x82695F98",
         "size": 128,
         "symbol": "?MakeNew@cSurfaceProfile@PHYSICS@@",
-        "matching": false,
-        "note": "5.4% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
+        "ltcg": true
       }
     ],
     "src/Prop/Custom/cHingedDoor.cpp": [
@@ -23223,8 +23237,7 @@
         "address": "0x82897FF8",
         "size": 128,
         "symbol": "??_GcUIControl@UI@@",
-        "matching": false,
-        "note": "71.9%: Load/Save-only secondary interface corrected, destructor inline; the save-manager load still follows the vptr stores, unlike CD2. A local manager copy and both singleton/unregister statement orders do not resolve it"
+        "ltcg": true
       }
     ],
     "src/Vehicle/cCarDamageProfile.cpp": [
@@ -26351,8 +26364,7 @@
         "address": "0x8244C010",
         "size": 128,
         "symbol": "?MakeNew@cStreamingDataHolder@AI@@",
-        "matching": false,
-        "note": "21.9% plain, 7/32 LTCG words: the same factory as cCrowdZoneDataHolder::MakeNew, which is LTCG exact since cNonGameBase's constructor 0x82653588 (a leaf that leaves r3 alone) was matched (2026-11-29); this file's LTCG model does not yet reach that constructor's body"
+        "ltcg": true
       }
     ],
     "src/AI/Behaviour/NPC/Mission_Specific/BeaconDropBehaviour.cpp": [
@@ -28051,6 +28063,11 @@
         "address": "0x82F94C80",
         "size": 180,
         "symbol": "??__E?ms_pcBasePatrolRouteEventClass@cBasePatrolRouteEvent@AI@@"
+      },
+      {
+        "address": "0x824BFA80",
+        "size": 228,
+        "symbol": "??0cBasePatrolRouteEvent@AI@@"
       }
     ],
     "src/AI/Mission/AU/cBeaconMission.cpp": [
@@ -28961,8 +28978,7 @@
         "address": "0x824897A0",
         "size": 224,
         "symbol": "?MakeNew@cCityGliderMission@AI@@",
-        "matching": false,
-        "note": "87.5% plain and LTCG (49/56 words): the inline RuffKing constructor (singleton store, two XMemSet calls, three waypoint vectors); only the singleton's lis is scheduled after the first vptr store instead of with the vptr lis group. search finds nothing"
+        "ltcg": true
       }
     ],
     "src/AI/Behaviour/NPC/Cell/CellMinigun.cpp": [
@@ -31531,8 +31547,7 @@
         "address": "0x82487338",
         "size": 100,
         "symbol": "?MakeNew@cTRCamLookAtStop@AI@@",
-        "matching": false,
-        "note": "Correct event-type-2 constructor expanded over inline cTrainingRouteEvent. Plain diff: 25 target versus 30 compiled instructions (saved this in r31); LTCG check 6.7%. CD2 uses cBasePatrolRouteEvent constructor's returned pointer directly. Base 0x824BFA80 is unscaffolded and cannot be a matched LTCG dependency."
+        "ltcg": true
       },
       {
         "address": "0x824872D8",
@@ -31822,6 +31837,11 @@
         "symbol": "?IsA@cVehicleCollectionBehaviour@AI@@"
       },
       {
+        "address": "0x824D6BE8",
+        "size": 4,
+        "symbol": "?vf98@cVehicleCollectionBehaviour@AI@@"
+      },
+      {
         "address": "0x82F9CEC8",
         "size": 76,
         "symbol": "??__EcVehicleCollectionBehaviourRegistrar@AI@@"
@@ -31999,6 +32019,11 @@
         "address": "0x824D2C00",
         "size": 92,
         "symbol": "?IsA@EquipmentDropBehaviour@AI@@"
+      },
+      {
+        "address": "0x824D2E18",
+        "size": 4,
+        "symbol": "?vf113@BeaconDropBehaviour@AI@@"
       },
       {
         "address": "0x82F9B9B0",
@@ -33257,6 +33282,11 @@
         "address": "0x824BE6B8",
         "size": 92,
         "symbol": "?IsA@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEDC8",
+        "size": 4,
+        "symbol": "?STATE_Update_Retreating@ScroungerSlinger@AI@@"
       },
       {
         "address": "0x82F94BE8",
@@ -39580,6 +39610,11 @@
         "symbol": "?StaticCreateClass@cHarpoonBolt@Equip@@"
       },
       {
+        "address": "0x82627878",
+        "size": 4,
+        "symbol": "?Slot64@cHarpoonBolt@Equip@@"
+      },
+      {
         "address": "0x82FD1E08",
         "size": 40,
         "symbol": "??__E?ms_pcHarpoonBoltClass@cHarpoonBolt@Equip@@"
@@ -40641,8 +40676,7 @@
         "address": "0x8269C760",
         "size": 268,
         "symbol": "??0cGenVehicleProfile@Vehicle@@",
-        "matching": false,
-        "note": "9.9% plain; its words are LTCG exact once the model links the matched cNonGameBase constructor (see cSurfaceProfile::MakeNew), but its static members are laid out wrong: the LTCG relocation check finds m_aVehicleVFX and the three damage-threshold/modifier statics at several addresses and initialized data at 0x8377AAC8 where CD2 has none. Fix the statics' types and order first."
+        "ltcg": true
       }
     ],
     "src/Prop/cVehicleDamageProp.cpp": [
@@ -43468,8 +43502,7 @@
         "address": "0x82753888",
         "size": 192,
         "symbol": "??1cSkillProfile@RPG@@",
-        "matching": false,
-        "note": "RuffKing's destructor (the DLC profile falls back to the full-game one, the others clear) without its assert: every branch and store; CD2 loads G_pDLCSkillProfile (0x83800FC8) before the five vptr stores, which needs the global known not to alias this; the plain build and the per-file LTCG model (which escapes every global) load it after them (24/48 words)"
+        "ltcg": true
       },
       {
         "address": "0x82753948",
@@ -43552,15 +43585,13 @@
         "address": "0x827918C8",
         "size": 144,
         "symbol": "?MakeNew@cBloom@VFX@@",
-        "matching": false,
-        "note": "9.8%: not diagnosed beyond the destructor's vptr-store order"
+        "ltcg": true
       },
       {
         "address": "0x827919B8",
         "size": 136,
         "symbol": "??1cBloom@VFX@@",
-        "matching": false,
-        "note": "50.0%: g_pBloom = 0; UnLinkMsg(RWS::iMsgRunningTick); has the right instructions, but CD2 stores the primary vptr first and the global between the +0x30 and +0x38 vptr stores. search finds nothing; defining the global in its own file (as RuffKing does) changes nothing. The deleting destructor and IsA are EXACT"
+        "ltcg": true
       }
     ],
     "src/VFX/cOutlines.cpp": [
@@ -43920,8 +43951,7 @@
         "address": "0x827CCBD0",
         "size": 128,
         "symbol": "?MakeNew@cVFXSurfaceProfile@VFX@@",
-        "matching": false,
-        "note": "as cSurfaceProfile::MakeNew (5.4% plain). LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
+        "ltcg": true
       }
     ],
     "src/VFX/ParticleSystem/cParticleEffectManager.cpp": [
@@ -44291,9 +44321,7 @@
       {
         "address": "0x82837050",
         "size": 144,
-        "symbol": "??1cVOAScheduler@Audio@@",
-        "matching": false,
-        "note": "88.9% (35/36 words): CD2 restores cDebugPageHandler's vptr before clearing ms_pInstance, the same symptom as cBloom's destructor. Defining the singleton in its own file (as RuffKing does) changes nothing"
+        "symbol": "??1cVOAScheduler@Audio@@"
       }
     ],
     "src/cStaticInterestingObject.cpp": [
@@ -45091,6 +45119,11 @@
         "address": "0x82604750",
         "size": 152,
         "symbol": "?StaticCreateClass@cEquipment@Equip@@"
+      },
+      {
+        "address": "0x82604F40",
+        "size": 4,
+        "symbol": "?vf217@cEquipment@Equip@@"
       },
       {
         "address": "0x82FCB1C0",
@@ -46874,9 +46907,7 @@
       {
         "address": "0x8260EE28",
         "size": 220,
-        "symbol": "??0cPulse@Equip@@",
-        "matching": false,
-        "note": "RuffKing's initializers (ZeroVec/ZAxis positions, zero start time, null phantom/VFX, inactive) and the vector clear: 52/55 words in plain and LTCG; CD2 loads the 0.0f start time after the phantom store, ours hoists the load two stores earlier (body assignment of the time, int literal and search tried)"
+        "symbol": "??0cPulse@Equip@@"
       },
       {
         "address": "0x8260EF08",
@@ -55526,8 +55557,7 @@
         "address": "0x827A4000",
         "size": 128,
         "symbol": "?MakeNew@cOutlines2@unknown@@",
-        "matching": false,
-        "note": "as cSurfaceProfile::MakeNew (5.4% plain). LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
+        "ltcg": true
       }
     ],
     "src/cRenderToTextureManager.cpp": [
@@ -55600,8 +55630,7 @@
         "address": "0x827A9EA8",
         "size": 140,
         "symbol": "??1cRenderToTextureManager@unknown@@",
-        "matching": false,
-        "note": "71.4% (26/35 words): CD2 interleaves its singleton clear with vptr restoration and the vector load; search finds no improvement"
+        "ltcg": true
       }
     ],
     "src/WorldManager/cLOD4Environment.cpp": [
@@ -55726,8 +55755,7 @@
         "address": "0x82807A38",
         "size": 316,
         "symbol": "??1cLOD4Environment@WorldManager@@",
-        "matching": false,
-        "note": "RuffKing's destructor (UnregisterLOD4Block on g_pWorldManager, inlined with std::find and cVectorip::erase as CD2 does) over the modelled members: 39% under LTCG. CD2 loads g_pWorldManager (0x83801548) before the vptr stores (the model escapes every global), calls ~cVectorip (0x828087A0) where cVectorip's __forceinline destructor (kept for cVehicle's 0x826CE0E8) expands it, and the plain build calls erase"
+        "ltcg": true
       },
       {
         "address": "0x828087A0",
@@ -60090,8 +60118,7 @@
         "address": "0x827EDB88",
         "size": 156,
         "symbol": "?MakeNew@cParticleEffectResourceHolder@VFX@@",
-        "matching": false,
-        "note": "6.8% plain. LTCG exact (2026-11-29) only when the per-file model links cNonGameBase.cpp, whose constructor 0x82653588 is matched and leaves r3 alone (matching notes, \"Registers that survive a call\"). verify_ltcg.dependencies keeps that file out: this file also takes header COMDATs from it (the XDK std exception deleting destructors) through vtables only. Exempting data-only references makes this function exact but links new dependencies into many files, and PedestrianGuard::vf98 then differs through the float pool layout; that rule change was reverted."
+        "ltcg": true
       },
       {
         "address": "0x827EEB98",
@@ -68595,8 +68622,7 @@
         "address": "0x82758940",
         "size": 252,
         "symbol": "?MakeNew@cRenegadeOrbSpawnPoint@RPG@@",
-        "matching": false,
-        "note": "15% plain, 10/63 LTCG words: the inline constructors (cSpawnPointBase's, then RuffKing's fields at CD2's 0x50..0x84) give every store and the HandleAttributes call; CD2 reads cSpawnPointBase::ms_nNextUID once and drops the base's table store, so its LTCG knew the new object cannot alias the counter (every CD2 reference to 0x830AC820 is a direct lwz/stw: its address is never taken). The LTCG model takes the address of every global (verify_ltcg.escape_copy), so ours reloads it and keeps the dead store. The source also emits the table that makes IsA exact."
+        "ltcg": true
       }
     ],
     "src/RPG/cPlayerStatManager.cpp": [
@@ -75028,6 +75054,11 @@
         "address": "0x82564758",
         "size": 40,
         "symbol": "?GetLastGroundNormal@cCharacterControllerSimple@CHARACTER@@"
+      },
+      {
+        "address": "0x825659D0",
+        "size": 4,
+        "symbol": "?PreUpdate@cCharacterControllerSimple@CHARACTER@@"
       },
       {
         "address": "0x825659D8",

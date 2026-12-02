@@ -1,53 +1,44 @@
-// Fun_Runtime::Mtx: STAND-IN for the 0x40-byte, 16-byte-aligned matrix in the reference headers.
-// CD2 cBasePatrolRouteEvent's constructor (0x824BFA80) initializes three components of each
-// 16-byte row to the identity transform; it leaves the fourth components untouched.
+// Fun_Runtime::Mtx: STAND-IN for the 0x40-byte, 16-byte-aligned matrix. RuffKing's wraps an XMMATRIX (its inline
+// constructor builds the identity with vector code); CD2's is older: four OldVec3 rows, each built by OldVec3's
+// three-float constructor in the matrix constructor's member-initializer list. That leaves each row's fourth word
+// untouched, and the inlined constructor keeps the matrix's address in a register it never reads (the `addi rX,
+// this, 0x20` of cBasePatrolRouteEvent's constructor 0x824BFA80 and cNetGameSpawnPoint's 0x8284D908), which body
+// assignments of the same values do not. Row names are ours, after RuffKing's GetRight/GetUp/GetAt/GetPos.
 #ifndef FUN_RUNTIME_MTX_H
 #define FUN_RUNTIME_MTX_H
 
 #include "cd2/layout.h"
 #include <ppcintrinsics.h>
+#include "fun_runtime/oldvec3.h"
 
 namespace Fun_Runtime
 {
     __declspec(align(16)) class Mtx
     {
     public:
-        union
-        {
-            float m_rows[4][4];
-            __vector4 m_vectorRows[4];
-        };
+        OldVec3 m_Right;
+        OldVec3 m_Up;
+        OldVec3 m_At;
+        OldVec3 m_Pos;
 
-        // RuffKing wraps an XMMATRIX. CD2 0x8284D870 copies all four vector rows,
-        // including their fourth components, rather than rebuilding the transform.
+        Mtx() : m_Right(1.0f, 0.0f, 0.0f), m_Up(0.0f, 1.0f, 0.0f), m_At(0.0f, 0.0f, 1.0f), m_Pos(0.0f, 0.0f, 0.0f) {}
+
+        // CD2 0x8284D870 copies all four rows as vectors, fourth words included.
         Mtx &operator=(const Mtx &other)
         {
-            m_vectorRows[0] = other.m_vectorRows[0];
-            m_vectorRows[1] = other.m_vectorRows[1];
-            m_vectorRows[2] = other.m_vectorRows[2];
-            m_vectorRows[3] = other.m_vectorRows[3];
+            __stvx(__lvx(&other.m_Right, 0), &m_Right, 0);
+            __stvx(__lvx(&other.m_Up, 0), &m_Up, 0);
+            __stvx(__lvx(&other.m_At, 0), &m_At, 0);
+            __stvx(__lvx(&other.m_Pos, 0), &m_Pos, 0);
             return *this;
-        }
-
-        Mtx()
-        {
-            m_rows[0][0] = 1.0f;
-            m_rows[0][1] = 0.0f;
-            m_rows[0][2] = 0.0f;
-            m_rows[1][0] = 0.0f;
-            m_rows[1][1] = 1.0f;
-            m_rows[1][2] = 0.0f;
-            m_rows[2][0] = 0.0f;
-            m_rows[2][1] = 0.0f;
-            m_rows[2][2] = 1.0f;
-            m_rows[3][0] = 0.0f;
-            m_rows[3][1] = 0.0f;
-            m_rows[3][2] = 0.0f;
         }
 
         CD2_LAYOUT_CHECKS(Mtx,
             CD2_SIZE(Mtx, 0x40)
-            CD2_OFFSET(Mtx, m_rows, 0))
+            CD2_OFFSET(Mtx, m_Right, 0x0)
+            CD2_OFFSET(Mtx, m_Up, 0x10)
+            CD2_OFFSET(Mtx, m_At, 0x20)
+            CD2_OFFSET(Mtx, m_Pos, 0x30))
     };
 }
 

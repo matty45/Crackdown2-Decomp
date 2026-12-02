@@ -117,16 +117,37 @@ Read in IDA on c2.dll (names now in the XDK's `c2.dll.i64`) and confirmed by lab
   - An inline or template callee, or an indirect call, keeps the values in r31/f31.
   - cSurfaceProfile::MakeNew became instruction-for-instruction CD2's when linked against a leaf cNonGameBase
     constructor that leaves r3 alone (matching-notes, "Registers that survive a call").
-- **The per-file model (open).** Once the real constructor matched, the model still stubbed cNonGameBase.cpp. The
+- **The per-file model.** Once the real constructor matched, the model still stubbed cNonGameBase.cpp. The
   factory files also take the XDK's std exception deleting destructors from it, which every object can emit and
-  which the files reach only through vtables. `verify_ltcg.dependencies` links a file only if every symbol taken
-  from it is a matched function.
-  - Trial (2026-11-29, reverted): apply that test only to the symbols the file's code relocates against.
-  - Result: five factories and cGenVehicleProfile's constructor became LTCG exact. But many files gained
-    dependencies through the same header COMDATs: PedestrianGuard.cpp went from none to three. Its vf98 (no calls,
-    five float constants) then differed (4/14 words) through the float pool layout, while the whole-program model
-    keeps it exact.
-  - The rule change needs a model answer for the pool first.
+  which the files reach only through vtables. `verify_ltcg.dependencies` linked a file only if every symbol taken
+  from it was a matched function.
+  - Trial (2026-11-29, reverted): apply that test only to the symbols the file's code relocates against. Five
+    factories and cGenVehicleProfile's constructor became LTCG exact, but PedestrianGuard::vf98 differed (4/14).
+  - Cause (2026-12-02): not the float pool. The new dependency cCharacterEntityIF.cpp brought FaceAndPrimaryFire's
+    body, and LTCG folded vf98's constant arguments into it, its one modelled caller. CD2 registers it as a script
+    method, so its address escapes. `build_ltcg` now escapes the dependencies' virtual functions and script methods
+    as it does the file's own, and the rule change is in: 0 flips, the factories exact.
+
+## Which globals escape (2026-12-02)
+LTCG treats a global whose address no /GL code takes as unaliased. The models used to take the address of every
+global a file refers to, which blocked every function where CD2 relies on that: a destructor that loads a singleton
+before its vptr stores (cSkillProfile) or clears one between them (cBloom, cRenderToTextureManager), a constructor
+that reads a counter once (cRenegadeOrbSpawnPoint). Escaping no data global at all made 6 such WIPs exact and flipped
+19 matched functions (attribute constructors copying a 16-byte GUID global that CD2 passes by address 80 times).
+- `verify_ltcg.taken_addresses` reads which addresses CD2 takes: code that builds an address (lis + addi/ori) and then
+  uses the register otherwise than as the base of a load or store (passed to a callee that reads that argument
+  register, stored, compared, returned), followed through copies and offsets within the function (.pdata bounds),
+  and any data word holding it. A base register LTCG builds for neighbouring globals takes nothing: 0x83800FF0
+  (g_pSaveGameManager) is built 7 times, only ever as such a base.
+- `model_escapes` keeps a global in the escape array when an exact function of the file pairs it with a taken
+  address: by relocation for a plain-exact function, by position in the LTCG image for one exact only there (an
+  address that could be two stubbed globals escapes both; a loop's `base - 4` is named by its base,
+  `reference_origins`). `build_model` rebuilds until the set stops growing; the whole-program model escapes the
+  union of the files' sets; `facts record` stores each file's set for the no-game check.
+- Result: 0 flips in either model; 14 WIPs exact with the dependency change above.
+- The relocation check had the same blind spot: `addi r11, r11, -4` before a `stwu` loop was named by whatever our
+  image places before the array (cGenVehicleProfile's statics "at several addresses"). `check_references` now names
+  such derived addresses by the address they derive from.
 
 ## Compare signedness of bytes (2026-11-29)
 `cmplwi` on a zero-extended byte appears only when the widening is in the compare's own expression. An inline

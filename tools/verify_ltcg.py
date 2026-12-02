@@ -25,7 +25,7 @@ Comparison masks address immediates only: halves derived from a `lis`, loads/sto
 calls that leave the function. Everything else (offsets, registers, opcodes, intra-function branches) must match.
 The build and comparison functions (build_ltcg, compare_ltcg, direct_constants) are also used by agent harnesses.
 """
-import bisect, concurrent.futures, ctypes, json, math, os, re, shutil, struct, subprocess, sys, threading, time
+import bisect, collections, concurrent.futures, ctypes, json, math, os, re, shutil, struct, subprocess, sys, threading, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import buildcache
@@ -292,9 +292,13 @@ def dependencies(src, plain_obj, d, env, manifest=None, override=None):
     CD2 was linked as one program, so LTCG saw the body of every function a file calls, and a callee's body can change
     the caller's code (VFX::cRopes::ShowRopeSegments has a 16-byte larger frame because LTCG sees GDb::ConsoleOutput's
     body). A file is linked in when src calls a function that file has matched (a manifest entry not marked work in
-    progress, identified as the gates identify it), and only if every symbol src takes from it is such a function. So
-    LTCG sees only bodies that the gates prove identical to CD2's; a file's data, unmatched functions and everything
-    else stay stubs. The rule is the same for every file and nothing is listed by hand. It goes one level deep: the
+    progress, identified as the gates identify it), and only if every symbol src's code takes from it is such a
+    function. So the code LTCG compiles src's functions against is code the gates prove identical to CD2's; a file's
+    data, unmatched functions and everything else src's code reaches stay stubs. Symbols src reaches only from its
+    data do not count: every object emits the XDK's std exception deleting destructors, header COMDATs its vtables
+    name, and taking them from the dependency (cNonGameBase.cpp, for every `new` factory) changes no code of src. Its
+    virtual functions and script methods escape as src's own do (build_ltcg). The rule is the same for every file and
+    nothing is listed by hand. It goes one level deep: the
     dependency's calls into other files are stubs, but its calls within its own file reach that file's /GL bodies,
     matched or not, since the whole file is linked in. Those bodies can shape only the dependency's code, and through
     it ours; the caller is still compared word for word with CD2. override: {repository path: path of a modified
@@ -303,6 +307,7 @@ def dependencies(src, plain_obj, d, env, manifest=None, override=None):
         manifest = json.load(open(os.path.join(ROOT, 'config', 'matched_functions.json')))
     override = override or {}
     needed = undefined_symbols(plain_obj)
+    code = code_symbols(plain_obj)
     os.makedirs(d, exist_ok=True)
     deps = []
     index = manifest_index(manifest)
@@ -323,9 +328,15 @@ def dependencies(src, plain_obj, d, env, manifest=None, override=None):
         compiled = [n for n, _, _ in coff.functions(plain)]
         proven = {hit[0] for hit in ([n for n in compiled if symbol_matches(p, n)] for p in prefixes) if hit}
         taken = needed & defined_symbols(plain)
-        if taken and taken <= proven:
+        if taken & code and taken & code <= proven:
             deps.append((cl(['/GL'], os.path.join(d, tag + '.obj')), taken))
     return deps
+
+
+def code_symbols(plain_obj):
+    """The symbols the object's functions relocate against (its code's calls and references, not its data's)"""
+    o = relocs.Obj(plain_obj)
+    return {sym for fname in o.functions() for _, _, sym, _ in o.relocations(fname)}
 
 
 def write_stubs(names, path, refs=()):
@@ -480,42 +491,326 @@ def references(ws, start):
     """[(index, kind, address, opcode)] of every address a function uses: calls and branches leaving it, and data
     addresses built with lis (the addi that completes one, and loads/stores through it). Mirrors masked(): exactly
     the immediates it masks are the ones resolved here."""
-    out, base, slots = [], {}, {}
+    return [r[:4] for r in _walk_references(ws, start)]
+
+
+def reference_origins(ws, start):
+    """{index: address} for the address references (reference indices as references() gives them) that offset an
+    address already complete rather than complete a lis half: a loop's `base - 4` for its stwu. The address is the
+    complete one it derives from, which names the symbol: `base - 4` lies before the array, in whatever the image puts
+    there. A load or store through such a register reaches real data, so its own address names it (LTCG's base
+    register for neighbouring globals)."""
+    return {r[0]: r[4] for r in _walk_references(ws, start) if r[4] is not None and r[1] == 'address'}
+
+
+def _walk_references(ws, start):
+    """references() with each reference's origin: the complete address its register derives from, or None"""
+    out, base, origin, slots = [], {}, {}, {}
     end = start + 4 * len(ws)
+
+    def drop(r):
+        base.pop(r, None)
+        origin.pop(r, None)
     for i, w in enumerate(ws):
         op, rt, ra = w >> 26, (w >> 21) & 31, (w >> 16) & 31
         sx = (w & 0xFFFF) - 0x10000 if w & 0x8000 else w & 0xFFFF
         spilled = stack_spill(slots, w, base.get(rt))
         if op == 15 and ra == 0:
             base[rt] = (w & 0xFFFF) << 16
+            origin.pop(rt, None)
         elif op == 14 and ra in base and ra != 0:
+            source = origin.get(ra)
             base[rt] = (base[ra] + sx) & 0xFFFFFFFF
-            out.append((i, 'address', base[rt], op))
+            origin[rt] = base[rt] if source is None else source
+            out.append((i, 'address', base[rt], op, source))
         elif op == 32 and ra == 1:  # see masked()
+            origin.pop(rt, None)
             if spilled is not None:
                 base[rt] = spilled
             else:
                 base.pop(rt, None)
         elif (op in LOADS or op in STORES) and ra in base and ra != 0:
-            out.append((i, 'load' if op in LOADS else 'store', (base[ra] + sx) & 0xFFFFFFFF, op))
+            out.append((i, 'load' if op in LOADS else 'store', (base[ra] + sx) & 0xFFFFFFFF, op, origin.get(ra)))
             if op in LOADS and op not in (48, 49, 50, 51):
-                base.pop(rt, None)
+                drop(rt)
         elif op == 18:
             disp = w & 0x03FFFFFC
             if disp & 0x02000000:
                 disp -= 0x04000000
             tgt = (disp if w & 2 else start + 4 * i + disp) & 0xFFFFFFFF
             if not start <= tgt < end:
-                out.append((i, 'call' if w & 1 else 'branch', tgt, op))
+                out.append((i, 'call' if w & 1 else 'branch', tgt, op, None))
         elif op in LOGICAL_RA_DEST:
-            base.pop(ra, None)
+            drop(ra)
         elif op == 31:
-            base.pop(rt, None)
-            base.pop(ra, None)
+            drop(rt)
+            drop(ra)
         elif op not in NO_GPR_WRITE and op not in LOADS:
-            base.pop(rt, None)
+            drop(rt)
         elif op in LOADS and op not in (48, 49, 50, 51):
-            base.pop(rt, None)
+            drop(rt)
+    return out
+
+
+# ---- whose address CD2 takes
+#
+# LTCG treats a global whose address no /GL code takes as unaliased: a store through a pointer cannot change it. So CD2
+# loads such a global before a destructor's vptr stores (cSkillProfile's G_pDLCSkillProfile) and keeps a counter read
+# once across the stores of a constructor. The model's escape array (escape_copy) takes the address of a global, so it
+# must hold exactly the globals whose address CD2's program takes. That is read from CD2 itself (taken_addresses): an
+# address is taken where code builds it in a register (lis + addi/ori) and then uses the register otherwise than as the
+# base of a load or store (passes it to a function, stores it, compares it), or where data holds it. LTCG also builds
+# the address of one global as a base for its neighbours (`addi r31, r11, 0xFF0` then `stw r30, 0xB2C(r31)`), which
+# takes nothing. A global is matched to its CD2 address through the functions that are exact (model_escapes).
+
+CD2_CODE = ((0x821D0000, 0x8304906C), (0x83049200, 0x8304E2F4))  # .text and PSFD00 (the image is pinned: IMAGE_SHA1)
+CD2_DATA = (RDATA, (0x83050000, 0x832B7400))  # .rdata and the initialized part of .data
+CD2_PDATA = (0x8216F800, 0x821C2B90)  # .pdata: each function with a frame, (start, length in words << 8 | ...)
+GPR_LOADS = {32, 33, 34, 35, 40, 41, 42, 43, 46, 58}
+UPDATE_FORMS = {33, 35, 37, 39, 41, 43, 45, 49, 51, 53, 55}
+X_LOGICAL = {24, 26, 27, 28, 58, 60, 124, 284, 316, 412, 444, 476, 536, 539, 792, 794, 824, 826, 827, 922, 954, 986}
+X_UNARY = {26, 58, 824, 826, 827, 922, 954, 986}  # rA = f(rS) only (shift immediates, counts, sign extensions)
+X_LOADS = {6, 7, 20, 21, 23, 38, 39, 53, 55, 71, 84, 87, 103, 119, 279, 311, 341, 343, 359, 373, 375, 534, 535, 567,
+           599, 631, 790}
+X_STORES = {135, 149, 150, 151, 167, 181, 183, 199, 214, 215, 231, 247, 407, 439, 455, 487, 662, 663, 695, 727, 759,
+            918, 983}
+_TAKEN, _TAKEN_LOCK = None, threading.Lock()
+
+
+def taken_addresses(read):
+    """The sorted addresses CD2's code or data takes (see above), computed once per process from the game's code and
+    data. Every judgement errs towards taken: an instruction it cannot place reads the register."""
+    global _TAKEN
+    with _TAKEN_LOCK:
+        if _TAKEN is None:
+            _TAKEN = sorted(_scan_taken(read))
+        return _TAKEN
+
+
+def _scan_taken(read):
+    code = [(lo, words(read(lo, hi - lo))) for lo, hi in CD2_CODE]
+    pdata = words(read(CD2_PDATA[0], CD2_PDATA[1] - CD2_PDATA[0]))
+    frames = sorted((pdata[k], 4 * ((pdata[k + 1] >> 8) & 0x3FFFFF)) for k in range(0, len(pdata) - 1, 2) if pdata[k])
+    starts = [s for s, _ in frames]
+    taken, entry = set(), {}
+
+    def section(a):
+        return next(((lo, ws) for lo, ws in code if lo <= a < lo + 4 * len(ws)), (None, None))
+
+    def end_of(a):
+        """the end of the function holding a, or the next function's start (a leaf has no .pdata entry)"""
+        k = bisect.bisect_right(starts, a) - 1
+        if k >= 0 and a < frames[k][0] + frames[k][1]:
+            return frames[k][0] + frames[k][1]
+        return starts[k + 1] if k + 1 < len(starts) else a + 0x1000
+
+    def reads_on_entry(tgt):
+        """r3..r10 the code at tgt may read before writing them (straight-line, its first 64 instructions)"""
+        if tgt not in entry:
+            lo, ws = section(tgt)
+            out, written = (set(range(3, 11)), set()) if ws is None else (set(), set())
+            for w in ([] if ws is None else ws[(tgt - lo) // 4:(tgt - lo) // 4 + 64]):
+                op, rt, ra, rb, xo = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, (w >> 1) & 0x3FF
+                rd, wr = {rt, ra, rb}, set()  # by default every field is read
+                if op in GPR_LOADS:
+                    rd, wr = {ra}, {rt}
+                elif op in LOADS or op in STORES or op in (10, 11):
+                    rd = {ra, rt} if op in STORES else {ra}
+                elif op in (7, 8, 12, 13, 14, 15):
+                    rd, wr = ({ra} if ra or op not in (14, 15) else set()), {rt}
+                elif op in LOGICAL_RA_DEST:
+                    rd, wr = ({rt, rb} if op == 23 else {rt}), {ra}
+                elif op == 18:
+                    rd = set(range(3, 11)) if w & 1 else set()
+                elif op == 19:
+                    rd = {3, 4} if xo == 16 else set(range(3, 11)) if xo == 528 else set()
+                elif op == 16:
+                    rd = set()
+                out |= {r for r in rd if 3 <= r <= 10} - written
+                written |= wr
+                if op == 19 and xo == 16 and (w >> 21) & 0x14 == 0x14:
+                    break  # an unconditional blr
+            entry[tgt] = out
+        return entry[tgt]
+
+    def follow(ws, lo, k, reg, value, end, depth=0):
+        """The uses of reg, which holds the address value after instruction k: taken unless each is a base"""
+        for j in range(k + 1, min(len(ws), (end - lo) // 4)):
+            w = ws[j]
+            op, rt, ra, rb, xo = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, (w >> 1) & 0x3FF
+            sx = (w & 0xFFFF) - 0x10000 if w & 0x8000 else w & 0xFFFF
+            if op in LOADS or op in STORES:
+                if op in STORES and rt == reg:
+                    break  # the address itself is stored
+                if ra == reg and (op in UPDATE_FORMS or op in GPR_LOADS and rt == reg) or op in GPR_LOADS and rt == reg:
+                    return
+                continue
+            if op == 14:  # addi: a base plus an offset is another address, followed in its turn
+                if ra == reg and depth < 4:
+                    follow(ws, lo, j, rt, (value + sx) & 0xFFFFFFFF, end, depth + 1)
+                if rt == reg:
+                    return
+                continue
+            if op == 15:
+                if ra == reg:
+                    break
+                if rt == reg:
+                    return
+                continue
+            if op == 18:
+                if 3 <= reg <= 10:
+                    disp = (w & 0x03FFFFFC) - (0x04000000 if w & 0x02000000 else 0)
+                    tgt = (disp if w & 2 else lo + 4 * j + disp) & 0xFFFFFFFF
+                    if (w & 1 or not lo + 4 * k < tgt < end) and reg in reads_on_entry(tgt):
+                        break  # an argument
+                    if w & 1:
+                        return  # the call clobbers it
+                continue
+            if op == 16:
+                continue
+            if op == 19:
+                if xo == 16 and reg in (3, 4) or xo == 528 and 3 <= reg <= 10:
+                    break  # returned, or passed to a callee this cannot see
+                continue
+            if op == 31:
+                if xo in X_LOGICAL:
+                    if xo == 444 and rt == rb == reg and ra != reg:  # mr: follow the copy too
+                        if depth < 4:
+                            follow(ws, lo, j, ra, value, end, depth + 1)
+                        continue
+                    if reg in ({rt} if xo in X_UNARY else {rt, rb}):
+                        break
+                    if ra == reg:
+                        return
+                    continue
+                if xo in X_LOADS:
+                    if rt == reg and reg not in (ra, rb):
+                        return
+                    continue  # a base or an index
+                if xo in X_STORES:
+                    if rt == reg:
+                        break
+                    continue
+                if reg in (ra, rb) or rt == reg and xo in (144, 467):  # mtcrf, mtspr read rS
+                    break
+                if rt == reg:
+                    return
+                continue
+            if op in (10, 11, 7, 8, 12, 13):
+                if ra == reg:
+                    break
+                if rt == reg and op not in (10, 11):
+                    return
+                continue
+            if op in LOGICAL_RA_DEST:
+                if rt == reg or op == 23 and rb == reg:
+                    break
+                if ra == reg:
+                    return
+                continue
+            if op in (59, 63) or reg not in (rt, ra, rb):
+                continue
+            break  # anything else that names it
+        else:
+            return
+        taken.add(value)
+
+    for lo, ws in code:
+        hi, slots = {}, {}
+        for k, w in enumerate(ws):
+            op, rt, ra = w >> 26, (w >> 21) & 31, (w >> 16) & 31
+            sx = (w & 0xFFFF) - 0x10000 if w & 0x8000 else w & 0xFFFF
+            spilled = stack_spill(slots, w, hi.get(rt))  # a high half spilled to the stack and reloaded
+            if op == 15 and ra == 0:
+                hi[rt] = (w & 0xFFFF) << 16
+            elif op == 14 and ra in hi and ra != 0:
+                follow(ws, lo, k, rt, (hi[ra] + sx) & 0xFFFFFFFF, end_of(lo + 4 * k))
+                hi.pop(rt, None)
+            elif op == 24 and rt in hi:  # ori rA, rS, lo
+                follow(ws, lo, k, ra, hi[rt] | (w & 0xFFFF), end_of(lo + 4 * k))
+                hi.pop(ra, None)
+            elif op == 32 and ra == 1 and spilled is not None:
+                hi[rt] = spilled
+            elif op in GPR_LOADS or op in (7, 8, 12, 13, 14, 15):
+                hi.pop(rt, None)
+            elif op in LOGICAL_RA_DEST:
+                hi.pop(ra, None)
+            if op in UPDATE_FORMS:
+                hi.pop(ra, None)
+    for lo, hi_ in CD2_DATA:
+        taken.update(w for w in words(read(lo, hi_ - lo)) if 0x82000000 <= w < 0x84000000)
+    return taken
+
+
+def is_taken(taken, addr, n):
+    """Whether CD2 takes any address in [addr, addr + n) (taken: taken_addresses)"""
+    k = bisect.bisect_left(taken, addr)
+    return k < len(taken) and taken[k] < addr + n
+
+
+def model_escapes(funcs, plain_obj, read, sizes=None, image=None):
+    """The data globals (qualified, as data_symbols names them) the file's escape array keeps: those that an exact
+    function of the file (funcs: its manifest entries, work in progress included) pairs with an address CD2 takes.
+    A function exact in the plain build pairs each relocation with CD2's address (relocs.resolve). With image = (read
+    function, [(address, symbol)] of the file's functions, link map path) of the file's LTCG model, a function exact
+    only there pairs each address of our image with CD2's at the same instruction; an address that could be more than
+    one global's (external data are 4-byte stubs, side by side) escapes each of them. A global that no exact function
+    reaches stays unescaped: only functions that are not exact use it."""
+    candidates = set(data_symbols(plain_obj))
+    if not candidates:
+        return set()
+    taken = taken_addresses(read)
+    sizes = sizes or {}
+    robj = relocs.Obj(plain_obj, sizes)
+    out = set()
+
+    def size_of(sym):
+        d = sizes.get(sym) or (robj.data_symbol(sym) or {}).get('size')
+        return max(d or 4, 4)
+
+    def judge(sym, addr):
+        q = qualified(sym)
+        if q in candidates and is_taken(taken, addr, size_of(sym)):
+            out.add(q)
+    compiled = list(coff.functions(plain_obj))
+    positions = None
+    for f in funcs:
+        va, target = int(f['address'], 16), read(int(f['address'], 16), f['size'])
+        found = [(n, c, rel) for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
+        if not found:
+            continue
+        name, code, rel = found[0]
+        if coff.compare(code, target, rel)[0]:
+            res, _ = relocs.resolve(robj, name, target, va)
+            for sym, addr, kind, _ in res:
+                if kind == 'data':
+                    judge(sym, addr)
+            continue
+        if image is None:
+            continue
+        ltcg_read, fs, mappath = image
+        cmp = compare_ltcg(ltcg_read, fs, f['symbol'], target, va, getattr(rel, 'absolute', ()))
+        if not cmp or not cmp[0]:
+            continue
+        if positions is None:
+            positions = [(a, n) for a, n in map_symbols(mappath) if qualified(n) in candidates]
+        offsets = collections.defaultdict(set)  # where the function's plain build reaches each global
+        for _, _, sym, add in robj.relocations(name):
+            offsets[sym].add(add)
+        a = [x for x, nm in fs if symbol_matches(f['symbol'], nm)][0]
+        theirs = {(i, k): addr for i, k, addr, _ in references(words(target), va)}
+        ours = words(ltcg_read(a, len(target)))
+        derived = reference_origins(ours, a)  # pointer arithmetic on an address another reference pairs
+        for i, kind, x, _ in references(ours, a):
+            if kind not in ('load', 'store', 'address') or (i, kind) not in theirs or i in derived:
+                continue
+            # the globals the function reaches at this offset, else any global whose extent covers the address
+            cands = ([(s, n) for s, n in positions if x - s in offsets[n]] or
+                     [(s, n) for s, n in positions if s <= x < s + size_of(n)])
+            if len(cands) == 1:
+                judge(cands[0][1], (theirs[(i, kind)] - (x - cands[0][0])) & 0xFFFFFFFF)
+            else:
+                out.update(qualified(n) for _, n in cands)
     return out
 
 
@@ -538,13 +833,16 @@ def cstring(read, addr, limit=4096):
     return None
 
 
-def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_bytes=None, cd2_string=None, obj=None):
+def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_bytes=None, cd2_string=None, obj=None,
+                     origins=None):
     """Pair our references with CD2's (same positions, as the function is exact under LTCG). Returns (consistency
     entries [(file, function, symbol, CD2 address, kind, offset, None)], problems). Calls must reach a named symbol;
     float constants and strings are compared by content (the model's own constant symbols, g_vl_c* and the pool,
     only by content). cd2_bytes(address, n) and cd2_string(address) default to reading CD2 (the facts mode passes
     recorded values instead). obj: the file's StaticNames, whose `internal` names relocs.check_consistency keeps per
-    file."""
+    file. origins: reference_origins() of our words; a reference derived from another address is named by the symbol
+    that address lies in."""
+    origins = origins or {}
     cd2_bytes = cd2_bytes or cd2_read
     cd2_string = cd2_string or (lambda addr: cstring(cd2_read, addr))
     starts = [a for a, _ in symbols]
@@ -555,7 +853,7 @@ def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_byt
             problems.append('%s %s+%X: reference not found in CD2\'s code' % (src, fname, 4 * i))
             continue
         caddr = theirs[(i, kind)][0]
-        k = bisect.bisect_right(starts, addr) - 1
+        k = bisect.bisect_right(starts, origins.get(i, addr)) - 1
         name, off = (symbols[k][1], addr - symbols[k][0]) if k >= 0 else (None, 0)
         if kind in ('call', 'branch'):
             if name is None or off:
@@ -584,10 +882,11 @@ def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_byt
 
 
 def escape_copy(text, globs, name='g_verify_ltcg_escapes'):
-    """A source's text with an array appended that takes the address of each of globs (the globals and static/free
-    functions it refers to or defines): LTCG treats a global whose address no /GL code takes as unaliased"""
-    return text + ('\n\n// ---- appended by tools/verify_ltcg.py: take the address of every global and every static/free\n'
-                   '// function this file refers to or defines\n'
+    """A source's text with an array appended that takes the address of each of globs (the globals whose address CD2
+    takes, model_escapes, and the static/free functions it refers to or defines): LTCG treats a global whose address no
+    /GL code takes as unaliased"""
+    return text + ('\n\n// ---- appended by tools/verify_ltcg.py: take the address of the globals CD2 takes the address\n'
+                   '// of and of every static/free function this file refers to or defines\n'
                    'void *%s[] = {\n%s\n    0\n};\n' % (name, ''.join('    (void *)&%s,\n' % g for g in globs)))
 
 
@@ -633,10 +932,11 @@ def inline_option(plain_objects):
     return '/d2:-inlT%d' % (CD2_INLT - adjust)
 
 
-def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=()):
+def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), escapes=None):
     """Build an LTCG image of one source file with the generated program model (escapes, constant registrations,
     pool seed, and deps: the matched callees' files from dependencies()) in directory d. plain_obj is the file's
-    plain-compiled object (for its data symbols).
+    plain-compiled object (for its data symbols). escapes: the data globals whose address the model takes
+    (model_escapes); None takes every one's.
     Returns (read function for the image, sorted [(address, symbol)] of the file's functions, number of escaped
     globals).
     The link's outputs (t.pe, t.map, t.pdb) of a repository file are cached (tools/buildcache.py), keyed by everything
@@ -653,7 +953,7 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=()):
         if r.returncode:
             raise RuntimeError('%s: compile error\n%s' % (path, stdout + r.stderr))
     os.makedirs(d, exist_ok=True)
-    globs = data_symbols(plain_obj) + function_symbols(plain_obj)
+    globs = [g for g in data_symbols(plain_obj) if escapes is None or g in escapes] + function_symbols(plain_obj)
     tag = os.path.splitext(os.path.basename(srcpath))[0]
     copy = os.path.join(d, tag + '_ltcg.cpp')
     text = escape_copy(open(srcpath).read(), globs)
@@ -668,7 +968,10 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=()):
     # LTCG build defines itself (drop those) and what else it needs (add those), so link at most three times. The
     # dependencies come after src.obj, so src.obj keeps the inline and template functions both define.
     names = undefined_symbols(plain_obj) - set().union(*[taken for _, taken in deps])
-    refs = sorted(set(virtual_functions(plain_obj)) | set(script_methods(plain_obj)))
+    # the virtual functions and script methods of the file and its dependencies: CD2's vtables and registration code
+    # take their addresses (a dependency's plain object sits beside its /GL object: dependencies())
+    refs = sorted(set().union(*[set(virtual_functions(o)) | set(script_methods(o)) for o in
+                                [plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps]]))
     outputs = {ext: os.path.join(d, 't' + ext) for ext in ('.pe', '.map', '.pdb')}
     # a dependency's plain object sits beside its /GL object (dependencies())
     inline = inline_option([plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps])
@@ -759,10 +1062,24 @@ def ends_function(ws):
     return True
 
 
+def build_model(srcpath, plain_obj, funcs, read, consts, d, env, sizes=None, extra_flags=(), deps=()):
+    """build_ltcg with the escapes model_escapes finds: the plain build's exact functions name the first, a function
+    exact only in the LTCG model names more, and the model is rebuilt until they stop growing (a global CD2 takes the
+    address of stays escaped). Returns (build_ltcg's result, escapes)."""
+    escapes = model_escapes(funcs, plain_obj, read, sizes)
+    while True:
+        lt = build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes)
+        more = escapes | model_escapes(funcs, plain_obj, read, sizes, (lt[0], lt[1], os.path.join(d, 't.map')))
+        if more == escapes:
+            return lt, escapes
+        escapes = more
+
+
 def check_file(src, funcs, read, env, d, srcpath=None, out=print, manifest=None):
     """Build one source file under LTCG (srcpath: a modified copy, for the self-test) and compare its functions.
     manifest: the one dependencies() reads (default: config/matched_functions.json).
-    Returns dict(results [(entry, plain_exact, ltcg_exact)], entries, problems, known, nref) or None on a build error;
+    Returns dict(results [(entry, plain_exact, ltcg_exact)], entries, problems, known, nref, escapes) or None on a build
+    error; escapes: the data globals the model took the address of (build_model);
     entries/problems: the reference check of the functions exact only under LTCG."""
     os.makedirs(d, exist_ok=True)
     srcpath = srcpath or os.path.join(ROOT, src)
@@ -772,20 +1089,20 @@ def check_file(src, funcs, read, env, d, srcpath=None, out=print, manifest=None)
         out('%s: COMPILE ERROR\n%s' % (src, r.stdout + r.stderr))
         return None
     consts = direct_constants(read, funcs)
+    sizes = compile_sizes(src, d, env, srcpath)
     try:
         deps = dependencies(src, plain, d, env, manifest)
-        ltcg_read, fs, nglobs = build_ltcg(srcpath, plain, consts, d, env,
-                                           extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src),
-                                           deps=deps)
+        (ltcg_read, fs, nglobs), escapes = build_model(
+            srcpath, plain, funcs, read, consts, d, env, sizes,
+            extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps)
     except RuntimeError as e:
         out('%s: %s' % (src, e))
         return None
     compiled = list(coff.functions(plain))
-    sizes = compile_sizes(src, d, env, srcpath)
     names = StaticNames(d, plain, sizes)
     syms = names.symbols
     robj = relocs.Obj(plain, sizes)
-    res = dict(results=[], entries=[], problems=[], known={}, nref=0, reached=[])
+    res = dict(results=[], entries=[], problems=[], known={}, nref=0, reached=[], escapes=sorted(escapes))
     for f in funcs:
         hit = [n for n, _, _ in compiled if symbol_matches(f['symbol'], n)]
         if hit and f.get('matching', True):
@@ -809,7 +1126,7 @@ def check_file(src, funcs, read, env, d, srcpath=None, out=print, manifest=None)
             a = [x for x, nm in fs if symbol_matches(f['symbol'], nm)][0]
             lw = words(ltcg_read(a, len(target)))
             e, pr = check_references(references(lw, a), references(words(target), va), syms, ltcg_read, read,
-                                     src, f['symbol'], obj=names)
+                                     src, f['symbol'], obj=names, origins=reference_origins(lw, a))
             res['entries'] += e
             res['problems'] += pr
             res['nref'] += 1
@@ -855,17 +1172,19 @@ def whole_tag(src):
     return re.sub(r'\W', '_', os.path.splitext(src)[0])
 
 
-def whole_object(src, d, env):
+def whole_object(src, d, env, escapes=None):
     """src's objects for the whole-program model, in d: its plain object (the plain gate's command, so usually from the
-    cache) and the /GL object of a copy with an escape array of its own name, as build_ltcg compiles it. The /GL object
-    is cached, keyed by the copy's text, the flags and every file its compile opened. Returns (plain, /GL object)."""
+    cache) and the /GL object of a copy with an escape array of its own name, as build_ltcg compiles it (escapes: the
+    data globals whose address the model takes; None takes every one's). The /GL object is cached, keyed by the copy's
+    text, the flags and every file its compile opened. Returns (plain, /GL object)."""
     tag = whole_tag(src)
     plain = os.path.join(d, tag + '_plain.obj')
     r = buildcache.compile(plain_command(src, plain), env)
     if r.returncode:
         raise RuntimeError('%s: compile error\n%s' % (src, r.stdout + r.stderr))
     path = os.path.join(ROOT, src)
-    text = escape_copy(open(path).read(), data_symbols(plain) + function_symbols(plain), 'g_verify_ltcg_escapes_' + tag)
+    globs = [g for g in data_symbols(plain) if escapes is None or g in escapes] + function_symbols(plain)
+    text = escape_copy(open(path).read(), globs, 'g_verify_ltcg_escapes_' + tag)
     copy, obj = os.path.join(d, tag + '.cpp'), os.path.join(d, tag + '.obj')
     open(copy, 'w').write(text)
     flags = (FLAGS + ['/I' + os.path.dirname(path)] + file_flags(src) +
@@ -889,17 +1208,18 @@ def whole_object(src, d, env):
     return plain, obj
 
 
-def build_whole(sources, consts, d, env, inline=None):
+def build_whole(sources, consts, d, env, inline=None, escapes=None):
     """Build the whole-program model in d: every source's objects (whole_object), one env.cpp (env_source) with the
     constant registrations consts, and stubs for the symbols no source defines, linked with /LTCG as one program.
-    inline: the inlining-threshold option (default inline_option(); '' leaves c2's own, for the self-test).
+    inline: the inlining-threshold option (default inline_option(); '' leaves c2's own, for the self-test). escapes:
+    the data globals whose address the model takes (whole_escapes; None takes every one's).
     Returns (read function for the image, sorted [(address, symbol, object)] of its functions, {source: plain object},
     {'compile': seconds, 'link': seconds}). Raises RuntimeError on a compile error, and when two sources define the same
     symbol: that is an ownership error (AGENTS.md rule 5), never something to force through the link."""
     os.makedirs(d, exist_ok=True)
     t0 = time.time()
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        built = dict(zip(sources, pool.map(lambda s: whole_object(s, d, env), sources)))
+        built = dict(zip(sources, pool.map(lambda s: whole_object(s, d, env, escapes), sources)))
     envsrc, envobj = os.path.join(d, 'env.cpp'), os.path.join(d, 'env.obj')
     open(envsrc, 'w').write(env_source('the whole program', consts))
     r = subprocess.run([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/GL', '/Fo' + envobj, envsrc],
@@ -970,13 +1290,44 @@ def whole_constants(read, manifest):
     return direct_constants(read, [f for s in whole_sources() for f in manifest['files'].get(s, [])])
 
 
-def check_whole(env, d, manifest, consts, judge, inline=None):
+def file_escapes(src, funcs, read, env, d, manifest=None):
+    """The escapes of src's per-file model, as check_file builds it (build_model). A file whose functions are all exact
+    in the plain build names them without an LTCG build."""
+    os.makedirs(d, exist_ok=True)
+    plain = os.path.join(d, 'plain.obj')
+    r = buildcache.compile(plain_command(src, plain), env)
+    if r.returncode:
+        raise RuntimeError('%s: compile error\n%s' % (src, r.stdout + r.stderr))
+    sizes = compile_sizes(src, d, env)
+    compiled = list(coff.functions(plain))
+
+    def plain_exact(f):
+        found = [(c, rel) for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
+        return bool(found) and coff.compare(found[0][0], read(int(f['address'], 16), f['size']), found[0][1])[0]
+    if all(plain_exact(f) for f in funcs):
+        return model_escapes(funcs, plain, read, sizes)
+    deps = dependencies(src, plain, d, env, manifest)
+    return build_model(os.path.join(ROOT, src), plain, funcs, read, direct_constants(read, funcs), d, env, sizes,
+                       extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps)[1]
+
+
+def whole_escapes(read, env, manifest, d):
+    """The whole-program model's escapes: those of every source's per-file model (file_escapes). An escape array takes
+    a global's address for the whole program, so one file's evidence holds for all."""
+    srcs = [s for s in whole_sources() if manifest['files'].get(s)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        found = pool.map(lambda s: file_escapes(s, manifest['files'][s], read, env, os.path.join(d, 'escapes_' + whole_tag(s)),
+                                                manifest), srcs)
+        return set().union(*found)
+
+
+def check_whole(env, d, manifest, consts, judge, inline=None, escapes=None):
     """Build the whole-program model and judge every manifest function of its sources: judge(entry, read function for
-    our image, our address, the next function's address or None, absolute offsets) -> (exact, words). Returns
-    dict(rows [dict(source, address, size, symbol, tracked, ltcg_only, whole, words, object)], times, sources,
-    constants)."""
+    our image, our address, the next function's address or None, absolute offsets) -> (exact, words). escapes: the data
+    globals whose address the model takes (whole_escapes; None takes every one's). Returns dict(rows [dict(source,
+    address, size, symbol, tracked, ltcg_only, whole, words, object)], times, sources, constants)."""
     sources = whole_sources()
-    ltcg_read, fs, plains, times = build_whole(sources, consts, d, env, inline)
+    ltcg_read, fs, plains, times = build_whole(sources, consts, d, env, inline, escapes)
     starts = sorted({a for a, _, _ in fs})
     rows = []
     for src in sources:
@@ -1007,7 +1358,8 @@ def whole_main(read, env, manifest, keep=None, report=None):
     build/cd2/whole_ltcg.json). Returns the exit status."""
     work = keep or work_dir('whole_')
     try:
-        res = check_whole(env, work, manifest, whole_constants(read, manifest), game_judge(read))
+        res = check_whole(env, work, manifest, whole_constants(read, manifest), game_judge(read),
+                          escapes=whole_escapes(read, env, manifest, work))
     except RuntimeError as e:
         print(str(e))
         return 1
@@ -1043,10 +1395,11 @@ def whole_self_test(read, env, manifest):
     cCharacterInterface::AddEquipment, calls it out of line; with the threshold inline_option() gives, it is exact."""
     work = work_dir('whole_selftest_')
     consts = whole_constants(read, manifest)
+    escapes = whole_escapes(read, env, manifest, work)
     ok = True
     for what, inline, want in (('the CD2 inlining threshold', None, True), ("c2's own inlining threshold", '', False)):
         res = check_whole(env, os.path.join(work, 'default' if inline == '' else 'pinned'), manifest, consts,
-                          game_judge(read), inline)
+                          game_judge(read), inline, escapes)
         exact = any(r['whole'] for r in res['rows'] if r['address'] == '0x823EC070')
         good = exact == want
         ok &= good
@@ -1160,7 +1513,8 @@ def verdicts(res):
 
 def cache_self_test(read, env, manifest, work):
     """The LTCG cache (build_ltcg): a model built once is reused, a reused model gives the gate the same verdicts as a
-    fresh build, and a changed header the model's compile read is not reused."""
+    fresh build, and a changed header the model's compile read is not reused. A check builds its model once per round
+    of escapes (build_model), so each run is counted by its builds."""
     src = 'src/VFX/cAmbientVFXSpawner.cpp'
     saved = buildcache.CACHE, os.environ.pop('CD2_NO_CACHE', None)
     buildcache.CACHE = os.path.join(work, 'store')
@@ -1168,22 +1522,29 @@ def cache_self_test(read, env, manifest, work):
     def run(n):
         return verdicts(check_file(src, manifest['files'][src], read, env, os.path.join(work, 'build_%d' % n),
                                    out=lambda m: None))
+
+    def counts():
+        return buildcache.stats['ltcg_misses'], buildcache.stats['ltcg_hits']
     try:
-        before = dict(buildcache.stats)
-        first, second = run(1), run(2)
-        reused = (buildcache.stats['ltcg_misses'] == before['ltcg_misses'] + 1 and
-                  buildcache.stats['ltcg_hits'] == before['ltcg_hits'] + 1)
+        m0, h0 = counts()
+        first = run(1)
+        m1, h1 = counts()
+        second = run(2)
+        m2, h2 = counts()
+        built = m1 - m0  # the first run's builds, each a miss
+        reused = built >= 1 and h1 == h0 and m2 == m1 and h2 - h1 == built
         os.environ['CD2_NO_CACHE'] = '1'
         fresh = run(3)
         del os.environ['CD2_NO_CACHE']
         same = first is not None and first == second == fresh
+        m3, _ = counts()
         real = buildcache.file_sha  # a header the model's compile read now hashes differently
         buildcache.file_sha = lambda p: 'changed' if p.lower().endswith('cambientvfxspawner.h') else real(p)
         try:
             run(4)
         finally:
             buildcache.file_sha = real
-        missed = buildcache.stats['ltcg_misses'] == before['ltcg_misses'] + 2
+        missed = counts()[0] - m3 == built
     finally:
         buildcache.CACHE = saved[0]
         if saved[1] is not None:

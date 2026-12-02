@@ -23,7 +23,11 @@ namespace UI
 
     static void ApplyGamma(int value)
     {
-        GameRenderer::SetGammaRamp((32.0f - static_cast<float>(value - 1)) * 2.0f * 0.03125f);
+        // CD2 keeps both multiplies (2.0f then 0.03125f); one combined expression folds them.
+        float gamma = 32.0f - static_cast<float>(value - 1);
+        gamma *= 2.0f;
+        gamma *= 0.03125f;
+        GameRenderer::SetGammaRamp(gamma);
     }
     static void ApplyMusicVolume(int value) { Audio::SetMusicVolume(static_cast<float>(value)); }
     static void ApplySFXVolume(int value) { Audio::SetSFXVolume(static_cast<float>(value)); }
@@ -61,20 +65,19 @@ namespace UI
     }
 
     cUIControl::cUIControl()
+        : mGamma(ApplyGamma)
+        , mMusicVolume(ApplyMusicVolume)
+        , mSFXVolume(ApplySFXVolume)
+        , mVoiceVolume(ApplyVoiceVolume)
+        , mNPCVoiceVolume(ApplyNPCVoiceVolume)
+        , mHudOpacity(ApplyHUDOpacity)
+        , mDynamicSetting(ApplyDynamicSetting)
+        , mOriginalVO(ApplyVOSetting)
+        , mSubtitles(ApplySubtitles)
+        , mDynamicRange(ApplyDynamicRange)
+        , mInvertYAxis(ApplyInvertAxis)
+        , mLeftHanded(ApplyLeftHanded)
     {
-        mGamma.mApplyFunc = ApplyGamma;
-        mMusicVolume.mApplyFunc = ApplyMusicVolume;
-        mSFXVolume.mApplyFunc = ApplySFXVolume;
-        mVoiceVolume.mApplyFunc = ApplyVoiceVolume;
-        mNPCVoiceVolume.mApplyFunc = ApplyNPCVoiceVolume;
-        mHudOpacity.mApplyFunc = ApplyHUDOpacity;
-        mDynamicSetting.mApplyFunc = ApplyDynamicSetting;
-        mOriginalVO.mApplyFunc = ApplyVOSetting;
-        mSubtitles.mApplyFunc = ApplySubtitles;
-        mDynamicRange.mApplyFunc = ApplyDynamicRange;
-        mInvertYAxis.mApplyFunc = ApplyInvertAxis;
-        mLeftHanded.mApplyFunc = ApplyLeftHanded;
-
         m_pInstance = this;
 
         mNameFadeInTime = 0.2f;

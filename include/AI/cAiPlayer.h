@@ -58,6 +58,11 @@ namespace AI
     bool Ext_82223708(int nType, cNonGameBase *pOwner);
     void Ext_82887CB8(int nType, cUnknown828891A0 *pObject);
     void Ext_828396F8(cAiPlayer *const &pPlayer);
+    // CD2 0x8221B138: the out-of-line body of cAiPlayer::CanSwitchToEnemy, which the linker placed in the order-list
+    // region. 0x823E9BC8 is the four-byte branch the linker leaves at the member's original address, so the stub calls
+    // the moved body. The body is identifiable as this member because it calls cAiPlayer::RecallDamageCaused and the
+    // four cAiPlayer methods at 0x823E9BD0..0x823E9F38 call it with their own `this`. The name is ours, from its address.
+    bool Ext_8221B138(cAiPlayer *pAiPlayer, CHARACTER::cCharacter *pNewEnemy);
     extern int g_838015E0;
 
     class cAiPlayer : public cCharacterEntityIF
@@ -169,6 +174,9 @@ namespace AI
         // OnEnter does; the parameter names are ours.
         void SetEnemy(cGameBase *pEnemy, int nEnemyFlags);
         void SetTriggerEventFlags(unsigned int nFlags);
+        // CD2 script method "CanSwitchToEnemy" (0x823E9BC8, registered at 0x823E7F7C). Name and signature are
+        // RuffKing's; the body lives out of line at 0x8221B138 (see Ext_8221B138 below).
+        bool CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy);
         // CD2 forwards these primary slots to the attached character; names remain unknown.
         // Keep the shared base's provisional identifiers: Slot54/Slot60 compile to physical slots 53/59.
         virtual void SetSpawner(Activity::cSpawnPointBase *pSpawner); // 0x823EB5A8, guarded forwarding

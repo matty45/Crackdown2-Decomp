@@ -62,4 +62,10 @@ namespace AI
     // CD2 0x82F94C38: register the class descriptor and placement factory.
     static GOM::cProtoRegistrar ScroungerSlingerSpawningRegistrar(
         ScroungerSlinger::StaticCreateClass(), ScroungerSlinger::SpawnFromPrototype);
+
+    // CD2 0x824BEDC8: the Slinger-only Retreating state (0x13) re-evaluates which combat state to be in.
+    void ScroungerSlinger::STATE_Update_Retreating(float)
+    {
+        DetermineCombatState();
+    }
 }

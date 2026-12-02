@@ -22,8 +22,9 @@ namespace WorldManager
         // Returns g_pWorldManager; getter name is ours.
         static cWorldManager *RetInstance();
         // RuffKing's (out of line there, 0x82994CC8: std::find, then erase); CD2 expands it in cLOD4Environment's
-        // destructor (0x82807A38).
-        void UnregisterLOD4Block(cLOD4Environment *pLOD4Block)
+        // destructor (0x82807A38) beside a call to ~cVectorip, where an ordinary inline is left a call by the LTCG
+        // inliner: __forceinline.
+        __forceinline void UnregisterLOD4Block(cLOD4Environment *pLOD4Block)
         {
             cLOD4Environment **it = std::find(m_vpLOD4Blocks.begin(), m_vpLOD4Blocks.end(), pLOD4Block);
             if (it != m_vpLOD4Blocks.end())

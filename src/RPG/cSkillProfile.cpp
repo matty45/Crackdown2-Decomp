@@ -63,14 +63,15 @@ namespace RPG
             if (G_pSkillProfile == this)
                 G_pSkillProfile = G_pFullGameSkillProfile;
         }
-        else
+        else if (G_pFullGameSkillProfile == this)
         {
-            if (G_pFullGameSkillProfile == this)
-                G_pFullGameSkillProfile = NULL;
-            else if (G_pDemoSkillProfile == this)
-                G_pDemoSkillProfile = NULL;
-            else
-                return;
+            G_pFullGameSkillProfile = NULL;
+            if (G_pSkillProfile == this)
+                G_pSkillProfile = NULL;
+        }
+        else if (G_pDemoSkillProfile == this)
+        {
+            G_pDemoSkillProfile = NULL;
             if (G_pSkillProfile == this)
                 G_pSkillProfile = NULL;
         }

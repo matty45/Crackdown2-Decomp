@@ -62,13 +62,14 @@ namespace CHARACTER
         // RuffKing: cCharacterInterfacePrototype : cNonGameBase::cNonGameBasePrototype (: GOM::cObjectPrototype), 0x70
         // bytes. CD2's MakeNew (0x8254E810) allocates 0x70 bytes, calls GOM::cObjectPrototype's constructor (0x82654118)
         // with the packet and installs the vtables 0x82113E2C (at 0) and 0x821327A4 (at 0x18, shared by every
-        // prototype): no fields of its own, and cNonGameBasePrototype adds none either, so it is not modelled.
-        class cCharacterInterfacePrototype : public GOM::cObjectPrototype
+        // prototype): no fields of its own, and cNonGameBasePrototype adds none (only its HandleAttributes override).
+        class cCharacterInterfacePrototype : public cNonGameBase::cNonGameBasePrototype
         {
         public:
             // __forceinline: CD2 inlines this into MakeNew, which this compiler does only when forced
             // (docs/matching-notes.md, "Inlining").
-            __forceinline cCharacterInterfacePrototype(const RWS::CAttributePacket &packet) : GOM::cObjectPrototype(packet) {}
+            __forceinline cCharacterInterfacePrototype(const RWS::CAttributePacket &packet)
+                : cNonGameBasePrototype(packet) {}
             // CD2: cCharacterInterfacePrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
             // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
         public:

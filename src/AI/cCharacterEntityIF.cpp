@@ -508,8 +508,8 @@ namespace AI
         pAgent->SetReactionChance(fReactionChance);
     }
 
-    void cCharacterEntityIF::SafeDistancePrimaryFire(float fDistance, float fFirePauseTime, bool bFiringEnabled,
-        bool bFaceTargetWhenNotFiring)
+    void cCharacterEntityIF::SafeDistancePrimaryFire(Fun_Runtime::cScriptHost *, float fDistance, bool bFiringEnabled,
+        bool bFaceTargetWhenNotFiring, float fFirePauseTime)
     {
         cSafeDistancePrimaryFireAgent *pAgent = m_pCharacterBrain->CreateAgent<cSafeDistancePrimaryFireAgent>();
         pAgent->SetFirePauseTime(fFirePauseTime);
@@ -777,7 +777,17 @@ namespace AI
     {
         return m_pRooftopPoint;
     }
+}
 
+// CD2 0x823F5048: slot 1 of cNonGameBasePrototype's table (0x8212CEE8, shared by every game prototype); forwards to
+// cObjectPrototype's attribute handler, as RuffKing's override does.
+void cNonGameBase::cNonGameBasePrototype::HandleAttributes(const RWS::CAttributePacket &packet)
+{
+    GOM::cObjectPrototype::HandleAttributes(packet);
+}
+
+namespace AI
+{
     Fun_Runtime::RetVal cCharacterEntityIF::cCharacterEntityIFPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
