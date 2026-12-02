@@ -1,4 +1,4 @@
-// Prop::cPrismaticProp (Crackdown 2): STAND-IN for the class name only. Base Prop::cPivotBasedProp, as in RuffKing's
+﻿// Prop::cPrismaticProp (Crackdown 2): STAND-IN for the class name only. Base Prop::cPivotBasedProp, as in RuffKing's
 // header; RetClassName (0x8273B5A0) is slot 11 of the vtable at 0x821405E8, as cNonGameBase's RetClassName.
 #ifndef PROP_CPRISMATICPROP_H
 #define PROP_CPRISMATICPROP_H
@@ -164,7 +164,7 @@ namespace Prop
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8273EE70
         virtual void Slot13(); // 13: 0x8273BD80
-        virtual void vf167(); // 167: 0x8235AC80
+        virtual bool vf167(); // 167: 0x8235AC80
         virtual void EnterGhostState(); // 271: 0x8273BF28
         virtual void vf283(); // 283: 0x8273BE58
         virtual void Breakoff(bool bForce); // 314: 0x8273BF00

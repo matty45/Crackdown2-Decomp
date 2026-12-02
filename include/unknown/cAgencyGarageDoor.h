@@ -6,6 +6,7 @@
 #include "Prop/cPrismaticProp.h"
 #include "Prop/cSlidingDoor.h"
 #include "fun_runtime/class.h"
+#include "VFX/cParticleEffectInstance.h"
 
 namespace unknown
 {
@@ -65,8 +66,8 @@ namespace unknown
         static cAgencyGarageDoor *ms_pInstance;             // 0x83800FA4
         static bool ms_bUnknown;                            // 0x83800F9D
         // Fields the constructor clears; names ours.
-        unsigned int m_nUnknownF00;
-        unsigned int m_nUnknownF04;
+        int m_nUnknownF00;
+        VFX::cParticleEffectInstance *m_pParticleEffect; // 0xF04: LeaveRenderableState releases it
         unsigned char m_unknownF08[0xF10 - 0xF08];
         float m_fUnknownF10;
         float m_fUnknownF14;
@@ -78,6 +79,7 @@ namespace unknown
         CD2_LAYOUT_CHECKS(cAgencyGarageDoor,
             CD2_SIZE(cAgencyGarageDoor, 0xF30)
             CD2_OFFSET(cAgencyGarageDoor, m_nUnknownF00, 0xF00)
+            CD2_OFFSET(cAgencyGarageDoor, m_pParticleEffect, 0xF04)
             CD2_OFFSET(cAgencyGarageDoor, m_fUnknownF10, 0xF10)
             CD2_OFFSET(cAgencyGarageDoor, m_bUnknownF21, 0xF21)
             CD2_OFFSET(cAgencyGarageDoor, m_fUnknownF24, 0xF24))

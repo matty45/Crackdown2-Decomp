@@ -133,6 +133,7 @@ both. History belongs in git, not here.
   its verified float number ABI rather than duplicating C API declarations.
 - **Load-stream bounds checks remain separate in CD2.** At `cLoadStream::Read` (0x82767390), checking the chunk end and buffer end in two consecutive `if` statements gives 39/39 words in plain and LTCG. Combining the predicates with `||` gives 9/39 words: the compiler moves the shared failure block after the copy and merges the initial unloaded return. Both checks invalidate the stream before returning false; keep their original structure.
 - **Inherited overload declarations can move a new virtual slot.** Adding cNonGameBase::Init(CAttributePacket const&) before RetClassName caused the compiler to place its new Init(cSpawner const*) overload ahead of primary slot 11, shifting the tables despite unchanged matched function bodies. Moving the inherited overload beside the existing spawner overload restores all 68 slots; the plain data checks then report no table-extent or multi-address errors from this shift.
+- **Overloaded virtual functions take vtable slots in reverse declaration order.** CD2's NPCArmedBehaviour slots 129/130 are `SetTargetAndEnemy(cCharacter*, Vec3 const&, unsigned)` (0x824A8010) and the two-argument default that forwards with 0x400E (0x824A7FF8). Declaring the three-argument overload first put it at slot 130 and made the default call `lwz 0x208(r11)` instead of CD2's 0x204; declaring the two-argument default first makes the three-argument one slot 129 and the default exact (20/20 bytes, both builds). The vtable emitted by the constructor stays exact either way, so only the default's indirect call exposes the order.
 - **Ambient-spawner destruction inlines the base's immediate cleanup.** CD2's cLinkedVFXSpawner deleting
   wrapper (0x827FA870) destroys its GUID handler, restores cAmbientVFXSpawnerBase's table, then calls TermVFX
   (0x827FA3B0). Declaring the base destructor out of line mislabeled TermVFX and omitted the three table-restore
@@ -192,7 +193,10 @@ both. History belongs in git, not here.
   shared copy (wide 0x82438418, narrow 0x82438A70) keeps all three. Declaring the instantiation `extern template` in
   the source file (as for the vector reserve in cRopes.cpp) gives EXACT in both builds (cAmbienceZone, cVOAZone,
   cGameModeTriggerZone). The latter's unchanged explicit string temporary becomes 80/80 words under LTCG
-  once that shared assign instantiation is external; it was already plain EXACT.
+  once that shared assign instantiation is external; it was already plain EXACT. The same held for the constructor:
+  an `extern template std::basic_string<...>::basic_string(const char *)` in BillboardData.cpp makes
+  `BillboardData::HandleAttributes` call CD2's out-of-line copy 0x82456188 instead of inlining it (15.8% -> 86.0%,
+  both builds, no user regressed).
 - **A typed safe-pointer assignment can create a temporary.** The reference `cSafeDeletablePointer<T>` has a
   converting `T *` constructor and copy assignment, with no raw-pointer assignment overload. Thus `pAttacker = 0`
   in `AIDamageCache::Flush` constructs, assigns and destroys a temporary. The real `cLinkedListItem` base puts its

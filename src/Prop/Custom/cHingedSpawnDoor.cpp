@@ -22,8 +22,11 @@
 #include <new>
 #include "rws/classfactory.h"
 #include "Prop/cHingedSpawnDoor.h"
+#include "AI/cPathObject.h"
+#include "AI/cDynamicObstacle.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/retval.h"
 
 namespace Prop
 {
@@ -37,6 +40,11 @@ namespace Prop
         return ms_pcHingedSpawnDoorClass->IsA(c);
     }
 
+    RWS::CAttributeHandler *cHingedSpawnDoor::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cHingedSpawnDoorPrototype(packet);
+    }
+
     const char *cHingedSpawnDoor::RetClassName() const
     {
         return "cHingedSpawnDoor";
@@ -47,7 +55,21 @@ namespace Prop
         static Fun_Runtime::cClass *cHingedSpawnDoorClass = new Fun_Runtime::cClass(0x13880, "cHingedSpawnDoor", 0xEE0);
         return *cHingedSpawnDoorClass;
     }
+}
 
+// CD2 0x82744BE8: the script-method registrar. The single virtual query is registered
+// through its compiler-generated vcall thunk (0x827450B0, folded with the sibling props).
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<Prop::cHingedSpawnDoor>::RegisterMethods()
+    {
+        RegisterMethod(&Prop::cHingedSpawnDoor::IsInSpawnDoorState, "IsInSpawnDoorState");
+    }
+}
+
+namespace Prop
+{
     const Fun_Runtime::cClass *cHingedSpawnDoor::ms_pcHingedSpawnDoorClass = &cHingedSpawnDoor::StaticCreateClass();
 
     static RWS::CClassFactory::CRegistrar cHingedSpawnDoorRegistrar(
@@ -75,5 +97,57 @@ namespace Prop
     const Fun_Runtime::cScriptTypeRegistration *cHingedSpawnDoor::RetScriptTypeRegistration() const
     {
         return &cHingedSpawnDoorScriptRegistrar;
+    }
+
+    cHingedSpawnDoor::cHingedSpawnDoor(GOM::cObjectPrototype *pPrototype) : cHingedProp(pPrototype)
+    {
+        m_bIsDynamicObs = false;
+    }
+
+    cHingedSpawnDoor::~cHingedSpawnDoor()
+    {
+    }
+
+    inline Fun_Runtime::State *cHingedSpawnDoor::StaticRetSTATE_SpawnDoor()
+    {
+        static STATE_SpawnDoor s_State;
+        return &s_State;
+    }
+
+    Fun_Runtime::State *cHingedSpawnDoor::RetSTATE_SpawnDoor() const
+    {
+        return StaticRetSTATE_SpawnDoor();
+    }
+
+    Fun_Runtime::State *cHingedSpawnDoor::RetSTATE_SpawnDoor()
+    {
+        return StaticRetSTATE_SpawnDoor();
+    }
+
+    void cHingedSpawnDoor::GoToInitialState()
+    {
+        if (RetPropPrototype()->m_nMotionType == eMT_DYNAMIC)
+            GoToBrokenOffState();
+        else
+            GoToSpawnDoorState();
+    }
+
+    bool cHingedSpawnDoor::IsAIEntityOwner(Kaim::CEntity *pEntity)
+    {
+        if (pEntity == static_cast<Kaim::CEntity *>(m_pPathObject))
+            return true;
+        return pEntity == static_cast<Kaim::CEntity *>(m_pDynamicObstacle);
+    }
+
+    Fun_Runtime::RetVal cHingedSpawnDoor::cHingedSpawnDoorPrototype::Init(const RWS::CAttributePacket &)
+    {
+        return Ret_OK;
+    }
+
+    void cHingedSpawnDoor::STATE_SpawnDoor::LeavePhysicalState(Fun_Runtime::cStateMachine *pSM)
+    {
+        cHingedSpawnDoor *pDoor = static_cast<cHingedSpawnDoor *>(pSM);
+        pDoor->DestroyPathObject();
+        pDoor->DestroyConstraint();
     }
 }

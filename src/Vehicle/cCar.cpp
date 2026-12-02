@@ -108,6 +108,13 @@ namespace Vehicle
         }
     }
 
+    GOM::cPointOfInterest *cCar::RetPointOfInterest(int nPoint)
+    {
+        if (nPoint < 0 || nPoint >= RetNumPointsOfInterest())
+            return 0;
+        return &m_aPointsOfInterest[nPoint];
+    }
+
     Fun_Runtime::RetVal cCar::cCarPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;

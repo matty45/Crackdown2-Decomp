@@ -10,6 +10,7 @@
 #include "gom/non_game_base.h"
 
 class hkAabbPhantom;
+class hkShape;
 
 namespace PHYSICS
 {
@@ -28,6 +29,10 @@ namespace PHYSICS
         static void FindBodiesInAabb(hkAabbPhantom *pPhantom, cFindBodiesCallback &CB);
         // RuffKing static name; CD2 RemoveWedge (0x826CC448) loads it at 0x83800DD4.
         static cPhysicsWorld *m_pPrimaryWorld;
+        // RuffKing's static name; this setter releases the previous wheel shape and stores the new one.
+        // The setter's name is ours (RuffKing declares only RetPtrWheelShape).
+        static void SetWheelShape(hkShape *pShape);
+        static hkShape *m_pWheelShape;
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         static const Fun_Runtime::cClass *ms_pcPhysicsUniverseClass;

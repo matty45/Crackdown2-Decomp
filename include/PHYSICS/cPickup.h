@@ -9,6 +9,9 @@ namespace PHYSICS
     class cPickup : public cPickupBase
     {
     public:
+        cPickup();
+        // CD2's ??_GcPickup (0x8270A5E0) contains the table stores itself: the destructor is inline.
+        virtual ~cPickup() {}
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcPickupClass;
         virtual const Fun_Runtime::cClass &RetClass() const;

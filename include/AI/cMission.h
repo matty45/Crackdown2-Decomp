@@ -4,6 +4,8 @@
 #ifndef AI_CMISSION_H
 #define AI_CMISSION_H
 #include "AI/cMissionBase.h"
+#include "AI/cMissionCompletionZone.h"
+#include "AI/cSecondaryObjectivesInfo.h"
 namespace AI
 {
     class cMission : public cMissionBase
@@ -49,6 +51,8 @@ namespace AI
         void TickSquadSwitch(float dT);
         // RuffKing name/signature; CD2 0x82459A60 updates the global state and invokes its callbacks.
         void SetGlobalMissionState(etGlobalMissionState, bool bAutoSave);
+        // RuffKing name; CD2 0x8245A1A0 scans the completion mask and the info's objective array in place.
+        cSecondaryObjectivesInfo::eObjectiveType RetFirstUncompletedSecondaryObjective() const;
         // RuffKing's name; CD2 0x8245A390 (outside the scaffolded files), called by cDocksMission's Activate/Deactivate.
         void SetAssociatedZonesEnabled(bool bEnabled);
         // Descriptive names ours. CD2 0x8248CF1C sets the completion flag after
@@ -102,7 +106,7 @@ namespace AI
         unsigned int m_lChildMissions[3];         // RuffKing: cList<cMission *>; not modelled
         cMission *m_pParentMission;
         unsigned int m_lMissionCriticalProps[3];  // RuffKing: cList<cMissionCriticalPropSpawnPoint *>; not modelled
-        void *m_pCompletionZone;                   // RuffKing: cMissionCompletionZone *
+        cMissionCompletionZone *m_pCompletionZone;
         unsigned char m_eMissionState;
         int m_nMissionTier;
         unsigned int m_EventHandler[5];           // RuffKing: Editor::cGUIDEventHandler<cMission>; not modelled
@@ -111,7 +115,7 @@ namespace AI
         bool *m_abAssociatedZonesEnabled;
         unsigned int m_nNumAssociatedARZones;
         unsigned int m_nLocNameID;
-        void *m_pSecondaryObjectivesInfo;          // RuffKing: cSecondaryObjectivesInfo *
+        cSecondaryObjectivesInfo *m_pSecondaryObjectivesInfo;
         bool m_bCompletionFlag; // Name ours; CD2 0x8245A4E8 stores this at +0x3B4.
         bool m_bResetFlag; // Name ours; CD2 0x8245A520 stores this at +0x3B5.
         CD2_LAYOUT_CHECKS(cMission,

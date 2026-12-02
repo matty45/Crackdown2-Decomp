@@ -76,6 +76,29 @@ namespace ExplosionManager
         }
     }
 
+    void cExplosionManager::ReturnExplosive(cExplosive **pExplosive)
+    {
+        if (!pExplosive)
+            return;
+
+        cExplosive *p = *pExplosive;
+        if (!p)
+            return;
+
+        Fun_Runtime::cListNode *pNode = m_lpExplosive.begin();
+        Fun_Runtime::cListNode *pEnd = m_lpExplosive.end();
+        while (pNode != pEnd)
+        {
+            if (pNode->m_pValue == p)
+                break;
+            pNode = pNode->m_pNext;
+        }
+
+        m_ExplosivePool.Free(p);
+        pNode->m_pValue = 0;
+        *pExplosive = 0;
+    }
+
     const Fun_Runtime::cClass *cExplosionManager::ms_pcExplosionManagerClass = &cExplosionManager::StaticCreateClass();
 
     static Fun_Runtime::cInheritanceRegistrar cExplosionManagercNonGameBaseInheritRegistrar(

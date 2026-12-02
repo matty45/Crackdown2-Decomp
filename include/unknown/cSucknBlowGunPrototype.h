@@ -12,11 +12,16 @@ namespace unknown
         cSucknBlowGunPrototype(const RWS::CAttributePacket &);
         virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
 
-    private:
-        unsigned char m_unmodelled3E0[0x4B0 - 0x3E0];
+    protected:
+        friend class cSucknBlowGun;
+        // CD2 0x82638810 reads the float at +0x490; the name is ours.
+        unsigned char m_unmodelled3E0[0x490 - 0x3E0];
+        float m_fAttackRange;   // 0x490
+        unsigned char m_unmodelled494[0x4B0 - 0x494];
 
         CD2_LAYOUT_CHECKS(cSucknBlowGunPrototype,
-            CD2_SIZE(cSucknBlowGunPrototype, 0x4B0))
+            CD2_SIZE(cSucknBlowGunPrototype, 0x4B0)
+            CD2_OFFSET(cSucknBlowGunPrototype, m_fAttackRange, 0x490))
     };
 }
 #endif

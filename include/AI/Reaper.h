@@ -5,6 +5,7 @@
 #include "gom/non_game_base.h"
 #include "AI/FreakBase.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/mtx.h"
 #include "rws/attributes.h"
 
 namespace AI
@@ -12,6 +13,23 @@ namespace AI
     class Reaper : public FreakBase
     {
     public:
+        // Burn's Reaper states, after FreakBase's. CD2's state helpers enter these values directly.
+        enum eReaperState
+        {
+            eState_Tracking = 16,
+            eState_MovingNearTarget = 17,
+            eState_FiringAcid = 18,
+            eState_LobbingAcid = 19,
+            eState_JumpLaunch = 20,
+            eState_JumpInAir = 21,
+            eState_JumpLand = 22,
+            eState_Barge = 23,
+            eState_PropPickup = 24,
+            eState_PropThrow = 25,
+            eState_PropAttack = 26,
+            eState_ReaperTotal = 27
+        };
+
         // CD2 table 0x82109970 has 179 primary slots, as FreakBase's: Reaper's CEventHandler table (its first word the
         // adjustor thunk 0x824BAA00) starts at 0x82109C3C, 179 words on. Reaper adds no primary virtual.
 
@@ -32,11 +50,44 @@ namespace AI
         public:
             ReaperPrototype(const RWS::CAttributePacket &);
 
-        private:
-            unsigned char m_unmodelledB0[0x370 - 0xB0];
+        public:
+            // RuffKing/Burn layout; CD2's prototype constructor (0x824B80A8) gives the same 0x370 size. The
+            // bone members are Anim::etCommonSkeletonBone (4 bytes), declared as int here.
+            float m_fAcidLobThrowFactor;            // 0xB0
+            int m_nBurstVFX;                        // 0xB4
+            unsigned char m_nSlashAtkKnockdownPct;  // 0xB8
+            float m_fBurstVFXScale;                 // 0xBC
+            float m_fBombJumpLaunchSpeed;           // 0xC0
+            float m_fSlashJumpLaunchSpeed;          // 0xC4
+            float m_fMinPropMassForThrow;           // 0xC8
+            float m_fOurGravity;                    // 0xCC
+            float m_fAtkMinDelay[10];               // 0xD0
+            float m_fAtkMinRangeSq[10];             // 0xF8
+            float m_fAtkMaxRangeSq[10];             // 0x120
+            float m_fAtkMaxHeightDelta[10];         // 0x148
+            float m_fAtkMaxTargetSpeed[10];         // 0x170
+            int m_nStandingAcidLaunchBone;          // 0x198
+            int m_nFlyingAcidLaunchBone;            // 0x19C
+            float m_fGroundSmashRange;              // 0x1A0
+            bool m_bAtkEnabled[10];                 // 0x1A4
+            bool m_bAtkLoS[10];                     // 0x1AE
+            bool m_bCanJump;                        // 0x1B8
+            bool m_bBargeAttackEndsWithGroundSmash; // 0x1B9
+            float m_fAttackContactDP;               // 0x1BC
+            float m_fLookUpDistanceSq;              // 0x1C0
+            unsigned int m_nAcidShotsInBurst;       // 0x1C4
+            float m_fAcidSpreadAtTarget;            // 0x1C8
+            float m_fAcidSpreadInSpeed;             // 0x1CC
+            // RuffKing/Burn's tFreakAttackAnimData arrays and attack counts (0x1D0..0x363) are not modelled yet.
+            unsigned char m_unmodelled1D0[0x370 - 0x1D0];
 
             CD2_LAYOUT_CHECKS(ReaperPrototype,
-                CD2_SIZE(ReaperPrototype, 0x370))
+                CD2_SIZE(ReaperPrototype, 0x370)
+                CD2_OFFSET(ReaperPrototype, m_fAcidLobThrowFactor, 0xB0)
+                CD2_OFFSET(ReaperPrototype, m_fAtkMinDelay, 0xD0)
+                CD2_OFFSET(ReaperPrototype, m_bAtkEnabled, 0x1A4)
+                CD2_OFFSET(ReaperPrototype, m_bCanJump, 0x1B8)
+                CD2_OFFSET(ReaperPrototype, m_fAcidSpreadInSpeed, 0x1CC))
         };
 
         virtual const Fun_Runtime::cClass &RetClass() const;
@@ -87,6 +138,67 @@ namespace AI
         virtual void STATE_Enter_Idle(); // 106: 0x824BB7B8
         // CD2's cSafeDeletable table 0x82001740 differs from FreakBase's (0x82109FBC) at this slot.
         virtual void Slot2(); // cSafeDeletable 2: 0x824B73C8
+
+    protected:
+        // RuffKing/Burn's Reaper states and helpers; CD2's code lines up with their signatures and behavior.
+        void STATE_Enter_FiringAcid();
+        void STATE_Update_FiringAcid(float);
+        void STATE_AnimEvent_FiringAcid(unsigned char nType, int nBaseState, short nEventID);
+        void STATE_Exit_PropPickup();
+        bool TryExecuteAttack();
+        void FireAcidAtTarget();
+        bool HasLoSToTarget();
+        // Burn's attack helpers: each enters its state after facing the target.
+        bool TryHand2Hand(CHARACTER::cCharacter &target);
+        bool TryAcidFire(CHARACTER::cCharacter &target);
+        // CD2's constructor (0x824B27E0) initializes these at the offsets shown; the member names and order are
+        // RuffKing/Burn's, whose Reaper layout agrees with CD2's code.
+        unsigned int m_nNextAtkTimes[10];               // 0x120 (memset 0x28)
+        Fun_Runtime::Vec3 m_vcJumpTarget;               // 0x150
+        Fun_Runtime::Vec3 m_vcLastAttackBonePos;        // 0x160
+        Fun_Runtime::Vec3 m_vcAcrossTarget;             // 0x170
+        Fun_Runtime::Mtx m_mtxForceTransformOnLanding;  // 0x180 (identity)
+        Fun_Runtime::cSafeDeletablePointer<cGameBase> m_pPrevTarget;                // 0x1C0
+        Fun_Runtime::cSafeDeletablePointer<PHYSICS::cDynamicBody> m_pPickupTarget;  // 0x1D0
+        // The three event subscriptions InitBehaviour (0x824B2B08) creates (events 0x8F, 0x29, 0x32); CD2 adds two
+        // where RuffKing/Burn have one (m_pTriggerJumpSub). The array name is ours.
+        cAIEventSubscription *m_aJumpEventSubs[3];      // 0x1E0
+        ReaperPrototype *m_pReaperPrototype;            // 0x1EC
+        unsigned int m_nStateTimeout;                   // 0x1F0
+        int m_nAttackBone;                              // 0x1F4 (13 = eBone_Invalid?)
+        float m_fDistToTarget2DSq;                      // 0x1F8
+        float m_fLastDistToTarget2DSq;                  // 0x1FC
+        float m_fHeightDeltaTarget;                     // 0x200
+        float m_fTargetAvgSpeed;                        // 0x204
+        float m_fARLaunchDist;                          // 0x208
+        bool m_bPowerAttackDidDamage;                   // 0x20C
+        bool m_bNoPathToTarget;                         // 0x20D
+        bool m_bFacingLandingPoint;                     // 0x20E
+        bool m_bARSpawned;                              // 0x20F
+        bool m_bARWindowBurst;                          // 0x210
+        bool m_bDoingPropAttackJump;                    // 0x211
+        bool m_bDoingSpawnJump;                         // 0x212
+        bool m_bPlayAlertOnJumpLanding;                 // 0x213
+        bool m_bSniper;                                 // 0x214
+        bool m_bPlayAlertedLookUp;                      // 0x215
+
+        CD2_LAYOUT_CHECKS(Reaper,
+            CD2_SIZE(Reaper, 0x220)
+            CD2_OFFSET(Reaper, m_nNextAtkTimes, 0x120)
+            CD2_OFFSET(Reaper, m_vcJumpTarget, 0x150)
+            CD2_OFFSET(Reaper, m_vcLastAttackBonePos, 0x160)
+            CD2_OFFSET(Reaper, m_vcAcrossTarget, 0x170)
+            CD2_OFFSET(Reaper, m_mtxForceTransformOnLanding, 0x180)
+            CD2_OFFSET(Reaper, m_pPrevTarget, 0x1C0)
+            CD2_OFFSET(Reaper, m_pPickupTarget, 0x1D0)
+            CD2_OFFSET(Reaper, m_aJumpEventSubs, 0x1E0)
+            CD2_OFFSET(Reaper, m_pReaperPrototype, 0x1EC)
+            CD2_OFFSET(Reaper, m_nStateTimeout, 0x1F0)
+            CD2_OFFSET(Reaper, m_nAttackBone, 0x1F4)
+            CD2_OFFSET(Reaper, m_fDistToTarget2DSq, 0x1F8)
+            CD2_OFFSET(Reaper, m_fARLaunchDist, 0x208)
+            CD2_OFFSET(Reaper, m_bSniper, 0x214)
+            CD2_OFFSET(Reaper, m_bPlayAlertedLookUp, 0x215))
     };
 }
 

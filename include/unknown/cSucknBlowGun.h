@@ -25,11 +25,26 @@ namespace unknown
         virtual bool InitiateReload();
         // CD2 slot 383 returns cWeapon's attack timer at +0x8B8.
         virtual float RetAttackDuration() const;
+        // CD2 slot 18 (0x82635B58): cCWWeapon::Init, then the infinite-ammo fallback when it fails.
+        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        // CD2 slot 378 (0x82638810): arms the attack state while the weapon is idle in range.
+        virtual bool BeginAttack();
+        // Name ours; CD2 helper 0x82638230 that BeginAttack calls with the attack-mode value.
+        void EnterAttackState(int state);
         // CD2 spawning initializer 0x82FD3FB8 names placement factory 0x82635558.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static const Fun_Runtime::cClass *ms_pcSucknBlowGunClass;
         static Fun_Runtime::cClass &StaticCreateClass();
+
+    private:
+        // CD2 0x82638810 reads the byte at +0xA10 and the float at +0xA14; the names are ours.
+        bool m_bAttackArmed;    // 0xA10
+        float m_fAttackRange;   // 0xA14
+
+        CD2_LAYOUT_CHECKS(cSucknBlowGun,
+            CD2_OFFSET(cSucknBlowGun, m_bAttackArmed, 0xA10)
+            CD2_OFFSET(cSucknBlowGun, m_fAttackRange, 0xA14))
     };
 }
 

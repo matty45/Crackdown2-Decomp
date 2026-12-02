@@ -75,6 +75,19 @@ namespace Vehicle
         return *cHelicopterClass;
     }
 
+    // WIP: CD2's destructor is 0x826B9DE0; this body is not yet recovered. It exists so the class's vtable,
+    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
+    cHelicopter::~cHelicopter()
+    {
+    }
+
+    void cHelicopter::vf374()
+    {
+        unsigned char nValue = m_VehicleControls.m_nReplicatedFlag;
+        SetFieldStateForCurrentNode(sReplicatedField::WriteSkip, 11);
+        _AllocateUInt8(nValue, 11, sReplicatedField::Normal);
+    }
+
     bool cHelicopter::CheckForReplicationActivation(unsigned int *nRetCode)
     {
         bool bResult = cVehicle::CheckForReplicationActivation(nRetCode);
@@ -93,6 +106,29 @@ namespace Vehicle
         if (RetPtrHeliController())
             RetPtrHeliController()->HandleLeavePhysicalState();
         cVehicle::LeavePhysicalState();
+    }
+
+    bool cHelicopter::Slot57()
+    {
+        if (m_nAVFlags)
+            return m_nAVFlags;
+        if (!m_b1A2C || !m_b1D6F)
+            return false;
+        return true;
+    }
+
+    bool cHelicopter::Slot59()
+    {
+        if (m_nAVFlags || (m_b1A2C && m_b1D6E))
+            return true;
+        return false;
+    }
+
+    bool cHelicopter::Slot58()
+    {
+        if (m_n74 || (m_b1A2C && m_b1D6F))
+            return true;
+        return false;
     }
 
     bool cHelicopter::IsOnGround()
@@ -129,5 +165,15 @@ namespace Vehicle
         if (IsUpRight() && IsDoorAngleOk() && !IsSufficientlyInWater() && !IsDrivenByAI() && !IsInFadeToDeleteFinalStage())
             bOk = true;
         return bOk;
+    }
+
+    void cHelicopter::ReenterPhysicalState()
+    {
+        if (m_bReenterPhysicalState)
+        {
+            LeavePhysicalState();
+            EnterPhysicalState();
+            m_bReenterPhysicalState = false;
+        }
     }
 }

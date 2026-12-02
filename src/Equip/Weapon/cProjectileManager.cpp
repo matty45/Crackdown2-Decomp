@@ -9,3 +9,19 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
+#include "Projectile/cProjectile.h"
+
+namespace Projectile
+{
+    void cProjectilePool::AddProjectile(cProjectile *pProjectile)
+    {
+        InitProjectileNode(&pProjectile->m_node);
+        m_array[m_index] = pProjectile;
+        unsigned int capacity = m_capacity;
+        unsigned int next = m_index + 1;
+        --m_count;
+        m_index = next;
+        if (next >= capacity)
+            m_index = 0;
+    }
+}

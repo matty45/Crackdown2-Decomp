@@ -42,6 +42,11 @@ namespace Equip
         return ms_pcHWProjectileClass->IsA(c);
     }
 
+    RWS::CAttributeHandler *cHWProjectile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cHWProjectilePrototype(attr);
+    }
+
     Fun_Runtime::cClass &cHWProjectile::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cHWProjectileClass = new Fun_Runtime::cClass(17002, "cHWProjectile", 0x970);
@@ -103,5 +108,10 @@ namespace Equip
                 return pInfo->RetDamageRadius();
         }
         return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+    }
+
+    Fun_Runtime::RetVal cHWProjectilePrototype::Init(const RWS::CAttributePacket &)
+    {
+        return Ret_OK;
     }
 }

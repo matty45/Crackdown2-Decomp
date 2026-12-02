@@ -1,8 +1,10 @@
 // STAND-IN: RuffKing 24-slot order/size; CD2 table 0x8213FDF0, destructor slot 7.
 #ifndef CD2_NETWORK_CREPLICATEDCLASS_H
 #define CD2_NETWORK_CREPLICATEDCLASS_H
+#include <ppcintrinsics.h>
 #include "fun_runtime/class.h"
 #include "Network/SNetworkHeader.h"
+#include "network/SBitStream.h"
 namespace Fun_Runtime { class Vec3; }
 enum etGameMessageType { };
 class cReplicatedClass;
@@ -85,22 +87,38 @@ public:
     unsigned int m_nObjectID;
     // RuffKing's name and offset; cTacticalObjective::TermReplication (0x82475E50) stores 0xFF here.
     unsigned int m_nNodeID;                             // 0x3C
+    // Reference static (NetReplicationCD2.h); CD2 0x832A6D90, the scratch stream ReplicateHeaderData writes.
+    static SBitStream m_BitStream;
+    // CD2 0x8282BE80 reads/writes a 16-bit field by ID (name ours); cTacticalObjective::ReplicateFields passes
+    // the address of an `unsigned short` local. Same shape as ReplicateUInt32 below.
+    bool ReplicateUInt16(unsigned short *pVal, int field);
     // CD2 0x8282C160 and 0x8282C0D0 read one replicated field by ID (names ours); cFlocket::ReplicateFields calls
     // them and compares the byte at 0x88 with 199.
     void ReadVec3(Fun_Runtime::Vec3 *out, int id);
     void ReadFloat(float *out, int id);
+    // Reference name (NetReplicationCD2.h); CD2 0x8282C328 drops the reference build's debug-name parameter.
+    bool ReplicateXMVECTOR3(__vector4 *pVal, int field);
     // CD2 0x8282BFA8 reads/writes a 32-bit field and returns whether it was processed.
     // Reference name; CD2 omits the reference build's debug field-name parameter.
     bool ReplicateUInt32(unsigned int *value, int field);
-    // Reference name; CD2 0x8282BCC8, the 8-bit form (cAmbientEventMission::ReplicateFields, 0x8248E248).
+    // Bit-field form; CD2 0x8282C038 (cMag::ReplicateFields 0x8260D580 reads two 22-bit link IDs), matching
+    // the 8-bit overload's bit-count argument.
+    bool ReplicateUInt32(unsigned int *value, int field, unsigned int bits);
+    // Reference names; CD2 0x8282BCC8 (two-argument form, cAmbientEventMission::ReplicateFields, 0x8248E248)
+    // and 0x8282BD58 (bit-field form, called by cAgencyATV::ReplicateFields 0x826E91B8 with 3 bits).
     bool ReplicateUInt8(unsigned char *pVal, int field);
+    bool ReplicateUInt8(unsigned char *pVal, int field, unsigned int bits);
     // CD2 0x8282AF40 / 0x8282B038 use the active replication object internally.
     static void _AllocateUInt8(unsigned char value, int field, sReplicatedField::etReplicatedFieldState state);
     static void _AllocateUInt8Bits(unsigned char value, int field, unsigned int bits,
         sReplicatedField::etReplicatedFieldState state);
     // CD2 0x8282BBE8 retains the explicit replication-object argument.
     void _AllocateBool(bool value, int field, sReplicatedField::etReplicatedFieldState state);
+    // Reference name; CD2 0x8282BAA8 uses the active replication object like the other static allocate helpers.
+    static void _AllocateXMVECTOR3(__vector4 val, int field, sReplicatedField::etReplicatedFieldState state);
     void _AllocateUInt32(unsigned int value, int field, sReplicatedField::etReplicatedFieldState state);
+    // CD2 0x8282B130, the 16-bit form: cTacticalObjective::ReplicateInitialFields passes a zero-extended ushort.
+    void _AllocateUInt16(unsigned short value, int field, sReplicatedField::etReplicatedFieldState state);
     // CD2 0x8282B490 uses the active replication object at 0x838015D8, so has no explicit this.
     // Reference method name; the static CD2 interface takes value, field, bit count and flags.
     static void _AllocateUInt32Bits(unsigned int value, int field, unsigned int bits,

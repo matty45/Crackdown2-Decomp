@@ -110,6 +110,12 @@ namespace Equip
         }
     }
 
+    void cGrenade::Slot13()
+    {
+        cWeapon::Slot13();
+        m_nFuseTime_msec = static_cast<cGrenadePrototype *>(m_pPrototype)->RetMaxFuseTime_msec();
+    }
+
     CHARACTER::cCharacter *cGrenade::RetCharacterLauncher()
     {
         return m_pCharacterLauncher;
@@ -132,6 +138,11 @@ namespace Equip
         cWeapon::TriggerEnterWater(fWaterLevel);
         BeginFuseDelay();
         m_bTrailFadeOut = true;
+    }
+
+    void cGrenade::vf421()
+    {
+        vf416(0);
     }
 
     void cGrenade::ImpactAudio(float fDeltaVelocity)

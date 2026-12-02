@@ -3,6 +3,9 @@
 #include "cd2/memory.h"
 #include "Billboard/BillboardManager.h"
 
+extern template std::basic_string<char, std::char_traits<char>, Fun_Runtime::cAllocator<char> >::basic_string(
+    const char *);
+
 namespace Billboard
 {
     void BillboardData::HandleAttributes(const RWS::CAttributePacket &packet)

@@ -28,6 +28,9 @@ namespace Cam
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // RuffKing names; CD2 constructor stores this at 0x83800A70.
         static cCameraManager *RetInstance();
+        // Inline views of the state the camera code walks (no code of their own). Names ours.
+        static cCameraManager *RetInstanceInline() { return sm_pInstance; }
+        GameManagement::cList &RetCameras() { return m_Cameras; }
     private:
         static cCameraManager *sm_pInstance;
     public:

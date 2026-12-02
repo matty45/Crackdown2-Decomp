@@ -11,6 +11,7 @@ namespace PHYSICS
 {
     class cBuoyancyAction;
     class cUsePathPhantom;
+    class cDynamicBodyInteractionData;
 
     class cDynamicBody : public cBody, public cIgnitable, public hkEntityActivationListener
     {
@@ -71,7 +72,7 @@ namespace PHYSICS
         // cVehicle's 0x826D4A40 compare its character argument with the local player.
         virtual void vf251(); virtual void vf252(); virtual void vf253(); virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); virtual void vf255(); virtual void vf256();
         virtual void vf257(); virtual void ImpactAudio(float fDeltaVelocity); virtual void ScrapeAudio(float fRelativeVelocity); virtual void PickUpAudio(); virtual void WaterEntryAudio(float); virtual void WaterExitAudio(float);
-        virtual void vf263(); virtual void vf264(); virtual void vf265();
+        virtual bool HandleInteraction(cNonGameBase *pNonGameBase, cDynamicBodyInteractionData *pInteractionData); virtual void vf264(); virtual void vf265();
         // Reference name/signature; CD2 vehicle slot 266 searches the BODY part in this clump.
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump);
         virtual void vf267(); virtual void vf268();
@@ -87,7 +88,7 @@ namespace PHYSICS
         virtual void vf287(); virtual bool ShouldHaveObjectPathPhantom(); virtual void vf289(); virtual void CreateObjectPathPhantom(); virtual void vf291(); virtual bool IsInViewFrustum();
         // 295 and 296 are RuffKing's SpawnAttachedVFX and ReleaseAttachedVFX (consecutive there too): cVehicle's 295
         // (0x826D2F68) spawns the engine and fire-point effects when on fire, as RuffKing's does.
-        virtual void vf293(); virtual void vf294(); virtual void SpawnAttachedVFX(); virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); virtual void vf297(); virtual void vf298();
+        virtual void vf293(); virtual void vf294(); virtual void SpawnAttachedVFX(); virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); virtual void TerminateAttachedVFX(bool bTermNonCullable); virtual void vf298();
         virtual void vf299(); virtual void vf300(); virtual void vf301(); virtual void vf302(); virtual void vf303();
         // RuffKing's inline query; CD2 inlines it into cVehicle's IsOkToInteract (0x826D6FC8).
         bool IsInWater() { return m_bInWater; }

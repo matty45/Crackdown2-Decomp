@@ -28,6 +28,10 @@ namespace Fun_Runtime { class cScriptHost; }
 namespace AI
 {
     class cCharacterEntityIF;
+    class cCharacterEntity;
+
+    // CD2 0x82405828: the entity's point-lock update, out of line in another object. Address name ours.
+    void Ext_82405828(cCharacterEntity *pEntity);
 
     class cCharacterEntity : public Kaim::CEntity
     {
@@ -64,6 +68,33 @@ namespace AI
         unsigned char m_padC0[0xC8 - 0xC0];
     public:
         cCharacterEntityIF *m_pOwner;               // 0xC8
+        // RuffKing: enum etPointLock { kPL_None = -1, kPL_CharacterEntity, kPL_MoveAgent, kPL_Num }. CD2's field
+        // offsets are RuffKing's +4 (m_pOwner above); m_PointLocks stays at 0xD0 because 0xCC+4 is 16-aligned.
+        enum etPointLock
+        {
+            kPL_None = -1,
+            kPL_CharacterEntity = 0,
+            kPL_MoveAgent = 1,
+            kPL_Num = 2,
+        };
+        struct cPointLock
+        {
+            Fun_Runtime::Vec3 m_vecPosition;        // 0x0
+            bool m_bPointLocked;                    // 0x10
+        };
+        int m_eCurrentPointLock;                    // 0xCC
+        cPointLock m_PointLocks[2];                 // 0xD0
+
+        // RuffKing's UnlockPoint (out of line there); CD2 inlines it into cCharacterEntityIF::vf87 (0x823F0230),
+        // leaving the update-loop call as its tail call.
+        void UnlockPoint(int ePointLock)
+        {
+            if (!m_PointLocks[ePointLock].m_bPointLocked)
+                return;
+            m_PointLocks[ePointLock].m_bPointLocked = false;
+            if (m_eCurrentPointLock == ePointLock)
+                Ext_82405828(this);
+        }
 
         CD2_LAYOUT_CHECKS(cCharacterEntity,
             CD2_OFFSET(cCharacterEntity, m_name, 0x4)
@@ -77,7 +108,9 @@ namespace AI
             CD2_OFFSET(cCharacterEntity, m_fHearingAcuteness, 0x9C)
             CD2_OFFSET(cCharacterEntity, m_vecHeadDirection, 0xA0)
             CD2_OFFSET(cCharacterEntity, m_vecEyePosition, 0xB0)
-            CD2_OFFSET(cCharacterEntity, m_pOwner, 0xC8))
+            CD2_OFFSET(cCharacterEntity, m_pOwner, 0xC8)
+            CD2_OFFSET(cCharacterEntity, m_eCurrentPointLock, 0xCC)
+            CD2_OFFSET(cCharacterEntity, m_PointLocks, 0xD0))
     };
 }
 

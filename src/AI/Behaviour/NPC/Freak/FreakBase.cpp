@@ -233,6 +233,23 @@ namespace AI
         }
     }
 
+    // CD2 0x824AE758: while turning, enter the pending state once facing, else give up to Alerted/Idle.
+    void FreakBase::STATE_Update_FacingUp(float)
+    {
+        if (FaceTarget())
+        {
+            if (m_nStateToEnterOnceFacing)
+            {
+                ChangeState(m_nStateToEnterOnceFacing);
+                m_nStateToEnterOnceFacing = 0;
+            }
+            else
+                ChangeState(eState_Alerted);
+        }
+        else if (!m_pHost->m_TargetCache.RetTargetInfo())
+            ChangeState(eState_Idle);
+    }
+
     void FreakBase::STATE_Enter_Detonate()
     {
         m_pHost->ActivateFullBodyAnimateAgent(0x1B59F, 0x14);
@@ -264,6 +281,14 @@ namespace AI
             ChangeState(eState_Idle);
     }
 
+    // CD2 0x824B0118: spawn the acid-sack effect, remember the attacker and arm the detonation.
+    void FreakBase::OnAcidSackHit(CHARACTER::cCharacterInterface *pAttacker)
+    {
+        SpawnAcidSackVFX();
+        m_pAcidSackAttacker = pAttacker;
+        m_bTriggerAcidSackDetonation = true;
+    }
+
     bool FreakBase::OnStuck()
     {
         switch (GetCurrentStateID())
@@ -282,6 +307,61 @@ namespace AI
     {
         if (routeEvent.RetEventType() == 0)
             ChangeState(eState_Detonate);
+    }
+
+    const char *FreakBase::RetStringForState(unsigned char nState)
+    {
+        // CD2's table 0x832B6A98; the state names are the game's own strings (state 0's is ":X" in CD2's data).
+        static const char * const s_StateNames[eState_FreakStateTotal] =
+        {
+            ":X",
+            "eState_PostSpawn",
+            "eState_Emerging",
+            "eState_Unconscious",
+            "eState_Alerted",
+            "eState_Idle",
+            "eState_Ambient",
+            "eState_Chasing",
+            "eState_Circling",
+            "eState_H2HAttack",
+            "eState_RushAttack",
+            "eState_MoveTo",
+            "eState_FacingUp",
+            "eState_Detonate",
+            "eState_React",
+            "eState_FollowRoute"
+        };
+        if (nState < eState_FreakStateTotal)
+            return s_StateNames[nState];
+        return "INVALID STATE";
+    }
+
+    // CD2 0x824AF750: true when the cached target is already facing this freak; otherwise starts the turn.
+    bool FreakBase::FaceTarget()
+    {
+        const cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.RetTargetInfo();
+        if (pTargetInfo)
+        {
+            if (pTargetInfo->IsFacingTarget())
+                return true;
+            m_pHost->Face(0.0f);
+        }
+        return false;
+    }
+
+    // CD2 0x824AF7B0: enter the state now when facing, else remember it and enter the facing-up state first.
+    void FreakBase::FaceTargetAndChangeState(unsigned char nState)
+    {
+        if (FaceTarget())
+        {
+            m_nStateToEnterOnceFacing = 0;
+            ChangeState(nState);
+        }
+        else
+        {
+            m_nStateToEnterOnceFacing = nState;
+            ChangeState(eState_FacingUp);
+        }
     }
 
     static RWS::CClassFactory::CRegistrar FreakBaseRegistrar(

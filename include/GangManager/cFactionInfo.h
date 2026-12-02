@@ -41,6 +41,8 @@ namespace GangManager
         virtual const char *RetName() const;
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
+        // RuffKing's name; CD2 0x826769C0 clamps to m_nMaxEnforcerRating and stores it.
+        void SetEnforcerRating(float fRating);
 
         int m_nMaxEnforcerRating;
         int m_DecrimentTimer;

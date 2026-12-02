@@ -8,6 +8,9 @@
 #include "AI/aiconstants.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cFinalMission.h"
+#include "GameManagement/cFinalMissionBarrier.h"
+#include "PLAYER/cPlayer.h"
+#include "unknown/cLaunchPadLocation.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 
@@ -136,8 +139,35 @@ namespace AI
         }
     }
 
+    void cFinalMission::DeactivateJumpPads(Fun_Runtime::cPointerList<unknown::cLaunchPadLocation *> *pJumpPadList)
+    {
+        if (m_bJumpPadsActive)
+        {
+            if (pJumpPadList)
+            {
+                Fun_Runtime::cListNode *pEnd = pJumpPadList->end();
+                for (Fun_Runtime::cListNode *pNode = pJumpPadList->begin(); pNode != pEnd;
+                     pNode = pNode->m_pNext)
+                {
+                    static_cast<unknown::cLaunchPadLocation *>(pNode->m_pValue)->RetLaunchPad()->Deactivate();
+                }
+            }
+            m_bJumpPadsActive = false;
+        }
+    }
+
     bool cFinalMission::ArePrerequisitesComplete() const
     {
         return m_eMissionState != eFMS_Blocked;
+    }
+
+    bool cFinalMission::IsLocalPlayerNearby() const
+    {
+        if (PLAYER::cPlayer::g_pLocalPlayer && m_pBarrier)
+        {
+            if (m_pBarrier->SphereTest(PLAYER::cPlayer::g_pLocalPlayer))
+                return true;
+        }
+        return false;
     }
 }

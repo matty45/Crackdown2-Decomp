@@ -1,4 +1,4 @@
-// src/cAgencyATV.cpp
+﻿// src/cAgencyATV.cpp
 //
 // Class: cAgencyATV (namespace: unknown). Set up automatically: no function is matched yet. The address range and the
 // evidence for it are in config/splits.txt; the class is not in RuffKing.
@@ -73,8 +73,105 @@ namespace unknown
         return ms_pcAgencyATVClass->IsA(c);
     }
 
+    // WIP: CD2's destructor is 0x826E3530; this body is not yet recovered. It exists so the class's vtable,
+    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
+    cAgencyATV::~cAgencyATV()
+    {
+    }
+
+    bool cAgencyATV::IsOkToInteract()
+    {
+        return IsUpRight() && IsDoorAngleOk() && !IsSeatDoorLocked(0);
+    }
+
     Fun_Runtime::RetVal cAgencyATVPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
+    }
+
+    Fun_Runtime::RetVal cAgencyATV::Init(const GOM::cSpawner *spawner)
+    {
+        cCar::Init(spawner);
+        ResetState();
+        m_nResetStateField = 0;
+        return Ret_OK;
+    }
+
+    Fun_Runtime::RetVal cAgencyATV::Reinitialise(const GOM::cSpawner *spawner)
+    {
+        cCar::Reinitialise(spawner);
+        ResetState();
+        m_nResetStateField = 0;
+        return Ret_OK;
+    }
+
+    Fun_Runtime::RetVal cAgencyATV::Slot37()
+    {
+        cCar::Slot37();
+        ResetState();
+        m_nResetStateField = 0;
+        return Ret_OK;
+    }
+
+    // CD2 0x826E8CC0; the name is ours.
+    void cAgencyATV::ResetState()
+    {
+        Fun_Runtime::Vec3 offset;
+        offset.Set(0.0f, 0.25f, 0.0f);
+        m_Turret.m_vCrosshairOffset = offset;
+        m_Turret.m_pReplicationHost = static_cast<cReplicatedClass *>(this);
+        m_Turret.m_pParent = this;
+        m_Turret.m_nReplicationBaseField = 25;
+        if (m_pPrototype)
+        {
+            const cAgencyATVPrototype *prototype = static_cast<const cAgencyATVPrototype *>(m_pPrototype);
+            m_Turret.m_fMinPitch = prototype->m_fTuning5E4;
+            m_Turret.m_fMaxPitch = prototype->m_fTuning5E0;
+            m_Turret.m_fPitchRate = prototype->m_fTuning5E8;
+            m_Turret.m_fYawRate = prototype->m_fTuning5EC;
+            m_Turret.m_fYawInterpRate = 150.0f;
+        }
+    }
+
+    void cAgencyATV::ReplicateInitialFields()
+    {
+        cCar::ReplicateInitialFields();
+        _AllocateUInt8Bits(m_ucReplicatedBits, 0x17, 3, sReplicatedField::Normal);
+        _AllocateUInt8(m_ucReplicatedValue, 0x18, sReplicatedField::Normal);
+        m_Turret.ReplicateInitialFields();
+    }
+
+    void cAgencyATV::ReplicateFields()
+    {
+        cCar::ReplicateFields();
+        unsigned char nBits = m_ucReplicatedBits;
+        ReplicateUInt8(&nBits, 0x17, 3);
+        unsigned char nValue = m_ucReplicatedValue;
+        ReplicateUInt8(&nValue, 0x18);
+        if (m_iReadWrite == 199)
+        {
+            SetReplicatedBits(nBits);
+            m_ucReplicatedValue = nValue;
+        }
+        m_Turret.ReplicateFields(false);
+    }
+
+    // CD2 0x826E8950; the name is ours.
+    void cAgencyATV::SetReplicatedBits(unsigned char nBits)
+    {
+        if (RetVehicleAudio().IsRegistered())
+        {
+            unsigned char nChanged = (m_ucReplicatedBits ^ nBits) & nBits;
+            if (nChanged & 2)
+                RetVehicleAudio().OneShot(static_cast<Audio::eOneShotEvent>(0x82));
+            else if (nChanged & 1)
+                RetVehicleAudio().OneShot(static_cast<Audio::eOneShotEvent>(0x83));
+        }
+        m_ucReplicatedBits = nBits;
+    }
+
+    unsigned int cAgencyATV::GetMaxReplicatedFields() const
+    {
+        return 27;
     }
 }

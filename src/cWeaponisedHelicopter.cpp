@@ -90,4 +90,23 @@ namespace unknown
     {
         return cHelicopter::Slot37();
     }
+
+    // CD2 0x826E1B68: a four-byte tail call to cHelicopter's slot-13 body.
+    void cWeaponisedHelicopter::Slot13()
+    {
+        cHelicopter::Slot13();
+    }
+
+    // WIP: CD2 0x826E1C78 delegates to cHelicopter::Init, then re-fetches the spawner through primary slot 100 and
+    // runs the weapon-setup body at 0x826E1DB0. That virtual's return type and the setup body are not modelled yet.
+    Fun_Runtime::RetVal cWeaponisedHelicopter::Init(GOM::cSpawner const *pSpawner)
+    {
+        return cHelicopter::Init(pSpawner);
+    }
+
+    // WIP: CD2 0x826E1D40 delegates to cHelicopter::Reinitialise and then runs the weapon setup at 0x826E1DB0.
+    Fun_Runtime::RetVal cWeaponisedHelicopter::Reinitialise(GOM::cSpawner const *pSpawner)
+    {
+        return cHelicopter::Reinitialise(pSpawner);
+    }
 }

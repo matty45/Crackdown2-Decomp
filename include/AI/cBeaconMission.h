@@ -89,6 +89,8 @@ namespace AI
         // RuffKing's names; CD2 0x82467D80 and 0x823BD500 (Load calls both).
         void SetBeaconZones(int numDaysPassed);
         void LinkToTrafficZones();
+        // CD2 0x824675D8: loops the containment zones and tests each one's IsWithin.
+        bool IsPosInMissionZone(Fun_Runtime::Vec3 vTestPos);
     protected:
         // RuffKing's first cBeaconMission fields (cBeaconMission.h) at CD2's offsets: NotifySquadDead (0x82467EF0) counts
         // 0x3CA. Size 0x2300 from CD2's registrar; RuffKing's class is smaller, so the rest is not modelled.

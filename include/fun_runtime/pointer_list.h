@@ -26,6 +26,8 @@ namespace Fun_Runtime
         ~cPointerList();
         void push_back(const T &);
         unsigned int size() const { return m_nSize; }
+        cListNode *begin() const { return m_pHead->m_pNext; }
+        cListNode *end() const { return m_pHead; }
     private:
         int m_nAlloc;
         cListNode *m_pHead;

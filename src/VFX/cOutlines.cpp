@@ -16,9 +16,13 @@
 #include "rws/classfactory.h"
 #include "VFX/cOutlines.h"
 #include "cd2/memory.h"
+#include <stdlib.h>
 
 namespace VFX
 {
+    // CD2 0x83801164 (read by 0x827A1470 to select a shader); RuffKing's name and type.
+    __int32 g_OutlineMode;
+
     const Fun_Runtime::cClass &cOutlines::RetClass() const
     {
         return *ms_pcOutlinesClass;
@@ -53,5 +57,18 @@ namespace VFX
     RWS::CAttributeHandler *cOutlines::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cOutlines;
+    }
+
+    // CD2 0x827A3390: console command registered by the constructor; name from RuffKing.
+    void cOutlines::EnableAfterlightTiming(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cOutlines *pObject = static_cast<cOutlines *>(pObjectUntyped);
+        pObject->m_EnableAfterlightGPUTiming = _wtoi(sArgs) != 0;
+    }
+
+    // CD2 0x827A3F30: script method registered in the object's method table; name from RuffKing.
+    void SetOutlineMode(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        g_OutlineMode = _wtoi(sArgs);
     }
 }

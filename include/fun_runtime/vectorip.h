@@ -61,6 +61,7 @@ namespace Fun_Runtime
     public:
         cVectorip() : last_(data_) {}
         unsigned int size() const { return last_ - data_; }
+        bool empty() const { return data_ == last_; }
         T *&operator[](unsigned int i) { return data_[i]; }
         // Pointer iterators, as cDocksMission's mission loops (0x82474A40, 0x82474D60) walk the inline storage.
         T **begin() { return data_; }

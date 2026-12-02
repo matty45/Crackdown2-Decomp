@@ -16,17 +16,25 @@ namespace AI
     {
     private:
         unsigned char m_pad0[0x1C];
+    public:
         // RuffKing field name; CD2 registers the getter at 0x8244D9A0 under this name.
-        bool m_bPrimaryFireInRange;
-        unsigned char m_pad1D[0x20 - 0x1D];
-    protected:
+        bool m_bPrimaryFireInRange;             // 0x1C
+        // RuffKing's primary-fire flags; CD2's block starts 0x18 after RuffKing's, as the getter-based shift
+        // (m_bPrimaryFireBlocked 0x8 -> 0x20) shows. CellMinigun::OnDetectedEnemy (0x824C3510) reads these in place
+        // (0x1D, 0x1F, 0x1E, 0x20), so they are public as its direct access requires.
+        bool m_bPrimaryFireTooClose;            // 0x1D
+        bool m_bPrimaryFireAreaClear;           // 0x1E
+        bool m_bPrimaryFirePathClear;           // 0x1F
         bool m_bPrimaryFireBlocked;             // 0x20
     private:
         unsigned char m_pad21[0x2E - 0x21];
-    protected:
+    public:
+        // Public: Reaper::HasLoSToTarget (0x824B6010) reads 0x2F and 0x2E in place.
         bool m_bVisible;                        // 0x2E
+        // RuffKing's m_bFacingTarget (its +0x17; CD2's bytes are 0x18 after RuffKing's m_bVisible as well).
+        bool m_bFacingTarget;                   // 0x2F
     private:
-        unsigned char m_pad2F[0x37 - 0x2F];
+        unsigned char m_pad30[0x37 - 0x30];
     protected:
         // RuffKing's names and order (its +0x1E/+0x1F). CellMinigun::OnAttacking (0x824C3BB8) tests 0x38 before 0x37,
         // as RuffKing's tests m_bIsDeleted before m_bIsAlive.
@@ -51,11 +59,16 @@ namespace AI
         // RuffKing's accessors; CD2's behaviours read the bytes in place.
         bool IsTargetAlive() const { return m_bIsAlive; }
         bool IsTargetDeleted() const { return m_bIsDeleted; }
+        bool IsFacingTarget() const { return m_bFacingTarget; }
 
         CD2_LAYOUT_CHECKS(cAiTargetInfo,
             CD2_OFFSET(cAiTargetInfo, m_bPrimaryFireInRange, 0x1C)
+            CD2_OFFSET(cAiTargetInfo, m_bPrimaryFireTooClose, 0x1D)
+            CD2_OFFSET(cAiTargetInfo, m_bPrimaryFireAreaClear, 0x1E)
+            CD2_OFFSET(cAiTargetInfo, m_bPrimaryFirePathClear, 0x1F)
             CD2_OFFSET(cAiTargetInfo, m_bPrimaryFireBlocked, 0x20)
             CD2_OFFSET(cAiTargetInfo, m_bVisible, 0x2E)
+            CD2_OFFSET(cAiTargetInfo, m_bFacingTarget, 0x2F)
             CD2_OFFSET(cAiTargetInfo, m_bIsAlive, 0x37)
             CD2_OFFSET(cAiTargetInfo, m_bIsDeleted, 0x38)
             CD2_OFFSET(cAiTargetInfo, m_fLastFacingTargetDP, 0x4C))

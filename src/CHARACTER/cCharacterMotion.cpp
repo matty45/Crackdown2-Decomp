@@ -41,6 +41,57 @@ namespace CHARACTER
         return &cCharacterMotionScriptRegistrar;
     }
 
+    float cCharacterMotion::vf335() const
+    {
+        return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1;
+    }
+
+    bool cCharacterMotion::IsUsingRagdollPosition() const
+    {
+        bool bHasRagdoll = m_pRagdoll && m_pRagdoll->m_bUsingRagdoll;
+        if (!bHasRagdoll)
+            return false;
+        return !m_pRagdoll->m_bUsingBlending || m_pRagdoll->m_bCarry;
+    }
+
+    void cCharacterMotion::vf319(Fun_Runtime::Vec3 &position) const
+    {
+        m_pPhantom->GetPositionPhantom(position);
+    }
+
+    void cCharacterMotion::SetEffectsVelocity(const Fun_Runtime::Vec3 &velocity)
+    {
+        if (m_pRagdoll)
+        {
+            bool bUsingRagdollNotBlending = m_pRagdoll->m_bUsingRagdoll && !m_pRagdoll->m_bUsingBlending;
+            if (bUsingRagdollNotBlending)
+                return;
+        }
+        m_pPhantom->SetEffectsVelocity(velocity);
+    }
+
+    void cCharacterMotion::AddEffectsVelocity(const Fun_Runtime::Vec3 &velocity)
+    {
+        if (m_pRagdoll)
+        {
+            bool bUsingRagdollNotBlending = m_pRagdoll->m_bUsingRagdoll && !m_pRagdoll->m_bUsingBlending;
+            if (bUsingRagdollNotBlending)
+                return;
+        }
+        m_pPhantom->AddEffectsVelocity(velocity);
+    }
+
+    float cCharacterMotion::RetEffectsYVelocity()
+    {
+        if (m_pRagdoll)
+        {
+            bool bUsingRagdollNotBlending = m_pRagdoll->m_bUsingRagdoll && !m_pRagdoll->m_bUsingBlending;
+            if (bUsingRagdollNotBlending)
+                return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+        }
+        return m_pPhantom->RetEffectsYVelocity();
+    }
+
     void cCharacterMotion::cCharacterMotionPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
     {
         PHYSICS::cDynamicBody::cDynamicBodyPrototype::HandleAttributes(packet);

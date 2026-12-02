@@ -15,11 +15,17 @@ public:
     float m_fAccelerator;
     float m_fBrake;
 private:
-    unsigned char m_unmodelledC[0x18 - 0xC];
+    unsigned char m_unmodelledC[0xF - 0xC];
+public:
+    // The name is ours: cHelicopter's slot-374 replicate body (0x826BD628) sends this byte as replicated field 11.
+    unsigned char m_nReplicatedFlag;                    // 0xF
+private:
+    unsigned char m_unmodelled10[0x18 - 0x10];
 
     CD2_LAYOUT_CHECKS(cVehicleControls,
         CD2_SIZE(cVehicleControls, 0x18)
-        CD2_OFFSET(cVehicleControls, m_fBrake, 8))
+        CD2_OFFSET(cVehicleControls, m_fBrake, 8)
+        CD2_OFFSET(cVehicleControls, m_nReplicatedFlag, 0xF))
 };
 
 #endif // PHYSICS_CVEHICLECONTROLS_H

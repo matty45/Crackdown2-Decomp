@@ -51,6 +51,13 @@ namespace CHARACTER
                 m_pTargeting = &m_Targeting;
         }
 
+        // CD2 0x8253EEB8 is this class's deleting destructor; declaring it emits the vtable and
+        // the twelve secondary-base adjustor thunks this object defines.
+        virtual ~cCwTransCharacterWrapper();
+        // CD2's table (0x82019300) holds 0x8253EE08 at slot 443, where cCwTransCharacter's (0x82018BE8) holds the empty
+        // 0x82580578; the slot's name is cCharacter's placeholder.
+        virtual void vf443();
+
         CD2_LAYOUT_CHECKS(cCwTransCharacterWrapper,
             CD2_SIZE(cCwTransCharacterWrapper, 0x5B40)
             CD2_OFFSET(cCwTransCharacterWrapper, m_Targeting, 0x2E00)

@@ -9,6 +9,9 @@ namespace Trigger
     {
         // CD2 table 0x820E6F58, entry 39, names ChainReaction.
         eTriggerEvent_ChainReaction = 39,
+        // CD2 cPlayer::vf133 (0x82720CF0) notifies event 0x30; Burn's enum has the same ordering as CD2's
+        // named values above, and its entry 48 is FailedPickUpObject.
+        eTriggerEvent_FailedPickUpObject = 48,
         // CD2 table 0x820E6F58, entry 91, names PlayerApproachedExplosiveObject.
         eTriggerEvent_PlayerApproachedExplosiveObject = 91,
         // CD2 table entry 304 names UseGunTurretReminder.

@@ -48,6 +48,36 @@ namespace AI
         return new CellMinigun();
     }
 
+    void CellMinigun::OnDied(CHARACTER::cCharacter *pKiller, cAIEvent *pEvent)
+    {
+        NPCArmedBehaviour::OnDied(pKiller, pEvent);
+        if (m_pSubscription)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscription);
+            m_pSubscription = 0;
+        }
+    }
+
+    void CellMinigun::OnDetectedEnemy(CHARACTER::cCharacter *pEnemy, const Fun_Runtime::Vec3 &vPosition, cAIEvent *pEvent)
+    {
+        if (m_nMainState > eMAIN_Null && (m_nMainState <= eMAIN_Patrol || m_nMainState == eMAIN_Ambient))
+        {
+            SetTargetAndEnemy(pEnemy, vPosition);
+            cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.RetTargetInfo();
+            if (pTargetInfo)
+            {
+                bool bCanAttack = !pTargetInfo->m_bPrimaryFireTooClose && pTargetInfo->m_bPrimaryFirePathClear &&
+                                  pTargetInfo->m_bPrimaryFireAreaClear && !pTargetInfo->m_bPrimaryFireBlocked;
+                if (bCanAttack)
+                    ChangeMainState(eMAIN_Attack);
+                else
+                    ChangeMainState(eMAIN_Investigate);
+            }
+            else
+                ChangeMainState(eMAIN_Idle);
+        }
+    }
+
     void CellMinigun::ChangeMainState(eState state)
     {
         if (m_nMainState != state)
@@ -55,6 +85,13 @@ namespace AI
             m_nMainState = state;
             OnEnterState(state);
         }
+    }
+
+    void CellMinigun::OnInvestigating()
+    {
+        cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.RetTargetInfo();
+        if (pTargetInfo && pTargetInfo->CanPrimaryFire(RetCellMinigunPrototype().m_fSuppressDuration))
+            ChangeMainState(eMAIN_Attack);
     }
 
     void CellMinigun::OnIdle()

@@ -57,12 +57,17 @@ namespace Equip
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
             // CD2 boost-pack handler 0x8260AF80 forwards to this method at 0x82296B10.
             virtual void HandleAttributes(const RWS::CAttributePacket &);
+            // RuffKing name; CD2 Slot13 (0x8261E5D8) reads the value into the instance's fuse time.
+            int RetMaxFuseTime_msec() const { return m_nMaxFuseTime_msec; }
 
         private:
-            unsigned char m_unmodelled350[0x370 - 0x350];
+            // CD2 Slot13 (0x8261E5D8) reads this into the instance's m_nFuseTime_msec. RuffKing names it at 0x330.
+            int m_nMaxFuseTime_msec;                    // 0x350
+            unsigned char m_unmodelled354[0x370 - 0x354];
 
             CD2_LAYOUT_CHECKS(cGrenadePrototype,
-                CD2_SIZE(cGrenadePrototype, 0x370))
+                CD2_SIZE(cGrenadePrototype, 0x370)
+                CD2_OFFSET(cGrenadePrototype, m_nMaxFuseTime_msec, 0x350))
         };
 
         // CD2 factory 0x8261DFA8 forwards only this, without a prototype argument.
@@ -76,7 +81,7 @@ namespace Equip
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
-    private:
+    protected:
         // RuffKing names; CD2 keeps RuffKing's order 0x20 bytes earlier (IsLive 0x8260AAB0 reads 0x8C4, HasDetonated
         // 0x8260AAA8 reads 0x8C5; the destructor 0x8261E460 releases the trail effect at 0x8CC and destroys the
         // launcher pointer at 0x8E0 and the physics audio object at 0x8F0, in RuffKing's member order).
@@ -94,7 +99,7 @@ namespace Equip
     protected:
         // Reference name/type; CD2 Launched (0x8260E788) reads the safe-pointer payload at +0x8EC.
         Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacter> m_pCharacterLauncher;
-    private:
+    protected:
         Audio::cPhysicsBodyGameObject m_GrenadePhysicsAudio;    // 0x8F0
         unsigned char m_unmodelled9B8[0x9C0 - 0x9B8];
         // CD2: cGrenade's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an

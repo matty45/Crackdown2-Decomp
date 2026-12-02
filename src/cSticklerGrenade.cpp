@@ -74,4 +74,19 @@ namespace unknown
     {
         return &cSticklerGrenadeScriptRegistrar;
     }
+
+    void cSticklerGrenade::TriggerEnterWater(float fWaterLevel)
+    {
+        cWeapon::TriggerEnterWater(fWaterLevel);
+        BeginFuseDelay();
+        m_bTrailFadeOut = true;
+        InitiateDetonation();
+    }
+
+    void cSticklerGrenade::TickUpdate(float fDeltaTime)
+    {
+        if (!m_pCharacterLauncher.m_pPtr)
+            vf108();
+        cGrenade::TickUpdate(fDeltaTime);
+    }
 }

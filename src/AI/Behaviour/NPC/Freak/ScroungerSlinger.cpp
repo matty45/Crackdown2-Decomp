@@ -6,6 +6,8 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
+#include "AI/cAiPlayer.h"
+#include "CHARACTER/controllerevents.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/Scrounger.h"
@@ -67,5 +69,99 @@ namespace AI
     void ScroungerSlinger::STATE_Update_Retreating(float)
     {
         DetermineCombatState();
+    }
+
+    void ScroungerSlinger::InitBehaviour()
+    {
+        FreakBase::InitBehaviour();
+        m_bSniper = false;
+        m_pHost->AddEquipmentDontEquip("WEPFRK10_AcidClusterBomb");
+    }
+
+    void ScroungerSlinger::EnterStateCold(unsigned char nState)
+    {
+        if (nState >= 0x11)
+            nState = eState_Idle;
+        if (nState >= 0x10)
+            nState = eState_Idle;
+        FreakBase::EnterStateCold(nState);
+    }
+
+    unsigned char ScroungerSlinger::GetStateReplicationInfo() const
+    {
+        unsigned char nState = m_nState;
+        unsigned char nInfo = 0;
+        if (nState == eState_FollowRoute)
+        {
+            if (m_nNextRouteNode != 0xFFFF)
+                nInfo = (unsigned char)(m_nNextRouteNode & 0x7F);
+            return nInfo;
+        }
+        nInfo = (unsigned char)((nState & 0x3F) | 0x80);
+        if (m_bSniper)
+            nInfo |= 0x40;
+        return nInfo;
+    }
+
+    void ScroungerSlinger::STATE_AnimEvent_Slinging(unsigned char, int, short nEventID)
+    {
+        if (nEventID == 7)
+        {
+            FireAcidAtTarget();
+            return;
+        }
+        if (nEventID == -1)
+        {
+            DetermineCombatState();
+            m_nSlingTimeout = 0;
+        }
+    }
+
+    void ScroungerSlinger::STATE_Update_Chasing(float fDeltaTime)
+    {
+        DetermineCombatState();
+        Scrounger::STATE_Update_Chasing(fDeltaTime);
+    }
+
+    void ScroungerSlinger::STATE_Update_Tracking(float)
+    {
+        m_pHost->Face(0.0f);
+        DetermineCombatState();
+    }
+
+    void ScroungerSlinger::OnFullBodyAnimFinished()
+    {
+        int nState = GetCurrentStateID();
+        if (nState == eState_Alerted || nState == 0x14)
+            DetermineCombatState();
+        Scrounger::OnFullBodyAnimFinished();
+    }
+
+    void ScroungerSlinger::OnDetectedEnemy(CHARACTER::cCharacter *pEnemy, const Fun_Runtime::Vec3 &vPosition, cAIEvent *pEvent)
+    {
+        if (m_nState == eState_MoveTo)
+            return;
+        FreakBase::OnDetectedEnemy(pEnemy, vPosition, pEvent);
+    }
+
+    void ScroungerSlinger::OnHeardSuspiciousSound(CHARACTER::cCharacter *pSource, const Fun_Runtime::Vec3 &vPosition, cAIEvent *pEvent)
+    {
+        int nState = GetCurrentStateID();
+        if (nState == eState_MoveTo)
+            return;
+        if (nState != 0x12)
+        {
+            FreakBase::OnHeardSuspiciousSound(pSource, vPosition, pEvent);
+            return;
+        }
+        TrySoundReaction(pSource, pEvent, vPosition);
+    }
+
+    void ScroungerSlinger::OnCharacterEvent(unsigned char eEventType, unsigned char eEventSubType, unsigned char eEvent)
+    {
+        if (eEventType == CHARACTER::eCET_Equipment && eEventSubType == CHARACTER::eCEST_Thrown
+            && eEvent == CHARACTER::eCE_Finished)
+            DetermineCombatState();
+        FreakBase::OnCharacterEvent(eEventType, eEventSubType, eEvent);
     }
 }

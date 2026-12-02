@@ -57,7 +57,7 @@ namespace unknown
 
     // CD2 stores the first three fields before the instance pointer and the others after it.
     cAgencyGarageDoor::cAgencyGarageDoor(GOM::cObjectPrototype *pPrototype)
-        : cSlidingDoor(pPrototype), m_nUnknownF04(0), m_fUnknownF10(0.0f), m_fUnknownF14(0.0f)
+        : cSlidingDoor(pPrototype), m_pParticleEffect(0), m_fUnknownF10(0.0f), m_fUnknownF14(0.0f)
     {
         ms_pInstance = this;
         m_fUnknownF18 = 0.0f;
@@ -71,6 +71,24 @@ namespace unknown
     {
         ms_bUnknown = false;
         ms_pInstance = 0;
+    }
+
+    void cAgencyGarageDoor::vf158()
+    {
+        if (m_nUnknownF00 == 3)
+            m_nUnknownF00 = 2;
+    }
+
+    void cAgencyGarageDoor::LeaveRenderableState()
+    {
+        cSlidingDoor::LeaveRenderableState();
+        if (m_pParticleEffect)
+        {
+            m_pParticleEffect->StopEmitters();
+            m_pParticleEffect->SetAsOrphan();
+            m_pParticleEffect->Release();
+            m_pParticleEffect = 0;
+        }
     }
 
     const Fun_Runtime::cClass *cAgencyGarageDoor::ms_pcAgencyGarageDoorClass = &cAgencyGarageDoor::StaticCreateClass();

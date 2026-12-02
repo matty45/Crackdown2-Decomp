@@ -10,6 +10,7 @@
 #include "fun_runtime/class.h"
 #include "cd2/layout.h"
 #include "Vehicle/cAgencyCar.h"
+#include "Vehicle/cFixedVehicleTurret.h"
 
 namespace unknown
 {
@@ -23,17 +24,63 @@ namespace unknown
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // CD2 0x826E23C8: primary virtual slot 11 returns the registered class name.
         virtual const char *RetClassName() const;
-        // CD2 spawning initializer 0x82FEAD28 names placement factory 0x826e23d8.
+        // CD2 0x826E5440: primary virtual slot 418; cVehicle's IsUpRight and IsDoorAngleOk gate it.
+        virtual bool IsOkToInteract();
+        // CD2 0x826E54A8 / 0x826E5508 / 0x826E5568: the cCar RetVal wrappers, slots 18 / 38 / 37.
+        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *spawner);
+        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *spawner);
+        virtual Fun_Runtime::RetVal Slot37();
+        virtual ~cAgencyATV();
+        // The other primary slots where CD2's table (0x821361E8) holds an address cAgencyCar's (0x8201C090) does not;
+        // names and signatures are the bases'. Slot 14's body is shared with cAgencyTank's by identical-code folding.
+        virtual void Slot13();                                  // 13: 0x826E4F30
+        virtual void Slot14();                                  // 14: 0x826FD360
+        virtual void TickUpdate(float fDeltaTime);              // 23: 0x826E5B18
+        virtual void Slot24();                                  // 24: 0x826E7A28
+        virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826E5218
+        virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826E8DB8
+        virtual void vf395();                                   // 395: 0x827E56A8
+        virtual void vf435();                                   // 435: 0x826E7F60
+        virtual void vf488();                                   // 488: 0x826E36B0
+        // This class's own virtuals, slots 495 and 496 (CD2's table has 497 slots, cAgencyCar's 495).
+        virtual void vf495();                                   // 495: 0x826E7838
+        virtual void vf496();                                   // 496: 0x826E9248
+        // cReplicatedClass overrides (CD2's secondary table 0x82136A48).
+        virtual void ReplicateInitialFields();                  // 8: 0x826E8C68
+        virtual void ReplicateFields();                         // 9: 0x826E91B8
+        virtual unsigned int GetMaxReplicatedFields() const;    // 23: 0x82889810
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static const Fun_Runtime::cClass *ms_pcAgencyATVClass;
         static Fun_Runtime::cClass &StaticCreateClass();
 
     private:
-        unsigned char m_unmodelled30B0[0x31F0 - 0x30B0];
+        // CD2 0x826E8CC0, called by the three RetVal wrappers above; the name is ours.
+        void ResetState();
+        // CD2 0x826E8950 (five callers): store the replicated 3-bit field and post its one-shot events. Name ours.
+        void SetReplicatedBits(unsigned char nBits);
+
+        unsigned char m_unmodelled30B0[0x30B8 - 0x30B0];
+        // Names ours: ReplicateInitialFields/ReplicateFields (0x826E8C68/0x826E91B8) write these two network
+        // fields (IDs 0x17 as three bits, 0x18 as a byte); nothing else in this class reads them.
+        unsigned char m_ucReplicatedBits;                       // 0x30B8
+        unsigned char m_unmodelled30B9[0x3100 - 0x30B9];
+        // The name is ours: the Init/Reinitialise/Slot37 wrappers clear it after ResetState.
+        unsigned int m_nResetStateField;                        // 0x3100
+        unsigned char m_ucReplicatedValue;                      // 0x3104
+        unsigned char m_unmodelled3105[0x3140 - 0x3105];
+        // CD2 embeds a cFixedVehicleTurret here: its ReplicateInitialFields/ReplicateFields (0x826B7E18/0x826B7E88)
+        // and the tunings ResetState (0x826E8CC0) writes (offsets 0x18..0x38, 0x60, 0x70, 0x7C, 0x80) all fall in
+        // this range. Fields are the shared header's; the class itself is 0x90 bytes.
+        Vehicle::cFixedVehicleTurret m_Turret;                   // 0x3140
+        unsigned char m_unmodelled31D0[0x31F0 - 0x31D0];
 
         CD2_LAYOUT_CHECKS(cAgencyATV,
-            CD2_SIZE(cAgencyATV, 0x31F0))
+            CD2_SIZE(cAgencyATV, 0x31F0)
+            CD2_OFFSET(cAgencyATV, m_ucReplicatedBits, 0x30B8)
+            CD2_OFFSET(cAgencyATV, m_nResetStateField, 0x3100)
+            CD2_OFFSET(cAgencyATV, m_ucReplicatedValue, 0x3104)
+            CD2_OFFSET(cAgencyATV, m_Turret, 0x3140))
     };
 }
 

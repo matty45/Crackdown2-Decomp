@@ -74,8 +74,12 @@ namespace AI
         void UpdateStuck();
         bool MoveToNextRouteNode();
         void RecoverFromInterruption();
+        // Burn's non-virtual sound reaction helper; CD2 0x824AD568.
+        void TrySoundReaction(CHARACTER::cCharacter *pSource, cAIEvent *pEvent, const Fun_Runtime::Vec3 &vPosition);
         // RuffKing's; CD2 0x824AF750 (STATE_Enter_FacingUp tests it first, as RuffKing's does).
         bool FaceTarget();
+        // Burn's FaceTargetAndChangeState; CD2 0x824AF7B0 (every Reaper state helper calls it).
+        void FaceTargetAndChangeState(unsigned char nState);
         // Burn's.
         enum eTargetAvailability
         {

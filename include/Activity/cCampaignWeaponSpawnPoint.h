@@ -19,6 +19,9 @@ namespace Activity
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcCampaignWeaponSpawnPointClass;
+        // RuffKing's name; CD2 0x823D0AF0 (in the order-list region) unlinks the spawn point's state list and
+        // records a new spawn timestamp. cEquipment's campaign-pickup clear (0x82605F70) calls it.
+        void FlagForRespawn();
     };
 }
 

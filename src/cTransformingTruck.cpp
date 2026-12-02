@@ -74,6 +74,36 @@ namespace unknown
         return 0;
     }
 
+    void cTransformingTruck::vf338()
+    {
+        cTransforming::vf338();
+    }
+
+    float cTransformingTruck::RetRamExplosionSpeedThreshold()
+    {
+        unsigned char nLevel = vf328();
+        return m_pTransformData->m_aFloats[(nLevel + 5) * 9];
+    }
+
+    int cTransformingTruck::vf146(int nIndex)
+    {
+        return m_anField3C[nIndex];
+    }
+
+    // Body not modelled yet; this out-of-line definition emits the deleting destructor 0x826B1FC0 and the
+    // adjustor thunks that forward to it.
+    cTransformingTruck::~cTransformingTruck()
+    {
+    }
+
+    Fun_Runtime::RetVal cTransformingTruck::Term()
+    {
+        cCar::Term();
+        UnLinkMsg(m_eventId);
+        UnRegisterMsg(m_eventId);
+        return Ret_OK;
+    }
+
     void cTransformingTruck::vf340()
     {
         Vehicle::cTruck::vf340();
@@ -82,6 +112,17 @@ namespace unknown
     void cTransformingTruck::Slot13()
     {
         Vehicle::cTruck::Slot13();
+    }
+
+    short cTransforming::vf332()
+    {
+        return m_n3614;
+    }
+
+    void cTransforming::vf335(int n)
+    {
+        m_b3602 = n - 1;
+        m_n3614 = 0;
     }
 
     Fun_Runtime::RetVal cTransformingTruckPrototype::Init(const RWS::CAttributePacket &)

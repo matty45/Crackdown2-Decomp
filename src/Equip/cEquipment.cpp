@@ -27,6 +27,7 @@
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 #include "Activity/cActivityManager.h"
+#include "Activity/cCampaignWeaponSpawnPoint.h"
 #include "rws/time.h"
 #include "CHARACTER/cPlayerNetManager.h"
 #include "PHYSICS/cPhysicsWorld.h"
@@ -307,6 +308,30 @@ namespace Equip
     eEquipmentType cEquipment::RetEquipmentType() const
     {
         return static_cast<const cEquipmentPrototype *>(m_pPrototype)->RetEquipmentType();
+    }
+
+    // Descriptive name ours; the body is CD2 0x826050D0's teardown reset.
+    void cEquipment::ResetToFree()
+    {
+        m_nGameImportance = eGI_Default;
+        SetOwner(0);
+        SetCarriedByCharacter(0);
+        m_EquipmentStatus = STATUS_FREE;
+    }
+
+    // RuffKing's name for the unlink-and-respawn step; CD2 0x82605F70 clears the campaign pickup and releases
+    // the spawn point.
+    void cEquipment::ClearCampaignPickupStatus()
+    {
+        if (m_bCampaignPickup)
+            m_bCampaignPickup = false;
+
+        if (m_pCampaignWeaponSpawnPoint)
+        {
+            m_pCampaignWeaponSpawnPoint->FlagForRespawn();
+            m_pCampaignWeaponSpawnPoint = 0;
+            m_bCampaignPickup = false;
+        }
     }
 
     Fun_Runtime::Mtx *cEquipment::GetMatrix(Fun_Runtime::Mtx &Mat)

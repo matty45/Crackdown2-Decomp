@@ -36,7 +36,7 @@ namespace Prop
         virtual void Slot64(); // 63: 0x82743DB0
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x827439E0
         virtual void vf127(); // 127: 0x82743988
-        virtual void vf330(); // 330: 0x8288FB78
+        virtual bool vf330(); // 330: 0x8288FB78
         virtual void vf331(); // 331: 0x8288FB78
         virtual Fun_Runtime::cClass const & RetClass() const; // cBody 0: 0x82744240
         virtual bool IsA(Fun_Runtime::cClass const &) const; // cBody 1: 0x82744248

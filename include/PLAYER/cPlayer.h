@@ -27,6 +27,8 @@
 
 #include "AI/cCharacterEntityIF.h"
 #include "CHARACTER/cCwTransCharacterWrapper.h"
+#include "fun_runtime/vector.h"
+#include "fun_runtime/vec3.h"
 #include "cd2/layout.h"
 
 namespace PLAYER
@@ -54,9 +56,24 @@ namespace PLAYER
     private:
         unsigned char m_padEBF[0xEC4 - 0xEBF];
         float m_fEC4; // 0xEC4
-        unsigned char m_padEC8[0xF18 - 0xEC8];
+        unsigned char m_padEC8[0xED3 - 0xEC8];
+        // RuffKing names: the camera-cut gate (m_bCanCameraCut at 0x533, m_bForceCameraCut at 0x534 there) and
+        // the three Vec3s plus squared radius that follow it. IsAllowedToActivateCameraCut (0x827257B8) reads
+        // 0xED3/0xED4 as the gate and 0xEE0/0xF10 as the position and radius, in RuffKing's member order.
+        bool m_bCanCameraCut;      // 0xED3
+        bool m_bForceCameraCut;    // 0xED4
+        unsigned char m_padED5[0xEE0 - 0xED5];
+        Fun_Runtime::Vec3 m_vCameraCutPos;  // 0xEE0
+        Fun_Runtime::Vec3 m_vCameraPos;     // 0xEF0
+        Fun_Runtime::Vec3 m_vTargetPos;     // 0xF00
+        float m_fCameraCutRadSq;            // 0xF10
+        unsigned char m_padF14[0xF18 - 0xF14];
         void *m_pCamera; // 0xF18, returned by the script method RetCameraPtr
-        unsigned char m_padF1C[0x1160 - 0xF1C];
+        unsigned char m_padF1C[0xF34 - 0xF1C];
+        // CD2 0x82724EA8 (script method "RetGatheredNearestObject") indexes this vector; name ours.
+        Fun_Runtime::cVector<void *> m_vGatheredObjects; // 0xF34
+        bool m_bGatheredObjectsValid; // 0xF44; name ours
+        unsigned char m_padF45[0x1160 - 0xF45];
 
     public:
         // CD2 primary slot 18 overrides the character-interface initializer.
@@ -109,6 +126,8 @@ namespace PLAYER
         bool IsAutomaticAIBreakout() const;
         int RetAutomaticAIBreakoutFlags() const;
         void *RetCameraPtr() const;
+        // CD2 0x82724EA8: script method "RetGatheredNearestObject" (1-based index).
+        void *RetGatheredNearestObject(float fIndex);
         void SetAITargeting(bool bAITargeting);
 
         // Primary-table overrides (table 0x8200C0E0): slots 92, 94, 112 and 113.
@@ -117,6 +136,8 @@ namespace PLAYER
         virtual bool ShouldTriggerFootStepEvent();
         virtual bool ShouldTriggerBulletSoundEvent();
         virtual bool vf97();     // slot 97 (0x8271F160): returns m_byteD99; no reference name
+        // CD2 0x827257B8: non-virtual; RuffKing's name. Local player, a camera-cut gate and distance to the cut position.
+        bool IsAllowedToActivateCameraCut();
 
         // cPlayer's own primary slots 125..138 (table 0x8200C0E0 has 139 entries; cCharacterEntityIF ends at 124).
         // Unnamed slots keep their index; 125, 127 and 129 are bodies in the order-list region.
@@ -167,7 +188,13 @@ namespace PLAYER
             CD2_OFFSET(cPlayer, m_strName, 0xDC0)
             CD2_OFFSET(cPlayer, m_byteD99, 0xD99)
             CD2_OFFSET(cPlayer, m_fEC4, 0xEC4)
-            CD2_OFFSET(cPlayer, m_pCamera, 0xF18))
+            CD2_OFFSET(cPlayer, m_bCanCameraCut, 0xED3)
+            CD2_OFFSET(cPlayer, m_bForceCameraCut, 0xED4)
+            CD2_OFFSET(cPlayer, m_vCameraCutPos, 0xEE0)
+            CD2_OFFSET(cPlayer, m_fCameraCutRadSq, 0xF10)
+            CD2_OFFSET(cPlayer, m_pCamera, 0xF18)
+            CD2_OFFSET(cPlayer, m_vGatheredObjects, 0xF34)
+            CD2_OFFSET(cPlayer, m_bGatheredObjectsValid, 0xF44))
 
     public:
         // CD2 table 0x8200C0E0 differs from cCharacterEntityIF at these inherited slots.

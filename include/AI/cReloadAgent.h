@@ -11,7 +11,10 @@ namespace AI
     class cReloadAgent : public cFaceAgent
     {
     public:
-        cReloadAgent(cCharacterBrain *pBrain) : cFaceAgent(pBrain) {}
+        cReloadAgent(cCharacterBrain *pBrain)
+            : cFaceAgent(pBrain), m_bTriggered(false), m_fDelayTime(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0)
+        {
+        }
         // RuffKing's: the type's ID, allocated on first use (CD2 expands it into CreateAgent and RetAgentClassID).
         static unsigned short StaticAgentClassID()
         {
@@ -22,10 +25,15 @@ namespace AI
         virtual unsigned short RetAgentClassID();
 
     private:
-        unsigned char m_unmodelled40[0x50 - 0x40];
+        // RuffKing's fields, whose +0x10 adjustment after CD2's larger cAgent gives 0x40/0x44 (the CD2 constructor
+        // stores false and CONST_FLOAT_0 there).
+        bool m_bTriggered;                          // 0x40
+        float m_fDelayTime;                         // 0x44
 
         CD2_LAYOUT_CHECKS(cReloadAgent,
-            CD2_SIZE(cReloadAgent, 0x50))
+            CD2_SIZE(cReloadAgent, 0x50)
+            CD2_OFFSET(cReloadAgent, m_bTriggered, 0x40)
+            CD2_OFFSET(cReloadAgent, m_fDelayTime, 0x44))
     };
 }
 

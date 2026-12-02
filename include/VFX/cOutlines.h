@@ -6,10 +6,13 @@
 #define VFX_COUTLINES_H
 
 #include "gom/non_game_base.h"
+#include "GDb/cDebugPageHandler.h"
 
 namespace VFX
 {
-    class cOutlines : public cNonGameBase
+    // CD2's destructor (0x827A0DE8) restores cDebugPageHandler's table 0x8212DC9C at +0x7C, the
+    // same 4-byte secondary base cProjectedDecal and cZoneManager have there.
+    class cOutlines : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
@@ -22,11 +25,18 @@ namespace VFX
     public:
         // Out of line: CD2 0x821D5398 (MakeNew calls it).
         cOutlines();
+        // CD2 0x827A3390: console command registered by the constructor; name from RuffKing's header.
+        static void EnableAfterlightTiming(void *pObjectUntyped, wchar_t *sArgs);
 
     private:
-        unsigned char m_unmodelled7C[0x460 - 0x7C];
+        // Own data 0x80..0x44B (textures, shaders, tile buffers, PS parameters) is not modelled yet.
+        unsigned char m_unmodelled80[0x44C - 0x80];
+        bool m_EnableAfterlightGPUTiming; // 0x44C (RuffKing 0x49C; CD2's class is 0x50 smaller)
+        unsigned char m_unmodelled44D[0x460 - 0x44D];
 
-        CD2_LAYOUT_CHECKS(cOutlines, CD2_SIZE(cOutlines, 0x460))
+        CD2_LAYOUT_CHECKS(cOutlines,
+            CD2_SIZE(cOutlines, 0x460)
+            CD2_OFFSET(cOutlines, m_EnableAfterlightGPUTiming, 0x44C))
 
     };
 }

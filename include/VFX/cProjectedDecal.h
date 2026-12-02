@@ -6,10 +6,13 @@
 #define VFX_CPROJECTEDDECAL_H
 
 #include "gom/non_game_base.h"
+#include "GDb/cDebugPageHandler.h"
 
 namespace VFX
 {
-    class cProjectedDecal : public cNonGameBase
+    // CD2 0x827A6678 installs the derived cDebugPageHandler table 0x82000CB0 at +0x7C, so this base is
+    // GDb::cDebugPageHandler (the same 4-byte secondary base cZoneManager has there).
+    class cProjectedDecal : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
@@ -23,10 +26,36 @@ namespace VFX
         // Out of line: CD2 0x827A6678 (MakeNew calls it).
         cProjectedDecal();
 
-    private:
-        unsigned char m_unmodelled7C[0x28C - 0x7C];
+        // Console-command callbacks the constructor (0x827A6678) registers; names from RuffKing's header.
+        static void SetDecalFalloff(void *pObjectUntyped, wchar_t *sArgs);
+        static void SetDecalRange(void *pObjectUntyped, wchar_t *sArgs);
+        static void SetDecalFade(void *pObjectUntyped, wchar_t *sArgs);
+        static void Pause(void *pObjectUntyped, wchar_t *sArgs);
 
-        CD2_LAYOUT_CHECKS(cProjectedDecal, CD2_SIZE(cProjectedDecal, 0x28C))
+    private:
+        // CD2 0x827A6678 initializes 0x80..0x98; RuffKing's names, shifted by the larger cNonGameBase.
+        unsigned int m_MaxDecals;        // 0x80
+        unsigned int m_DecalBufferSize;  // 0x84
+        float m_FadeNear;                // 0x88
+        float m_FadeFar;                 // 0x8C
+        float m_FadeTime;                // 0x90
+        float m_Time;                    // 0x94
+        float m_FalloffPower;            // 0x98
+        // Members 0x9C..0x167 (shader pointers, vertex buffers, decal arrays, console commands) are not modelled yet.
+        unsigned char m_unmodelled9C[0x168 - 0x9C];
+        bool m_Paused;                   // 0x168 (constructor zeroes it; Update 0x827A7498 tests it)
+        unsigned char m_unmodelled169[0x28C - 0x169];
+
+        CD2_LAYOUT_CHECKS(cProjectedDecal,
+            CD2_SIZE(cProjectedDecal, 0x28C)
+            CD2_OFFSET(cProjectedDecal, m_MaxDecals, 0x80)
+            CD2_OFFSET(cProjectedDecal, m_DecalBufferSize, 0x84)
+            CD2_OFFSET(cProjectedDecal, m_FadeNear, 0x88)
+            CD2_OFFSET(cProjectedDecal, m_FadeFar, 0x8C)
+            CD2_OFFSET(cProjectedDecal, m_FadeTime, 0x90)
+            CD2_OFFSET(cProjectedDecal, m_Time, 0x94)
+            CD2_OFFSET(cProjectedDecal, m_FalloffPower, 0x98)
+            CD2_OFFSET(cProjectedDecal, m_Paused, 0x168))
 
     };
 }

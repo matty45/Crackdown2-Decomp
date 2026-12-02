@@ -234,6 +234,17 @@ namespace Vehicle
         }
     }
 
+    void cLandVehicle::StopEngine()
+    {
+        cVehicle::StopEngine();
+        ActivateVehicleLights(false);
+        if (IsAPoliceVehicle() && !m_VehicleSeats.empty())
+        {
+            if (m_VehicleSeats[0]->RetOccupant())
+                ActivatePoliceLights(false);
+        }
+    }
+
     void cLandVehicle::SetMustStop(bool mustStop)
     {
         m_bMustStop = mustStop;

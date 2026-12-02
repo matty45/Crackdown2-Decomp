@@ -8,7 +8,7 @@
 #include "fun_runtime/mtx.h"
 namespace Damage { class cDamage; }
 namespace GOM { class cPointOfInterest; }
-namespace CHARACTER { class cCharacter; }
+namespace CHARACTER { class cCharacter; class cCharacterInterface; }
 namespace PHYSICS { class cCustomMaterial; }
 __declspec(align(16)) class cGameBase : public RWS::CSystemCommands, public cNonGameBase
 {
@@ -73,7 +73,7 @@ public:
     // uses drift by one from slot 32, so they are not reused here).
     // Reference TermClump: CD2 slot 70 (0x82651180) releases the clump at +0xF4 and clears it.
     virtual void vf68(); virtual void vf69(); virtual void TermClump(); virtual void vf71(); virtual void vf72(); virtual void vf73();
-    virtual void vf74(); virtual void vf75();
+    virtual void Kill(CHARACTER::cCharacterInterface *pKiller); virtual void vf75();
     // Slot 76: RuffKing's TakeDamage: cGameBase's body (0x826512C0) takes the damage's amount (+0x54) off the health
     // at +0x110 and returns it, as RuffKing's does.
     virtual float TakeDamage(Damage::cDamage &Damage);

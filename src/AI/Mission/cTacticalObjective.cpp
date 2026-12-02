@@ -108,6 +108,30 @@ namespace AI
         SetNetRole(eNR_None);
     }
 
+    void cTacticalObjective::ReplicateInitialFields()
+    {
+        cMission::ReplicateInitialFields();
+        cReplicatedClass *pRep = g_pActiveReplicationClass;
+        pRep->_AllocateUInt16(m_nInitialNumCell, 4, sReplicatedField::WriteReliable);
+        pRep->_AllocateUInt32(m_nHeliID, 5, sReplicatedField::WriteReliable);
+    }
+
+    void cTacticalObjective::ReplicateFields()
+    {
+        cReplicatedClass::ReplicateFields();
+        unsigned short nInitialNumCell = m_nInitialNumCell;
+        unsigned int nHeliID = m_nHeliID;
+        bool bInitialNumCell = ReplicateUInt16(&nInitialNumCell, 4);
+        bool bHeliID = ReplicateUInt32(&nHeliID, 5);
+        if (m_iReadWrite == 199)
+        {
+            if (bInitialNumCell)
+                m_nInitialNumCell = nInitialNumCell;
+            if (bHeliID)
+                m_nHeliID = nHeliID;
+        }
+    }
+
     void cTacticalObjective::OnLeaveGlobalMissionState(etGlobalMissionState nState)
     {
         if (nState == eGMS_Incomplete)
@@ -146,6 +170,23 @@ namespace AI
         {
             m_nHeliID = nHeliID;
             SetMissionState(eTOS_DropCameraCut, true);
+        }
+    }
+
+    void cTacticalObjective::NotifyDeliveryDrop(bool bSuccess)
+    {
+        if (m_eMissionState == eTOS_DropCameraCut)
+        {
+            if (!bSuccess)
+            {
+                ResetMission();
+                return;
+            }
+            if (++m_nNumDrops >= m_vHeliDropPoints.size())
+            {
+                SetMissionState(eTOS_Complete, true);
+                m_nNumDrops = 0;
+            }
         }
     }
 

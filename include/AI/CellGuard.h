@@ -10,6 +10,8 @@
 
 namespace AI
 {
+    class cAIEventSubscription;
+
     class CellGuard : public AI::NPCArmedBehaviour, public cNPCArmourySetup
     {
     public:
@@ -107,9 +109,24 @@ namespace AI
         virtual void OnReplicatedEnter(unsigned char); // slot 97: 0x824C0EB8
 
     private:
+        // RuffKing's names; CD2 0x824C1670 / 0x824C1758.
+        void SubscribeNotifications();
+        void UnsubscribeNotifications();
+        unsigned char CanEngage() const;
+        bool CanReact() const;
+        void RestoreState();
+
         // RuffKing's names, types and order (its +0x14C..+0x154); GetStateReplicationInfo (0x824C0EA0) returns the
         // next state, or the current one when there is none.
-        unsigned char m_unmodelledF1[0x114 - 0xF1];
+        // CD2 subscription results (SubscribeNotifications 0x824C1670 stores them, UnsubscribeNotifications
+        // 0x824C1758 clears them). Names after the event id subscribed; ours, no reference name.
+        cAIEventSubscription *m_pSubscribe6;    // 0xF0
+        cAIEventSubscription *m_pSubscribe3B;   // 0xF4
+        cAIEventSubscription *m_pSubscribe3A;   // 0xF8
+        cAIEventSubscription *m_pSubscribe37;   // 0xFC
+        cAIEventSubscription *m_pSubscribe2C;   // 0x100
+        unsigned char m_unmodelled104[0x110 - 0x104];
+        eStates m_StoredState;                  // 0x110
         eStates m_CurrentState;                 // 0x114
         eStates m_NextState;                    // 0x118
         eFSM m_StatePosition;                   // 0x11C
@@ -117,6 +134,7 @@ namespace AI
 
         CD2_LAYOUT_CHECKS(CellGuard,
             CD2_SIZE(CellGuard, 0x1A0)
+            CD2_OFFSET(CellGuard, m_StoredState, 0x110)
             CD2_OFFSET(CellGuard, m_CurrentState, 0x114)
             CD2_OFFSET(CellGuard, m_NextState, 0x118)
             CD2_OFFSET(CellGuard, m_StatePosition, 0x11C))

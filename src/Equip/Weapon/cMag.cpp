@@ -81,8 +81,38 @@ namespace Equip
         return Ret_OK;
     }
 
+    void cMag::NowStuck()
+    {
+        m_GrenadePhysicsAudio.SetRTPC(static_cast<Audio::eRTPC>(0xD), Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0);
+        cCWSatchelCharge::NowStuck();
+    }
+
+    void cMag::Unstick()
+    {
+        m_GrenadePhysicsAudio.SetRTPC(static_cast<Audio::eRTPC>(0xD), Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0);
+        cCWSatchelCharge::Unstick();
+    }
+
     void cMag::Launched(cGameBase *pAttacker)
     {
         cExplosiveGrenade::Launched(pAttacker);
+    }
+
+    void cMag::ReplicateInitialFields()
+    {
+        cCWSatchelCharge::ReplicateInitialFields();
+        _AllocateUInt32Bits(m_nReplicatedNextLinkID, 0x1F, 0x16,
+            static_cast<sReplicatedField::etReplicatedFieldState>(
+                sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
+        _AllocateUInt32Bits(m_nReplicatedPrevLinkID, 0x20, 0x16,
+            static_cast<sReplicatedField::etReplicatedFieldState>(
+                sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
+    }
+
+    void cMag::ReplicateFields()
+    {
+        cCWSatchelCharge::ReplicateFields();
+        ReplicateUInt32(&m_nReplicatedNextLinkID, 0x1F, 0x16);
+        ReplicateUInt32(&m_nReplicatedPrevLinkID, 0x20, 0x16);
     }
 }

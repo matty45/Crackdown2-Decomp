@@ -7,9 +7,14 @@
 #include "rws/classfactory.h"
 #include "VFX/cTracers.h"
 #include "cd2/memory.h"
+#include <stdio.h>
+#include "GDb/console.h"
 
 namespace VFX
 {
+    bool cTracers::m_bRenderTrails;
+    bool cTracers::m_bRenderTracers;
+
     const Fun_Runtime::cClass &cTracers::RetClass() const
     {
         return *ms_pcTracersClass;
@@ -44,5 +49,22 @@ namespace VFX
     RWS::CAttributeHandler *cTracers::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cTracers;
+    }
+
+    // CD2 0x827BB598 / 0x827BB620: same shape as cRopes::ShowRopeSegments.
+    void cTracers::SetTrails(void *, wchar_t *cmdLine)
+    {
+        int value = 0;
+        if (swscanf(cmdLine, L"%d", &value) > 0)
+            m_bRenderTrails = value != 0;
+        GDb::ConsoleOutput(L"Trails now: %s", m_bRenderTrails ? L"on" : L"off");
+    }
+
+    void cTracers::SetTracers(void *, wchar_t *cmdLine)
+    {
+        int value = 0;
+        if (swscanf(cmdLine, L"%d", &value) > 0)
+            m_bRenderTracers = value != 0;
+        GDb::ConsoleOutput(L"Tracers now: %s", m_bRenderTracers ? L"on" : L"off");
     }
 }

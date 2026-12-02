@@ -37,6 +37,7 @@
 #include "AI/AIUtil.h"
 #include "Input/cGameControlManager.h"
 #include "Input/InputInitialisation.h"
+#include "Trigger/cTriggerManager.h"
 #include "AI/cPlayerAIBreakoutAttemptEvent.h"
 #include "AI/cDeadPlayerEvent.h"
 #include "AI/cReincarnatedEvent.h"
@@ -172,6 +173,29 @@ namespace PLAYER
         return m_pCamera;
     }
 
+    void cPlayer::Slot24()
+    {
+        if (m_bGatheredObjectsValid)
+        {
+            m_vGatheredObjects.clear();
+            m_bGatheredObjectsValid = true;
+        }
+    }
+
+    void *cPlayer::RetGatheredNearestObject(float fIndex)
+    {
+        void *pGathered;
+        if (!m_bGatheredObjectsValid)
+            pGathered = 0;
+        else if (fIndex < 1.0f)
+            pGathered = 0;
+        else if (!(fIndex > (float)(m_vGatheredObjects.size() + 1)))
+            pGathered = m_vGatheredObjects.begin()[(int)fIndex - 1];
+        else
+            pGathered = 0;
+        return pGathered;
+    }
+
     void cPlayer::SetAITargeting(bool bAITargeting)
     {
         if (m_bIsAIActive || !bAITargeting)
@@ -213,6 +237,20 @@ namespace PLAYER
         }
     }
 
+    // CD2 0x82720CF0: a failed pickup notifies the trigger manager for the local player, then (as authority)
+    // debounces the object-drop action, as vf131 does.
+    void cPlayer::vf133()
+    {
+        if (this == g_pLocalPlayer)
+            Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_FailedPickUpObject);
+        if (m_eNetRole == eNR_Authority)
+        {
+            Input::cGameController *pController = Input::cGameControlManager::RetInstancePtr()->RetPrimaryController();
+            if (pController)
+                pController->DebounceAction(GA_CHARACTER_OBJECTDROP);
+        }
+    }
+
     void cPlayer::vf134()
     {
         if (m_eNetRole == eNR_Authority)
@@ -236,6 +274,21 @@ namespace PLAYER
             m_fLastBulletSoundTime = fTime;
             return true;
         }
+        return false;
+    }
+
+    // CD2 0x827257B8: only the local player can activate a camera cut, and only while a cut is permitted and the
+    // player is within the squared radius of the cached cut position. RuffKing names the fields.
+    bool cPlayer::IsAllowedToActivateCameraCut()
+    {
+        if (this != g_pLocalPlayer)
+            return false;
+        if (!m_bCanCameraCut && !m_bForceCameraCut)
+            return false;
+        __vector4 vDiff = __vsubfp(m_vCameraCutPos.v, RetScriptPosition().v);
+        float fDistSq = __vmsum3fp(vDiff, vDiff).x;
+        if (fDistSq < m_fCameraCutRadSq)
+            return true;
         return false;
     }
 

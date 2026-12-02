@@ -52,8 +52,11 @@ namespace AI
         virtual void ExitSubStateReactResupply(); // primary slot 126
         virtual void ExitSubStateAmbient(); // primary slot 127
         virtual void ExitSubStateDrive(); // primary slot 128
-        virtual void vf129(); // primary slot 129
-        virtual void vf130(); // primary slot 130
+        // RuffKing's SetTargetAndEnemy pair (its vtable offsets 396/400): CD2 slot 129 is the three-argument override
+        // the concrete behaviours provide, and slot 130 the two-argument default that adds flags 0x400E (0x824A7FF8).
+        // MSVC places overloads in slot order opposite to their declaration order; keep the default first.
+        virtual void SetTargetAndEnemy(CHARACTER::cCharacter *, const Fun_Runtime::Vec3 &); // primary slot 130
+        virtual void SetTargetAndEnemy(CHARACTER::cCharacter *, const Fun_Runtime::Vec3 &, unsigned int); // primary slot 129
         virtual void vf131(); // primary slot 131
 
         static Fun_Runtime::cClass &StaticCreateClass();

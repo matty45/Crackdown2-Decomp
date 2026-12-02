@@ -12,6 +12,7 @@
 #include "AI/cMission.h"
 #include "cd2/memory.h"
 #include "AI/cSecondaryObjectivesInfo.h"
+#include "rws/time.h"
 
 namespace AI
 {
@@ -73,6 +74,34 @@ namespace AI
             else
                 m_nBlockedNodes &= ~nMask;
         }
+    }
+
+    void cMission::TickUpdate(float)
+    {
+        if (m_eGlobalMissionState == eGMS_Incomplete && IsAuthority() && m_pCompletionZone &&
+            m_pCompletionZone->RetNumContainedPlayers() != 0 &&
+            RWS::Time::RetGameTime() > m_pCompletionZone->RetCompletionGameTime())
+            SetGlobalMissionState(eGMS_Complete, true);
+    }
+
+    cSecondaryObjectivesInfo::eObjectiveType cMission::RetFirstUncompletedSecondaryObjective() const
+    {
+        if (!m_pSecondaryObjectivesInfo)
+            return cSecondaryObjectivesInfo::eObjectiveType_None;
+        int n = 0;
+        int bit = 1;
+        while ((m_SecondaryObjectiveCompletionStatus & bit) != 0)
+        {
+            if (n >= 10)
+                break;
+            bit <<= 1;
+            ++n;
+        }
+        if (n == 10)
+            return cSecondaryObjectivesInfo::eObjectiveType_None;
+        if (n >= m_pSecondaryObjectivesInfo->RetNumObjectives())
+            return cSecondaryObjectivesInfo::eObjectiveType_None;
+        return m_pSecondaryObjectivesInfo->RetObjective(n);
     }
 
     void cMission::ReplicateInitialFields()

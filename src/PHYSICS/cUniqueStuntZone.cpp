@@ -59,6 +59,11 @@ namespace PHYSICS
 
     const Fun_Runtime::cClass *cStuntRing::ms_pcStuntRingClass = &cStuntRing::StaticCreateClass();
 
+    // CD2 0x82711E80: the audio object (0x130) and GUID handler (0x80) members are destroyed, then ~cNonGameBase.
+    cStuntRing::~cStuntRing()
+    {
+    }
+
     Fun_Runtime::cClass &cStunt::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cStuntClass = new Fun_Runtime::cClass(0x111, "cStunt", 0xEC);
@@ -69,4 +74,9 @@ namespace PHYSICS
         "cStunt", cStunt::MakeNew, 0xEC, false);
 
     const Fun_Runtime::cClass *cStunt::ms_pcStuntClass = &cStunt::StaticCreateClass();
+
+    // CD2 0x82712AC8: the name string (0xC4) and ring vector (0x84) members are destroyed, then ~cNonGameBase.
+    cStunt::~cStunt()
+    {
+    }
 }

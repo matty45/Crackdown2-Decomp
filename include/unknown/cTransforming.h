@@ -8,7 +8,8 @@
 // RetClass and IsA (0x826AB2E8, 0x826AB2F8), as cMissionBase's are after its cRegisteredClass base. Where a derived
 // class's vehicle-side table holds an adjustor thunk to one of these slots, the two bases' virtuals share a name:
 // slot 3 is Term (cNonGameBase slot 6) and slot 4 LeavePhysicalState (slot 27); the vfN slots carry the name of the
-// vehicle slot they share (cVehicle 330..338, cCar 491), the others the number of their own slot.
+// vehicle slot they share (cVehicle 328..338, cCar 491; both derived tables hold the same thunks there), the others the
+// number of their own slot.
 // Fields not modelled: the constructor zeroes +0x10, builds sixteen 16-byte objects at 0x50 (table 0x82155680, +0xC
 // zeroed) and a member at 0x3030 (0x8269DD48); slots 10 and 11 read +0x3614 and write +0x3602 and +0x3614.
 #ifndef UNKNOWN_CTRANSFORMING_H
@@ -20,6 +21,16 @@
 
 namespace unknown
 {
+    // Transform data reached through this+0x14. CD2's ramp getters read floats at 0xAC + level*0x24
+    // (0x826AB590/0x826AB5E8) and the truck's ram-explosion getter at (level+5)*0x24 (0x826B1C98); slot
+    // 470 reads the signed-byte table at 0x1D6. The struct name and field names are ours.
+    struct cTransformData
+    {
+        float m_aFloats[0x75];                          // 0x000: 0x24-byte-stride transform data
+        unsigned char m_unmodelled1D4[0x1D6 - 0x1D4];
+        signed char m_aExhaustActive[256];              // 0x1D6: indexed by exhaust part (slot 470)
+    };
+
     class cTransforming : public Fun_Runtime::cRegisteredClass
     {
     public:
@@ -30,26 +41,56 @@ namespace unknown
         virtual void vf2();                                     // 2: 0x826A6998
         virtual Fun_Runtime::RetVal Term();                     // 3: 0x826A6C20 (returns Ret_OK)
         virtual void LeavePhysicalState();                      // 4: empty
-        virtual void vf5();                                     // 5: 0x826AB568
-        virtual void vf6();                                     // 6: 0x826AB570
-        virtual void vf330();                                   // 7: 0x826AB578
+        virtual unsigned char vf328();                          // 5: 0x826AB568 (reads +0x3600)
+        virtual unsigned char vf329();                          // 6: 0x826AB570 (reads +0x3601)
+        virtual unsigned char vf330();                          // 7: 0x826AB578 (reads +0x3602)
         virtual void vf8();                                     // 8: 0x826AB448
-        virtual void vf331();                                   // 9: 0x826AB580
-        virtual void vf332();                                   // 10: 0x826B1C68
-        virtual void vf11();                                    // 11: 0x826B1C78
+        virtual float vf331();                                  // 9: 0x826AB580 (reads +0x3608)
+        virtual short vf332();                                  // 10: 0x826B1C68 (reads +0x3614)
+        virtual void vf335(int);                                // 11: 0x826B1C78 (writes +0x3602/+0x3614)
         virtual void vf336();                                   // 12: 0x8288FB78
-        virtual void vf337();                                   // 13: 0x826AB588
+        virtual unsigned char vf337();                          // 13: 0x826AB588 (reads +0x3605)
         virtual void vf338();                                   // 14: 0x826A6D78
         virtual void vf15();                                    // 15: empty
         virtual void vf16();                                    // 16: empty
         virtual void vf17();                                    // 17: empty
         virtual void vf491();                                   // 18: 0x8288FB78
 
-    private:
-        unsigned char m_unmodelled4[0x3640 - 0x4];
+    protected:
+        // The named fields below are described only by CD2's offsets; the names are ours. 0x3C is a 4-byte
+        // array indexed by cTransformingCar's/ cTransformingTruck's vehicle-slot code; 0x3600..0x3614 are the
+        // bytes and float the transform virtuals read and write.
+        unsigned char m_unmodelled4[0x14 - 0x4];
+        cTransformData *m_pTransformData;               // 0x14
+        unsigned char m_unmodelled18[0x3C - 0x18];
+        int m_anField3C[5];
+        unsigned char m_unmodelled50[0x3600 - 0x50];
+        unsigned char m_b3600;
+        unsigned char m_b3601;
+        unsigned char m_b3602;
+        unsigned char m_unmodelled3603[0x3605 - 0x3603];
+        unsigned char m_b3605;
+        unsigned char m_b3606;
+        unsigned char m_unmodelled3607[0x3608 - 0x3607];
+        float m_f3608;
+        unsigned char m_unmodelled360C[0x3614 - 0x360C];
+        int m_n3614;
+        unsigned char m_unmodelled3618[0x3631 - 0x3618];
+        unsigned char m_b3631;                                  // 0x3631: cTransformingCar slot 339 stores it
+        unsigned char m_unmodelled3632[0x3640 - 0x3632];
 
         CD2_LAYOUT_CHECKS(cTransforming,
-            CD2_SIZE(cTransforming, 0x3640))
+            CD2_SIZE(cTransforming, 0x3640)
+            CD2_OFFSET(cTransforming, m_pTransformData, 0x14)
+            CD2_OFFSET(cTransforming, m_anField3C, 0x3C)
+            CD2_OFFSET(cTransforming, m_b3600, 0x3600)
+            CD2_OFFSET(cTransforming, m_b3601, 0x3601)
+            CD2_OFFSET(cTransforming, m_b3602, 0x3602)
+            CD2_OFFSET(cTransforming, m_b3605, 0x3605)
+            CD2_OFFSET(cTransforming, m_b3606, 0x3606)
+            CD2_OFFSET(cTransforming, m_f3608, 0x3608)
+            CD2_OFFSET(cTransforming, m_n3614, 0x3614)
+            CD2_OFFSET(cTransforming, m_b3631, 0x3631))
     };
 }
 

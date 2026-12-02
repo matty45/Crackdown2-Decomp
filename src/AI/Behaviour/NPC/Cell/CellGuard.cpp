@@ -12,6 +12,9 @@
 #include "gom/proto_registrar.h"
 #include "AI/CellGuard.h"
 #include "AI/CellGuardPrototype.h"
+#include "AI/cAIEventManager.h"
+#include "AI/cAiPlayer.h"
+#include "AI/cAiTargetInfo.h"
 #include "rws/classfactory.h"
 
 namespace AI
@@ -77,6 +80,94 @@ namespace AI
             m_StatePosition = eEnter;
             UpdateState(0.0f);
             m_NextState = static_cast<eStates>(nState);
+        }
+    }
+
+    unsigned char CellGuard::CanEngage() const
+    {
+        const cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.m_pTargetInfo;
+        return !pTargetInfo || pTargetInfo->CanPrimaryFire(1.0f);
+
+    }
+
+    void CellGuard::RestoreState()
+    {
+        if (m_StoredState == eAmbientEvent)
+            m_StoredState = eSetupState;
+        if (m_StoredState == eReadyIdle)
+            m_StoredState = eIdle;
+
+        const eStates current = m_CurrentState;
+        const eStates stored = m_StoredState;
+        if (current != eDEAD || stored == eDEAD)
+        {
+            if (m_NextState != eInvestigate
+                || (current != eInvestigate_StandDown_Animate
+                    && current != eInvestigate_StandDown_Timer))
+            {
+                if (current != stored)
+                    m_NextState = stored;
+            }
+        }
+        m_StoredState = eNULL;
+    }
+
+    bool CellGuard::CanReact() const
+    {
+        switch (m_CurrentState)
+        {
+        case eNULL:
+        case eSetupState:
+        case eRespawning:
+        case eRespawn_Wander:
+        case eVehicleDriver:
+        case eVehiclePassenger:
+        case eVehicleStopping:
+        case eVehicleExitting:
+        case eRappelling:
+        case eReacting:
+        case eDEAD:
+            return false;
+        default:
+            return true;
+        }
+    }
+
+    void CellGuard::SubscribeNotifications()
+    {
+        m_pSubscribe6 = SubscribeImmediate(6, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pSubscribe3B = SubscribeImmediate(0x3B, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pSubscribe3A = SubscribeImmediate(0x3A, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pSubscribe37 = SubscribeImmediate(0x37, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pSubscribe2C = SubscribeImmediate(0x2C, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+    }
+
+    void CellGuard::UnsubscribeNotifications()
+    {
+        if (m_pSubscribe6)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscribe6);
+            m_pSubscribe6 = 0;
+        }
+        if (m_pSubscribe3B)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscribe3B);
+            m_pSubscribe3B = 0;
+        }
+        if (m_pSubscribe3A)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscribe3A);
+            m_pSubscribe3A = 0;
+        }
+        if (m_pSubscribe37)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscribe37);
+            m_pSubscribe37 = 0;
+        }
+        if (m_pSubscribe2C)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pSubscribe2C);
+            m_pSubscribe2C = 0;
         }
     }
 }

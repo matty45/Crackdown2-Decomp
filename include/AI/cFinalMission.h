@@ -10,6 +10,7 @@
 #include "AI/cMissionActivationCylinder.h"
 
 namespace GameManagement { class cFinalMissionBarrier; }
+namespace unknown { class cLaunchPadLocation; }
 
 namespace AI
 {
@@ -78,6 +79,8 @@ namespace AI
         // cLoadSaveObject table 0x8210418C: RuffKing's overrides, which call cMission's.
         virtual void Load(SaveGame::cLoadStream *pStream); // cLoadSaveObject 0: 0x8246C420
         virtual void Save(SaveGame::cSaveStream *pStream); // cLoadSaveObject 1: 0x8246C428
+        // RuffKing's private helper; CD2 0x8246E410 iterates the jump-pad list and calls cLaunchPad::Deactivate.
+        void DeactivateJumpPads(Fun_Runtime::cPointerList<unknown::cLaunchPadLocation *> *pJumpPadList);
         // RuffKing's cFinalMission fields (cFinalMission.h) at CD2's offsets up to its path lists: OnChildMissionCompleted
         // (0x8246C238) counts 0x3C5, TermReplication (0x8246BEE0) reads the three core spawn points at 0x408..0x410.
         // Size 0xC50 from CD2's registrar; RuffKing's class is 0x990, so CD2's later fields sit elsewhere: the barrier
@@ -111,7 +114,9 @@ namespace AI
         Fun_Runtime::cPointerList<cBreachHole *> m_vReplicationList;
         unsigned int m_unmodelled950[(0xA08 - 0x950) / 4];
         GameManagement::cFinalMissionBarrier *m_pBarrier;       // 0xA08
-        unsigned int m_unmodelledA0C[(0xC20 - 0xA0C) / 4];
+        bool m_bJumpPadsActive;                                 // 0xA0C
+        unsigned char m_unmodelledA0D[3];
+        unsigned int m_unmodelledA10[(0xC20 - 0xA10) / 4];
         cMissionActivationCylinder *m_pCore1ContainmentZone;    // 0xC20
         cMissionActivationCylinder *m_pCore2ContainmentZone;    // 0xC24
         cMissionActivationCylinder *m_pCore3ContainmentZone;    // 0xC28
@@ -124,6 +129,7 @@ namespace AI
             CD2_OFFSET(cFinalMission, m_nBreachHoleStates, 0x934)
             CD2_OFFSET(cFinalMission, m_vReplicationList, 0x944)
             CD2_OFFSET(cFinalMission, m_pBarrier, 0xA08)
+            CD2_OFFSET(cFinalMission, m_bJumpPadsActive, 0xA0C)
             CD2_OFFSET(cFinalMission, m_pCore1ContainmentZone, 0xC20)
             CD2_SIZE(cFinalMission, 0xC50))
     };

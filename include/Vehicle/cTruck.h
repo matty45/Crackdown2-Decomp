@@ -8,6 +8,7 @@
 #include "fun_runtime/class.h"
 #include "fun_runtime/retval.h"
 #include "Vehicle/cCar.h"
+#include "fun_runtime/mtx.h"
 
 class hkRigidBody;
 
@@ -43,6 +44,31 @@ namespace Vehicle
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const char *RetClassName() const;
+
+        // The other slots where CD2's table (0x8201C850, 499 slots) holds an address cCar's (0x8201A950) does not.
+        // RuffKing's cTruck overrides ~cTruck, Term, EnterPhysicalState, LeavePhysicalState, TickUpdate,
+        // OverrideProfileParams, ActionUpdate and SpawnExhaustVFX; slots 488, 489, 493 and 494 keep cCar's placeholder
+        // names (RuffKing's other overrides, SetUpAdditionalPointsOfInterest, SetupWedge, UpdateWheelMatrices and
+        // SetAxle, are not tied to them yet).
+        virtual ~cTruck();                                      // CD2 0x82233420 (deleting: 0x8231DCC8)
+        virtual Fun_Runtime::RetVal Term();                     // 6: 0x823492C0
+        virtual bool EnterPhysicalState();                      // 7: 0x8224FB80
+        virtual void TickUpdate(float fDeltaTime);              // 23: 0x8233BC18
+        virtual void LeavePhysicalState();                      // 27: 0x8221B638
+        virtual void OverrideProfileParams();                   // 447: 0x8234B1D8
+        virtual void ActionUpdate(float fDeltaTime);            // 448: 0x826CB668
+        virtual bool SpawnExhaustVFX();                         // 468: 0x826CBB68
+        virtual void vf488();                                   // 488: 0x8232E810
+        virtual void vf489();                                   // 489: 0x826CBEE0
+        virtual void vf493();                                   // 493: 0x8221D790
+        virtual void vf494();                                   // 494: 0x826CB7B8
+
+    protected:
+        // cTruck's own virtuals, slots 495..498: RuffKing's four (the only ones it adds), in its order.
+        virtual void SetMidFrontLeftWheelMatrix(Fun_Runtime::Mtx &Matrix);     // 495: 0x82236DB8
+        virtual void SetMidFrontRightWheelMatrix(Fun_Runtime::Mtx &Matrix);    // 496: 0x82349E80
+        virtual void SetMidBackLeftWheelMatrix(Fun_Runtime::Mtx &Matrix);      // 497: 0x8234A0D0
+        virtual void SetMidBackRightWheelMatrix(Fun_Runtime::Mtx &Matrix);     // 498: 0x826CB918
 
     private:
         // RuffKing field name; CD2 RemoveWedge loads and clears +0x3070.

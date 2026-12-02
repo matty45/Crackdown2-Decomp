@@ -65,6 +65,21 @@ namespace unknown
         return m_fParameter17C;
     }
 
+    Fun_Runtime::RGBA cHunterGathererGameModePrototype::vf53() const
+    {
+        return m_colour180;
+    }
+
+    Fun_Runtime::RGBA cHunterGathererGameModePrototype::vf54() const
+    {
+        return m_colour184;
+    }
+
+    Fun_Runtime::RGBA cHunterGathererGameModePrototype::vf55() const
+    {
+        return m_colour188;
+    }
+
     cHunterGathererGameModePrototype::cHunterGathererGameModePrototype()
         : m_bParameter174(true)
     {

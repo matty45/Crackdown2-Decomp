@@ -8,6 +8,8 @@
 #include "GameManagement/cArenaBarrier.h"
 #include "VFX/cBarrier.h"
 
+namespace PLAYER { class cPlayer; }
+
 namespace GameManagement
 {
     // Burn's bases and members. CD2 MakeNew (0x8284F340, size 0x80) builds cArenaBarrier's pointers at 0x18/0x1C,
@@ -25,6 +27,8 @@ namespace GameManagement
         __forceinline cFinalMissionBarrier() : m_pBarrier(0) {}
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
+        // CD2 0x8284F6A0, RuffKing's name; cFinalMission::IsLocalPlayerNearby calls it.
+        VFX::cBarrier::SphereTestResult SphereTest(PLAYER::cPlayer const *pPlayer) const;
         virtual ~cFinalMissionBarrier() { Destroy(); }
         virtual void Create();
         virtual void Destroy()

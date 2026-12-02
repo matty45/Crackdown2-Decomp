@@ -707,14 +707,14 @@
         "size": 220,
         "symbol": "??$GetRandSpawnPointInList@VcNetGamePlayerSpawnPoint@GameManagement@@",
         "matching": false,
-        "note": "87%: srawi. test and size recompute reproduced (unsigned pointer-difference size(), if (size() > 0) ... Rand(size())); open: register numbering in the modulo sequence. 48/55 words: the instructions and their order are identical; only the allocator's choice differs (CD2 reuses r9 for the data pointer, ours takes r4). Ruled out: a size local, const-reference or 64-bit bounds and indices, real std::vector indexing, modulo and Rand-local variants, an early-return size test, a result local, a signed operator[] index (no change), a signed size() (worse)"
+        "note": "87.3% plain and LTCG (48/55 words): the full 55-instruction stream is reproduced (prologue, static guard, subf/srawi size test, both size() recomputes, inlined Rand LCG, unsigned modulo, lwzx, epilogue); only 7 register operands differ. CD2 keeps the data pointer in r9, ours in r4, which renumbers mask/quotient/product/remainder/shift. list.begin()[Rand(size())] reaches 97.9% but drops CD2's required m_pFirst reload (0x8284ED18) and was rejected. Direct return/ternary/early return, size/index/result locals, Rand and cVec body shapes, iterators and end()-begin() were all tried; blocked on c2's colouring of the data-pointer virtual register."
       },
       {
         "address": "0x8284ED60",
         "size": 220,
         "symbol": "??$GetRandSpawnPointInList@VcNetGamePickupSpawnPoint@GameManagement@@",
         "matching": false,
-        "note": "as the player spawn point instantiation (87%)"
+        "note": "same instantiation for cNetGamePickupSpawnPoint: 87.3% plain and LTCG (48/55 words), identical 55-instruction stream, first difference 0x8284EDF8 (CD2 lwz r9,0x4(r30) vs ours lwz r4,0x4(r30)), same 7 register renumberings. All shapes ruled out for 0x8284EC80 apply here; the fix would be shared. Blocked on c2's colouring of the data-pointer virtual register."
       },
       {
         "address": "0x83017410",
@@ -1104,7 +1104,7 @@
         "size": 224,
         "symbol": "?EnterDriveFleeing@cChaseBehaviour@AI@@",
         "matching": false,
-        "note": "3.6%: needs CD2's shared float-constant base register (matching notes, Traps, \"LTCG limit\")"
+        "note": "3.6% plain, 18/56 words LTCG: every call, branch, store, the vehicle/controller downcasts and the single SetSpeedLimit site are reproduced. CD2 shares one float base in r30 (0.0f and -60.0f through lis/addi anchor 0x820F7E44) across ActivateFleeingDangerAgent; the per-file model rematerializes the second lis after the call even when both constants are registered. The explicit if/else form changes the post-branch SetSpeedLimit scheduling (89.2% objdiff). Blocked by the per-file LTCG constant base."
       },
       {
         "address": "0x824CEC18",
@@ -1480,7 +1480,7 @@
         "size": 116,
         "symbol": "?Flatten2D@VEHICLE_CONTROL@@",
         "matching": false,
-        "note": "59%: xz flatten + optional normalise; fmadds operand choice not matched (58%). CD2 computes the two sums separately, in opposite orders. Best lead: if (normalise && x * x + z * z < 0.01f) { zero } else if (normalise) { normalise } (91.7% by objdiff, 45.2% by check): the sum is then recomputed exactly as in CD2, but our build keeps the second normalise test, which CD2 lacks, and squares z first where CD2 squares x first. An early if (!normalise) return; scores 75.7% with the sums in either order. Ruled out: square temporaries, sqrt, powf, __fsqrts and double sqrt variants, signed products, double intermediates, /fp:precise and /fp:strict (either order, worse), /O1, /O2, /Os, #pragma optimize(\"g\", off) (0%), the written order of the sums (/fp:fast reorders them), declaring x before z (worse), testing the stored out[] values, helpers reading out[] (worse), by-value and struct-copy helpers, a length helper in another file (not inlined under /Ob1), a three-component length with y = 0 (loses the fmadds), a conditional expression for inv, swapping the operands of x * inv"
+        "note": "55.2% plain, 16/29 words LTCG: the loads/stores, normalise guard, 0.01f threshold/zero arm, 1/sqrtf and final multiplies are reproduced. CD2 recomputes z*z and uses fmadds x*x+z*z (4 extra instructions); the front end value-numbers our two identical sums into one. Swapped terms, copies, refs, Length2D variants, named squares (avoids fmadds) and the natural `&&`/else-if form were tried; the last reproduces the second sum exactly but keeps a second cmplwi/beqlr CD2 lacks. Needs the whole-program LTCG optimizer; blocked."
       },
       {
         "address": "0x830056E0",
@@ -2185,6 +2185,26 @@
         "address": "0x8271F580",
         "size": 280,
         "symbol": "?RegisterValues@cBreakoutInputScriptRegistration@PLAYER@@"
+      },
+      {
+        "address": "0x82723E38",
+        "size": 68,
+        "symbol": "?Slot24@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82724EA8",
+        "size": 120,
+        "symbol": "?RetGatheredNearestObject@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82720CF0",
+        "size": 128,
+        "symbol": "?vf133@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x827257B8",
+        "size": 156,
+        "symbol": "?IsAllowedToActivateCameraCut@cPlayer@PLAYER@@"
       }
     ],
     "src/CHARACTER/cCharacterVFXProfile.cpp": [
@@ -2422,7 +2442,7 @@
         "size": 80,
         "symbol": "??_GPedestrian@AI@@",
         "matching": false,
-        "note": "plain EXACT, LTCG 5/20 words: the deleting destructor cPedestrianBase, Pedestrian and PedestrianGuard share (slot 0 of 0x8200B1F8, 0x82108DB0, 0x8200AE78), with implicit destructors. The single-file LTCG model inlines ~cPedestrianBase (0x824A8EB8) where CD2's whole-program build keeps the call; it waits until the model sees that destructor's other callers"
+        "note": "plain EXACT; per-file and whole-program LTCG 5/20 words. Both LTCG models inline the implicit cPedestrianBase::~cPedestrianBase (0x824A8EB8, 29 words) into ??_GPedestrian, while CD2 keeps it out of line; our expansion is 48 words and the first differing word is 5 (0x824A8E7C). Declaring ~cPedestrianBase out of line makes this exact but changes 0x824A8EB8 to 2/29 (five extra subobject vptr restores), and RuffKing/Burn mark it compiler_generated. A scratch -inlT sweep gives 20/20 at 40/60 and 5/20 at 80+; the model uses 104/136. Blocked by the LTCG inlining threshold; promote only if the model changes."
       },
       {
         "address": "0x824A90B0",
@@ -3890,14 +3910,12 @@
       {
         "address": "0x823EC8A0",
         "size": 212,
-        "symbol": "?SetDefendedPosition@cChaseAgent@AI@@",
-        "matching": false,
-        "note": "84% (objdiff): RuffKing's inline setter over the temporary safe pointer gives every store and the list relinking, but our cGameBase* parameter is converted to the safe-deletable base (+0x1C, subfic/subfe/and) where CD2 stores the incoming pointer unchanged: CD2's parameter (or the pointer's element type) has its cSafeDeletable base at offset 0. Chase (0x823F44E8) calling it is exact"
+        "symbol": "?SetDefendedPosition@cChaseAgent@AI@@"
       },
       {
         "address": "0x823F44E8",
         "size": 120,
-        "symbol": "?Chase@cCharacterEntityIF@AI@@QAAX_NPAVcGameBase"
+        "symbol": "?Chase@cCharacterEntityIF@AI@@QAAX_NPAVcScriptHost@Fun_Runtime@@"
       },
       {
         "address": "0x823FA498",
@@ -4038,6 +4056,36 @@
         "address": "0x823F9838",
         "size": 284,
         "symbol": "??$CreateAgent@VcCloseAttackAgent@AI@@@cCharacterBrain@AI@@"
+      },
+      {
+        "address": "0x823ECA48",
+        "size": 72,
+        "symbol": "?RetAgentClassID@cCoverAgent@AI@@"
+      },
+      {
+        "address": "0x823ECA90",
+        "size": 72,
+        "symbol": "?RetAgentClassID@cInvestigateAgent@AI@@"
+      },
+      {
+        "address": "0x823ECBA8",
+        "size": 72,
+        "symbol": "?RetAgentClassID@cAmbientTrafficDrivingAgent@AI@@"
+      },
+      {
+        "address": "0x823F0230",
+        "size": 44,
+        "symbol": "?vf87@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F24D8",
+        "size": 120,
+        "symbol": "?IntelliFlee@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3B08",
+        "size": 76,
+        "symbol": "?SetCoverAttributes@cCoverAgent@AI@@"
       }
     ],
     "src/cAgencyGarageDoor.cpp": [
@@ -4283,12 +4331,23 @@
         "size": 256,
         "symbol": "??0cAgencyGarageDoor@unknown@@",
         "matching": false,
-        "note": "17%: calls, every vptr and field store, the two statics and the 0.0f constant are CD2's; CD2 hoists all 17 high halves into r22..r30 (one more saved register) and loads 0.0f late, ours loads it first; store order around ms_pInstance follows CD2's"
+        "note": "17.2% plain, 11/64 words LTCG: 14 vptr stores, every field/static store and CD2's 64 instructions are reproduced. CD2 uses __savegprlr_22/r22..r30 and a 0xB0 frame, hoisting 17 address halves before any store; the per-file model emits the canonical schedule for every natural scalar order (body, init list, 24 permutations, chains, locals, 0/0.0/0.0f), always __savegprlr_24/r24..r31 and a 0xA0 frame with the float load first. The destructor 0x82733050 is LTCG EXACT under the new unaliasing model; the constructor remains blocked by the model's scheduler/regalloc."
       },
       {
         "address": "0x82733050",
         "size": 216,
         "symbol": "??1cAgencyGarageDoor@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x827331C8",
+        "size": 24,
+        "symbol": "?vf158@cAgencyGarageDoor@unknown@@"
+      },
+      {
+        "address": "0x827332E0",
+        "size": 212,
+        "symbol": "?LeaveRenderableState@cAgencyGarageDoor@unknown@@",
         "ltcg": true
       }
     ],
@@ -5391,7 +5450,22 @@
         "size": 156,
         "symbol": "??0cHunterGathererGameModePrototype@unknown@@",
         "matching": false,
-        "note": "37.5%: typed initializers and a flag initializer followed by body assignments leave float-anchor and vptr-store scheduling differences; a bounded search found no improvement. Its implicit deleting wrapper (0x8287E350) is EXACT"
+        "note": "37.5% plain, 12/39 words LTCG: the prologue, out-of-line base call, nine field stores with the right offsets/values and both vptrs are reproduced. CD2 pools 0.5f/15.0f/3.0f through anchor 0x820EAA48 (offsets 0/0x1194/0x79FC); the per-file model registers 0.5/0.8/10.0 as direct globals and pools 15.0/3.0 under another symbol, costing one extra lis and a second base and shifting vptr/flag scheduling. Flag in init-list/body, all members in the list, empty/single-float bodies and search all stay 12/39; the source already reads as CD2 does. Blocked by the per-file constant layout."
+      },
+      {
+        "address": "0x8287E280",
+        "size": 12,
+        "symbol": "?vf53@cHunterGathererGameModePrototype@unknown@@"
+      },
+      {
+        "address": "0x8287E290",
+        "size": 12,
+        "symbol": "?vf54@cHunterGathererGameModePrototype@unknown@@"
+      },
+      {
+        "address": "0x8287E2A0",
+        "size": 12,
+        "symbol": "?vf55@cHunterGathererGameModePrototype@unknown@@"
       }
     ],
     "src/cKeysToTheCityGameModePrototype.cpp": [
@@ -6059,6 +6133,21 @@
         "address": "0x82799E88",
         "size": 12,
         "symbol": "?GetReloadCallback@cNoiseVolumesRestoreDepthShader@VFX@@"
+      },
+      {
+        "address": "0x8279AEC0",
+        "size": 180,
+        "symbol": "??0NoiseVolume@unknown@@QAA@ABU01@@Z"
+      },
+      {
+        "address": "0x8279B8D8",
+        "size": 732,
+        "symbol": "?ReadNoiseVolume@unknown@@YAXPAVcLoadStream@SaveGame@@PAUNoiseVolume@1@@Z"
+      },
+      {
+        "address": "0x8279D9F0",
+        "size": 96,
+        "symbol": "?RetNoiseVolumesManager@unknown@@YAPAUcNoiseVolumesManager@1@XZ"
       }
     ],
     "src/cRenegadesGameModePrototype.cpp": [
@@ -8107,6 +8196,31 @@
         "address": "0x824C0EB8",
         "size": 144,
         "symbol": "?OnReplicatedEnter@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1178",
+        "size": 76,
+        "symbol": "?CanEngage@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1390",
+        "size": 116,
+        "symbol": "?RestoreState@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1408",
+        "size": 184,
+        "symbol": "?CanReact@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1670",
+        "size": 232,
+        "symbol": "?SubscribeNotifications@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1758",
+        "size": 152,
+        "symbol": "?UnsubscribeNotifications@CellGuard@AI@@"
       }
     ],
     "src/AI/Targeting/cFactionTargetingProfile.cpp": [
@@ -15916,7 +16030,7 @@
         "size": 484,
         "symbol": "?HandleAttributes@BillboardData@Billboard@@",
         "matching": false,
-        "note": "15.8%: resource-map lookup and event-string assignments recovered; our compile inlines string construction where CD2 calls it, while CD2 inlines GUID-map insertion and stores the GUID where the shared header still calls AddEntityToMap"
+        "note": "86.0% plain and LTCG (6/7 file functions EXACT, up from 15.8%). The iterator/GetCommandId switch, resource-map lookup, both string arms, IsInstanceCreationPacket/GetInstanceId and the AddEntityToMap call are reproduced; an extern-template declaration now makes the string temporary call CD2 out-of-line copy 0x82456188 instead of inlining it. Remaining: CD2 expands AddEntityToMap inline (bl 0x82886380 then four m_GUID stores at 0x8291178C..A8) while ours calls 0x82886228; giving cGUIDEventHandlerBase::AddEntityToMap its natural inline body in the shared header reaches 91.7% and matches those 8 instructions, but /Ob1 then expands it at every Register call site and regresses 10 exact constructors (cNPCTintProfile 0x8255DFE8, cFactionTargetingProfile, cAITargetingProfile, cLaunchPadTargetLocation, cPebbleDashMission, cMissionActivationCylinder, cMissionActivationZone, cTacticalObjective, cLinkedVFXPrototype, cLOD4Environment). in-class/out-of-class/forceinline, named GUID locals, explicit temporaries and search all reproduce that regression, so the change was reverted. Blocked by per-call-site control of AddEntityToMap inlining."
       }
     ],
     "src/Billboard/BillboardProfile.cpp": [
@@ -16806,6 +16920,16 @@
         "address": "0x82542138",
         "size": 92,
         "symbol": "?IsA@cCwGoliathCharacterWrapper@CHARACTER@@"
+      },
+      {
+        "address": "0x82542248",
+        "size": 32,
+        "symbol": "?CanUpdate@cCwGoliathCharacterWrapper@CHARACTER@@"
+      },
+      {
+        "address": "0x82542268",
+        "size": 20,
+        "symbol": "?IsManagedByActivityManager@cCwGoliathCharacterWrapper@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cGameDamageProfile.cpp": [
@@ -20909,6 +21033,36 @@
         "size": 56,
         "symbol": "??__EfTARGET_FACING_ME_MIN_DOT_PRODUCT@AI@@",
         "ltcg": true
+      },
+      {
+        "address": "0x82666D08",
+        "size": 28,
+        "symbol": "?TakeScreenshot@GameRenderer@@YAXPAXPA_W@Z"
+      },
+      {
+        "address": "0x82666D28",
+        "size": 32,
+        "symbol": "?UploadScreenshot@GameRenderer@@YAXPAXPA_W@Z"
+      },
+      {
+        "address": "0x82666E78",
+        "size": 36,
+        "symbol": "?StopMovieCapture@GameRenderer@@YAXPAXPA_W@Z"
+      },
+      {
+        "address": "0x82666ED0",
+        "size": 28,
+        "symbol": "?ResetFrameCounter@GameRenderer@@YAXPAXPA_W@Z"
+      },
+      {
+        "address": "0x82666FD8",
+        "size": 16,
+        "symbol": "?SetCaptureDefaultFX@GameRenderer@@"
+      },
+      {
+        "address": "0x82666FE8",
+        "size": 16,
+        "symbol": "?SetCaptureForceFX@GameRenderer@@"
       }
     ],
     "src/GangManager/cAgressiveResponseConfigData.cpp": [
@@ -23224,14 +23378,14 @@
         "size": 96,
         "symbol": "?ApplyGamma@UI@@",
         "matching": false,
-        "note": "37.5%: (32 - float(value - 1)) * 2 * 0.03125 folds the two multipliers, even under the LTCG model; CD2 keeps both multiplies and several constant bases"
+        "note": "45.8% plain, 10/24 words LTCG: the whole body is reproduced, including the required two separate multiplies (gamma *= 2.0f; gamma *= 0.03125f;). CD2 uses two constant pages (2.0 at 0x820E1A28, 32.0 at 0x820E2E4C, 0.03125 at 0x820F914C+0x4CC); the per-file model treats 2.0 as a direct const and pools 32.0/0.03125 adjacent in one page, so ours lacks CD2's second base-build addi. Folding the multipliers, literal reordering and search do not create the split. Blocked by the per-file LTCG constant pool layout."
       },
       {
         "address": "0x82897EC0",
         "size": 312,
         "symbol": "??0cUIControl@UI@@QAA@XZ",
         "matching": false,
-        "note": "1.2%: options registration and the 3-second autosave display default restored; our compile saves registers for its scattered float constants and schedules the callback stores differently"
+        "note": "20.0% plain, 7/78 words LTCG: the complete store sequence is reproduced (five zero stores at +4..+0x14, both vptrs, all 12 mApplyFunc stores, eight float defaults, m_GammaLogoAlpha, singleton and the SaveGame::Register manager slot), using the evidenced cOptionItem initializer-list form. The per-file model clusters vtables, constants and data in 0x8200xxxx where CD2 spreads them over 0x820E/0x820F/0x8216/0x837C/0x8380; that changes address materialization, pushes the singleton into r31 (extra save) and reorders the callback/float block. Moving defaults to the init list or the singleton later regresses; blocked by the per-file LTCG layout."
       },
       {
         "address": "0x82897FF8",
@@ -23805,6 +23959,105 @@
         "address": "0x826B8A18",
         "size": 92,
         "symbol": "?IsA@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826B9D90",
+        "size": 80,
+        "symbol": "??_GcHelicopter@Vehicle@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x826BE890",
+        "size": 96,
+        "symbol": "?ReenterPhysicalState@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826C0678",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WCFA@"
+      },
+      {
+        "address": "0x826C0680",
+        "size": 8,
+        "symbol": "?IsA@cHelicopter@Vehicle@@WEOA@"
+      },
+      {
+        "address": "0x826C0688",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WCJE@"
+      },
+      {
+        "address": "0x826C0690",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WBCA@"
+      },
+      {
+        "address": "0x826C0698",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WHKM@"
+      },
+      {
+        "address": "0x826C06A0",
+        "size": 8,
+        "symbol": "?RetClass@cHelicopter@Vehicle@@WPA@"
+      },
+      {
+        "address": "0x826C06A8",
+        "size": 8,
+        "symbol": "?IsA@cHelicopter@Vehicle@@WPA@"
+      },
+      {
+        "address": "0x826C06B0",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WBI@"
+      },
+      {
+        "address": "0x826C06B8",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WFBA@"
+      },
+      {
+        "address": "0x826C06C0",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WDI@"
+      },
+      {
+        "address": "0x826C06C8",
+        "size": 8,
+        "symbol": "??_EcHelicopter@Vehicle@@WBM@"
+      },
+      {
+        "address": "0x826C06D0",
+        "size": 8,
+        "symbol": "?RetClass@cHelicopter@Vehicle@@WEOA@"
+      },
+      {
+        "address": "0x826B9DE0",
+        "size": 464,
+        "symbol": "??1cHelicopter@Vehicle@@",
+        "matching": false,
+        "note": "Empty WIP body kept to emit the class vtable; ??_G and adjustor thunks are exact. Real destructor body not recovered (2.6%)."
+      },
+      {
+        "address": "0x826BD628",
+        "size": 60,
+        "symbol": "?vf374@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BDBF0",
+        "size": 52,
+        "symbol": "?Slot57@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BDC28",
+        "size": 52,
+        "symbol": "?Slot59@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BDC60",
+        "size": 52,
+        "symbol": "?Slot58@cHelicopter@Vehicle@@"
       }
     ],
     "src/Vehicle/cHelicopterDamageProfile.cpp": [
@@ -24171,6 +24424,11 @@
         "address": "0x826C0D58",
         "size": 92,
         "symbol": "?IsA@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C5CF0",
+        "size": 172,
+        "symbol": "?StopEngine@cLandVehicle@Vehicle@@"
       }
     ],
     "src/Vehicle/cLandVehicleProfile.cpp": [
@@ -25477,6 +25735,18 @@
         "address": "0x827B98C8",
         "size": 92,
         "symbol": "?IsA@cTracers@VFX@@"
+      },
+      {
+        "address": "0x827BB598",
+        "size": 136,
+        "symbol": "?SetTrails@cTracers@VFX@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x827BB620",
+        "size": 136,
+        "symbol": "?SetTracers@cTracers@VFX@@",
+        "ltcg": true
       }
     ],
     "src/VFX/cVFXPriorityTable.cpp": [
@@ -28257,6 +28527,26 @@
         "address": "0x82467B90",
         "size": 44,
         "symbol": "?NotifyDeliveryFinish@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82461D30",
+        "size": 100,
+        "symbol": "?RetInterpolationType@@"
+      },
+      {
+        "address": "0x82464F08",
+        "size": 84,
+        "symbol": "?Deactivate@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x824675D8",
+        "size": 112,
+        "symbol": "?IsPosInMissionZone@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x824685C0",
+        "size": 60,
+        "symbol": "?OnMissionCriticalPropDestroyed@cBeaconMission@AI@@"
       }
     ],
     "src/AI/cBreachHole.cpp": [
@@ -28645,6 +28935,11 @@
         "address": "0x82473D48",
         "size": 8,
         "symbol": "??_EcBreachHoleMission@AI@@WCFA@"
+      },
+      {
+        "address": "0x82472898",
+        "size": 72,
+        "symbol": "?OnLeaveMissionState@cBreachHoleMission@AI@@"
       }
     ],
     "src/AI/Mission/cCellStrongholdMission.cpp": [
@@ -29173,6 +29468,21 @@
         "address": "0x824C3D30",
         "size": 80,
         "symbol": "?SetReactResupplyPoint@CellMinigun@AI@@"
+      },
+      {
+        "address": "0x824C34C0",
+        "size": 76,
+        "symbol": "?OnDied@CellMinigun@AI@@"
+      },
+      {
+        "address": "0x824C3510",
+        "size": 228,
+        "symbol": "?OnDetectedEnemy@CellMinigun@AI@@"
+      },
+      {
+        "address": "0x824C3AB0",
+        "size": 104,
+        "symbol": "?OnInvestigating@CellMinigun@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Cell/CellRocket.cpp": [
@@ -29557,7 +29867,7 @@
         "size": 140,
         "symbol": "?EnterSubStateInvestigating@CellTurret@AI@@",
         "matching": false,
-        "note": "47% plain and LTCG: SetMovementType(1) then ChaseAndPrimaryFire(2.5, true, 5.0, 0.0, ZeroVec, -1.0) gives every call, argument and the ZeroVec copy; CD2 loads 2.5 and 5.0 through -1.0's address (0x820E3404 +0x4B30 / +0x7598), the LTCG pool-anchor limit (matching notes, Traps)"
+        "note": "47.2% plain and per-file LTCG (15/35 words): SetMovementType(1), the ChaseAndPrimaryFire call, every argument and the ZeroVec copy are reproduced. CD2 builds a -1.0f anchor at 0x820E3404 and loads 2.5/5.0 at its +0x4B30/+0x7598; the per-file constant model registers -1.0f as a direct const (0x820E3404 is outside its pool) and pools 2.5/5.0 elsewhere, so one extra lis remains. Double literals, named const locals and g_GlobalConstants were identical; a fake file-scope constants array reaches 35/35 and is not allowed. Blocked by the per-file LTCG constant layout, not source."
       }
     ],
     "src/AI/Mission/AU/cFinalMission.cpp": [
@@ -29782,6 +30092,16 @@
         "address": "0x8246E6E0",
         "size": 8,
         "symbol": "??_EcFinalMission@AI@@WCEI@"
+      },
+      {
+        "address": "0x8246E410",
+        "size": 92,
+        "symbol": "?DeactivateJumpPads@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246E5F8",
+        "size": 76,
+        "symbol": "?IsLocalPlayerNearby@cFinalMission@AI@@UBA"
       }
     ],
     "src/AI/cFreakSniperEvent.cpp": [
@@ -32395,6 +32715,21 @@
         "address": "0x824A8278",
         "size": 80,
         "symbol": "?OnExit@NPCArmedBehaviour@AI@@"
+      },
+      {
+        "address": "0x824A7FF8",
+        "size": 20,
+        "symbol": "?SetTargetAndEnemy@NPCArmedBehaviour@AI@@UAAXPAVcCharacter@CHARACTER@@ABVVec3@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x824A8010",
+        "size": 96,
+        "symbol": "?SetTargetAndEnemy@NPCArmedBehaviour@AI@@UAAXPAVcCharacter@CHARACTER@@ABVVec3@Fun_Runtime@@I@Z"
+      },
+      {
+        "address": "0x824A82C8",
+        "size": 104,
+        "symbol": "?OnDied@NPCArmedBehaviour@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/NPCBehaviour.cpp": [
@@ -33106,6 +33441,83 @@
         "address": "0x824BAA10",
         "size": 8,
         "symbol": "??_EReaper@AI@@WBM@"
+      },
+      {
+        "address": "0x824B2D68",
+        "size": 72,
+        "symbol": "?GetStateReplicationInfo@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B7F50",
+        "size": 40,
+        "symbol": "?RetMaxTargetHeightDelta@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B4C78",
+        "size": 68,
+        "symbol": "?STATE_Attacked_Ambient@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B4CC0",
+        "size": 120,
+        "symbol": "?STATE_Update_FacingUp@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B5518",
+        "size": 12,
+        "symbol": "?ChangeState@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6468",
+        "size": 40,
+        "symbol": "?TryHand2Hand@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6520",
+        "size": 40,
+        "symbol": "?TryAcidFire@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B2CD8",
+        "size": 144,
+        "symbol": "?OnEnterReplicatedState@Reaper@AI@@",
+        "matching": false,
+        "note": "97.2%: 36/36 instructions, register-allocation tie (clrlwi r11,r30,25 vs r11,r11,25); source kept, no fake code."
+      },
+      {
+        "address": "0x824B3058",
+        "size": 80,
+        "symbol": "?STATE_Update_Circling@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B35C0",
+        "size": 92,
+        "symbol": "?STATE_ReachedDestination_Chasing@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B3F40",
+        "size": 124,
+        "symbol": "?STATE_Enter_FiringAcid@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B3FC0",
+        "size": 108,
+        "symbol": "?STATE_Update_FiringAcid@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6010",
+        "size": 56,
+        "symbol": "?HasLoSToTarget@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6548",
+        "size": 160,
+        "symbol": "?OnTargetLost@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B8050",
+        "size": 84,
+        "symbol": "?RetStringForState@Reaper@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Freak/ScroungerKamikaze.cpp": [
@@ -33427,6 +33839,51 @@
         "address": "0x8303B8E8",
         "size": 20,
         "symbol": "??__FScroungerSlingerSpawningRegistrar@AI@@"
+      },
+      {
+        "address": "0x824BE7C0",
+        "size": 68,
+        "symbol": "?InitBehaviour@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BE808",
+        "size": 36,
+        "symbol": "?EnterStateCold@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BE8C0",
+        "size": 72,
+        "symbol": "?GetStateReplicationInfo@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEEA0",
+        "size": 68,
+        "symbol": "?STATE_Update_Chasing@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEEE8",
+        "size": 64,
+        "symbol": "?STATE_Update_Tracking@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEF28",
+        "size": 76,
+        "symbol": "?OnFullBodyAnimFinished@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEF78",
+        "size": 20,
+        "symbol": "?OnDetectedEnemy@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BEF90",
+        "size": 44,
+        "symbol": "?OnHeardSuspiciousSound@ScroungerSlinger@AI@@"
+      },
+      {
+        "address": "0x824BF5A8",
+        "size": 96,
+        "symbol": "?OnCharacterEvent@ScroungerSlinger@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Mission_Specific/TrainingAmbient.cpp": [
@@ -34378,9 +34835,7 @@
       {
         "address": "0x82837F18",
         "size": 160,
-        "symbol": "?MakeNew@cWorldGameObjectPosition@Audio@@",
-        "matching": false,
-        "note": "62.5%: Burn/RuffKing and this factory establish position +0x20, direction +0x30, created flag +0x40, world object +0x44, ID +0x48 (size 0x50). Literal vectors leave scheduling/load differences. g_GlobalConstants scalar constructor arguments reproduce the bytes but reach this file's copy 0x832AA110 where IsA uses 0x830ACBD8; a second global-namespace static (as the reference objects list it) gives two COFF statics both named g_GlobalConstants, which relocs.Obj merges by name, so those probes were removed. Resolve source ownership and COFF identity first; never alias the two addresses as one object"
+        "symbol": "?MakeNew@cWorldGameObjectPosition@Audio@@"
       }
     ],
     "src/VEHICLE_CONTROL/cVehicleCollectionZone.cpp": [
@@ -35187,6 +35642,118 @@
         "address": "0x82538088",
         "size": 92,
         "symbol": "?IsA@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538350",
+        "size": 80,
+        "symbol": "??_GcCwTransCharacter@CHARACTER@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x825383D8",
+        "size": 76,
+        "symbol": "?InitVariables@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538890",
+        "size": 52,
+        "symbol": "?CanUpdate@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538A60",
+        "size": 92,
+        "symbol": "?RetTransformLevel@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82539088",
+        "size": 76,
+        "symbol": "?RetSkill@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x8253A418",
+        "size": 24,
+        "symbol": "?IsProxyPrimaryEquipVisible@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x8253BC18",
+        "size": 40,
+        "symbol": "?RetGroundPositionForMoveTo@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x8253EC58",
+        "size": 8,
+        "symbol": "?RetClass@cCwTransCharacter@CHARACTER@@WPA@"
+      },
+      {
+        "address": "0x8253EC60",
+        "size": 8,
+        "symbol": "?IsA@cCwTransCharacter@CHARACTER@@WPA@"
+      },
+      {
+        "address": "0x8253EC68",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WBI@"
+      },
+      {
+        "address": "0x8253EC70",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WFBA@"
+      },
+      {
+        "address": "0x8253EC78",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WDI@"
+      },
+      {
+        "address": "0x8253EC80",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WBM@"
+      },
+      {
+        "address": "0x8253EC88",
+        "size": 8,
+        "symbol": "?RetClass@cCwTransCharacter@CHARACTER@@WEOA@"
+      },
+      {
+        "address": "0x8253EC90",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WCFA@"
+      },
+      {
+        "address": "0x8253EC98",
+        "size": 8,
+        "symbol": "?IsA@cCwTransCharacter@CHARACTER@@WEOA@"
+      },
+      {
+        "address": "0x8253ECA0",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WCJE@"
+      },
+      {
+        "address": "0x8253ECA8",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacter@CHARACTER@@WBCA@"
+      },
+      {
+        "address": "0x825383A0",
+        "size": 56,
+        "symbol": "?Init@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538548",
+        "size": 72,
+        "symbol": "?ReleaseAttachedVFX@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538590",
+        "size": 72,
+        "symbol": "?TerminateAttachedVFX@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82539DF8",
+        "size": 152,
+        "symbol": "?ResetReplicatedVariables@cCwTransCharacter@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cCharacterInterface.cpp": [
@@ -35507,7 +36074,7 @@
         "size": 104,
         "symbol": "?AddEquipment@cCharacterInterface@CHARACTER@@QAAPAVcEquipment@Equip@@PBD",
         "matching": false,
-        "note": "plain EXACT, LTCG 1/26 words: the out-of-line copy of the inline name form (5 CD2 callers in other files); the single-file LTCG model specializes it for its one visible caller (AddDefaultEquipmentByName passes constants)"
+        "note": "plain EXACT; per-file and whole-program LTCG 1/26 words. LTCG specializes the generic by-name body for AddDefaultEquipmentByName, whose bSetAmmo/nAmmoCount/bInfiniteAmmo are constants; 4 of the 5 real CD2 callers pass dynamic values (0x8283BD70/BDD4/BE30, 0x828BCE7C) but live in unscaffolded auto_02 regions. Named caller locals, forceinline/noinline, callee-side copies and a per-TU out-of-line definition were tried: the last gives per-file EXACT but LNK2005 in the whole-program link (the file is also compiled as a dependency object). Needs a dynamic CD2 caller scaffolded or the COMDAT treated as address-escaped; plain bytes must not change."
       }
     ],
     "src/Prop/cProp.cpp": [
@@ -35847,6 +36414,26 @@
         "address": "0x8272AAC8",
         "size": 104,
         "symbol": "?EnterGhostState@cProp@Prop@@"
+      },
+      {
+        "address": "0x82729D80",
+        "size": 92,
+        "symbol": "?SpawnAttachedVFX@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272A650",
+        "size": 80,
+        "symbol": "?CheckForReplicationActivation@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272B058",
+        "size": 116,
+        "symbol": "?Breakoff@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272C3E0",
+        "size": 8,
+        "symbol": "?RetName@cProp@Prop@@"
       }
     ],
     "src/cCwTransCharacterWrapper.cpp": [
@@ -36031,6 +36618,73 @@
         "address": "0x8253ED08",
         "size": 92,
         "symbol": "?IsA@cCwTransCharacterWrapper@CHARACTER@@"
+      },
+      {
+        "address": "0x8253EEB8",
+        "size": 80,
+        "symbol": "??_GcCwTransCharacterWrapper@CHARACTER@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x8253EF20",
+        "size": 8,
+        "symbol": "?RetClass@cCwTransCharacterWrapper@CHARACTER@@WPA@"
+      },
+      {
+        "address": "0x8253EF28",
+        "size": 8,
+        "symbol": "?IsA@cCwTransCharacterWrapper@CHARACTER@@WPA@"
+      },
+      {
+        "address": "0x8253EF30",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WBI@"
+      },
+      {
+        "address": "0x8253EF38",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WFBA@"
+      },
+      {
+        "address": "0x8253EF40",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WDI@"
+      },
+      {
+        "address": "0x8253EF48",
+        "size": 8,
+        "symbol": "?RetClass@cCwTransCharacterWrapper@CHARACTER@@WEOA@"
+      },
+      {
+        "address": "0x8253EF50",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WBM@"
+      },
+      {
+        "address": "0x8253EF58",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WCFA@"
+      },
+      {
+        "address": "0x8253EF60",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WBBPA@"
+      },
+      {
+        "address": "0x8253EF68",
+        "size": 8,
+        "symbol": "?IsA@cCwTransCharacterWrapper@CHARACTER@@WEOA@"
+      },
+      {
+        "address": "0x8253EF70",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WCJE@"
+      },
+      {
+        "address": "0x8253EF78",
+        "size": 8,
+        "symbol": "??_EcCwTransCharacterWrapper@CHARACTER@@WBCA@"
       }
     ],
     "src/CHARACTER/cCharacter.cpp": [
@@ -36473,7 +37127,7 @@
       {
         "address": "0x82773B48",
         "size": 92,
-        "symbol": "?IsA@cTimeOfDay@"
+        "symbol": "?IsA@cTimeOfDay@Sim@@UBA"
       },
       {
         "address": "0x82774230",
@@ -36490,14 +37144,14 @@
         "size": 84,
         "symbol": "?SetPeriod@cTimeOfDay@Sim@@",
         "matching": false,
-        "note": "Clamp to [0.05, 1440] through RuffKing's reference-returning Clamp: every instruction but the constant load; CD2 loads 1440.0f through LTCG pool anchor 0x820F8C80 (+0x364), which the per-file models load directly (plain 82%, LTCG 20/21 words)"
+        "note": "23.8% plain, 5/21 words per-file LTCG; whole-program LTCG EXACT 21/21. The Clamp body, both stack temporaries, the 0x284 store and both tails are reproduced. CD2 loads 1440.0f through pool anchor 0x820F8C80+0x364; the per-file model puts 1440.0f at __pool@_0 offset 0, which it addresses as lis __pool + lfs __pool (20 words vs CD2's 21). 0.05f is registered direct and no other literal is pooled, so no natural spelling moves 1440 off offset 0; a fake const array is not allowed. Blocked by per-file pool layout/seed ordering."
       },
       {
         "address": "0x82775580",
         "size": 128,
         "symbol": "?RemoveTimeOfDayEvent@cTimeOfDay@Sim@@",
         "matching": false,
-        "note": "plain EXACT (bool result set before erase, as RuffKing's); the per-file LTCG model inlines const_iterator::_Inc (0x827763D0), which CD2 calls (LTCG 3/32 words)"
+        "note": "plain EXACT; per-file and whole-program LTCG 3/32 words. CD2 calls const_iterator::_Inc (0x827763D0) from the loop bottom; both LTCG models inline it, removing the call and changing the 0x90 frame/__savegprlr_27 to a 0x70 frame. while+it++, direct it._Inc() and do/while forms do not change it (do/while also breaks plain). A scratch -inlT80 gives 32/32 but the model uses 104/136. Blocked by the LTCG inlining threshold, not source."
       },
       {
         "address": "0x827762E0",
@@ -38771,6 +39425,31 @@
         "address": "0x824B0CA0",
         "size": 16,
         "symbol": "??_9FreakBase@AI@@$BCDM@AA"
+      },
+      {
+        "address": "0x824B0B48",
+        "size": 44,
+        "symbol": "?RetStringForState@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AE758",
+        "size": 164,
+        "symbol": "?STATE_Update_FacingUp@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AF750",
+        "size": 92,
+        "symbol": "?FaceTarget@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AF7B0",
+        "size": 124,
+        "symbol": "?FaceTargetAndChangeState@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824B0118",
+        "size": 288,
+        "symbol": "?OnAcidSackHit@FreakBase@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Freak/Goliath.cpp": [
@@ -38955,6 +39634,16 @@
         "address": "0x824B12F0",
         "size": 8,
         "symbol": "?RetCorpseFadeOutTimeMillis@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B12C0",
+        "size": 48,
+        "symbol": "?GetStateReplicationInfo@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B12F8",
+        "size": 80,
+        "symbol": "?OnExit@Goliath@AI@@"
       }
     ],
     "src/Anim/cCharacterAnimSetManager.cpp": [
@@ -40302,6 +40991,11 @@
         "address": "0x8263EAF0",
         "size": 92,
         "symbol": "?IsA@cExplosionManager@ExplosionManager@@"
+      },
+      {
+        "address": "0x8263F498",
+        "size": 132,
+        "symbol": "?ReturnExplosive@cExplosionManager@ExplosionManager@@"
       }
     ],
     "src/PHYSICS/cPhysicsUniverse.cpp": [
@@ -40466,6 +41160,11 @@
         "address": "0x8268DA40",
         "size": 92,
         "symbol": "?IsA@cPhysicsUniverse@PHYSICS@@"
+      },
+      {
+        "address": "0x82692958",
+        "size": 124,
+        "symbol": "?SetWheelShape@cPhysicsUniverse@PHYSICS@@"
       }
     ],
     "src/PHYSICS/cWaterProfile.cpp": [
@@ -40839,6 +41538,98 @@
         "address": "0x82731D40",
         "size": 92,
         "symbol": "?IsA@cVehicleDamageProp@Prop@@"
+      },
+      {
+        "address": "0x82731FD0",
+        "size": 80,
+        "symbol": "??_GcVehicleDamageProp@Prop@@UAAPAXI@Z",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x82732020",
+        "size": 8,
+        "symbol": "?HandleRenderableResources@cVehicleDamageProp@Prop@@UAA_NPAVcObjectPrototype@GOM@@@Z"
+      },
+      {
+        "address": "0x82732110",
+        "size": 56,
+        "symbol": "?Term@cVehicleDamageProp@Prop@@UAA?AVRetVal@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x827321E8",
+        "size": 24,
+        "symbol": "?RetVehicle@cVehicleDamageProp@Prop@@UAAPAVcVehicle@Vehicle@@XZ"
+      },
+      {
+        "address": "0x82732350",
+        "size": 4,
+        "symbol": "?Slot13@cVehicleDamageProp@Prop@@"
+      },
+      {
+        "address": "0x82732458",
+        "size": 4,
+        "symbol": "?Slot24@cVehicleDamageProp@Prop@@"
+      },
+      {
+        "address": "0x82732A00",
+        "size": 4,
+        "symbol": "?vf92@cVehicleDamageProp@Prop@@UAAXXZ"
+      },
+      {
+        "address": "0x82732B78",
+        "size": 8,
+        "symbol": "?IsA@cVehicleDamageProp@Prop@@WPA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x82732B80",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WBI@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732B88",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WFBA@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732B90",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WDI@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732B98",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WBM@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732BA0",
+        "size": 8,
+        "symbol": "?RetClass@cVehicleDamageProp@Prop@@WEOA@BAABVcClass@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x82732BA8",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WCFA@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732BB0",
+        "size": 8,
+        "symbol": "?IsA@cVehicleDamageProp@Prop@@WEOA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x82732BB8",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WCJE@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732BC0",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WBCA@AAPAXI@Z"
+      },
+      {
+        "address": "0x82732BC8",
+        "size": 8,
+        "symbol": "??_EcVehicleDamageProp@Prop@@WHKM@AAPAXI@Z"
       }
     ],
     "src/Prop/Constrained/cHingedProp.cpp": [
@@ -42403,7 +43194,7 @@
         "size": 240,
         "symbol": "?MakeNew@cGasCanister@Prop@@",
         "matching": false,
-        "note": "19.7%: identity matrix and defaults reconstructed; forcing the constructor inline restores its stores, but constant loads and scheduling differ. search, scalar defaults in the constructor body and the reference SetIdentity helper change nothing"
+        "note": "24.2% plain, 58/60 words LTCG: the complete shape is reproduced (new 0x560, cPropPrototype call, both vptrs, -1 at 0x4F0, twelve identity-matrix stores, five scalar stores). Only two constant loads differ: CD2 places 5.0f at anchor 0x820EA99C offset 0 and 0.04f in a separate .data literal 0x832B6B2C; the per-file model registers 5.0f as a direct const (0x82000444) and pools 50/40/15/0.04 together, forcing r10 for 0.04 and r8 for 5.0 instead of CD2's r8/r7. inline vs __forceinline, body scalars, init-list order and literal spellings stay 58/60; blocked by the per-file LTCG constant model."
       }
     ],
     "src/Prop/Custom/cHingedSpawnDoor.cpp": [
@@ -42547,6 +43338,122 @@
         "address": "0x82744988",
         "size": 92,
         "symbol": "?IsA@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744AB8",
+        "size": 68,
+        "symbol": "?GoToSpawnDoorState@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744B00",
+        "size": 72,
+        "symbol": "?IsInSpawnDoorState@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744C78",
+        "size": 80,
+        "symbol": "?RetSTATE_SpawnDoor@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744CC8",
+        "size": 260,
+        "symbol": "??0cHingedSpawnDoor@Prop@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x82744DD0",
+        "size": 80,
+        "symbol": "??_GcHingedSpawnDoor@Prop@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x82744E20",
+        "size": 44,
+        "symbol": "?GoToInitialState@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744E50",
+        "size": 40,
+        "symbol": "?IsAIEntityOwner@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744E78",
+        "size": 16,
+        "symbol": "?Init@cHingedSpawnDoorPrototype@cHingedSpawnDoor@Prop@@"
+      },
+      {
+        "address": "0x82744FB8",
+        "size": 92,
+        "symbol": "?LeavePhysicalState@STATE_SpawnDoor@cHingedSpawnDoor@Prop@@UAAXPAVcStateMachine@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x827450A8",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WCFA@AA"
+      },
+      {
+        "address": "0x827450C0",
+        "size": 8,
+        "symbol": "?IsA@cHingedSpawnDoor@Prop@@WEOA@BA"
+      },
+      {
+        "address": "0x827450C8",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WCJE@AA"
+      },
+      {
+        "address": "0x827450D0",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WBCA@AA"
+      },
+      {
+        "address": "0x827450D8",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WHKM@AA"
+      },
+      {
+        "address": "0x827450E0",
+        "size": 8,
+        "symbol": "?RetClass@cHingedSpawnDoor@Prop@@WPA@BA"
+      },
+      {
+        "address": "0x827450E8",
+        "size": 8,
+        "symbol": "?IsA@cHingedSpawnDoor@Prop@@WPA@BA"
+      },
+      {
+        "address": "0x827450F0",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WBI@AA"
+      },
+      {
+        "address": "0x827450F8",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WFBA@AA"
+      },
+      {
+        "address": "0x82745100",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WDI@AA"
+      },
+      {
+        "address": "0x82745108",
+        "size": 8,
+        "symbol": "?RetClass@cHingedSpawnDoor@Prop@@WEOA@BA"
+      },
+      {
+        "address": "0x82745110",
+        "size": 8,
+        "symbol": "??_EcHingedSpawnDoor@Prop@@WBM@AA"
+      },
+      {
+        "address": "0x82744BE8",
+        "size": 140,
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedSpawnDoor@Prop@@@Fun_Runtime@@",
+        "matching": false,
+        "note": "5.7%: CD2 inlines the single-use CreateScriptMethod factory; the shared out-of-line stub cannot reproduce it. Real compiling source retained."
       }
     ],
     "src/Prop/Custom/cSearchLight.cpp": [
@@ -43639,6 +44546,16 @@
         "address": "0x827A0B38",
         "size": 92,
         "symbol": "?IsA@cOutlines@VFX@@"
+      },
+      {
+        "address": "0x827A3390",
+        "size": 60,
+        "symbol": "?EnableAfterlightTiming@cOutlines@VFX@@"
+      },
+      {
+        "address": "0x827A3F30",
+        "size": 44,
+        "symbol": "?SetOutlineMode@VFX@@YAXPAXPA_W@Z"
       }
     ],
     "src/VFX/cProjectedDecal.cpp": [
@@ -43827,6 +44744,26 @@
         "address": "0x827A55E0",
         "size": 92,
         "symbol": "?IsA@cProjectedDecal@VFX@@"
+      },
+      {
+        "address": "0x827A9418",
+        "size": 56,
+        "symbol": "?SetDecalFalloff@cProjectedDecal@VFX@@"
+      },
+      {
+        "address": "0x827A9450",
+        "size": 76,
+        "symbol": "?SetDecalRange@cProjectedDecal@VFX@@"
+      },
+      {
+        "address": "0x827A94A0",
+        "size": 56,
+        "symbol": "?SetDecalFade@cProjectedDecal@VFX@@"
+      },
+      {
+        "address": "0x827A94D8",
+        "size": 60,
+        "symbol": "?Pause@cProjectedDecal@VFX@@"
       }
     ],
     "src/VFX/cSkidMarks.cpp": [
@@ -44163,6 +45100,21 @@
         "address": "0x83042F58",
         "size": 12,
         "symbol": "??__FcGlobalLightManagerRegistrar@VFX@@"
+      },
+      {
+        "address": "0x827FB808",
+        "size": 240,
+        "symbol": "?FadeIn@cGlobalLight@VFX@@"
+      },
+      {
+        "address": "0x827FC4A8",
+        "size": 84,
+        "symbol": "?InitOccludedLight@cGlobalLightManager@VFX@@"
+      },
+      {
+        "address": "0x827FC2F0",
+        "size": 188,
+        "symbol": "?AddOccludedLight@cGlobalLightManager@VFX@@"
       }
     ],
     "src/Audio/cVOAScheduler.cpp": [
@@ -45112,6 +46064,26 @@
         "address": "0x8252CD18",
         "size": 92,
         "symbol": "?IsA@cVirtualCamera@unknown@@"
+      },
+      {
+        "address": "0x8252D5A8",
+        "size": 20,
+        "symbol": "?vf141@cVirtualCamera@unknown@@"
+      },
+      {
+        "address": "0x825342D0",
+        "size": 40,
+        "symbol": "?SetCameraMode15@unknown@@"
+      },
+      {
+        "address": "0x825343A8",
+        "size": 84,
+        "symbol": "?SelectLocalPlayerCamera@unknown@@"
+      },
+      {
+        "address": "0x82534858",
+        "size": 48,
+        "symbol": "?ToggleCameraFlag@unknown@@"
       }
     ],
     "src/Equip/cEquipment.cpp": [
@@ -45556,6 +46528,16 @@
         "address": "0x82605A18",
         "size": 28,
         "symbol": "?GetVisibility@cEquipment@Equip@@"
+      },
+      {
+        "address": "0x826050D0",
+        "size": 88,
+        "symbol": "?ResetToFree@cEquipment@Equip@@"
+      },
+      {
+        "address": "0x82605F70",
+        "size": 92,
+        "symbol": "?ClearCampaignPickupStatus@cEquipment@Equip@@"
       }
     ],
     "src/Equip/Weapon/cCWWeapon.cpp": [
@@ -45977,6 +46959,21 @@
         "address": "0x826088D8",
         "size": 88,
         "symbol": "?WaterExitAudio@cCWWeapon@Equip@@"
+      },
+      {
+        "address": "0x82608168",
+        "size": 148,
+        "symbol": "?Init@cCWWeapon@Equip@@"
+      },
+      {
+        "address": "0x82608298",
+        "size": 4,
+        "symbol": "?HandleRenderableResources@cDynamicBody@PHYSICS@@"
+      },
+      {
+        "address": "0x826087E8",
+        "size": 76,
+        "symbol": "?vf405@cCWWeapon@Equip@@"
       }
     ],
     "src/cBoostPack.cpp": [
@@ -46523,6 +47520,26 @@
         "address": "0x8260BB20",
         "size": 92,
         "symbol": "?IsA@cMag@Equip@@"
+      },
+      {
+        "address": "0x8260D118",
+        "size": 72,
+        "symbol": "?NowStuck@cMag@Equip@@"
+      },
+      {
+        "address": "0x8260D160",
+        "size": 72,
+        "symbol": "?Unstick@cMag@Equip@@"
+      },
+      {
+        "address": "0x8260D528",
+        "size": 84,
+        "symbol": "?ReplicateInitialFields@cMag@Equip@@"
+      },
+      {
+        "address": "0x8260D580",
+        "size": 84,
+        "symbol": "?ReplicateFields@cMag@Equip@@"
       }
     ],
     "src/Equip/Gadget/cPortableLaunchPad.cpp": [
@@ -46718,7 +47735,7 @@
         "size": 216,
         "symbol": "??0cPortableLaunchPad@Equip@@",
         "matching": false,
-        "note": "99.1% (48/54 words): calls, fields and every vptr exact; only the vptr store for the 0x420 subobject is scheduled before 0x250/0x294 where CD2 stores it after them; search finds nothing"
+        "note": "88.9% plain and LTCG (48/54 words): calls, all fields and 12 vptr stores are instruction-identical. Only three independent vptr store pairs are ordered 0x420,0x250,0x294 where CD2 orders 0x250,0x294,0x420. Layout was verified with /d1reportSingleClassLayout (size 0xCA0, m_pTarget 0xAE0, m_nReplicatedTargetID 0xAF0, m_LaunchPad 0xB00). c2scope c2sched shows the post-regalloc scheduler hoists 0x420 because the cPositionalProxy table and the later addi of cLaunchPad's this both use r3; explicit ctor forms, align(16), an external base ctor and search do not change it. Scheduler tie-break, no source lever."
       },
       {
         "address": "0x8260E8B0",
@@ -49013,6 +50030,16 @@
         "address": "0x82623E40",
         "size": 8,
         "symbol": "?IsA@cSticklerGrenade@unknown@@WPA@"
+      },
+      {
+        "address": "0x82623758",
+        "size": 92,
+        "symbol": "?TickUpdate@cSticklerGrenade@unknown@@"
+      },
+      {
+        "address": "0x82623B60",
+        "size": 92,
+        "symbol": "?TriggerEnterWater@cSticklerGrenade@unknown@@"
       }
     ],
     "src/Equip/DLCWeapons/cFlocketLauncher.cpp": [
@@ -49673,6 +50700,16 @@
         "address": "0x82635490",
         "size": 92,
         "symbol": "?IsA@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82635B58",
+        "size": 104,
+        "symbol": "?Init@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638810",
+        "size": 72,
+        "symbol": "?BeginAttack@cSucknBlowGun@unknown@@"
       }
     ],
     "src/Equip/Weapon/cFlakCannon.cpp": [
@@ -50618,6 +51655,11 @@
         "address": "0x82684698",
         "size": 4,
         "symbol": "?HandleAttributes@cBodyPrototype@cBody@PHYSICS@@"
+      },
+      {
+        "address": "0x826846A0",
+        "size": 36,
+        "symbol": "?IsValidCollisionData@cBodyPrototype@cBody@PHYSICS@@"
       }
     ],
     "src/cPhantomBody.cpp": [
@@ -50981,6 +52023,165 @@
         "address": "0x826AB460",
         "size": 92,
         "symbol": "?IsA@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AB528",
+        "size": 60,
+        "symbol": "?SpawnFromPrototype@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AB568",
+        "size": 8,
+        "symbol": "?vf328@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826AB570",
+        "size": 8,
+        "symbol": "?vf329@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826AB578",
+        "size": 8,
+        "symbol": "?vf330@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826AB580",
+        "size": 8,
+        "symbol": "?vf331@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826AB588",
+        "size": 8,
+        "symbol": "?vf337@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826AB770",
+        "size": 80,
+        "symbol": "??_GcTransformingCar@unknown@@UAAPAXI@Z",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x826ABB80",
+        "size": 80,
+        "symbol": "?LeavePhysicalState@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826ABBD0",
+        "size": 80,
+        "symbol": "?Term@cTransformingCar@unknown@@UAA?AVRetVal@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826ABC20",
+        "size": 4,
+        "symbol": "?Slot13@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B00A0",
+        "size": 104,
+        "symbol": "?EnterPhysicalState@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B0190",
+        "size": 96,
+        "symbol": "?vf19@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B1A40",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDGFI@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A50",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDLFA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A58",
+        "size": 8,
+        "symbol": "?IsA@cTransformingCar@unknown@@WDLFA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x826B1A60",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDGHI@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A68",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDGFM@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A70",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDGEA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A78",
+        "size": 8,
+        "symbol": "?RetClass@cTransformingCar@unknown@@WDHGA@BAABVcClass@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826B1A80",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDIJA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1A98",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDINE@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1AA0",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDHGA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1AA8",
+        "size": 8,
+        "symbol": "?IsA@cTransformingCar@unknown@@WDHGA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x826B1AB8",
+        "size": 8,
+        "symbol": "??_EcTransformingCar@unknown@@WDNOM@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B1AC8",
+        "size": 8,
+        "symbol": "?LeavePhysicalState@cTransformingCar@unknown@@WDGEA@AAXXZ"
+      },
+      {
+        "address": "0x826AB7C0",
+        "size": 564,
+        "symbol": "??1cTransformingCar@unknown@@",
+        "matching": false,
+        "note": "Empty out-of-line WIP destructor: emits the exact deleting wrapper 0x826AB770 and adjustor thunks; real body (9 calls) not modelled."
+      },
+      {
+        "address": "0x826AB590",
+        "size": 88,
+        "symbol": "?RetRampForceMagnitude@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AB5E8",
+        "size": 88,
+        "symbol": "?RetRampForceSpeedThreshold@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AB6B8",
+        "size": 8,
+        "symbol": "?vf339@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AEF70",
+        "size": 64,
+        "symbol": "?IsExhaustActive@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B0CE8",
+        "size": 4,
+        "symbol": "?GetWorldAABB@cTransformingCar@unknown@@"
       }
     ],
     "src/cTransformingTruck.cpp": [
@@ -51170,6 +52371,120 @@
         "address": "0x826B2318",
         "size": 4,
         "symbol": "?Slot13@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B1C68",
+        "size": 12,
+        "symbol": "?vf332@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826B1C78",
+        "size": 20,
+        "symbol": "?vf335@cTransforming@unknown@@"
+      },
+      {
+        "address": "0x826B1C90",
+        "size": 4,
+        "symbol": "?vf338@cTransformingTruck@unknown@@UAAXXZ"
+      },
+      {
+        "address": "0x826B1FC0",
+        "size": 80,
+        "symbol": "??_GcTransformingTruck@unknown@@UAAPAXI@Z",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x826B22C8",
+        "size": 80,
+        "symbol": "?Term@cTransformingTruck@unknown@@UAA?AVRetVal@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826B5BC8",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDGFM@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5BD0",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDGEA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5BD8",
+        "size": 8,
+        "symbol": "?RetClass@cTransformingTruck@unknown@@WDHGA@BAABVcClass@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826B5BE0",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDIJA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5BF8",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDINE@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5C00",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDHGA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5C08",
+        "size": 8,
+        "symbol": "?IsA@cTransformingTruck@unknown@@WDHGA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x826B5C10",
+        "size": 8,
+        "symbol": "?RetClass@cTransformingTruck@unknown@@WDGHA@BAABVcClass@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826B5C20",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDNOM@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5C50",
+        "size": 8,
+        "symbol": "?RetClass@cTransformingTruck@unknown@@WDLFA@BAABVcClass@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826B5C68",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDGFI@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5C70",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDLFA@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B5C78",
+        "size": 8,
+        "symbol": "?IsA@cTransformingTruck@unknown@@WDLFA@BA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x826B5C80",
+        "size": 8,
+        "symbol": "??_EcTransformingTruck@unknown@@WDGHI@AAPAXI@Z"
+      },
+      {
+        "address": "0x826B2010",
+        "size": 276,
+        "symbol": "??1cTransformingTruck@unknown@@",
+        "matching": false,
+        "note": "Empty out-of-line WIP destructor: emits the exact deleting wrapper 0x826B1FC0 and adjustor thunks; real body (5 calls) not modelled."
+      },
+      {
+        "address": "0x826B1C98",
+        "size": 88,
+        "symbol": "?RetRamExplosionSpeedThreshold@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B1CF0",
+        "size": 16,
+        "symbol": "?vf146@cTransformingTruck@unknown@@"
       }
     ],
     "src/cWeaponisedHelicopter.cpp": [
@@ -51412,6 +52727,25 @@
         "address": "0x830409B0",
         "size": 20,
         "symbol": "??__FcWeaponisedHelicopterSpawningRegistrar@unknown@@"
+      },
+      {
+        "address": "0x826E1B68",
+        "size": 4,
+        "symbol": "?Slot13@cWeaponisedHelicopter@unknown@@UAAXXZ"
+      },
+      {
+        "address": "0x826E1C78",
+        "size": 104,
+        "symbol": "?Init@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z",
+        "matching": false,
+        "note": "Override keeps CD2's slot; WIP base delegation, missing weapon setup 0x826E1DB0 (7.7%)."
+      },
+      {
+        "address": "0x826E1D40",
+        "size": 64,
+        "symbol": "?Reinitialise@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z",
+        "matching": false,
+        "note": "Override keeps CD2's slot; WIP base delegation, same missing weapon setup (6.2%)."
       }
     ],
     "src/cAgencyATV.cpp": [
@@ -51591,6 +52925,123 @@
         "address": "0x826E2310",
         "size": 92,
         "symbol": "?IsA@cAgencyATV@unknown@@"
+      },
+      {
+        "address": "0x826E34E0",
+        "size": 80,
+        "symbol": "??_GcAgencyATV@unknown@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x826E5440",
+        "size": 100,
+        "symbol": "?IsOkToInteract@cAgencyATV@unknown@@"
+      },
+      {
+        "address": "0x826E9800",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WCJE@"
+      },
+      {
+        "address": "0x826E9808",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WBCA@"
+      },
+      {
+        "address": "0x826E9810",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WHKM@"
+      },
+      {
+        "address": "0x826E9818",
+        "size": 8,
+        "symbol": "?RetClass@cAgencyATV@unknown@@WPA@"
+      },
+      {
+        "address": "0x826E9820",
+        "size": 8,
+        "symbol": "?IsA@cAgencyATV@unknown@@WPA@"
+      },
+      {
+        "address": "0x826E9828",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WBI@"
+      },
+      {
+        "address": "0x826E9830",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WFBA@"
+      },
+      {
+        "address": "0x826E9838",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WDI@"
+      },
+      {
+        "address": "0x826E9840",
+        "size": 8,
+        "symbol": "?RetClass@cAgencyATV@unknown@@WEOA@"
+      },
+      {
+        "address": "0x826E9848",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WBM@"
+      },
+      {
+        "address": "0x826E9850",
+        "size": 8,
+        "symbol": "??_EcAgencyATV@unknown@@WCFA@"
+      },
+      {
+        "address": "0x826E9858",
+        "size": 8,
+        "symbol": "?IsA@cAgencyATV@unknown@@WEOA@"
+      },
+      {
+        "address": "0x826E3530",
+        "size": 380,
+        "symbol": "??1cAgencyATV@unknown@@",
+        "matching": false,
+        "note": "Empty WIP body kept to emit the class vtable; ??_G and the 12 adjustor thunks are exact. Real destructor body not recovered (2.6% earlier probes)."
+      },
+      {
+        "address": "0x826E54A8",
+        "size": 92,
+        "symbol": "?Init@cAgencyATV@unknown@@",
+        "matching": false,
+        "note": "39.1%: call target and frame right, but the ResetState call is elided while our WIP ResetState is empty."
+      },
+      {
+        "address": "0x826E5508",
+        "size": 92,
+        "symbol": "?Reinitialise@cAgencyATV@unknown@@",
+        "matching": false,
+        "note": "39.1%: call target and frame right, ResetState call elided while our WIP ResetState is empty."
+      },
+      {
+        "address": "0x826E5568",
+        "size": 92,
+        "symbol": "?Slot37@cAgencyATV@unknown@@",
+        "matching": false,
+        "note": "39.1%: call target and frame right, ResetState call elided while our WIP ResetState is empty."
+      },
+      {
+        "address": "0x826E8CC0",
+        "size": 124,
+        "symbol": "?ResetState@cAgencyATV@unknown@@",
+        "matching": false,
+        "note": "Empty WIP body (descriptive name ours) kept so the three wrappers emit an out-of-line call; CD2 body not recovered."
+      },
+      {
+        "address": "0x826E8C68",
+        "size": 88,
+        "symbol": "?ReplicateInitialFields@cAgencyATV@unknown@@UAAXXZ"
+      },
+      {
+        "address": "0x826E91B8",
+        "size": 140,
+        "symbol": "?ReplicateFields@cAgencyATV@unknown@@UAAXXZ"
       }
     ],
     "src/Vehicle/Agency/cAgencyBuggy.cpp": [
@@ -51806,7 +53257,7 @@
         "size": 144,
         "symbol": "?MakeNew@cAgencyBuggy@Vehicle@@",
         "matching": false,
-        "note": "36.1%: RuffKing's cAgencyBuggyPrototype is modelled (0x4C0/0x540/0x544, size 0x550). CD2 zeroes the 128-byte suspension block with an inline 16-doubleword stdu loop; value-initialisation and a body memset both compile to a memset call Lab 2026-11-29: c2 emits the counted stdu zero loop only for a value-initialised aggregate temporary (T(), then copied with a memcpy call) or an explicit loop of 64-bit zero stores; memset, XMemSet, member value-initialisation (m_BuggySusp()) and placement value-init stay calls in plain and LTCG builds, also with the class aligned to 8 or 16. CD2 zeroes in place and reuses the zero register for +0x540/+0x544."
+        "note": "36.1% plain, 13/36 words LTCG: new 0x550, the base ctor call, vptrs at 0/+0x18, zeroing of the 128-byte suspension block, m_pTurretWeaponPrototype 0x540 and m_bTurretDataChanged 0x544 are reproduced (block currently zeroed by bl memset). CD2 inlines the zero loop (li 0x10, addi +0x4b8, mtctr/stdu/bdnz); the per-file harness links memset/memcpy as stubs, so member init-list/body assignment/value-init/placement-new/for-loop and XMemSet all emit a call or a stack temp+memcpy. A raw 64-bit loop needs a fake union view and was rejected. Needs whole-program LTCG memset inlining."
       }
     ],
     "src/Vehicle/Agency/cAgencySports.cpp": [
@@ -52285,6 +53736,143 @@
         "address": "0x826EDA00",
         "size": 92,
         "symbol": "?IsA@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826EF500",
+        "size": 80,
+        "symbol": "??_GcAgencySquadChopper@unknown@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x826F5A98",
+        "size": 80,
+        "symbol": "?LeaveRenderableState@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F7B10",
+        "size": 4,
+        "symbol": "?vf341@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F91B0",
+        "size": 96,
+        "symbol": "?ReenterPhysicalState@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826FB8F8",
+        "size": 8,
+        "symbol": "?RetClass@cAgencySquadChopper@unknown@@WPA@"
+      },
+      {
+        "address": "0x826FB900",
+        "size": 8,
+        "symbol": "?IsA@cAgencySquadChopper@unknown@@WPA@"
+      },
+      {
+        "address": "0x826FB908",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WBI"
+      },
+      {
+        "address": "0x826FB910",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WFBA@"
+      },
+      {
+        "address": "0x826FB918",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WDI@"
+      },
+      {
+        "address": "0x826FB920",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WBM@"
+      },
+      {
+        "address": "0x826FB928",
+        "size": 8,
+        "symbol": "?RetClass@cAgencySquadChopper@unknown@@WEOA@"
+      },
+      {
+        "address": "0x826FB930",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WCFA@"
+      },
+      {
+        "address": "0x826FB938",
+        "size": 8,
+        "symbol": "?IsA@cAgencySquadChopper@unknown@@WEOA@"
+      },
+      {
+        "address": "0x826FB940",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WCJE@"
+      },
+      {
+        "address": "0x826FB948",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WBCA@"
+      },
+      {
+        "address": "0x826FB950",
+        "size": 8,
+        "symbol": "??_EcAgencySquadChopper@unknown@@WHKM@"
+      },
+      {
+        "address": "0x826EFB58",
+        "size": 308,
+        "symbol": "??1cAgencySquadChopper@unknown@@",
+        "matching": false,
+        "note": "Empty WIP body kept to emit the class vtable; ??_G and adjustor thunks are exact. Real destructor body not recovered (10.4%)."
+      },
+      {
+        "address": "0x826F5AE8",
+        "size": 360,
+        "symbol": "?ReplicateInitialFields@cAgencySquadChopper@unknown@@UAAXXZ",
+        "matching": false,
+        "note": "Override keeps CD2's replication table slot; body not reconstructed (base call only), WIP."
+      },
+      {
+        "address": "0x826F5C58",
+        "size": 528,
+        "symbol": "?ReplicateFields@cAgencySquadChopper@unknown@@UAAXXZ",
+        "matching": false,
+        "note": "Override keeps CD2's replication table slot; body not reconstructed (base call only), WIP."
+      },
+      {
+        "address": "0x826EFC90",
+        "size": 360,
+        "symbol": "?HandleEvents@cAgencySquadChopper@unknown@@UAAXAAVCMsg@RWS@@@Z",
+        "matching": false,
+        "note": "Override keeps CD2's CEventHandler slot; body handles chopper event IDs and is not reconstructed, WIP."
+      },
+      {
+        "address": "0x826EDB78",
+        "size": 52,
+        "symbol": "?vf322@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826EF708",
+        "size": 68,
+        "symbol": "?vf437@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F5E68",
+        "size": 48,
+        "symbol": "?ProcessDynamicObjectTerm@cAgencySquadChopper@unknown@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the base cNetDynamicBody::ProcessDynamicObjectTerm reference conflicts with cFlocket's unmodelled override (CD2 0x82689CE8); WIP until that override is modelled."
+      },
+      {
+        "address": "0x826F8000",
+        "size": 96,
+        "symbol": "?TerminatePintleMounts@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F93D8",
+        "size": 88,
+        "symbol": "?ReleaseBladePhantom@cAgencySquadChopper@unknown@@"
       }
     ],
     "src/Vehicle/Agency/cAgencySUV.cpp": [
@@ -52678,6 +54266,11 @@
         "address": "0x826FC650",
         "size": 92,
         "symbol": "?IsA@cAgencyTank@Vehicle@@"
+      },
+      {
+        "address": "0x826FD3F0",
+        "size": 8,
+        "symbol": "?vf392@cAgencyTank@Vehicle@@"
       }
     ],
     "src/PHYSICS/cWaterZone.cpp": [
@@ -54308,6 +55901,28 @@
         "address": "0x8273FAA8",
         "size": 92,
         "symbol": "?IsA@cSupplyEntryPoint@unknown@@"
+      },
+      {
+        "address": "0x8273FB08",
+        "size": 140,
+        "symbol": "?MakeNew@cSupplyEntryPoint@unknown@@"
+      },
+      {
+        "address": "0x8273FC88",
+        "size": 12,
+        "symbol": "?RetPrototypeStateFlag@cSupplyEntryPoint@unknown@@"
+      },
+      {
+        "address": "0x8273FFF8",
+        "size": 12,
+        "symbol": "?ClearStateFlag@cSupplyEntryPoint@unknown@@"
+      },
+      {
+        "address": "0x82740710",
+        "size": 324,
+        "symbol": "?HandleAttributes@cSupplyEntryPointPrototype@cSupplyEntryPoint@unknown@@UAAXABVCAttributePacket@RWS@@@Z",
+        "matching": false,
+        "note": "98.8% (80/81 words): one immediate differs (CD2 addi r10,r11,0xff vs subi r10,r11,1); the override keeps CD2's prototype slot 1 correct; all source variants of the -1/+255 form collapse to the other spelling."
       }
     ],
     "src/cTeleporterDoor.cpp": [
@@ -55225,7 +56840,7 @@
         "size": 260,
         "symbol": "??1cScriptManager@unknown@@",
         "matching": false,
-        "note": "17.9%: 32 cStringc at +0x80 and the search-path vector at +0x418 established. The compiler's vector-destruction helper passes allocator/tag arguments absent from CD2's two-argument helper, and the frame and singleton/vptr scheduling differ; standard and Fun_Runtime allocators and search do not resolve it"
+        "note": "17.9% plain, 28/65 words per-file LTCG; whole-program LTCG EXACT 65/65. CD2 inlines the compiler-generated array destructor for m_ScriptNames[32] (32-iteration loop); the per-file model calls ??_I@... and uses a 144-byte frame. A scratch threshold sweep gives 28/65 at -inlT104 and EXACT from -inlT105; the model computes 104 (CD2_INLT 136 minus the smallest bracket's 32). cVector vs std::vector, dependency composition and the allocator/tag ABI were ruled out. Needs the model's inline option fixed (maintainer tool); then the unchanged source would be LTCG EXACT with \"ltcg\": true."
       }
     ],
     "src/CCarController.cpp": [
@@ -56706,6 +58321,11 @@
         "address": "0x8289CE68",
         "size": 92,
         "symbol": "?IsA@cFrontEndAgent@CHARACTER@@"
+      },
+      {
+        "address": "0x8289D6A8",
+        "size": 4,
+        "symbol": "?HandleRenderableResources@cFrontEndAgent@CHARACTER@@"
       }
     ],
     "src/Equip/Weapon/cHWProjectile.cpp": [
@@ -56950,6 +58570,16 @@
         "address": "0x8262AEB0",
         "size": 52,
         "symbol": "?SetStatus@cHWProjectile@Equip@@"
+      },
+      {
+        "address": "0x8262A778",
+        "size": 88,
+        "symbol": "?MakeNew@cHWProjectile@Equip@@"
+      },
+      {
+        "address": "0x8262D840",
+        "size": 16,
+        "symbol": "?Init@cHWProjectilePrototype@Equip@@"
       }
     ],
     "src/Vehicle/cVehicle.cpp": [
@@ -57400,21 +59030,17 @@
         "size": 592,
         "symbol": "??1cVehicle@Vehicle@@",
         "matching": false,
-        "note": "97.3% (147/148 words): RuffKing's body (UnLinkMsg/UnRegisterMsg) over the modelled members. CD2 keeps cLinkedListItem's table address in r5 across the call to cDamageMorphManager::ClearMorphSections (0x825FC728, a leaf in unscaffolded text), which only whole-program LTCG allows: match ClearMorphSections first. It emits the vtable (the deleting destructor and 11 thunks are EXACT)"
+        "note": "38.5% plain, 144/148 words LTCG: 13 vptr restores, UnLinkMsg/UnRegisterMsg, the string/turret/seat/message/safe-pointer destruction and the inlined cDamageMorphManager destructor are reproduced. The four differing words are the register holding cLinkedListItem's table: CD2 uses r5 across bl 0x825FC728 (ClearMorphSections), which LTCG proved preserves r5; the per-file model stubs the unmatched callee with blr and must use callee-saved r30. A /GL known-body diagnostic chose r9, confirming interprocedural callee knowledge. Needs 0x825FC728 matched/scaffolded."
       },
       {
         "address": "0x826D4DB0",
         "size": 64,
-        "symbol": "?RetCollisionLayer@cVehicle@Vehicle@@",
-        "matching": false,
-        "note": "plain EXACT, LTCG 3/16 words: the single-file model inlines IsInVehicle into its only visible caller; its other CD2 caller (0x82711F00, cUniqueStuntZone.cpp) is unmatched"
+        "symbol": "?RetCollisionLayer@cVehicle@Vehicle@@"
       },
       {
         "address": "0x826D51B0",
         "size": 120,
-        "symbol": "?IsInVehicle@cVehicle@Vehicle@@",
-        "matching": false,
-        "note": "plain EXACT, LTCG 4/30 words: as RetCollisionLayer"
+        "symbol": "?IsInVehicle@cVehicle@Vehicle@@"
       },
       {
         "address": "0x826CFE90",
@@ -57471,6 +59097,16 @@
         "address": "0x826D2F68",
         "size": 128,
         "symbol": "?SpawnAttachedVFX@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D7EB8",
+        "size": 232,
+        "symbol": "?HandleInteraction@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D94F8",
+        "size": 192,
+        "symbol": "?IsPlayerInVehicle@cVehicle@Vehicle@@"
       }
     ],
     "src/Vehicle/cVehicleController.cpp": [
@@ -58246,6 +59882,16 @@
         "address": "0x8261F720",
         "size": 56,
         "symbol": "?CanReleaseNetOwnershipOnInitMsg@cGrenade@Equip@@"
+      },
+      {
+        "address": "0x8261E5D8",
+        "size": 56,
+        "symbol": "?Slot13@cGrenade@Equip@@"
+      },
+      {
+        "address": "0x8261F2C0",
+        "size": 20,
+        "symbol": "?vf421@cGrenade@Equip@@"
       }
     ],
     "src/Equip/Weapon/cCWHeavyWeapon.cpp": [
@@ -59578,6 +61224,11 @@
         "address": "0x826B5CB8",
         "size": 92,
         "symbol": "?IsA@cCar@Vehicle@@"
+      },
+      {
+        "address": "0x826B7540",
+        "size": 116,
+        "symbol": "?RetPointOfInterest@cCar@Vehicle@@"
       }
     ],
     "src/Vehicle/Agency/cAgencyCar.cpp": [
@@ -60125,7 +61776,7 @@
         "size": 200,
         "symbol": "??1cParticleEffectResourceHolder@VFX@@",
         "matching": false,
-        "note": "90.0% (45/50 words): five register differences in the repeated vector size test; default versus packet constructor signatures and search do not resolve it"
+        "note": "90.0% plain and LTCG (45/50 words): all five vtable restores, the pre-loop size() guard, loop body, vector deallocate, three null stores and the base-destructor tail call are reproduced. First difference 0x827EEC14: the post-call re-read size() scratch registers (CD2 reuses r11; ours r10/r9/r8/r7). ++i, i++, i += 1, i != size, size() > i, predeclared/while variants, size_type/int counters, locals and search all give the same 50 words. Whole-program is also 45/50. Blocked on the Xbox 360 scratch-register allocator (c2scope `scratch` is not ported)."
       }
     ],
     "src/GameManagement/cTeamDeathMatchGameModePrototype.cpp": [
@@ -60939,6 +62590,38 @@
         "address": "0x82552100",
         "size": 16,
         "symbol": "?Init@cCharacterMotionPrototype@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x8254FF30",
+        "size": 16,
+        "symbol": "?vf335@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x825516B8",
+        "size": 20,
+        "symbol": "?vf319@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x82551910",
+        "size": 80,
+        "symbol": "?SetEffectsVelocity@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x82551960",
+        "size": 80,
+        "symbol": "?AddEffectsVelocity@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x82551A60",
+        "size": 92,
+        "symbol": "?RetEffectsYVelocity@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x825512C0",
+        "size": 84,
+        "symbol": "?IsUsingRagdollPosition@cCharacterMotion@CHARACTER@@",
+        "matching": false,
+        "note": "Natural source retained; CD2 rechecks the ragdoll position redundantly, ours 0% plain; source compiles, no fake code."
       }
     ],
     "src/Equip/Weapon/cWeapon.cpp": [
@@ -62979,6 +64662,23 @@
         "address": "0x82475798",
         "size": 92,
         "symbol": "?IsA@cTacticalObjective@AI@@UBA_NABVcClass@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x82475ED0",
+        "size": 100,
+        "symbol": "?ReplicateInitialFields@cTacticalObjective@AI@@"
+      },
+      {
+        "address": "0x82475F38",
+        "size": 156,
+        "symbol": "?ReplicateFields@cTacticalObjective@AI@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the base cReplicatedClass::ReplicateFields reference conflicts with cTimeOfDay's table (CD2 0x82580578); WIP until that class's slots are modelled."
+      },
+      {
+        "address": "0x82477DB0",
+        "size": 164,
+        "symbol": "?NotifyDeliveryDrop@cTacticalObjective@AI@@"
       }
     ],
     "src/AI/Mission/AchievementMissions/cPebbleDashMission.cpp": [
@@ -68175,6 +69875,51 @@
         "address": "0x82711A70",
         "size": 92,
         "symbol": "?IsA@cStuntRing@PHYSICS@@"
+      },
+      {
+        "address": "0x82711E30",
+        "size": 80,
+        "symbol": "??_GcStuntRing@PHYSICS@@"
+      },
+      {
+        "address": "0x82711E80",
+        "size": 124,
+        "symbol": "??1cStuntRing@PHYSICS@@"
+      },
+      {
+        "address": "0x82712A78",
+        "size": 80,
+        "symbol": "??_GcStunt@PHYSICS@@"
+      },
+      {
+        "address": "0x82712AC8",
+        "size": 168,
+        "symbol": "??1cStunt@PHYSICS@@"
+      },
+      {
+        "address": "0x82713250",
+        "size": 8,
+        "symbol": "??_EcStunt@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x82713258",
+        "size": 8,
+        "symbol": "??_EcStunt@PHYSICS@@WBM@"
+      },
+      {
+        "address": "0x82713260",
+        "size": 8,
+        "symbol": "??_EcStuntRing@PHYSICS@@WBI@"
+      },
+      {
+        "address": "0x82713268",
+        "size": 8,
+        "symbol": "??_EcStuntRing@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x82713270",
+        "size": 8,
+        "symbol": "??_EcStuntRing@PHYSICS@@WBM@"
       }
     ],
     "src/CHARACTER/cWingSuitUpdraftZone.cpp": [
@@ -76155,6 +77900,11 @@
         "address": "0x82FD2AF0",
         "size": 24,
         "symbol": "??__EfPOINT_LOCK_RADIUS_SQ@@"
+      },
+      {
+        "address": "0x8262F778",
+        "size": 120,
+        "symbol": "?AddProjectile@cProjectilePool@Projectile@@QAA"
       }
     ],
     "src/GangManager/cGangManager.cpp": [
@@ -78592,6 +80342,18 @@
         "address": "0x82458DA8",
         "size": 92,
         "symbol": "?IsA@cMission@"
+      },
+      {
+        "address": "0x8245A0D0",
+        "size": 204,
+        "symbol": "?TickUpdate@cMission@AI@@",
+        "matching": false,
+        "note": "Bytes EXACT, but cCityGliderMission overrides TickUpdate at 0x82261A18 (908-byte tier-4 body, not in a scaffolded file); until that override is modelled the inherited vtable slot is inconsistent, so this cannot count."
+      },
+      {
+        "address": "0x8245A1A0",
+        "size": 144,
+        "symbol": "?RetFirstUncompletedSecondaryObjective@cMission@AI@@"
       }
     ],
     "src/Anim/cAnimationProfile.cpp": [
@@ -79026,6 +80788,99 @@
         "address": "0x827092E8",
         "size": 36,
         "symbol": "?CanPickupNow@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x82709310",
+        "size": 20,
+        "symbol": "?IsOwnedLocally@cDynamicPickup@PHYSICS@@UAA_NXZ"
+      },
+      {
+        "address": "0x82709328",
+        "size": 20,
+        "symbol": "?CalculateLOD@cDynamicPickup@PHYSICS@@UAAXH@Z"
+      },
+      {
+        "address": "0x8270A5E0",
+        "size": 144,
+        "symbol": "??_GcPickup@PHYSICS@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x8270AD98",
+        "size": 80,
+        "symbol": "??_GcDynamicPickup@PHYSICS@@",
+        "matching": false,
+        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+      },
+      {
+        "address": "0x8270B2C0",
+        "size": 8,
+        "symbol": "?IsA@cDynamicPickup@PHYSICS@@WBCA@"
+      },
+      {
+        "address": "0x8270B2E0",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBI@"
+      },
+      {
+        "address": "0x8270B2E8",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x8270B2F0",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WBI@"
+      },
+      {
+        "address": "0x8270B2F8",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBFA@"
+      },
+      {
+        "address": "0x8270B300",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x8270B308",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBM@"
+      },
+      {
+        "address": "0x8270B310",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WBM@"
+      },
+      {
+        "address": "0x8270B318",
+        "size": 8,
+        "symbol": "?RetClass@cDynamicPickup@PHYSICS@@WBCA@"
+      },
+      {
+        "address": "0x8270B010",
+        "size": 156,
+        "symbol": "?ReplicateInitialFields@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270B0B0",
+        "size": 132,
+        "symbol": "?ReplicateFieldsWrite@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270B138",
+        "size": 216,
+        "symbol": "?ReplicateFieldsRead@cDynamicPickup@PHYSICS@@",
+        "matching": false,
+        "note": "Override keeps CD2's replication slot; body 5.6%, needs cGameMode's vtable slot 0x100 and Vec3 default-ctor zeroing."
+      },
+      {
+        "address": "0x8270AF18",
+        "size": 248,
+        "symbol": "?ReplicateHeaderData@cDynamicPickup@PHYSICS@@",
+        "matching": false,
+        "note": "Override keeps CD2's replication slot; body 9.7%, inlined SBitStream writers not byte-exact."
       }
     ],
     "src/AI/Streaming/cCrowdZoneHandler.cpp": [

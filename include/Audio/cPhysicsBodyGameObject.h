@@ -21,6 +21,8 @@ namespace Audio
         void ContinueScrapeNextUpdate(float fRelativeVelocity);    // CD2 0x8222B258
         void PostImpactEvent(float fImpulseValue);                 // CD2 0x82833098
         void PostPickedUpEvent() const;                            // CD2 0x82833118
+        // Reference name; CD2 0x82323090 compares and stores the local-player switch.
+        void SetLocalPlayer(bool bLocalPlayer);
         // Reference names. CD2's grenade water-audio virtuals inline the registration
         // guard and these two calls, with the incoming impulse left in f1.
         void PostWaterEntryEvent(float fImpulseValue)

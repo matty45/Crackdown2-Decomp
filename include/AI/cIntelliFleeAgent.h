@@ -62,12 +62,30 @@ namespace AI
             m_nCowerLoopAnimID = nLoopAnimID;
         }
         void SetPanicAnim(int nAnimID) { m_nPanicAnimID = nAnimID; }
+        // The "IntelliFlee" script method (0x823F24D8) expands this; the store order is CD2's.
+        void SetIntelliFleeParams(float fDistance0, float fDistance1, float fValue2, float fTimeout)
+        {
+            m_fIntelliFleeFieldC0 = fDistance0;
+            m_fFleeDistance0 = fDistance0;
+            m_fIntelliFleeFieldC4 = fDistance1;
+            m_fFleeDistance1 = fDistance1;
+            m_fIntelliFleeFieldC8 = fValue2;
+            m_fTimeout = fTimeout;
+        }
 
     protected:
         virtual void OnArrived(bool bSuccess);
 
     private:
-        unsigned char m_unmodelledA0[0xCC - 0xA0];
+        unsigned char m_unmodelledA0[0xAC - 0xA0];
+        // The "IntelliFlee" script method (0x823F24D8) stores two of its arguments in the embedded object at 0xA4
+        // (its +8/+0xC), and copies them at 0xC0/0xC4. Names are ours.
+        float m_fFleeDistance0;                                 // 0xAC
+        float m_fFleeDistance1;                                 // 0xB0
+        unsigned char m_unmodelledB4[0xC0 - 0xB4];
+        float m_fIntelliFleeFieldC0;                            // 0xC0
+        float m_fIntelliFleeFieldC4;                            // 0xC4
+        float m_fIntelliFleeFieldC8;                            // 0xC8
         float m_fTimeout;                                       // 0xCC
         float m_fTimeoutRemaining;                              // 0xD0
         int m_bUseUpperBodyAnim;                                // 0xD4
@@ -89,6 +107,9 @@ namespace AI
         CD2_LAYOUT_CHECKS(cIntelliFleeAgent,
             CD2_SIZE(cIntelliFleeAgent, 0x120)
             CD2_OFFSET(cIntelliFleeAgent, m_fTimeout, 0xCC)
+            CD2_OFFSET(cIntelliFleeAgent, m_fFleeDistance0, 0xAC)
+            CD2_OFFSET(cIntelliFleeAgent, m_fFleeDistance1, 0xB0)
+            CD2_OFFSET(cIntelliFleeAgent, m_fIntelliFleeFieldC0, 0xC0)
             CD2_OFFSET(cIntelliFleeAgent, m_bUseUpperBodyAnim, 0xD4)
             CD2_OFFSET(cIntelliFleeAgent, m_nState, 0xE0)
             CD2_OFFSET(cIntelliFleeAgent, m_fLookBehindMinTime, 0xE4)

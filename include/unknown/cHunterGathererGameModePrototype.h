@@ -4,6 +4,7 @@
 #ifndef unknown_cHunterGathererGameModePrototype_H
 #define unknown_cHunterGathererGameModePrototype_H
 #include "GameManagement/cPvPGameModePrototype.h"
+#include "fun_runtime/rgba.h"
 namespace unknown
 {
     class cHunterGathererGameModePrototype : public GameManagement::cPvPGameModePrototype
@@ -23,10 +24,11 @@ namespace unknown
         virtual float RetFloat178() const;
         virtual float RetFloat17C() const;
         virtual int RetEffectID(unsigned int index) const;
-        // CD2 slots 53..55 copy four-byte aggregates; their types remain unidentified.
-        virtual void vf53();
-        virtual void vf54();
-        virtual void vf55();
+        // CD2 slots 53..55 return four-byte aggregates through a hidden pointer; RuffKing's
+        // 4-byte Fun_Runtime::RGBA matches the single-word copy (Burn's cRGBA is 16 bytes).
+        virtual Fun_Runtime::RGBA vf53() const;
+        virtual Fun_Runtime::RGBA vf54() const;
+        virtual Fun_Runtime::RGBA vf55() const;
         // Out of line: CD2 0x8287E2B0 (MakeNew calls it).
         cHunterGathererGameModePrototype();
     private:
@@ -40,7 +42,9 @@ namespace unknown
         bool m_bParameter174;
         float m_fParameter178;
         float m_fParameter17C;
-        unsigned char m_unmodelled180[0x18C - 0x180];
+        Fun_Runtime::RGBA m_colour180;
+        Fun_Runtime::RGBA m_colour184;
+        Fun_Runtime::RGBA m_colour188;
         int m_nParameter18C;
         float m_fParameter190;
         unsigned char m_unmodelled194[4];
@@ -70,6 +74,9 @@ namespace unknown
             CD2_OFFSET(cHunterGathererGameModePrototype, m_fParameter178, 0x178)
             CD2_OFFSET(cHunterGathererGameModePrototype, m_fParameter17C, 0x17C)
             CD2_OFFSET(cHunterGathererGameModePrototype, m_aEffectIDs, 0x158)
+            CD2_OFFSET(cHunterGathererGameModePrototype, m_colour180, 0x180)
+            CD2_OFFSET(cHunterGathererGameModePrototype, m_colour184, 0x184)
+            CD2_OFFSET(cHunterGathererGameModePrototype, m_colour188, 0x188)
             CD2_OFFSET(cHunterGathererGameModePrototype, m_nParameter18C, 0x18C)
             CD2_OFFSET(cHunterGathererGameModePrototype, m_fParameter190, 0x190))
     };

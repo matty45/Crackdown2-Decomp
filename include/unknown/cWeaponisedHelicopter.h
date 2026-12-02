@@ -41,7 +41,10 @@ namespace unknown
         virtual const char *RetClassName() const;
         // The other slots CD2's table (0x82135668) overrides; the three below only forward to cHelicopter's.
         virtual Fun_Runtime::RetVal Term();                                    // 6: 0x826E1CE0
+        virtual void Slot13();                                                 // 13: 0x826E1B68
+        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *pSpawner);       // 18: 0x826E1C78
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826E1D80
+        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *pSpawner); // 38: 0x826E1D40
         virtual Fun_Runtime::RetVal TermForReuse();                            // 39: 0x826E1D10
         // CD2 spawning initializer 0x82FEA550 names placement factory 0x826e18f0.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);

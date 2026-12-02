@@ -41,6 +41,20 @@ namespace CHARACTER
         return 0;
     }
 
+    // CD2 0x82542248: primary slot 347 (CanUpdate); authority always updates, others only when the NGB flag is set.
+    bool cCwGoliathCharacterWrapper::CanUpdate()
+    {
+        if (IsAuthority())
+            return true;
+        return m_nNGBFlags & 1;
+    }
+
+    // CD2 0x82542268: primary slot 62 (IsManagedByActivityManager); true unless the object is authority.
+    bool cCwGoliathCharacterWrapper::IsManagedByActivityManager()
+    {
+        return m_eNetRole != eNR_Authority;
+    }
+
     Fun_Runtime::cClass &cCwGoliathCharacterWrapper::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cCwGoliathCharacterWrapperClass = new Fun_Runtime::cClass(0x674, "cCwGoliathCharacterWrapper", 0x34C0);

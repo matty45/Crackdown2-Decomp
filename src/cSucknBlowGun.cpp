@@ -50,6 +50,25 @@ namespace unknown
         return *cSucknBlowGunClass;
     }
 
+    Fun_Runtime::RetVal cSucknBlowGun::Init(const GOM::cSpawner *spawner)
+    {
+        Fun_Runtime::RetVal result = cCWWeapon::Init(spawner);
+        if (result != 0)
+        {
+            m_bInfiniteAmmo = true;
+            SetInfiniteClip(true);
+        }
+        return result;
+    }
+
+    bool cSucknBlowGun::BeginAttack()
+    {
+        if (!m_bAttackArmed
+            && m_fAttackRange >= static_cast<cSucknBlowGunPrototype *>(m_pPrototype)->m_fAttackRange)
+            EnterAttackState(1);
+        return false;
+    }
+
     static RWS::CClassFactory::CRegistrar cSucknBlowGunRegistrar(
         "cSucknBlowGun", cSucknBlowGun::MakeNew, 0xDF0, false);
 

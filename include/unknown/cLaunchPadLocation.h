@@ -22,6 +22,8 @@ namespace unknown
         virtual ~cLaunchPadLocation();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
+        // RuffKing's accessor; cFinalMission::DeactivateJumpPads inlines it.
+        PHYSICS::cLaunchPad *RetLaunchPad() const { return m_pLaunchPad; }
 
     private:
         PHYSICS::cLaunchPad *m_pLaunchPad;

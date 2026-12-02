@@ -182,6 +182,8 @@ namespace Vehicle
         // CD2 0x826D6990 (11 callers) is RuffKing's IsSeatOccupied body (seat index from 0, same signature); CD2's
         // script registration gives that name to the 1-based form above, so this name is ours.
         bool IsSeatIndexOccupied(unsigned int nSeat);
+        // RuffKing's name; CD2 0x826D94F8 returns whether any seat's occupant is the local player character.
+        bool IsPlayerInVehicle();
         // RuffKing's; CD2 0x826D6B98 (HandleTryToCloseDoorInteractionPermissionQuery calls it first, as RuffKing's).
         bool CanSeatDoorBeClosed(unsigned int nSeat);
         // CD2 script method "Detonate" (0x826D93D0) tail-calls BlowUp (0x823169C8) with RuffKing's argument order.
@@ -212,10 +214,13 @@ namespace Vehicle
 
         // Primary slots 314..441: cVehicle's own virtuals (see above).
         virtual void UpdateNetworkInterpolation(float dT); virtual void UpdateCollisionLayer(); virtual void vf316(); virtual void vf317(); virtual void vf318(); virtual void vf319();
-        virtual void vf320(); virtual void vf321(); virtual void vf322(); virtual void vf323(); virtual void vf324(); virtual void vf325();
-        virtual bool IsReversing(); virtual bool IsHandbrakeOn(); virtual void vf328(); virtual void vf329(); virtual void vf330(); virtual void vf331();
-        virtual void vf332(); virtual void vf333(); virtual void vf334(); virtual void vf335(); virtual void vf336(); virtual void vf337();
-        virtual void vf338(); virtual void vf339(); virtual void vf340(); virtual void vf341(); virtual void vf342(); virtual void vf343();
+        virtual void vf320(); virtual void vf321(); virtual bool vf322(); virtual void vf323(); virtual void vf324(); virtual void vf325();
+        virtual bool IsReversing(); virtual bool IsHandbrakeOn();
+        // 328..338: cTransforming declares these too (its slots 5..14); cTransformingCar's and cTransformingTruck's
+        // tables hold adjustor thunks to its bodies here, so the signatures are the ones those bodies have.
+        virtual unsigned char vf328(); virtual unsigned char vf329(); virtual unsigned char vf330(); virtual float vf331();
+        virtual short vf332(); virtual void vf333(); virtual void vf334(); virtual void vf335(int); virtual void vf336(); virtual unsigned char vf337();
+        virtual void vf338(); virtual void vf339(unsigned char); virtual void vf340(); virtual void vf341(); virtual void vf342(); virtual void vf343();
         virtual void SetEngineState(const etEngineStatus eNewState); virtual void StartEngine(); virtual void StopEngine(); virtual bool IsFunctionallyDamaged(); virtual void vf348(); virtual bool LocateParts(const char **, unsigned short);
         virtual bool CreateParts(const char **, unsigned short); virtual void vf351(); virtual void vf352(); virtual void SetSteeringAngle(float); virtual float RetRoofCover(); virtual void vf355();
         virtual void vf356(); virtual void vf357(); virtual float RetSteeringAngle(); virtual float RetSteeringMaxAngle();
@@ -244,11 +249,13 @@ namespace Vehicle
         virtual bool IsNearTurret(CHARACTER::cCharacter *pCharacter, unsigned int nTurret, float fAngleTolerance, float fDistanceTolerance, char &nAttachPoint, float &fDist);
         virtual void HandleTryToSwapSeatsInteractionPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult); virtual void HandleTryToCloseAlterantiveDoorPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult); virtual void HandleTryToCloseDoorInteractionPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult); virtual void HanldTryToEjectInteractPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult);
         virtual void HandleTryToExitInteractPermisiionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult); virtual void HandleTryToEnterInteractPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult); virtual void vf429(); virtual void vf430(); virtual void vf431(); virtual void vf432();
-        virtual void vf433(); virtual void vf434(); virtual void vf435(); virtual void vf436(); virtual void vf437(); virtual void vf438();
+        virtual void vf433(); virtual void vf434(); virtual void vf435(); virtual void vf436(); virtual bool vf437(cNonGameBase *pObject); virtual void vf438();
         virtual void vf439(); virtual void vf440(); virtual void vf441();
 
         // RuffKing's; CD2 0x826D4D58 (two callers) stores the quality in the rigid body's collidable.
         void SetCollisionQuality(hkCollidableQualityType cqt);
+        // The name is ours: cAgencyATV's replicated-flag helper (0x826E8950) posts this object's audio one-shots.
+        Audio::cPhysicsBodyGameObject &RetVehicleAudio() { return m_VehicleAudio; }
 
     private:
         unsigned char m_unmodelled7B4[0x7D0 - 0x7B4];
@@ -261,8 +268,10 @@ namespace Vehicle
         RWS::CEventId m_Msg_Data_Modified;              // 0x8F4
         unsigned char m_unmodelled8FC[0xCCC - 0x8FC];
         // RuffKing's name and type, after m_apComponentFrames[122] as there (8-byte frames from 0x8FC); HandleEvents
-        // (0x826CE3F0) copies the message's controls into it.
+        // (0x826CE3F0) copies the message's controls into it. cHelicopter's slot-374 replicate body reads it.
+protected:
         cVehicleControls m_VehicleControls;             // 0xCCC
+private:
         unsigned char m_unmodelledCE4[0xCE9 - 0xCE4];
         // RuffKing names; CD2 offsets from StopEngine (0x826D2070), GetForceOpenMask (0x826DAA60), SetPhysicsLOD
         // (0x826DA0D8) and StartEngine (0x826D2028).
@@ -306,7 +315,10 @@ namespace Vehicle
         float m_fExplosionTimerStart;                   // 0x1158
         float m_fEngineHazeTimer;                       // 0x115C
         unsigned char m_unmodelled1160[0x1180 - 0x1160];
+    protected:
+        // cLandVehicle's StopEngine (0x826C5CF0) checks the first seat's occupant.
         Fun_Runtime::cVectorip<cVehicleSeat *, 6> m_VehicleSeats;
+    private:
         cVehicleSeat m_VehicleSeatData[6];              // 0x11B0 (RuffKing's name)
         unsigned char m_unmodelled13D8[0x1410 - 0x13D8];
         // RuffKing's name and type; CD2's RetVehicleTurret (0x826D5020).
@@ -360,7 +372,7 @@ namespace Vehicle
         virtual void CollisionEvent(float fDamage, PHYSICS::cBody *pOtherObject); // 157: 0x826D4948
         virtual void vf163(); // 163: 0x822F2B50
         virtual void vf164(); // 164: 0x8226AB60
-        virtual void vf167(); // 167: 0x826D9308
+        virtual bool vf167(); // 167: 0x826D9308
         virtual void vf183(); // 183: 0x8228E650
         virtual unsigned char RetCollisionLayer(); // 196: 0x826D4DB0
         virtual void SetRecentlyAffectedByExplosion(bool); // 211: 0x822B2E88
@@ -378,7 +390,7 @@ namespace Vehicle
         virtual void PickUpAudio(); // 260: 0x826DD358
         virtual void WaterEntryAudio(float); // 261: 0x826DD370
         virtual void WaterExitAudio(float); // 262: 0x826DD3C8
-        virtual void vf263(); // 263: 0x826D7EB8
+        virtual bool HandleInteraction(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData); // 263: 0x826D7EB8
         virtual void vf264(); // 264: 0x826D7FA0
         virtual void vf265(); // 265: 0x826D86A0
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump); // 266: 0x826D20E8

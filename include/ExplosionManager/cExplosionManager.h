@@ -9,6 +9,8 @@
 #include "gom/non_game_base.h"
 #include "GDb/cDebugPageHandler.h"
 #include "fun_runtime/vectorip.h"
+#include "fun_runtime/pointer_list.h"
+#include "ExplosionManager/cExplosivePool.h"
 
 namespace ExplosionManager
 {
@@ -33,6 +35,8 @@ namespace ExplosionManager
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // Reference signatures; CD2 dispatch is 0x8263F228.
         void InitiateExplosion(tExplosionData &Data);
+        // CD2 0x8263F498: returns an explosive to the pool and clears its list entry.
+        void ReturnExplosive(cExplosive **pExplosive);
 
     private:
         static cExplosionManager *ms_pSingleton;
@@ -40,12 +44,20 @@ namespace ExplosionManager
         void Chain(cExplosionEffect *pExplosion, const tExplosionData &Data); // CD2 0x8263ED50
         cExplosionEffect *Accumulate(tExplosionData &Data); // CD2 0x823A3E50
         // RuffKing's names and order after the bases; the destructor builds the list at +0x80.
-        unsigned int m_lpExplosive[3];  // RuffKing: cList<cExplosive *>; not modelled
+        Fun_Runtime::cPointerList<cExplosive *> m_lpExplosive; // 0x80; RuffKing's cList<cExplosive *>
+        unsigned char m_unmodelled8C[0x90 - 0x8C];
         Fun_Runtime::cVectorip<cExplosionLevelInfo *, 15> m_vpExplosion;
+        // The registrar and StaticCreateClass give the complete size (0x928B0); the fields between the level-info
+        // vector and the explosive pool are not modelled yet.
+        unsigned char m_unmodelledE0[0x83A30 - 0xE0];
+        cExplosivePool m_ExplosivePool; // 0x83A30; RuffKing's cPool<cExplosive,250>
+        unsigned char m_unmodelled928A0[0x928B0 - 0x928A0];
 
         CD2_LAYOUT_CHECKS(cExplosionManager,
+            CD2_SIZE(cExplosionManager, 0x928B0)
             CD2_OFFSET(cExplosionManager, m_lpExplosive, 0x80)
-            CD2_OFFSET(cExplosionManager, m_vpExplosion, 0x90))
+            CD2_OFFSET(cExplosionManager, m_vpExplosion, 0x90)
+            CD2_OFFSET(cExplosionManager, m_ExplosivePool, 0x83A30))
     };
 }
 

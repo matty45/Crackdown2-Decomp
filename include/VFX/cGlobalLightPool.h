@@ -7,6 +7,13 @@ namespace VFX
 {
     class cGlobalLight;
     class cGlobalLightPool;
+    // CD2 0x825FF700 (49 callers) returns one light to the pool. The method name is ours; the pool's layout is not
+    // modelled.
+    class cGlobalLightPool
+    {
+    public:
+        void Free(cGlobalLight *pLight);
+    };
     extern cGlobalLightPool g_GlobalLightPool;
 }
 

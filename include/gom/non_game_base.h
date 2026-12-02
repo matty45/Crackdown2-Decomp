@@ -73,13 +73,16 @@ protected:
     float m_fPriority;                      // 0x6C
 private:
     float m_f70;                            // 0x70
+protected:
+    // CD2's cHelicopter slot-57 getter (0x826BDC60) reads +0x74, so it is reachable from derived classes.
     unsigned char m_n74;                    // 0x74
+private:
     unsigned char m_n75;                    // 0x75
 protected:
     // Slot 51 (SetGameImportance, 0x823CBF38) stores the byte at +0x76 and slot 52 returns it; slot 56 (0x823CBF58)
     // returns the byte at +0x77, as RuffKing's RetAVFlags returns m_nAVFlags.
     unsigned char m_nGameImportance;        // 0x76
-    unsigned char m_nAVFlags;               // 0x77
+    bool m_nAVFlags;                        // 0x77 (CD2's cHelicopter slot-56 getter returns it without conversion)
 private:
     // Not in RuffKing; the name is ours. The constructor sets 1.
     unsigned char m_n78;                    // 0x78
@@ -205,9 +208,11 @@ public:
     virtual void Slot54();
     virtual void Slot55();
     virtual void Slot56();
-    virtual void Slot57();
-    virtual void Slot58();
-    virtual void Slot59();
+    // CD2's cHelicopter overrides these three slots (0x826BDBF0/0x826BDC60/0x826BDC28) and returns a
+    // normalized flag, so the base slots return bool.
+    virtual bool Slot57();
+    virtual bool Slot58();
+    virtual bool Slot59();
     virtual void Slot60();
     virtual void Slot61();
     // Slot 61: RuffKing's IsAIEntityOwner (cProp's and cVehicle's shared override 0x8272C3E8 compares the entity with

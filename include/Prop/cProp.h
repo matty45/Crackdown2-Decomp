@@ -19,6 +19,7 @@
 #define PROP_CPROP_H
 
 #include "fun_runtime/class.h"
+#include "fun_runtime/mtx.h"
 #include "rws/attributes.h"
 #include "Prop/tAttachedEffect.h"
 #include "Prop/tAttachedVFXPoint.h"
@@ -81,7 +82,7 @@ namespace Prop
         virtual void Breakoff(bool bForce); virtual void vf315(); virtual void vf316(); virtual void OnSpawnedAsFragment(cGameBase *pParent); virtual void vf318();
         virtual void vf319(); virtual void vf320(); virtual void vf321(); virtual void vf322(); virtual void vf323();
         virtual void vf324(); virtual void vf325(); virtual void vf326(); virtual void vf327(); virtual void vf328();
-        virtual void vf329(); virtual void vf330(); virtual void vf331(); virtual void vf332(); virtual void vf333();
+        virtual void vf329(); virtual bool vf330(); virtual void vf331(); virtual void vf332(); virtual void vf333();
         virtual void vf334(); virtual unsigned int RetInteractionAnimID() const; virtual void vf336(); virtual void vf337(); virtual void vf338();
         virtual void vf339(); virtual void vf340();
         class cPropPrototype : public PHYSICS::cDynamicBody::cDynamicBodyPrototype
@@ -89,8 +90,37 @@ namespace Prop
         public:
             // RuffKing's first own field; CD2's cSpinningProp::GoToInitialState (0x8273EC48) compares it with eMT_DYNAMIC.
             eMotionType m_nMotionType;                      // 0x280
+            // RuffKing's attached-VFX data, 0x60 bytes each. CD2's SpawnAttachedVFX (0x82729D80) reads
+            // m_nAttachedVFXId at +0x50 and m_bRandSpawn at +0x57 of each entry at +0x2A0.
+            struct tAttachedVFXData
+            {
+                Fun_Runtime::Mtx m_RelativeMtx;                 // 0x00
+                float m_fRandRespawnTimeMin;                    // 0x40
+                float m_fRandRespawnTimeMax;                    // 0x44
+                float m_fRandLifetimeMin;                       // 0x48
+                float m_fRandLifetimeMax;                       // 0x4C
+                int m_nAttachedVFXId;                           // 0x50
+                unsigned char m_nTurnOffFlags;                  // 0x54
+                bool m_bUseParentOrientation;                   // 0x55
+                bool m_bUseOffset;                              // 0x56
+                bool m_bRandSpawn;                              // 0x57
+
+                CD2_LAYOUT_CHECKS(tAttachedVFXData,
+                    CD2_SIZE(tAttachedVFXData, 0x60)
+                    CD2_OFFSET(tAttachedVFXData, m_nAttachedVFXId, 0x50)
+                    CD2_OFFSET(tAttachedVFXData, m_bRandSpawn, 0x57))
+            };
         private:
-            unsigned char m_unmodelled284[0x45A - 0x284];
+            unsigned char m_unmodelled284[0x2A0 - 0x284];
+        public:
+            tAttachedVFXData m_AttachedVFXData[2];          // 0x2A0
+        private:
+            unsigned char m_unmodelled360[0x458 - 0x360];
+        public:
+            // RuffKing's name and offset; cProp's AllowDeath (0x8272C2F8) tests it.
+            bool m_bCanBreakApart;                          // 0x458
+        private:
+            unsigned char m_unmodelled459[0x45A - 0x459];
         public:
             // RuffKing's name and offset; cProp's ShouldHaveObjectPathPhantom (0x8272AA00) tests it.
             bool m_bHasPathPhantom;                         // 0x45A
@@ -112,6 +142,7 @@ namespace Prop
             CD2_LAYOUT_CHECKS(cPropPrototype,
                 CD2_SIZE(cPropPrototype, 0x4F0)
                 CD2_OFFSET(cPropPrototype, m_nMotionType, 0x280)
+                CD2_OFFSET(cPropPrototype, m_bCanBreakApart, 0x458)
                 CD2_OFFSET(cPropPrototype, m_bHasPathPhantom, 0x45A)
                 CD2_OFFSET(cPropPrototype, m_bCanAffectCover, 0x47A))
         };
@@ -143,7 +174,10 @@ namespace Prop
         eMotionType m_nMotionType;
         ExplosionManager::cExplosive *m_pExplosive;
     private:
-        unsigned char m_unknownA34[0xB00 - 0xA34];
+        unsigned char m_unknownA34[0xA95 - 0xA34];
+        // CD2 RetName (0x8272C3E0) returns this+0xA79 through the +0x1C cScriptHost subobject (complete
+        // offset 0xA95). RuffKing's cProp has no name field there; the extent is unknown, only the start.
+        char m_szName[0xB00 - 0xA95];
         // Reference array, 0x70 bytes below RuffKing's +0xB70 in CD2.
         tAttachedEffect m_vAttachedEffects[6];
         // Reference order; CD2 constructor 0x82337808 initializes these pointer,
@@ -158,7 +192,11 @@ namespace Prop
         // Reference name/type; CD2 water callbacks 0x8272C400/0x8272C448
         // set/clear bit 1 here, 0x70 bytes below RuffKing's +0xE78.
         unsigned char m_nTurnOffVFXFlags;
-        unsigned char m_unknownE09[0xE20 - 0xE09];
+        unsigned char m_unknownE09[0xE1C - 0xE09];
+        // RuffKing's name; CD2's CheckForReplicationActivation (0x8272A650) tests this byte, and the
+        // following m_pCarrierObj is 0x70 below RuffKing's, matching the field's shift.
+        bool m_bAllowNetworking;                                // 0xE1C
+        unsigned char m_unknownE1D[0xE20 - 0xE1D];
         Fun_Runtime::cSafeDeletablePointer<Vehicle::cHelicopter> m_pCarrierObj;  // 0xE20
 
     protected:
@@ -245,6 +283,8 @@ namespace Prop
         virtual void vf280(); // 280: 0x8272C370
         virtual void vf281(); // 281: 0x8221A208
         virtual void vf282(); // 282: 0x82457A88
+        // RuffKing's name; CD2 0x8272A650 tests m_bAllowNetworking and vf330.
+        bool CheckForReplicationActivation();
         virtual bool ShouldHaveObjectPathPhantom(); // 288: 0x8272AA00
         virtual void SpawnAttachedVFX(); // 295: 0x82729D80
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x82729DE0
@@ -276,6 +316,7 @@ namespace Prop
             CD2_OFFSET(cProp, m_H2HPointFrame, 0xDC0)
             CD2_OFFSET(cProp, m_aVFXPointHandle, 0xDC8)
             CD2_OFFSET(cProp, m_nTurnOffVFXFlags, 0xE08)
+            CD2_OFFSET(cProp, m_bAllowNetworking, 0xE1C)
             CD2_OFFSET(cProp, m_pCarrierObj, 0xE20))
 
     public:

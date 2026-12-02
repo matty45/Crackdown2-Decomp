@@ -29,6 +29,13 @@
 
 namespace CHARACTER
 {
+    // CD2 0x8227B6E0 (order-list region, outside the scaffolded ranges) holds the real body; this
+    // out-of-line definition emits the deleting destructor and its adjustor thunks that CD2 has in
+    // this object. Body remains a stand-in until 0x8227B6E0 is scaffolded.
+    cCwTransCharacterWrapper::~cCwTransCharacterWrapper()
+    {
+    }
+
     // CD2 0x82FAC1A0 registers the prototype factory 0x8253ED68 for this 0x5B40-byte character.
     static RWS::CClassFactory::CRegistrar cCwTransCharacterWrapperRegistrar(
         "cCwTransCharacterWrapper", cCwTransCharacterWrapper::MakeNew, 0x5B40, false);

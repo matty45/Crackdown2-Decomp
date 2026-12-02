@@ -50,6 +50,7 @@ namespace Activity
         // Burn names SetTransform; CD2 0x823D2840 stores position and derives
         // the quaternion from the supplied matrix. HandleSystemCommands calls it.
         void SetTransform(const Fun_Runtime::Mtx &);
+        cNonGameBase *RetSpawnedObject() const { return m_pSpawned; }
 
     protected:
         virtual void HandleSystemCommands(const RWS::CAttributePacket &);

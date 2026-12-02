@@ -80,6 +80,11 @@ namespace Vehicle
         return Ret_OK;
     }
 
+    void cAgencyTank::vf392()
+    {
+        UpdateTurrets(false);
+    }
+
     void cAgencyTank::ReplicateInitialFields()
     {
         cCar::ReplicateInitialFields();

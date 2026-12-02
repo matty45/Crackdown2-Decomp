@@ -35,6 +35,18 @@ namespace AI
         virtual const char *RetClassName() const;
         virtual void Destruct();
         virtual void HandleSystemCommands(const RWS::CAttributePacket &);
+        // RuffKing's script methods; CD2 inlines both into cMission::RetFirstUncompletedSecondaryObjective.
+        unsigned int RetNumObjectives()
+        {
+            unsigned int n = 0;
+            for (; n < 10; ++n)
+            {
+                if (m_Objectives[n] == eObjectiveType_None)
+                    return n;
+            }
+            return 10;
+        }
+        eObjectiveType RetObjective(unsigned int index) { return m_Objectives[index]; }
     private:
         eObjectiveType m_Objectives[10];
         Editor::cGUIDEventHandler<cSecondaryObjectivesInfo> m_EventHandler;

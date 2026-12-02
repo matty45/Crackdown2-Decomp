@@ -58,6 +58,9 @@
 #include "AI/cReactionAgent.h"
 #include "AI/cSafeDistancePrimaryFireAgent.h"
 #include "AI/cSimpleDrivingAvoidanceAgent.h"
+#include "AI/cAmbientTrafficDrivingAgent.h"
+#include "AI/cCoverAgent.h"
+#include "AI/cInvestigateAgent.h"
 #include "AI/cCircleAgent.h"
 #include "AI/cCloseAttackAgent.h"
 #include "AI/cObjectInstigatorEvent.h"
@@ -296,6 +299,26 @@ namespace AI
         return t->m_fViewingAngle;
     }
 
+    unsigned short cCoverAgent::RetAgentClassID()
+    {
+        return StaticAgentClassID();
+    }
+
+    unsigned short cInvestigateAgent::RetAgentClassID()
+    {
+        return StaticAgentClassID();
+    }
+
+    unsigned short cAmbientTrafficDrivingAgent::RetAgentClassID()
+    {
+        return StaticAgentClassID();
+    }
+
+    void cCharacterEntityIF::vf87()
+    {
+        m_pAIEntity->UnlockPoint(cCharacterEntity::kPL_CharacterEntity);
+    }
+
     void cCharacterEntityIF::vf105()
     {
         cSimpleDrivingAvoidanceAgent *pAgent = m_pCharacterBrain->CreateAgent<cSimpleDrivingAvoidanceAgent>();
@@ -432,6 +455,13 @@ namespace AI
     {
         cFollowAgent *pAgent = m_pCharacterBrain->CreateAgent<cFollowAgent>();
         pAgent->SetDistances(fMinDistance, fMaxDistance);
+        SetActiveAgent(pAgent);
+    }
+
+    void cCharacterEntityIF::IntelliFlee(float fDistance0, float fDistance1, float fValue2, float fTimeout)
+    {
+        cIntelliFleeAgent *pAgent = m_pCharacterBrain->CreateAgent<cIntelliFleeAgent>();
+        pAgent->SetIntelliFleeParams(fDistance0, fDistance1, fValue2, fTimeout);
         SetActiveAgent(pAgent);
     }
 
@@ -589,6 +619,16 @@ namespace AI
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cUncrouchAgent>());
     }
 
+    void cCoverAgent::SetCoverAttributes(cCharacterEntityIF *pNPC, const unsigned short &nMinGrenade,
+        const unsigned short &nMaxGrenade, const unsigned short &nMinLookOut, const unsigned short &nMaxLookOut)
+    {
+        cCoverAgent *pAgent = pNPC->RetCharacterBrain()->CreateAgent<cCoverAgent>();
+        pAgent->m_nMinGrenade = nMinGrenade;
+        pAgent->m_nMaxGrenade = nMaxGrenade;
+        pAgent->m_nMinLookOut = nMinLookOut;
+        pAgent->m_nMaxLookOut = nMaxLookOut;
+    }
+
     void cCharacterEntityIF::ExitVehicle()
     {
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cExitVehicleAgent>());
@@ -677,7 +717,7 @@ namespace AI
         m_bBreakTrafficLaws = value;
     }
 
-    void cCharacterEntityIF::Chase(bool bUseDefendedPosition, cGameBase *pDefendedObject,
+    void cCharacterEntityIF::Chase(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject,
         Fun_Runtime::OldVec3 vecDefendedPosition, float fRadius)
     {
         cChaseAgent *pAgent = m_pCharacterBrain->CreateAgent<cChaseAgent>();

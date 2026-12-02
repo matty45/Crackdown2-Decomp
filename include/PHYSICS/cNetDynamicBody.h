@@ -62,14 +62,21 @@ namespace PHYSICS
     private:
         unsigned char m_unknown771[0x790 - 0x771];
     protected:
-        // RuffKing name (+0x7B0 there); harpoon replication gate 0x82628228 reads/clears CD2 +0x790.
-        bool m_bFlagForOwnershipChange;
+        // RuffKing names (+0x7B0..+0x7B3 there, 0x20 above CD2); harpoon replication gate 0x82628228 reads/clears
+        // CD2 +0x790, and cAgencySquadChopper::ProcessDynamicObjectTerm (0x826F5E68) writes +0x790 and +0x792.
+        bool m_bFlagForOwnershipChange;         // 0x790
+        bool m_bOwnerShipLocked;                // 0x791
+        bool m_bProxyOwnerShipLockedStatus;     // 0x792
+        bool m_bIsAuthorityInPhysicalState;     // 0x793
     private:
-        unsigned char m_unknown791[0x7A0 - 0x791];
+        unsigned char m_unknown794[0x7A0 - 0x794];
         CD2_LAYOUT_CHECKS(cNetDynamicBody,
             CD2_SIZE(cNetDynamicBody, 0x7A0)
             CD2_OFFSET(cNetDynamicBody, m_bNetworkInterpolationActive, 0x770)
-            CD2_OFFSET(cNetDynamicBody, m_bFlagForOwnershipChange, 0x790))
+            CD2_OFFSET(cNetDynamicBody, m_bFlagForOwnershipChange, 0x790)
+            CD2_OFFSET(cNetDynamicBody, m_bOwnerShipLocked, 0x791)
+            CD2_OFFSET(cNetDynamicBody, m_bProxyOwnerShipLockedStatus, 0x792)
+            CD2_OFFSET(cNetDynamicBody, m_bIsAuthorityInPhysicalState, 0x793))
     };
 }
 #endif

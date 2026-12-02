@@ -19,6 +19,7 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
+#include "AI/cAIEventManager.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cChaseBehaviour.h"
@@ -70,9 +71,33 @@ namespace AI
         m_vVelocityOverride = vel;
     }
 
+    unsigned char Goliath::GetStateReplicationInfo() const
+    {
+        unsigned char nInfo = 0;
+        if (m_nState == 0x05)
+            return 0x80;
+        if (m_nUnknownE4 != 0xFFFF)
+            nInfo = (unsigned char)(m_nUnknownE4 & 0x7F);
+        return nInfo;
+    }
+
     unsigned int Goliath::RetCorpseFadeOutTimeMillis() const
     {
         return 3500;
+    }
+
+    void Goliath::OnExit()
+    {
+        if (m_pOnTookDamageSub)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pOnTookDamageSub);
+            m_pOnTookDamageSub = 0;
+        }
+        if (m_pOnDiedSub)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pOnDiedSub);
+            m_pOnDiedSub = 0;
+        }
     }
 
     static RWS::CClassFactory::CRegistrar GoliathRegistrar(

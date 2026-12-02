@@ -1,4 +1,4 @@
-// Vehicle::cWheelGroup (Crackdown 2): base cLandVehicle (RuffKing), size 0x2A30: CD2's descriptor factory (0x826E1FF0)
+﻿// Vehicle::cWheelGroup (Crackdown 2): base cLandVehicle (RuffKing), size 0x2A30: CD2's descriptor factory (0x826E1FF0)
 // builds cClass(0x641, "cWheelGroup", 0x2A30), RuffKing's size. Fields not modelled.
 #ifndef VEHICLE_CWHEELGROUP_H
 #define VEHICLE_CWHEELGROUP_H
@@ -35,7 +35,7 @@ namespace Vehicle
         virtual void Slot13();                                  // 13: 0x826E20D8
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x8235BD58
         virtual void vf140();                                   // 140: 0x826E20E0
-        virtual void vf167();                                   // 167: 0x826E2238
+        virtual bool vf167();                                   // 167: 0x826E2238
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);                                   // 296: 0x826E2178
         virtual void vf342();                                   // 342: 0x826AB2D0
         virtual void ProcessControls(float);                    // 461: 0x822EC9E0

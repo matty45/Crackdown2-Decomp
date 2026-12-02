@@ -25,6 +25,7 @@
 #include "gom/game_base.h"
 #include "rws/classfactory.h"
 #include "PHYSICS/cBody.h"
+#include "PHYSICS/cColData.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 
@@ -149,6 +150,13 @@ namespace PHYSICS
     void cBody::cBodyPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
     {
         cGameBase::cGameBasePrototype::HandleAttributes(packet);
+    }
+
+    bool cBody::cBodyPrototype::IsValidCollisionData()
+    {
+        if (!m_pCollisionData)
+            return false;
+        return m_pCollisionData->m_word8 != 0;
     }
 
     RWS::CAttributeHandler *cBody::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)

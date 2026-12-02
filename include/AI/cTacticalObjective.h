@@ -68,9 +68,13 @@ namespace AI
         virtual bool HasBackupBeenCalled() const;
         virtual bool IsLocalPlayerNearby() const;
         virtual void NotifyDeliveryStart(int nHeliID);
+        virtual void NotifyDeliveryDrop(bool bSuccess);
         virtual void NotifyDeliveryFinish(bool bSuccess);
         virtual void InitReplication();
         virtual void TermReplication();
+        // cReplicatedClass slots 8 and 9 (CD2 0x82475ED0 / 0x82475F38).
+        virtual void ReplicateInitialFields();
+        virtual void ReplicateFields();
     protected:
         virtual void OnLeaveGlobalMissionState(etGlobalMissionState nState);
         virtual void GetSaveStateForMissionState(unsigned char &nGlobalMissionState, unsigned char &nMissionState);

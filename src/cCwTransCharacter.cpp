@@ -27,11 +27,19 @@
 #include "rws/eventid.h"
 #include "rws/msg.h"
 #include "fun_runtime/retval.h"
+#include "fun_runtime/maths.h"
 #include "cd2/memory.h"
 #include <new>
 
 namespace CHARACTER
 {
+    // CD2 0x822C0488 (order-list region, outside the scaffolded ranges) holds the real body; this
+    // out-of-line definition emits the deleting destructor and its adjustor thunks that CD2 has in
+    // this object. Body remains a stand-in until 0x822C0488 is scaffolded.
+    cCwTransCharacter::~cCwTransCharacter()
+    {
+    }
+
     const Fun_Runtime::cClass &cCwTransCharacter::RetClass() const
     {
         return *ms_pcCwTransCharacterClass;
@@ -143,6 +151,42 @@ namespace CHARACTER
         return *cCwTransCharacterClass;
     }
 
+    Fun_Runtime::RetVal cCwTransCharacter::Init(GOM::cSpawner const *pSpawner)
+    {
+        m_nGameImportance = 0;
+        return cCharacter::Init(pSpawner);
+    }
+
+    void cCwTransCharacter::InitVariables()
+    {
+        m_nInvulnerableEnd = 0;
+        m_nLastVehicleHitID = -1;
+        m_bWingPullup = false;
+        m_fLastVehicleHitTimer = 0.0f;
+        m_bInDeathLimbo = false;
+        m_fWingBankAng = 0.0f;
+        m_byte2DA6 = 1;
+        m_fWingStrafeAng = 0.0f;
+        m_bKilledByFriendly = false;
+        m_fWingFBAng = 0.0f;
+        m_nSkillGlowTimestamp = -1;
+        m_fWingSuitUpdraft = 0.0f;
+        m_nDropSpamCounter = 0;
+        cCharacter::InitVariables();
+    }
+
+    void cCwTransCharacter::ReleaseAttachedVFX(bool bReleaseNonCullable)
+    {
+        RemoveEffect(&m_pSkinGlowVFX);
+        cCharacter::ReleaseAttachedVFX(bReleaseNonCullable);
+    }
+
+    void cCwTransCharacter::TerminateAttachedVFX(bool bTermNonCullable)
+    {
+        RemoveEffect(&m_pSkinGlowVFX);
+        cCharacter::TerminateAttachedVFX(bTermNonCullable);
+    }
+
     void cCwTransCharacter::TriggerEnterWater(float fWaterLevel)
     {
         cCharacter::TriggerEnterWater(fWaterLevel);
@@ -153,6 +197,27 @@ namespace CHARACTER
         cCharacter::TriggerExitWater(fWaterLevel);
     }
 
+    bool cCwTransCharacter::CanUpdate()
+    {
+        if (m_eNetRole == eNR_SimulatedProxy && m_fTeleportTimer > 0.0f)
+            return true;
+        return (m_nNGBFlags & 1) != 0;
+    }
+
+    unsigned char cCwTransCharacter::RetTransformLevel() const
+    {
+        unsigned char nLevel = 1;
+        for (unsigned char i = 0; i <= 4; ++i)
+        {
+            char nSkill = m_SkillSet.RetActualSkill(i);
+            if (nSkill >= (char)nLevel)
+                nLevel = nSkill;
+        }
+        if (nLevel > 5)
+            nLevel = 5;
+        return nLevel - 1;
+    }
+
     void cCwTransCharacter::TermClump()
     {
         cCharacter::TermClump();
@@ -161,6 +226,33 @@ namespace CHARACTER
     char cCwTransCharacter::RetActualSkill(unsigned int skill) const
     {
         return m_SkillSet.RetActualSkill(skill);
+    }
+
+    char cCwTransCharacter::RetSkill(unsigned int skill) const
+    {
+        return Fun_Runtime::Clamp<signed char>(m_SkillSet.RetActualSkill(skill), 1, 5);
+    }
+
+    void cCwTransCharacter::ResetReplicatedVariables()
+    {
+        cCharacter::ResetReplicatedVariables();
+        m_bReplicatedPrimaryWeaponVisible = false;
+        m_bReplicatedSecondaryWeaponVisible = false;
+        m_bReplicatedLedgeSticky = false;
+        m_fReplicatedWingBankAng = 0.0f;
+        m_bReplicatedWingPullup = false;
+        m_fReplicatedWingStrafeAng = 0.0f;
+        m_nReplicatedHand2HandVariation = 0;
+        m_fReplicatedWingFBAng = 0.0f;
+        m_bReplicatedInDeathLimbo = false;
+        m_bReplicatedKilledByFriendly = false;
+        m_bReplicatedLightAttachmentActive = false;
+        m_nPowerUpStatus = 0;
+        for (unsigned char i = 0; i < 6; ++i)
+            m_aReplicatedSkills[i] = 1;
+        m_nReplicatedTeleportState = 1;
+        m_nReplicatedRankLevel = 1;
+        m_nReplicatedTargetID = 0xFF;
     }
 
     Fun_Runtime::RetVal cCwTransCharacter::cCwTransCharacterPrototype::Init(const RWS::CAttributePacket &)
@@ -236,6 +328,18 @@ namespace CHARACTER
     float cCwTransCharacter::vf132()
     {
         return g_8373BB20;
+    }
+
+    Fun_Runtime::Vec3 cCwTransCharacter::RetGroundPositionForMoveTo() const
+    {
+        return Fun_Runtime::Vec3(m_vGroundPos.x, m_vGroundPos.y, m_vGroundPos.z);
+    }
+
+    bool cCwTransCharacter::IsProxyPrimaryEquipVisible()
+    {
+        if (!m_bReplicatedPrimaryWeaponVisible)
+            return false;
+        return cCharacter::IsProxyPrimaryEquipVisible();
     }
 
     void cCwTransCharacter::SetLastVehicleHitID(unsigned int nVehicleID)

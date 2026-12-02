@@ -13,6 +13,7 @@
 #include "PHYSICS/cPickup.h"
 #include "cd2/memory.h"
 #include "PHYSICS/cDynamicPickup.h"
+#include "PHYSICS/cPickupManager.h"
 
 namespace PHYSICS
 {
@@ -64,6 +65,16 @@ namespace PHYSICS
         return m_fCantPickupTimer <= 0.0f;
     }
 
+    bool cDynamicPickup::IsOwnedLocally()
+    {
+        return m_eNetRole == eNR_Authority;
+    }
+
+    void cDynamicPickup::CalculateLOD(int nNodeID)
+    {
+        m_LOD[nNodeID] = 0;
+    }
+
     Fun_Runtime::cClass &cPickupBase::StaticCreateClass()
     {
         static Fun_Runtime::cClass *pickupBaseClass = new Fun_Runtime::cClass(0x113, "cPickupBase", 0x150);
@@ -71,6 +82,11 @@ namespace PHYSICS
     }
 
     cPickupBase::~cPickupBase()
+    {
+    }
+
+    // CD2 0x8270A570: cPickupBase is constructed out of line and the compiler then installs cPickup's tables.
+    cPickup::cPickup()
     {
     }
 
@@ -84,5 +100,52 @@ namespace PHYSICS
     {
         static Fun_Runtime::cClass *dynamicPickupClass = new Fun_Runtime::cClass(0x118, "cDynamicPickup", 0x3B0);
         return *dynamicPickupClass;
+    }
+
+    // WIP: CD2 0x8270ADE8 also destroys the replication object at +0x150 before ~cPickupBase.
+    cDynamicPickup::~cDynamicPickup()
+    {
+    }
+
+    void cDynamicPickup::ReplicateHeaderData()
+    {
+        cReplicatedClass::m_BitStream.WriteXMVECTOR3(m_Position);
+        cReplicatedClass::m_BitStream.WriteUInt32(GetOwnerShipTimeStamp());
+    }
+
+    void cDynamicPickup::ReplicateInitialFields()
+    {
+        SetFieldStateForCurrentNode(sReplicatedField::WriteSkipOnce, eRP_Position);
+        Fun_Runtime::Vec3 v(m_Position.x, m_Position.y, m_Position.z);
+        v.w = 0.0f;
+        _AllocateXMVECTOR3(v.v, eRP_Position, sReplicatedField::WriteReliable);
+        _AllocateUInt8(m_nPickupState, eRP_PickupState, sReplicatedField::WriteReliable);
+        m_ForceReliableThisFrame = 1;
+    }
+
+    void cDynamicPickup::ReplicateFieldsWrite()
+    {
+        Fun_Runtime::Vec3 v(m_Position);
+        if (m_bEnablePositionReplication)
+            ReplicateXMVECTOR3(&v.v, eRP_Position);
+        ReplicateUInt8(&m_nPickupState, eRP_PickupState);
+    }
+
+    void cDynamicPickup::ReplicateFieldsRead()
+    {
+        Fun_Runtime::Vec3 v;
+        if (ReplicateXMVECTOR3(&v.v, eRP_Position))
+        {
+            cDynamicPickup *pPickup = static_cast<cDynamicPickup *>(this);
+            PICKUP::g_pPickupManager->RemovePickupFromGrid(pPickup);
+            pPickup->SetPosition(v);
+            PICKUP::g_pPickupManager->AddPickupToGrid(pPickup);
+        }
+        unsigned char nPickupState = m_nPickupState;
+        if (ReplicateUInt8(&nPickupState, eRP_PickupState))
+        {
+            if (nPickupState != m_nPickupState)
+                m_nPickupState = nPickupState;
+        }
     }
 }

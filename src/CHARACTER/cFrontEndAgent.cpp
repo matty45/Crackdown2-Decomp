@@ -80,4 +80,9 @@ namespace CHARACTER
     {
         return Ret_OK;
     }
+
+    bool cFrontEndAgent::HandleRenderableResources(GOM::cObjectPrototype *pPrototype)
+    {
+        return cCwTransCharacter::HandleRenderableResources(pPrototype);
+    }
 }

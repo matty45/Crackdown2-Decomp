@@ -10,9 +10,13 @@
 
 namespace VFX
 {
+    class cAfterlightBase;
+
     class cGlobalLight
     {
     public:
+        // CD2's occlusion helpers in cGlobalLightManager write m_nOcclusionIndex (0x827FC2F0) and read it (0x827FC3B0).
+        friend class cGlobalLightManager;
         enum etLightParams
         {
             eLP_On = (1 << 0),
@@ -25,9 +29,14 @@ namespace VFX
         };
         virtual ~cGlobalLight();
         void SetOccluded(bool bOccluded);
+        // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state.
+        void SetMode(unsigned char nMode);
+        // CD2 0x827FB808: starts a fade-in over fFadeDuration seconds.
+        void FadeIn(float fFadeDuration);
         // Inline in CD2: SetOccluded materialises this test twice. 512 is the occlusion-slot count
         // (RuffKing's m_aOcclusionData[512]; CD2's search loop in 0x827FC2F0 stops at 512).
         bool IsOccluded() { return m_nOcclusionIndex >= 0 && m_nOcclusionIndex < 512; }
+        bool IsFadingOut() const { return (m_nFlags & eLP_FadeOut) != 0; }
         // Inlined by CD2 into cVehicle::IsLightActive.
         bool IsDamaged() const { return (m_nFlags & eLP_Damaged) != 0; }
         // Inlined by CD2 into cCWFirearm's light-attachment queries (0x82618118, 0x826181C8), through
@@ -37,16 +46,29 @@ namespace VFX
         void ResetDamage() { m_nFlags &= ~eLP_Damaged; }
 
     protected:
-        unsigned char m_unmodelled04[0x78 - 4];
+        unsigned char m_unmodelled04[0x60 - 4];
+        unsigned long m_Colour;                 // 0x60
+        cAfterlightBase *m_pAfterLightBase;     // 0x64
+        float m_fScalePercent;                  // 0x68
+        float m_fAlphaPercent;                  // 0x6C
+        float m_fPulseScale;                    // 0x70
+        unsigned int m_nToDDelayTime;           // 0x74
         short m_nOcclusionIndex;                // 0x78
-        unsigned char m_unmodelled7A;
+        char m_nType;                           // 0x7A
         unsigned char m_nFlags;                 // 0x7B
-        unsigned char m_unmodelled7C[0x80 - 0x7C];
+        unsigned short m_nFadeDuration;         // 0x7C
+        unsigned short m_nCurrentFadeTime;      // 0x7E
 
         CD2_LAYOUT_CHECKS(cGlobalLight,
             CD2_SIZE(cGlobalLight, 0x80)
+            CD2_OFFSET(cGlobalLight, m_Colour, 0x60)
+            CD2_OFFSET(cGlobalLight, m_pAfterLightBase, 0x64)
+            CD2_OFFSET(cGlobalLight, m_fPulseScale, 0x70)
             CD2_OFFSET(cGlobalLight, m_nOcclusionIndex, 0x78)
-            CD2_OFFSET(cGlobalLight, m_nFlags, 0x7B))
+            CD2_OFFSET(cGlobalLight, m_nType, 0x7A)
+            CD2_OFFSET(cGlobalLight, m_nFlags, 0x7B)
+            CD2_OFFSET(cGlobalLight, m_nFadeDuration, 0x7C)
+            CD2_OFFSET(cGlobalLight, m_nCurrentFadeTime, 0x7E))
     };
 }
 

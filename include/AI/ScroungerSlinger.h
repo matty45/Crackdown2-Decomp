@@ -78,6 +78,9 @@ namespace AI
         // tBehaviourState<FreakBase> objects of states 0x11..0x14, which RetStringForState (0x824BF7D8) names Slinging,
         // Tracking, Retreating and Lobbing.
         void STATE_Update_Retreating(float dt); // 0x824BEDC8: state 0x13's update, calls DetermineCombatState
+        void STATE_Update_Tracking(float dt);   // 0x824BEEE8 (RuffKing/Burn): faces the target, then re-evaluates
+        void STATE_AnimEvent_Slinging(unsigned char nType, int nBaseState, short nEventID); // 0x824BEDD0 (Burn)
+        void FireAcidAtTarget(); // 0x824BF608 (RuffKing/Burn)
         void DetermineCombatState(); // 0x824BF0C0
     };
 }

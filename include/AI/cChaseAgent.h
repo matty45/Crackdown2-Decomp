@@ -12,8 +12,7 @@
 
 #include "AI/cMoveAgent.h"
 #include "fun_runtime/safedeletablepointer.h"
-
-class cGameBase;
+#include "fun_runtime/scripthost.h"
 
 namespace AI
 {
@@ -32,8 +31,10 @@ namespace AI
         virtual void OnEnter();                                 // 6: 0x82407BC0
         virtual unsigned short RetAgentClassID();
         // RuffKing's (inline, an out-of-line copy at its 0x8231CA90); CD2's copy is 0x823EC8A0. The object goes in
-        // through a temporary safe pointer.
-        void SetDefendedPosition(bool bUseDefendedPosition, cGameBase *pDefendedObject,
+        // through a temporary safe pointer. Its cSafeDeletable base is at offset 0 (CD2 stores the incoming pointer
+        // unchanged), so the element is cScriptHost, whose cSafeDeletable is its first base; a cGameBase pointer
+        // would adjust by +0x1C (subfic/addi/subfe/and).
+        void SetDefendedPosition(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject,
             const Fun_Runtime::Vec3 &vecDefendedPosition, float fRadius)
         {
             m_bUseDefendedPosition = bUseDefendedPosition;
@@ -44,7 +45,7 @@ namespace AI
 
     protected:
         bool m_bUseDefendedPosition;                            // 0xA0
-        Fun_Runtime::cSafeDeletablePointer<cGameBase> m_pDefendedObject; // 0xA4
+        Fun_Runtime::cSafeDeletablePointer<Fun_Runtime::cScriptHost> m_pDefendedObject; // 0xA4
         Fun_Runtime::Vec3 m_vecDefendedPosition;                // 0xC0
         float m_fRadius;                                        // 0xD0
 

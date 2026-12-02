@@ -54,6 +54,8 @@ namespace PHYSICS
         virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x827097D8
         virtual Fun_Runtime::RetVal Term(); // 6: 0x827096B8
         virtual Fun_Runtime::Vec3 RetPosition() const; // 46: 0x827090F0
+        // RuffKing's SetPosition; CD2 0x8270A460 (in this object's text) stores m_Position and updates its VFX.
+        void SetPosition(Fun_Runtime::Vec3 const &Pos);
         virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x82709930
         // CD2 0x82709000 / 0x82709010 (outside the scaffolded files): the registered-class pair of cPickupBase's table.

@@ -10,6 +10,8 @@
 #include "VFX/cNoiseVolumes1OctavesShader.h"
 #include "rws/classfactory.h"
 #include "unknown/cNoiseVolumesControl.h"
+#include "unknown/NoiseVolume.h"
+#include "unknown/noise_volume_io.h"
 
 namespace unknown
 {
@@ -212,5 +214,97 @@ namespace VFX
     cShader::ReloadCallback cNoiseVolumesRestoreDepthShader::GetReloadCallback() const
     {
         return ReloadInstance;
+    }
+}
+
+namespace unknown
+{
+    NoiseVolume::NoiseVolume(const NoiseVolume &src)
+    {
+        m_f00 = src.m_f00;
+        m_f04 = src.m_f04;
+        m_f08 = src.m_f08;
+        m_f0C = src.m_f0C;
+        m_f10 = src.m_f10;
+        m_f14 = src.m_f14;
+        m_f18 = src.m_f18;
+        m_f1C = src.m_f1C;
+        m_f20 = src.m_f20;
+        m_f24 = src.m_f24;
+        m_f28 = src.m_f28;
+        m_f2C = src.m_f2C;
+        m_f30 = src.m_f30;
+        m_n34 = src.m_n34;
+        m_f38 = src.m_f38;
+        m_f3C = src.m_f3C;
+        m_f40 = src.m_f40;
+        m_f44 = src.m_f44;
+        m_f48 = src.m_f48;
+        m_f4C = src.m_f4C;
+        m_n50 = src.m_n50;
+        m_n54 = src.m_n54;
+    }
+}
+
+namespace unknown
+{
+    void ReadNoiseVolume(SaveGame::cLoadStream *stream, NoiseVolume *volume)
+    {
+        Ext_827993A0(volume);
+
+        unsigned int block[16];
+        ReadSwapped(stream, block, 0x40);
+
+        ReadSwapped(stream, &volume->m_f00, 0x0c);
+        ReadSwapped(stream, &volume->m_f0C, 0x0c);
+        ReadSwapped(stream, &volume->m_f18, 0x0c);
+
+        unsigned int pair[2];
+        ReadSwapped(stream, pair, 8);
+        ReadSwapped(stream, pair, 8);
+
+        ReadSwapped(stream, &volume->m_f24, 4);
+
+        ReadSwapped(stream, &volume->m_f28, 4);
+
+        ReadSwapped(stream, &volume->m_f2C, 4);
+
+        ReadSwapped(stream, &volume->m_f30, 4);
+
+        ReadSwapped(stream, &volume->m_n34, 4);
+
+        ReadSwapped(stream, &volume->m_f38, 0x0c);
+
+        ReadSwapped(stream, &volume->m_f44, 4);
+
+        ReadSwapped(stream, &volume->m_f48, 4);
+
+        ReadSwapped(stream, &volume->m_n50, 4);
+
+        ReadSwapped(stream, &volume->m_n54, 4);
+    }
+}
+
+namespace unknown
+{
+    static cNoiseVolumesManager *s_pNoiseVolumesManager;
+
+    cNoiseVolumesManager *RetNoiseVolumesManager()
+    {
+        if (s_pNoiseVolumesManager == 0)
+        {
+            cNoiseVolumesManager *p = static_cast<cNoiseVolumesManager *>(XCreateHeapBlock(0xAA0));
+            if (p != 0)
+            {
+                s_pNoiseVolumesManager = Ext_8279A8D0(p);
+            }
+            else
+            {
+                s_pNoiseVolumesManager = 0;
+            }
+            Ext_8279AC30();
+            return s_pNoiseVolumesManager;
+        }
+        return s_pNoiseVolumesManager;
     }
 }

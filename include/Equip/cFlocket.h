@@ -14,6 +14,7 @@
 #include "cd2/layout.h"
 #include "cd2/memory.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/retval.h"
 #include "fun_runtime/vec3.h"
 #include "gom/non_game_base.h"
 #include "Equip/cWeaponProjectile.h"
@@ -130,6 +131,8 @@ namespace Equip
         cHWProjectilePrototype(const RWS::CAttributePacket &);
         virtual ~cHWProjectilePrototype();
         virtual void HandleAttributes(const RWS::CAttributePacket &);
+        // CD2 0x8262D840: prototype attribute-init override (slot 5), always Ret_OK like RuffKing's.
+        virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
         unsigned char m_pad[0x320 - 0x2F0];
         // CD2: cHWProjectilePrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.

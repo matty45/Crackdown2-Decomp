@@ -53,6 +53,18 @@ namespace AI
     static Fun_Runtime::cInheritanceRegistrar NPCArmedBehaviourNPCBehaviourInheritRegistrar(
         AI::NPCArmedBehaviour::StaticCreateClass(), AI::NPCBehaviour::StaticCreateClass());
 
+    void NPCArmedBehaviour::SetTargetAndEnemy(CHARACTER::cCharacter *pCharacter, const Fun_Runtime::Vec3 &vPos)
+    {
+        SetTargetAndEnemy(pCharacter, vPos, 0x400E);
+    }
+
+    void NPCArmedBehaviour::SetTargetAndEnemy(CHARACTER::cCharacter *pCharacter, const Fun_Runtime::Vec3 &vPos,
+                                              unsigned int nTargetFlags)
+    {
+        m_pHost->m_TargetCache.SetTarget(pCharacter, vPos, nTargetFlags);
+        m_pHost->SetEnemy(pCharacter, 3);
+    }
+
     NPCArmedBehaviour::NPCArmedBehaviour()
         : m_nMainState(eMAIN_Null), m_nSubState(0), m_bIsAmbient(false), m_nAmbientAnimID(0)
     {
@@ -70,6 +82,12 @@ namespace AI
     {
         OnEnter();
         ChangeMainState(static_cast<eState>(state));
+    }
+
+    void NPCArmedBehaviour::OnDied(CHARACTER::cCharacter *, cAIEvent *)
+    {
+        ChangeMainState(eMAIN_Null);
+        m_pHost->RetCharacterBrain()->ClearActiveAgent();
     }
 
     void NPCArmedBehaviour::Update(float)

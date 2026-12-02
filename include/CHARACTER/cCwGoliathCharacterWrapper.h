@@ -22,6 +22,11 @@ namespace CHARACTER
         // CD2 0x82542128 / 0x82542138: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
+        // CD2 0x82542268: primary slot 62; RuffKing's override name, the role test as its body has.
+        virtual bool IsManagedByActivityManager();
+        // CD2 0x82542248: primary slot 347 (CanUpdate; RuffKing's name). CD2 folds it with slots 348/349,
+        // CanUpdateAnimation/CanUpdatePhysics, so all three have this body in the reference.
+        virtual bool CanUpdate();
 
         // RuffKing's nested prototype, base CHARACTER::cCwCharacter::cCwCharacterPrototype. CD2's MakeNew
         // (0x82542198) allocates 0x340 bytes, calls the base prototype's constructor and installs table 0x82005618.

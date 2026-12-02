@@ -55,9 +55,12 @@ namespace Equip
             int m_nNumHands;
             // Reference attack duration; the shared CD2 getter 0x8263B7E8 reads +0x378.
             float m_fAttackDuration;
-            // RevertAIAccuracyCone (0x82608788) reads this reference-named default.
+            // Reference names; Init (0x82608168) copies these four prototype defaults into the instance.
             float m_fAIAccuracyCone;
-            unsigned char m_unmodelled380[0x3AC - 0x380];
+            float m_fAIPathClearCone;                  // 0x380
+            float m_fAIInitialAccuracyCone;            // 0x384
+            unsigned int m_uiAINumberOfShotsToReachFullAccuracy; // 0x388
+            unsigned char m_unmodelled38C[0x3AC - 0x38C];
             int m_nUpperAimIndex;
             int m_nUpperReloadIndex;
             int m_nUpperFireIndex;
@@ -92,6 +95,9 @@ namespace Equip
                 CD2_OFFSET(cCWWeaponPrototype, m_nNumHands, 0x374)
                 CD2_OFFSET(cCWWeaponPrototype, m_fAttackDuration, 0x378)
                 CD2_OFFSET(cCWWeaponPrototype, m_fAIAccuracyCone, 0x37C)
+                CD2_OFFSET(cCWWeaponPrototype, m_fAIPathClearCone, 0x380)
+                CD2_OFFSET(cCWWeaponPrototype, m_fAIInitialAccuracyCone, 0x384)
+                CD2_OFFSET(cCWWeaponPrototype, m_uiAINumberOfShotsToReachFullAccuracy, 0x388)
                 CD2_OFFSET(cCWWeaponPrototype, m_nUpperAimIndex, 0x3AC)
                 CD2_OFFSET(cCWWeaponPrototype, m_nUpperReloadIndex, 0x3B0)
                 CD2_OFFSET(cCWWeaponPrototype, m_nUpperFireIndex, 0x3B4)
@@ -213,7 +219,7 @@ namespace Equip
         virtual void EndReloading(); // slot 388: 0x823478E0
     public:
         virtual float RetReloadDuration() const; // slot 401: 0x82608560
-        virtual void vf405(); // slot 405: 0x826087E8
+        virtual void vf405(); // slot 405: 0x826087E8 (RuffKing's override name is PostDryFireAudioEvent)
     };
 }
 

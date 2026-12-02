@@ -277,7 +277,10 @@ namespace Vehicle
 
     unsigned char cVehicle::RetCollisionLayer()
     {
-        return IsInVehicle(PLAYER::cPlayer::g_pLocalPlayer) ? 29 : 4;
+        // The named local keeps CD2's direct call: passing the global expression itself lets LTCG clone a copy of
+        // IsInVehicle specialized on that address (the second CD2 caller passes a value loaded earlier).
+        PLAYER::cPlayer *pLocalPlayer = PLAYER::cPlayer::g_pLocalPlayer;
+        return IsInVehicle(pLocalPlayer) ? 29 : 4;
     }
 
     cVehicleTurret *cVehicle::RetVehicleTurret(int nTurret)
@@ -326,6 +329,36 @@ namespace Vehicle
             pPrototype->m_VehicleSeatEntranceXZDistTolerance, nAttachPoint, fDist);
     }
 
+    bool cVehicle::HandleInteraction(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData)
+    {
+        bool bResult = false;
+        switch (pInteractionData->m_eInteraction)
+        {
+        case PHYSICS::eDBIT_INTERACT:
+            bResult = PHYSICS::cDynamicBody::HandleInteraction(pNonGameBase, pInteractionData);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_EJECT_CHARCTER:
+            HanldTryToEjectInteractPermissionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_ENTER:
+            HandleTryToEnterInteractPermissionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_EXIT:
+            HandleTryToExitInteractPermisiionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_CLOSE_DOOR:
+            HandleTryToCloseDoorInteractionPermissionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_CLOSE_ALTERNATIVE_DOOR:
+            HandleTryToCloseAlterantiveDoorPermissionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        case PHYSICS::eDBIT_TRY_TO_SWAP_SEATS:
+            HandleTryToSwapSeatsInteractionPermissionQuery(pInteractionData, pNonGameBase, bResult);
+            break;
+        }
+        return bResult;
+    }
+
     unsigned int cVehicle::RetNumberOfOccupants()
     {
         unsigned int nOccupants = 0;
@@ -367,6 +400,17 @@ namespace Vehicle
     {
         m_pObjectPathPhantom = PHYSICS::GetPathPhantomManager()->RequestObjectPathPhantom(this,
             static_cast<cVehiclePrototype *>(m_pPrototype)->m_fVehicleSoundVolume);
+    }
+
+    bool cVehicle::IsPlayerInVehicle()
+    {
+        for (unsigned int i = 0; i < m_VehicleSeats.size(); i++)
+        {
+            if (m_VehicleSeats[i]->RetOccupant()
+                && m_VehicleSeats[i]->RetOccupant()->IsA(*PLAYER::cPlayer::ms_pcPlayerClass))
+                return true;
+        }
+        return false;
     }
 
     cVehicle::cVehiclePrototype::~cVehiclePrototype()

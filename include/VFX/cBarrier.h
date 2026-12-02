@@ -29,6 +29,13 @@ namespace VFX
         // Primary table 0x8214C584, slot 11.
         virtual const char *RetClassName() const;
 
+        // RuffKing's enum; CD2 0x8284F6A0 compares the result against 0.
+        enum SphereTestResult
+        {
+            SphereTest_Outside = 0,
+            SphereTest_Boundary,
+            SphereTest_Inside,
+        };
         // CD2 0x827906F0.
         void SetMesh(BarrierMesh *mesh, const Fun_Runtime::Mtx &matrix, const cBarrierSettings *settings);
         // Inline in CD2: cFinalMissionBarrier's Create/Destroy (0x8284F640, 0x8284F720) access the fields directly.

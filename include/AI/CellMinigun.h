@@ -7,6 +7,7 @@
 #include "rws/attributes.h"
 #include "AI/NPCArmedBehaviour.h"
 #include "AI/CellMinigunPrototype.h"
+#include "AI/cAIEventManager.h"
 #include "cd2/layout.h"
 
 namespace AI
@@ -23,7 +24,7 @@ namespace AI
 
         // __forceinline: CD2 inlines this constructor into SpawnFromPrototype (0x824C3228), which calls
         // NPCArmedBehaviour's constructor (0x824A8070) out of line and then initialises the fields below (names ours).
-        __forceinline CellMinigun() : m_nUnknownF0(0) {}
+        __forceinline CellMinigun() : m_pSubscription(0) {}
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &packet, bool);
 
         virtual const Fun_Runtime::cClass &RetClass() const;
@@ -31,7 +32,8 @@ namespace AI
         virtual const char *RetClassName() const;
 
     private:
-        unsigned int m_nUnknownF0; // 0xF0
+        // AI event subscription: OnDied (0x824C34C0) unsubscribes it through the event manager. Name ours.
+        cAIEventSubscription *m_pSubscription; // 0xF0
         unsigned char m_unmodelledF4[0x100 - 0xF4];
         // 0x100: the size CellMinigun's class registrar gives.
         // CD2: CellMinigun's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
@@ -41,7 +43,7 @@ namespace AI
     private:
         CD2_LAYOUT_CHECKS(CellMinigun,
             CD2_SIZE(CellMinigun, 0x100)
-            CD2_OFFSET(CellMinigun, m_nUnknownF0, 0xF0))
+            CD2_OFFSET(CellMinigun, m_pSubscription, 0xF0))
 
     public:
         // CD2 table 0x8200BED0 differs from NPCArmedBehaviour at these inherited slots.

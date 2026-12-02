@@ -17,6 +17,8 @@ namespace PHYSICS
     public:
         cLaunchPad();
         virtual ~cLaunchPad();
+        // RuffKing's name; cLaunchPadLocation's jump-pad list deactivation calls it (CD2 0x8225C508).
+        void Deactivate();
         // RuffKing overrides the event handler; CD2 body not identified.
         virtual void HandleEvents(RWS::CMsg &);
 

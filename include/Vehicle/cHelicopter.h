@@ -69,6 +69,8 @@ namespace Vehicle
         // Own virtuals, RuffKing's two in its order: CD2 slots 442 and 443 (0x826B8B10 indexes m_aTurrets).
         virtual cGameBase *RetCarrierObject();
         virtual cPintleMount *RetPintleMount(unsigned char nIdx);
+        // CD2's table (0x820168E8) has a third, slot 444 (0x826BAF28), before its terminating zero word.
+        virtual void vf444();
         // CD2 table 0x820168E8 overrides these cVehicle entries; inherited by the weaponised helicopter. Slots 122 and
         // 123 are RuffKing's RetPointOfInterest and RetNumPointsOfInterest (its bodies are CD2's 0x826BDCC8/0x826BDCC0).
         virtual Fun_Runtime::RetVal Term(); // primary slot 6: 0x826BB898
@@ -85,7 +87,7 @@ namespace Vehicle
         virtual void vf127(); // primary slot 127: 0x823938C8
         virtual void vf140(); // primary slot 140: 0x826BB3A8
         virtual void vf143(); // primary slot 143: 0x826BE8F0
-        virtual void vf322(); // primary slot 322: 0x8222D250
+        virtual bool vf322(); // primary slot 322: 0x8222D250
         virtual void vf323(); // primary slot 323: 0x826BD950
         virtual void vf340(); // primary slot 340: 0x82387798
         virtual void vf341(); // primary slot 341: 0x826F7B10
@@ -96,9 +98,11 @@ namespace Vehicle
         // RuffKing's (inline there, with an out-of-line copy); CD2 0x826B8B28, called out of line: the controller
         // safe pointer's object when it IsA cHelicopterController.
         VEHICLE_CONTROL::cHelicopterController *RetPtrHeliController();
-        virtual void Slot57(); // primary slot 56: 0x826BDBF0
-        virtual void Slot58(); // primary slot 57: 0x826BDC60
-        virtual void Slot59(); // primary slot 58: 0x826BDC28
+        // CD2 0x826BE890 (four callers in this file); the name is ours.
+        void ReenterPhysicalState();
+        virtual bool Slot57(); // primary slot 56: 0x826BDBF0
+        virtual bool Slot58(); // primary slot 57: 0x826BDC60
+        virtual bool Slot59(); // primary slot 58: 0x826BDC28
         virtual void vf105(); // primary slot 105: 0x826C0188
         virtual void vf139(); // primary slot 139: 0x826BDA08
         virtual void vf217(); // primary slot 217: 0x826BE560
@@ -138,7 +142,10 @@ namespace Vehicle
         cHeliPrototype *m_pHeliPrototype;                   // 0x1948 (RuffKing's name)
 
     private:
-        unsigned char m_unmodelled194C[0x1AA0 - 0x194C];
+        unsigned char m_unmodelled194C[0x1A2C - 0x194C];
+        // The name is ours: the slot-56..58 getters (0x826BDBF0/0x826BDC60/0x826BDC28) gate their result on this byte.
+        bool m_b1A2C;                                       // 0x1A2C
+        unsigned char m_unmodelled1A2D[0x1AA0 - 0x1A2D];
         // RuffKing's names, 0xA0 above its offsets as the fields around them; CD2's HandleTryToEnterInteractPermission-
         // Query (0x826BDDA0) compares the arm rotations and tests the deploy flag.
         float m_fMinArmRot;                                 // 0x1AA0
@@ -148,10 +155,17 @@ namespace Vehicle
         float m_fCurrentArmRot;                             // 0x1AAC
         unsigned char m_unmodelled1AB0[0x1AC0 - 0x1AB0];
         cPintleMount m_aTurrets[2];                         // 0x1AC0 (RuffKing's name and count)
-        unsigned char m_unmodelled1D60[0x1DFC - 0x1D60];
+        unsigned char m_unmodelled1D60[0x1D6E - 0x1D60];
+        // The names are ours: the slot-56..58 getters (0x826BDBF0/0x826BDC60/0x826BDC28) read these adjacent bytes.
+        bool m_b1D6E;                                       // 0x1D6E
+        bool m_b1D6F;                                       // 0x1D6F
+        unsigned char m_unmodelled1D70[0x1DFC - 0x1D70];
         // RuffKing's name, 0x1A0 above its offset as m_pCarriedObj; CD2's CheckForReplicationActivation (0x826BD668).
         unsigned int m_nAttachedObjectIDField;              // 0x1DFC
-        unsigned char m_unmodelled1E00[0x2C14 - 0x1E00];
+        unsigned char m_unmodelled1E00[0x1E45 - 0x1E00];
+        // The name is ours: ReenterPhysicalState (0x826BE890) re-enters physical state while this byte is set.
+        bool m_bReenterPhysicalState;                       // 0x1E45
+        unsigned char m_unmodelled1E46[0x2C14 - 0x1E46];
         // RuffKing's name and type; CD2's IsOnGround (0x826BDC98) tests it.
         Fun_Runtime::cSafeDeletablePointer<PHYSICS::cDynamicBody> m_pCarriedObj;   // 0x2C14
         unsigned char m_unmodelled2C24[0x2DB0 - 0x2C24];
@@ -165,7 +179,11 @@ namespace Vehicle
             CD2_OFFSET(cHelicopter, m_fMinArmRot, 0x1AA0)
             CD2_OFFSET(cHelicopter, m_bDeployArms, 0x1AA8)
             CD2_OFFSET(cHelicopter, m_fCurrentArmRot, 0x1AAC)
+            CD2_OFFSET(cHelicopter, m_b1A2C, 0x1A2C)
+            CD2_OFFSET(cHelicopter, m_b1D6E, 0x1D6E)
+            CD2_OFFSET(cHelicopter, m_b1D6F, 0x1D6F)
             CD2_OFFSET(cHelicopter, m_nAttachedObjectIDField, 0x1DFC)
+            CD2_OFFSET(cHelicopter, m_bReenterPhysicalState, 0x1E45)
             CD2_OFFSET(cHelicopter, m_pCarriedObj, 0x2C14))
     };
 }

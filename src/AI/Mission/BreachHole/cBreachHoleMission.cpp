@@ -11,6 +11,8 @@
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "PLAYER/cPlayer.h"
+#include "GangManager/cGangManager.h"
+#include "GangManager/cFactionInfo.h"
 
 namespace AI
 {
@@ -100,6 +102,23 @@ namespace AI
     {
         m_ePrevMissionState = m_eMissionState;
         m_eMissionState = nNewMissionState;
+    }
+
+    void cBreachHoleMission::OnLeaveMissionState(unsigned char nMissionState)
+    {
+        // CD2's arm order: the eBS_Open body is the out-of-line else; the closing body is inline.
+        int nState = nMissionState;
+        if (nState != eBS_Open)
+        {
+            if (nState == eBS_ChopperClosing)
+                GangManager::cGangManager::sm_pGangManager->m_vFactionInfo[1]->SetEnforcerRating(0.0f);
+        }
+        else
+        {
+            m_bShowingBreachState = false;
+            m_fCurrentTimer = 0.0f;
+            m_fLastPlayerNearbyTimer = 0.0f;
+        }
     }
 
     void cBreachHoleMission::NotifyDeliveryStart(int nHeliID)

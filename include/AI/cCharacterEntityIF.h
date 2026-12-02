@@ -104,6 +104,9 @@ namespace AI
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         void *RetUpperbodyAnimationParams();
         void *RetFullbodyAnimationParams();
+        // CD2's NPCArmedBehaviour::OnDied (0x824A82C8) reads the host's brain at 0x508 and clears its active agent;
+        // the accessor name is ours.
+        cCharacterBrain *RetCharacterBrain() { return m_pCharacterBrain; }
         void *RetRooftopPoint();
         void ClearRooftopPoint(bool bClear);
         // CD2 0x823EC030 forwards to the owning AI entity's cone test.
@@ -170,8 +173,11 @@ namespace AI
             float fMaxTargetDistance);
         void ChaseAndPrimaryFire(float fSuppressingFireTime, bool bFaceTargetWhenNotFiring, float fAcceptableDistance,
             float fTargetTooFarDistance, Fun_Runtime::Vec3 vGuardPoint, float fGuardDistance);
-        void Chase(bool bUseDefendedPosition, cGameBase *pDefendedObject, Fun_Runtime::OldVec3 vecDefendedPosition,
+        void Chase(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject, Fun_Runtime::OldVec3 vecDefendedPosition,
             float fRadius);
+        // CD2 script method "IntelliFlee" (0x823F24D8): creates the flee agent and stores the four distances/times it
+        // receives before making it active. Parameter names are ours; the CD2 body shows only float moves.
+        void IntelliFlee(float fDistance0, float fDistance1, float fValue2, float fTimeout);
         void ResetIntelliFleeTimeout();
         void SetIntelliFleeUpperBodyAnim(bool bUse, int nAnimID);
         void SetIntelliFleeLookBehindAnim(bool bUse, int nLookAnimID, int nTurnAnimID, float fMinTime, float fMaxTime);

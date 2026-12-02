@@ -25,6 +25,8 @@
 #include "rws/classfactory.h"
 #include "PHYSICS/cPhysicsUniverse.h"
 #include "cd2/memory.h"
+#include "Havok/hkShape.h"
+#include "Havok/hkReferencedObject.inl"
 
 namespace PHYSICS
 {
@@ -66,5 +68,14 @@ namespace PHYSICS
     RWS::CAttributeHandler *cPhysicsUniverse::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cPhysicsUniverse;
+    }
+
+    hkShape *cPhysicsUniverse::m_pWheelShape;
+
+    void cPhysicsUniverse::SetWheelShape(hkShape *pShape)
+    {
+        if (m_pWheelShape)
+            m_pWheelShape->removeReference();
+        m_pWheelShape = pShape;
     }
 }

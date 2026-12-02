@@ -4,6 +4,9 @@
 #ifndef CHARACTER_CCHARACTERMOTION_H
 #define CHARACTER_CCHARACTERMOTION_H
 #include "PHYSICS/cNetDynamicBody.h"
+#include "CHARACTER/cCharacterController.h"
+#include "CHARACTER/cRagdoll.h"
+#include "fun_runtime/vec3.h"
 namespace CHARACTER
 {
     class cCharacterMotion : public PHYSICS::cNetDynamicBody
@@ -31,13 +34,37 @@ namespace CHARACTER
         public:
             CD2_LAYOUT_CHECKS(cCharacterMotionPrototype, CD2_SIZE(cCharacterMotionPrototype, 0x280))
         };
+        // Inherited slots where CD2's table (0x8200FA90) holds an address cNetDynamicBody's (0x82131E80) does not; names
+        // and signatures are the bases'.
+        virtual void Slot43();                                  // 43: 0x82551318
+        virtual void Slot47();                                  // 47: 0x82551AF0
+        virtual void vf101();                                   // 101: 0x82551498
+        virtual void vf107();                                   // 107: 0x823AC650
+        virtual void vf108();                                   // 108: 0x82551AC0
+        virtual void vf109();                                   // 109: 0x823B34F0
+        virtual void vf111();                                   // 111: 0x82551860
+        virtual void vf117();                                   // 117: 0x822D0380
+        virtual void vf118();                                   // 118: 0x82537D68
+        virtual void vf119();                                   // 119: 0x822160A8
+        virtual void vf120();                                   // 120: 0x82537F40
+        virtual void vf121();                                   // 121: 0x82537F58
+        virtual hkRigidBody *Ret_pRB();                         // 172: 0x82537E08
+        virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x82551E20
+        virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x82551F50
+        virtual void vf188();                                   // 188: 0x82551520
+        virtual unsigned short RetCollisionSystemGroup();       // 197: 0x82537F70
+        virtual void vf228();                                   // 228: 0x82387FC0
+        virtual void vf231();                                   // 231: 0x82537CA8
+        virtual void vf238();                                   // 238: 0x82550670
+        virtual void vf270();                                   // 270: 0x82537E58
         // Own slots 314..346. Names/signatures are unresolved; CD2's last six entries are pure.
-        virtual void vf314();
+        // RuffKing declares InitVariables first among them; cCharacter's table 0x821130C8 holds it at this slot.
+        virtual void InitVariables();
         virtual void vf315();
         virtual void vf316();
         virtual void vf317();
         virtual void vf318();
-        virtual void vf319();
+        virtual void vf319(Fun_Runtime::Vec3 &position) const;
         virtual void vf320();
         virtual void vf321();
         virtual void vf322();
@@ -53,7 +80,7 @@ namespace CHARACTER
         virtual void vf332();
         virtual void vf333();
         virtual void vf334();
-        virtual void vf335();
+        virtual float vf335() const;
         virtual void vf336();
         virtual void vf337();
         virtual void vf338();
@@ -65,9 +92,25 @@ namespace CHARACTER
         virtual void vf344() = 0;
         virtual void vf345() = 0;
         virtual void vf346() = 0;
+
+        // RuffKing's names. CD2 consults the ragdoll's by-value flags before it forwards effects-velocity calls to the
+        // controller; bodies 0x825512C0/0x82551910/0x82551960/0x82551A60 confirm the flags at +0x524/+0x525.
+        bool IsUsingRagdollPosition() const;
+        void SetEffectsVelocity(const Fun_Runtime::Vec3 &velocity);
+        void AddEffectsVelocity(const Fun_Runtime::Vec3 &velocity);
+        const Fun_Runtime::Vec3 &RetEffectsVelocity();
+        float RetEffectsYVelocity();
     private:
-        unsigned char m_unmodelled7A0[0x11F0 - 0x7A0];
-        CD2_LAYOUT_CHECKS(cCharacterMotion, CD2_SIZE(cCharacterMotion, 0x11F0))
+        unsigned char m_unmodelled7A0[0x80C - 0x7A0];
+        // RuffKing's m_pPhantom / m_pRagdoll; CD2 stores the controller at 0x80C (cFrontEndAgent's constructor
+        // 0x8289D250 writes its embedded controller there) and the ragdoll at 0x810.
+        cCharacterController *m_pPhantom; // 0x80C
+        cRagDoll *m_pRagdoll;             // 0x810
+        unsigned char m_unmodelled814[0x11F0 - 0x814];
+        CD2_LAYOUT_CHECKS(cCharacterMotion,
+            CD2_SIZE(cCharacterMotion, 0x11F0)
+            CD2_OFFSET(cCharacterMotion, m_pPhantom, 0x80C)
+            CD2_OFFSET(cCharacterMotion, m_pRagdoll, 0x810))
     };
 }
 #endif

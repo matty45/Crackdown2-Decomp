@@ -25,6 +25,10 @@
 #include "unknown/cTransforming.h"
 #include "Vehicle/cCar.h"
 #include "fun_runtime/inheritance_registrar.h"
+#include "Havok/hkEntity.h"
+#include "PHYSICS/cPhysicsUniverse.h"
+#include "PHYSICS/cPhysicsWorld.h"
+#include <new>
 
 namespace unknown
 {
@@ -68,6 +72,113 @@ namespace unknown
     const char *cTransformingCar::RetClassName() const
     {
         return "cTransformingCar";
+    }
+
+    // CD2 0x826AB7C0 (body not modelled yet); this out-of-line definition emits the deleting destructor
+    // 0x826AB770 and the adjustor thunks that forward to it.
+    cTransformingCar::~cTransformingCar()
+    {
+    }
+
+    Fun_Runtime::RetVal cTransformingCar::Term()
+    {
+        cCar::Term();
+        UnLinkMsg(m_eventId);
+        UnRegisterMsg(m_eventId);
+        return Ret_OK;
+    }
+
+    void cTransformingCar::Slot13()
+    {
+        cCar::Slot13();
+    }
+
+    void cTransformingCar::LeavePhysicalState()
+    {
+        cCar::LeavePhysicalState();
+        if (m_pField66B0)
+            vf19();
+    }
+
+    void cTransformingCar::vf19()
+    {
+        if (m_pField66B0)
+        {
+            if (m_pField66B0->m_world)
+                PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->removeEntity(m_pField66B0);
+            m_pField66B0->removeReference();
+            m_pField66B0 = 0;
+        }
+    }
+
+    bool cTransformingCar::EnterPhysicalState()
+    {
+        if (!cCar::EnterPhysicalState())
+            return false;
+        vf489();
+        return true;
+    }
+
+    void cTransformingCar::GetWorldAABB(hkAabb *pAabb) const
+    {
+        cCar::GetWorldAABB(pAabb);
+    }
+
+    void cTransformingCar::vf339(unsigned char nValue)
+    {
+        m_b3631 = nValue;
+    }
+
+    RWS::CAttributeHandler *cTransformingCar::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)
+    {
+        if (memory)
+            return new (memory) cTransformingCar;
+        return 0;
+    }
+
+    float cTransformingCar::RetRampForceMagnitude()
+    {
+        unsigned char nLevel = vf328();
+        return m_pTransformData->m_aFloats[nLevel * 9 + 43];
+    }
+
+    float cTransformingCar::RetRampForceSpeedThreshold()
+    {
+        unsigned char nLevel = vf328();
+        return m_pTransformData->m_aFloats[nLevel * 9 + 44];
+    }
+
+    bool cTransformingCar::IsExhaustActive(unsigned char nIndex)
+    {
+        signed char nState = m_pTransformData->m_aExhaustActive[nIndex];
+        if (nState == -1)
+            return false;
+        return m_b3600 >= nState;
+    }
+
+    unsigned char cTransforming::vf328()
+    {
+        return m_b3600;
+    }
+
+    unsigned char cTransforming::vf329()
+    {
+        return m_b3601;
+    }
+
+    unsigned char cTransforming::vf330()
+    {
+        return m_b3602;
+    }
+
+    float cTransforming::vf331()
+    {
+        return m_f3608;
+    }
+
+    unsigned char cTransforming::vf337()
+    {
+        return m_b3605;
     }
 
     Fun_Runtime::RetVal cTransformingCarPrototype::Init(const RWS::CAttributePacket &)

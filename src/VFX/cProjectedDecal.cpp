@@ -29,6 +29,8 @@
 #include "rws/classfactory.h"
 #include "VFX/cProjectedDecal.h"
 #include "cd2/memory.h"
+#include <stdlib.h>
+#include <stdio.h>
 
 namespace VFX
 {
@@ -237,5 +239,35 @@ namespace VFX
     RWS::CAttributeHandler *cProjectedDecal::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cProjectedDecal;
+    }
+
+    // CD2 0x827A9418: console command "decalfalloff" (registered by the constructor).
+    void cProjectedDecal::SetDecalFalloff(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cProjectedDecal *pObject = static_cast<cProjectedDecal *>(pObjectUntyped);
+        pObject->m_FalloffPower = static_cast<float>(_wtof(sArgs));
+    }
+
+    // CD2 0x827A9450: console command "decalrange" (registered by the constructor).
+    void cProjectedDecal::SetDecalRange(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cProjectedDecal *pObject = static_cast<cProjectedDecal *>(pObjectUntyped);
+        char buffer[0x100];
+        wcstombs(buffer, sArgs, 0x100);
+        sscanf(buffer, "%f %f", &pObject->m_FadeNear, &pObject->m_FadeFar);
+    }
+
+    // CD2 0x827A94A0: console command "decalfade" (registered by the constructor).
+    void cProjectedDecal::SetDecalFade(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cProjectedDecal *pObject = static_cast<cProjectedDecal *>(pObjectUntyped);
+        pObject->m_FadeTime = static_cast<float>(_wtof(sArgs));
+    }
+
+    // CD2 0x827A94D8: console command "pausedecal" (registered by the constructor).
+    void cProjectedDecal::Pause(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cProjectedDecal *pObject = static_cast<cProjectedDecal *>(pObjectUntyped);
+        pObject->m_Paused = _wtoi(sArgs) != 0;
     }
 }

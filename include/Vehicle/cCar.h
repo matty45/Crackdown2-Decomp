@@ -10,6 +10,7 @@
 #include "gom/object_prototype.h"
 #include "Vehicle/cWheelGroup.h"
 #include "Vehicle/cPintleMount.h"
+#include "gom/cPointOfInterest.h"
 
 namespace Vehicle
 {
@@ -70,7 +71,7 @@ namespace Vehicle
         virtual void vf126();                                   // 126: 0x8288FB78
         virtual void vf127();                                   // 127: 0x82294340
         virtual void vf140();                                   // 140: 0x826B6CE8
-        virtual void vf322();                                   // 322: 0x826B6CB0
+        virtual bool vf322();                                   // 322: 0x826B6CB0
         virtual void vf323();                                   // 323: 0x826B6ED0
         virtual void vf334();                                   // 334: 0x826B70C0
         virtual void vf340();                                   // 340: 0x826B7030
@@ -99,11 +100,19 @@ namespace Vehicle
     private:
         // CD2 0x826B6E70 starts here and advances by cPintleMount's 0x150-byte stride twice.
         cPintleMount m_aPintleMounts[2];
-        unsigned char m_unmodelled2CD0[0x3070 - 0x2CD0];
+        unsigned char m_unmodelled2CD0[0x2D60 - 0x2CD0];
+        // CD2 0x8230E310 (slot 123) returns this byte; the array's stride 0x30 and base 0x2D70 are
+        // CD2 0x826B7540's. The element count is RuffKing's for this point-of-interest array.
+        unsigned char m_nPoiCount;                      // 0x2D60
+        unsigned char m_unmodelled2D61[0x2D70 - 0x2D61];
+        GOM::cPointOfInterest m_aPointsOfInterest[7];   // 0x2D70
+        unsigned char m_unmodelled2EC0[0x3070 - 0x2EC0];
 
         CD2_LAYOUT_CHECKS(cCar,
             CD2_SIZE(cCar, 0x3070)
-            CD2_OFFSET(cCar, m_aPintleMounts, 0x2A30))
+            CD2_OFFSET(cCar, m_aPintleMounts, 0x2A30)
+            CD2_OFFSET(cCar, m_nPoiCount, 0x2D60)
+            CD2_OFFSET(cCar, m_aPointsOfInterest, 0x2D70))
     };
 }
 

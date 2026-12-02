@@ -12,6 +12,34 @@
 #include "cd2/memory.h"
 #include "SaveGame/cLoadStream.h"
 #include "Crowd/cCrowdCD2.h"
+#include "PLAYER/cPlayer.h"
+#include "CHARACTER/cCharacter.h"
+#include "gom/game_base.h"
+#include "AI/cMissionCriticalPropSpawnPoint.h"
+
+// Reference free helper (RuffKing 0x823ABE18); CD2 0x82461D30.
+int RetInterpolationType(unsigned int nValue)
+{
+    switch (nValue)
+    {
+    case 0:
+        return 0;
+    case 1:
+        return 1;
+    case 2:
+        return 2;
+    case 3:
+        return 3;
+    case 4:
+        return 4;
+    case 5:
+        return 5;
+    case 6:
+        return 6;
+    default:
+        return 0;
+    }
+}
 
 namespace AI
 {
@@ -76,6 +104,13 @@ namespace AI
         }
     }
 
+    void cBeaconMission::Deactivate()
+    {
+        if (PLAYER::RetLocalPlayerCharacter())
+            PLAYER::RetLocalPlayerCharacter()->RetActionManager().ClearMissionFlag();
+        cMission::Deactivate();
+    }
+
     void cBeaconMission::OnClientMissionStateNotification(unsigned char nMissionState, unsigned char)
     {
         switch (m_eMissionState)
@@ -123,5 +158,26 @@ namespace AI
     {
         if (!bSuccess && m_eMissionState != eBMS_Resetting)
             ResetMission();
+    }
+
+    bool cBeaconMission::IsPosInMissionZone(Fun_Runtime::Vec3 vTestPos)
+    {
+        for (Fun_Runtime::cVector<cMissionActivationCylinder *>::iterator it = m_vContainmentZones.begin();
+             it != m_vContainmentZones.end(); ++it)
+        {
+            if ((*it)->IsWithin(vTestPos))
+                return true;
+        }
+        return false;
+    }
+
+    void cBeaconMission::OnMissionCriticalPropDestroyed(cMissionCriticalPropSpawnPoint *pSpawnPoint)
+    {
+        if (pSpawnPoint == m_pBeaconTargetSpawnPoint && m_pSWGTTargetSpawnPoint)
+        {
+            cGameBase *pSpawned = static_cast<cGameBase *>(m_pSWGTTargetSpawnPoint->RetSpawnedObject());
+            if (pSpawned)
+                pSpawned->Kill(0);
+        }
     }
 }

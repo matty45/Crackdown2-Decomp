@@ -25,6 +25,13 @@ namespace VFX
         cTracers();
 
     private:
+        // CD2 0x827BB598 / 0x827BB620: console-command handlers, named after RuffKing's SetTrails/SetTracers.
+        static void SetTrails(void *object, wchar_t *cmdLine);
+        static void SetTracers(void *object, wchar_t *cmdLine);
+        // CD2 0x8377B092 / 0x8377B093 (adjacent bytes): the flags the handlers set and Render reads.
+        static bool m_bRenderTrails;
+        static bool m_bRenderTracers;
+
         unsigned char m_unmodelled7C[0x138 - 0x7C];
 
         CD2_LAYOUT_CHECKS(cTracers, CD2_SIZE(cTracers, 0x138))

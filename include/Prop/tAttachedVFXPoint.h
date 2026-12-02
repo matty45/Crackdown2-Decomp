@@ -13,6 +13,7 @@ namespace Prop
         tAttachedVFXPoint();
         virtual void OnReleased();
         void CalcRandRespawnTime(); // CD2 0x8272C6E0.
+        void AttachVFX(); // CD2 0x82278CF8 (RuffKing's name).
     private:
         cProp *m_pProp;
         cFrame m_Frame;

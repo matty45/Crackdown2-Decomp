@@ -1,4 +1,4 @@
-// Prop::cHingedProp (Crackdown 2): STAND-IN for the class name only. Base Prop::cPivotBasedProp, as in RuffKing's
+﻿// Prop::cHingedProp (Crackdown 2): STAND-IN for the class name only. Base Prop::cPivotBasedProp, as in RuffKing's
 // header; RetClassName (0x82736E40) is slot 11 of the vtable at 0x8213E830, as cNonGameBase's RetClassName.
 #ifndef PROP_CHINGEDPROP_H
 #define PROP_CHINGEDPROP_H
@@ -162,7 +162,7 @@ namespace Prop
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8273EE70
         virtual void Slot13(); // 13: 0x82738208
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8222F568
-        virtual void vf167(); // 167: 0x82738708
+        virtual bool vf167(); // 167: 0x82738708
         virtual void EnterGhostState(); // 271: 0x82737A00
         virtual void vf283(); // 283: 0x82737A80
         virtual void Breakoff(bool bForce); // 314: 0x827379D0

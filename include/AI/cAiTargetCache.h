@@ -28,7 +28,8 @@ namespace AI
         // RuffKing's accessor; CD2's behaviours test its result with cmpwi, as an inline accessor's.
         cAiTargetInfo *RetTargetInfo() const { return m_pTargetInfo; }
 
-    private:
+    public:
+        // RuffKing's fields; CD2's CellGuard::CanEngage (0x824C1178) reads m_pTargetInfo in place (cmplwi).
         cCharacterEntityIF *m_pOwner;           // 0x0
         cAiTargetInfo *m_pTargetInfo;           // 0x4
 

@@ -24,6 +24,8 @@
 #include "rws/classfactory.h"
 #include "unknown/cSupplyEntryPoint.h"
 #include "cd2/memory.h"
+#include "rw/rwmem.h"
+#include "VFX/cParticleEffectManager.h"
 
 namespace unknown
 {
@@ -46,9 +48,32 @@ namespace unknown
     static GOM::cProtoRegistrar cSupplyEntryPointSpawningRegistrar(
         cSupplyEntryPoint::StaticCreateClass(), cSupplyEntryPoint::SpawnFromPrototype);
 
+    bool cSupplyEntryPoint::IsA(const Fun_Runtime::cClass &c) const
+    {
+        return ms_pcSupplyEntryPointClass->IsA(c);
+    }
+
+    // CD2 0x8273FB08: allocate the 0xF0-byte prototype and inline its constructor over the packet.
+    RWS::CAttributeHandler *cSupplyEntryPoint::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cSupplyEntryPointPrototype(packet);
+    }
+
     const char *cSupplyEntryPoint::RetClassName() const
     {
         return "cSupplyEntryPoint";
+    }
+
+    // CD2 0x8273FC88: slot 145 returns the prototype's byte at 0xE1.
+    unsigned char cSupplyEntryPoint::RetPrototypeStateFlag() const
+    {
+        return static_cast<cSupplyEntryPointPrototype *>(m_pPrototype)->m_bPrototypeStateFlag;
+    }
+
+    // CD2 0x8273FFF8: slot 144 clears the byte at 0x138.
+    void cSupplyEntryPoint::ClearStateFlag()
+    {
+        m_bStateFlag = 0;
     }
 
     const Fun_Runtime::cClass &cSupplyEntryPoint::RetClass() const
@@ -56,9 +81,29 @@ namespace unknown
         return *ms_pcSupplyEntryPointClass;
     }
 
-    bool cSupplyEntryPoint::IsA(const Fun_Runtime::cClass &c) const
+    // CD2 0x82740710: slot 1 of the prototype table 0x82142248. The base handler runs first, then the packet's
+    // cSupplyEntryPoint commands are read. Command 2 falls through into command 3, as CD2 has no break there.
+    void cSupplyEntryPoint::cSupplyEntryPointPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
     {
-        return ms_pcSupplyEntryPointClass->IsA(c);
+        cGameBasePrototype::HandleAttributes(packet);
+        for (RWS::CAttributeCommandIterator it(packet, "cSupplyEntryPoint"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case 0:
+                m_bE0 = rwSwap32(it->GetAs_UInt32()) != 0;
+                break;
+            case 1:
+                m_bPrototypeStateFlag = rwSwap32(it->GetAs_UInt32()) != 0;
+                break;
+            case 2:
+                m_nE4 = VFX::g_pParticleEffectManager->RetEffectId(it->GetAs_char_ptr());
+                // falls through
+            case 3:
+                m_bE2 = (unsigned char)(it->GetAs_UInt32() >> 24) - 1;
+                break;
+            }
+        }
     }
 
     Fun_Runtime::RetVal cSupplyEntryPoint::cSupplyEntryPointPrototype::Init(const RWS::CAttributePacket &)
@@ -66,3 +111,4 @@ namespace unknown
         return Ret_OK;
     }
 }
+

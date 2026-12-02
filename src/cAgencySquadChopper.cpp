@@ -22,6 +22,9 @@
 #include "VEHICLE_CONTROL/cHelicopterController.h"
 #include "rws/classfactory.h"
 #include "unknown/cAgencySquadChopper.h"
+#include "PHYSICS/cPhysicsUniverse.h"
+#include "PHYSICS/cPhysicsWorld.h"
+#include "Havok/hkShapePhantom.h"
 #include "cd2/memory.h"
 
 namespace unknown
@@ -67,9 +70,32 @@ namespace unknown
         return 0;
     }
 
+    // CD2 0x826EDB78: true while any of the three pintle mounts holds an attached weapon.
+    bool cAgencySquadChopper::vf322()
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            if (m_aTurrets[i].m_pAttachedWeapon)
+                return true;
+        }
+        return false;
+    }
+
     Vehicle::cPintleMount *cAgencySquadChopper::RetPintleMount(unsigned char nIdx)
     {
         return &m_aTurrets[nIdx];
+    }
+
+    // CD2 0x826EF708: true when the second vehicle seat's occupant is pObject (0 when there is no second seat).
+    bool cAgencySquadChopper::vf437(cNonGameBase *pObject)
+    {
+        return pObject == ((int)m_VehicleSeats.size() > 1 ? m_VehicleSeats[1]->RetOccupant() : 0);
+    }
+
+    // WIP: CD2's destructor is 0x826EFB58; this body is not yet recovered. It exists so the class's vtable,
+    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
+    cAgencySquadChopper::~cAgencySquadChopper()
+    {
     }
 
     void cAgencySquadChopper::UpdateCollisionLayer()
@@ -77,14 +103,40 @@ namespace unknown
         cVehicle::UpdateCollisionLayer();
     }
 
+    void cAgencySquadChopper::LeaveRenderableState()
+    {
+        if (!m_bLeaveRenderableStateGuard)
+            cVehicle::LeaveRenderableState();
+    }
+
     bool cAgencySquadChopper::CheckForReplicationActivation(unsigned int *nRetCode)
     {
         return cVehicle::CheckForReplicationActivation(nRetCode);
     }
 
+    // CD2 0x826F5E68: reset the ownership/importance state, or forward a forced term to cNetDynamicBody's copy.
+    void cAgencySquadChopper::ProcessDynamicObjectTerm(unsigned char nNodeID, bool bForceDelete)
+    {
+        m_bFlagForOwnershipChange = true;
+        m_nGameImportance = eGI_Default;
+        if (bForceDelete)
+        {
+            PHYSICS::cNetDynamicBody::ProcessDynamicObjectTerm(nNodeID, bForceDelete);
+            return;
+        }
+        m_bFlagForOwnershipChange = true;
+        m_bProxyOwnerShipLockedStatus = false;
+    }
+
     bool cAgencySquadChopper::IsOnGround()
     {
         return cVehicle::IsOnGround();
+    }
+
+    // CD2 0x826F7B10: primary slot 341 forwards to cDynamicBody's protected DeleteBodyPhysics.
+    void cAgencySquadChopper::vf341()
+    {
+        cDynamicBody::DeleteBodyPhysics();
     }
 
     unsigned char cAgencySquadChopper::RetNumPointsOfInterest()
@@ -119,5 +171,76 @@ namespace unknown
         PHYSICS::cDynamicBodyInteractionData *pInteractionData, cNonGameBase *pNonGameBase, bool &bInteractionResult)
     {
         cVehicle::HandleTryToExitInteractPermisiionQuery(pInteractionData, pNonGameBase, bInteractionResult);
+    }
+
+    // CD2 0x826F8000: tear down and reset the three pintle mounts (cCar's TerminatePintleMounts body).
+    void cAgencySquadChopper::TerminatePintleMounts(bool bSpawnBlownUp)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            Vehicle::cPintleMount &mount = m_aTurrets[i];
+            mount.TerminateWeapon(bSpawnBlownUp);
+            mount.TerminateFaceplate(bSpawnBlownUp);
+            mount.m_pAttachedWeapon = 0;
+            mount.m_pFacePlateProp = 0;
+            mount.m_pParent = 0;
+            mount.m_pReplicationHost = 0;
+            mount.Reset();
+        }
+    }
+
+    void cAgencySquadChopper::ReenterPhysicalState()
+    {
+        if (m_bReenterPhysicalState)
+        {
+            LeavePhysicalState();
+            EnterPhysicalState();
+            m_bReenterPhysicalState = false;
+        }
+    }
+
+    // CD2 0x826F93D8: release the blade phantom from the primary physics world.
+    void cAgencySquadChopper::ReleaseBladePhantom()
+    {
+        if (m_pBladePhantom && PHYSICS::cPhysicsUniverse::m_pPrimaryWorld)
+        {
+            PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->removePhantom(m_pBladePhantom);
+            m_pBladePhantom->removeReference();
+            m_pBladePhantom = 0;
+        }
+    }
+
+    // CD2 0x826BD6C0: a four-byte tail call to cVehicle's implementation (shared by identical-code folding
+    // with cHelicopter's override, which has the same body).
+    void cAgencySquadChopper::CalculateLOD(int nNodeID)
+    {
+        cVehicle::CalculateLOD(nNodeID);
+    }
+
+    // CD2 0x8288B600: two instructions, returning this class's replicated-field count.
+    unsigned int cAgencySquadChopper::GetMaxReplicatedFields() const
+    {
+        return 38;
+    }
+
+    // WIP: CD2 0x826F5AE8 also resets the chopper's turrets and replicates its own fields after the vehicle base.
+    // Those members (the three pintle mounts, five 0x90-byte turret blocks and the fields at 0x159D/0xFB66) are not
+    // modelled yet, so only the base call is recovered here.
+    void cAgencySquadChopper::ReplicateInitialFields()
+    {
+        cVehicle::ReplicateInitialFields();
+    }
+
+    // WIP: CD2 0x826F5C58 replicates the chopper's own fields and pintle mounts after the vehicle base (see above).
+    void cAgencySquadChopper::ReplicateFields()
+    {
+        cVehicle::ReplicateFields();
+    }
+
+    // WIP: CD2 0x826EFC90 handles two chopper event IDs and does not call the vehicle base; those event IDs and the
+    // seat/character paths they reach are not modelled yet.
+    void cAgencySquadChopper::HandleEvents(RWS::CMsg &msg)
+    {
+        cVehicle::HandleEvents(msg);
     }
 }

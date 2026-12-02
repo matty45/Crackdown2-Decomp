@@ -25,11 +25,17 @@ namespace Audio
         }
         static const Fun_Runtime::cClass *ms_pcWorldGameObjectPositionClass;
 
-        // CD2 initializes both vectors, then the created flag, world-object pointer and ID.
+        // CD2's factory initializes both vectors from this object's own g_GlobalConstants copy, then the created flag,
+        // world-object pointer and ID. Each vector stores exactly x, y and z from the constructor and never the
+        // homogeneous word, which is OldVec3's three-float constructor; Vec3(float, float, float) also stores w = 1.0
+        // (cPickupBase::RetScriptPosition, 0x827090C8).
         __forceinline cWorldGameObjectPosition(const RWS::CAttributePacket &)
-            : m_bCreated(false), m_pWorldObject(0), m_nID(-1)
+            : m_vPosition(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0, Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0,
+                          Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0),
+              m_vDirection(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0, Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1,
+                           Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0),
+              m_bCreated(false), m_pWorldObject(0), m_nID(-1)
         {
-            m_vDirection.y = 1.0f;
         }
         virtual ~cWorldGameObjectPosition() {}
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &packet, bool);
@@ -43,9 +49,10 @@ namespace Audio
     public:
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x82838028
     private:
-        // Names and types from Burn/RuffKing; CD2 factory stores confirm each offset.
-        Fun_Runtime::Vec3 m_vPosition;
-        Fun_Runtime::Vec3 m_vDirection;
+        // Burn/RuffKing name the vector fields; CD2's factory stores confirm each offset. The 16-byte member
+        // alignment keeps the vector offsets (0x20/0x30) and the 0x50 size that the reference Vec3 gave them.
+        __declspec(align(16)) Fun_Runtime::OldVec3 m_vPosition;
+        __declspec(align(16)) Fun_Runtime::OldVec3 m_vDirection;
         bool m_bCreated;
         cWorldGameObject *m_pWorldObject;
         int m_nID;

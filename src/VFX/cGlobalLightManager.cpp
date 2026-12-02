@@ -16,6 +16,7 @@
 #include "rws/classfactory.h"
 #include "VFX/cGlobalLightManager.h"
 #include "VFX/cGlobalLightManagerShader.h"
+#include "VFX/cGlobalLightPool.h"
 #include "cd2/memory.h"
 
 namespace VFX
@@ -29,6 +30,24 @@ namespace VFX
         }
         else if (IsOccluded())
             cGlobalLightManager::ms_pSingleton->RemoveOccludedLight(this);
+    }
+
+    void cGlobalLight::FadeIn(float fFadeDuration)
+    {
+        if (IsFadingOut())
+        {
+            m_nFlags &= ~eLP_FadeOut;
+            m_nCurrentFadeTime = (unsigned short)((1.0f - (float)m_nCurrentFadeTime / (float)m_nFadeDuration) *
+                fFadeDuration * 1000.0f);
+        }
+        else
+        {
+            m_nCurrentFadeTime = 0;
+            SetMode(0);
+        }
+
+        m_nFadeDuration = (unsigned short)(fFadeDuration * 1000.0f);
+        m_nFlags |= eLP_FadeIn;
     }
 
     const char *cGlobalLightManager::RetClassName() const
@@ -50,6 +69,28 @@ namespace VFX
     void cGlobalLightManager::HandleAttributes(const RWS::CAttributePacket &packet)
     {
         cNonGameBase::HandleAttributes(packet);
+    }
+
+    bool cGlobalLightManager::AddOccludedLight(cGlobalLight *pLight)
+    {
+        short nIndex = GetOccludedLightIndex();
+        if (nIndex == -1)
+            return false;
+
+        RtlEnterCriticalSection(&m_blEntry);
+        pLight->m_nOcclusionIndex = nIndex;
+        m_vOccludedLights.push_back(pLight);
+        RtlLeaveCriticalSection(&m_blEntry);
+        return true;
+    }
+
+    void cGlobalLightManager::InitOccludedLight(cGlobalLight **pLight, char)
+    {
+        if (!AddOccludedLight(*pLight))
+        {
+            g_GlobalLightPool.Free(*pLight);
+            *pLight = 0;
+        }
     }
 
     const Fun_Runtime::cClass *cGlobalLightManager::ms_pcGlobalLightManagerClass = &cGlobalLightManager::StaticCreateClass();

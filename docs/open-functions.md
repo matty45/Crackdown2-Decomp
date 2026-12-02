@@ -47,6 +47,30 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   pool model, with a preserved constant-base register and frame that plain and LTCG builds miss; search did not resolve
   them. Probes removed; investigate the original constant-pool context before retrying.
 
+- "Wander" (0x823F2C38): 112 bytes, 26 of 28 words (95.9%). Its body is
+  `pAgent->vf21(m_n4F8, m_n500, false, Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0)` guarded by the bool parameter
+  after `SetActiveAgent(CreateAgent<cPedestrianWanderAgent>())`. CD2 materialises an extra `li r8,0` that has no reader
+  and is not any argument (its vcall scratch is r7); the signature has exactly three GPR arguments. A-B: a bool
+  parameter, an extra `false`, an `int 0` third argument, a local for the flag and the global CONST_INT_0 all fail to
+  produce that dead constant; the remaining 27 words match. Probe removed, slot 21 of cPedestrianWanderAgent left
+  undeclared.
+- "SetCloseAttackStandingAttack1Anim" (0x823F3CB8) and its three siblings (0x823F3D68/0x823F3E18/0x823F3EC8): the four
+  0x30-byte animation entries at 0xB4 and the two float arrays at 0x174/0x184 are mapped (CD2's five separate
+  read-modify-writes of each entry's flags byte at +0x2C prove the masks 0x80/0x08/0x10/0x02/0x20), but the plain
+  compiler merges the five bitfield updates into one and+or and reorders the stores. A-B: five volatile byte RMWs keep
+  the stores separate but reload the byte each time (CD2 forwards the previous result and reloads only across the two
+  float stores), and direct outer-class access orders the stores better than an inlined setter. 25.6-46.5%. Needs the
+  original flag accessor shape; probes and the tentative cCloseAttackAgent layout additions were removed.
+
+## src/AI/Behaviour/NPC/Cell/CellMinigun.cpp
+
+- CellMinigun::OnAmbient (0x824C3C58): the body is `if (m_fInActivityTimer > 0.0f) m_fInActivityTimer -=
+  RWS::Time::RetDeltaTimeSecs();`, with the field at NPCBehaviour's 0xB0 and the 0.0f float at 0x820F7680. CD2
+  keeps `this` in r3 across the call to RetDeltaTimeSecs (0x827671D0, 183 callers, unscaffolded) and stores to
+  0xB0(r3); the plain and per-file LTCG builds save it in r31 and restore it (4 extra instructions, 10.5%). This is
+  the callee's kill set (matching notes, "Registers that survive a call"): 0x827671D0 must be matched as a leaf
+  first. Probe removed.
+
 ## src/AI/Mission/AchievementMissions/cPebbleDashMission.cpp
 
 - cCityGliderMission's deleting destructor (0x824898F8), HandleAttributes (0x824899B0) and five thunks
@@ -336,6 +360,15 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   constructors also encode an object-derived integer ID; recovering that interface is separate work under R4. Destructor
   probe reverted; the 38 callback/getter pairs are promoted independently.
 
+## src/VFX/cGlobalLightManager.cpp
+
+- cGlobalLightManager::RemoveOccludedLight (0x827FC3B0): the pointer-vector search, inline erase, occlusion-record clear
+  and lock/unlock reproduce CD2's instructions (82.6% objdiff, 61 of 61 instructions), but CD2 keeps the constant 0 and
+  the true result in two extra saved registers (`li r27,0; mr r3,r27` before the loop, `li r31,1; mr r3,r31` after
+  Leave), giving `__savegprlr_26` and a 0x90 frame against our 0x80/`__savegprlr_27`. A result local, `while`/`for`
+  shapes and reading the occlusion index before/after the erase were tried; search only traded word matches (34.4%)
+  for the wrong load order. Probe removed; AddOccludedLight (0x827FC2F0) is exact with the shared fields.
+
 ## src/VFX/cLinkedVFXSpawner.cpp
 
 - cLinkedVFXSpawner::ForceStop (0x827FAC48): typed in-play flag, manager unregister and virtual ReleaseVFX call give
@@ -366,6 +399,14 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cPlayerTriggerBase` constructor (0x8280DB80): reference box/vector layout and `reserve(1)` reproduce the stores and
   call, but inline box scale-from-ZeroVec plus shared Mtx initialization gives only 7/79 LTCG words (77 versus 79 plain
   instructions); GUID-store scheduling and box/matrix address calculations still differ. Constructor probe removed.
+
+## src/Prop/cVehicleDamageProp.cpp
+
+- `cVehicleDamageProp::Slot14` (0x82732028): the target forwards the member at 0xE40 to `cProp::Slot14`, but the shared
+  cProp header declares Slot14 without a parameter; the attempt was removed and the address left open until that base
+  slot is modelled.
+- `cVehicleDamageProp::Init(GOM::cSpawner const *)` (0x827320B8): it stores through a typed member at
+  `GameRenderer::cLODClump` +0x10, which is unmodelled; the attempt was removed and the address left open.
 
 ## Outside the scaffolded files
 

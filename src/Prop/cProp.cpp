@@ -110,11 +110,25 @@ namespace Prop
         DoDynamicPropCoverInvalidation();
     }
 
+    bool cProp::CheckForReplicationActivation()
+    {
+        return m_bAllowNetworking && vf330();
+    }
+
     bool cProp::ShouldHaveObjectPathPhantom()
     {
         if (RetPropPrototype()->m_bHasPathPhantom)
             return PHYSICS::cDynamicBody::ShouldHaveObjectPathPhantom();
         return false;
+    }
+
+    void cProp::Breakoff(bool bForce)
+    {
+        if (!bForce && m_nMotionType != eMT_FIXEDUNTILBROKEN)
+            return;
+        SetMotion(eMT_DYNAMIC);
+        vf169();
+        vf338();
     }
 
     void cProp::EnterGhostState()
@@ -161,6 +175,11 @@ namespace Prop
         if (eMotionType == hkMotion::MOTION_FIXED)
             return HK_COLLIDABLE_QUALITY_FIXED;
         return IsCritical() ? HK_COLLIDABLE_QUALITY_CRITICAL : HK_COLLIDABLE_QUALITY_MOVING;
+    }
+
+    const char *cProp::RetName() const
+    {
+        return m_szName;
     }
 
     bool cProp::IsAIEntityOwner(Kaim::CEntity *pEntity)
@@ -215,6 +234,22 @@ namespace Prop
     {
         if (m_PropAudio.IsRegistered())
             m_PropAudio.PostWaterExitEvent(fImpulseValue);
+    }
+
+    void cProp::SpawnAttachedVFX()
+    {
+        cPropPrototype *pPrototype = RetPropPrototype();
+        for (int i = 0; i < 2; ++i)
+        {
+            cPropPrototype::tAttachedVFXData &data = pPrototype->m_AttachedVFXData[i];
+            if (data.m_nAttachedVFXId != -1)
+            {
+                if (data.m_bRandSpawn)
+                    m_aVFXPointHandle[i].CalcRandRespawnTime();
+                else
+                    m_aVFXPointHandle[i].AttachVFX();
+            }
+        }
     }
 
     void cProp::SetPingedFieldStatesForNode(unsigned char nNodeID)

@@ -41,10 +41,12 @@ namespace Vehicle
     // the array ending at m_LastUpdateTimestamp (0x26E0) as in RuffKing. Only the audio object is modelled.
     struct tWheelInfo
     {
-        unsigned char m_unmodelled0[0x68];
+        bool bOnGround;                                 // 0x0 (RuffKing's name; the wheel loops read it)
+        unsigned char m_unmodelled1[0x68 - 1];
         Audio::cWheelGameObject m_WwiseGameObject;      // 0x68
         CD2_LAYOUT_CHECKS(tWheelInfo,
             CD2_SIZE(tWheelInfo, 0x120)
+            CD2_OFFSET(tWheelInfo, bOnGround, 0x0)
             CD2_OFFSET(tWheelInfo, m_WwiseGameObject, 0x68))
     };
 

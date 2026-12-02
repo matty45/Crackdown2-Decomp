@@ -28,8 +28,32 @@
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 
+// CD2 0x82608298 lies in this object: cDynamicBody's inline override forwards to cGameBase.
+namespace PHYSICS
+{
+    bool cDynamicBody::HandleRenderableResources(GOM::cObjectPrototype *pPrototype)
+    {
+        return cGameBase::HandleRenderableResources(pPrototype);
+    }
+}
+
 namespace Equip
 {
+    Fun_Runtime::RetVal cCWWeapon::Init(const GOM::cSpawner *pSpawner)
+    {
+        if (cWeapon::Init(pSpawner) == Ret_OK)
+        {
+            const cCWWeaponPrototype *pPrototype = static_cast<const cCWWeaponPrototype *>(m_pPrototype);
+            m_fAIAccuracyCone = pPrototype->m_fAIAccuracyCone;
+            m_fAIPathClearCone = pPrototype->m_fAIPathClearCone;
+            m_fAIInitialAccuracyCone = pPrototype->m_fAIInitialAccuracyCone;
+            m_uiAINumberOfShotsToReachFullAccuracy = pPrototype->m_uiAINumberOfShotsToReachFullAccuracy;
+            m_uiShotCount = 0;
+            return Ret_OK;
+        }
+        return Ret_FAIL;
+    }
+
     void cCWWeapon::NotifyAttackComplete()
     {
         GoTo_State(RetSTATE_Idle());
@@ -219,6 +243,16 @@ namespace Equip
     int cCWWeapon::RetUpperEquipIndex() const
     {
         return static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_nUpperEquipIndex;
+    }
+
+    void cCWWeapon::vf405()
+    {
+        Audio::cPhysicsBodyGameObject *pAudio = &m_WeaponPhysicsAudio;
+        if (pAudio->IsRegistered())
+        {
+            pAudio->SetLocalPlayer(true);
+            pAudio->OneShot(static_cast<Audio::eOneShotEvent>(0x81));
+        }
     }
 
     void cCWWeapon::ImpactAudio(float fDeltaVelocity)

@@ -33,6 +33,8 @@ namespace CHARACTER
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // CD2 0x8289CF38: primary virtual slot 11 returns the registered class name.
         virtual const char *RetClassName() const;
+        // CD2 0x8289D6A8: primary slot 15 forwards to cCwTransCharacter's override (0x823710A0).
+        virtual bool HandleRenderableResources(GOM::cObjectPrototype *);
         // CD2 spawning initializer 0x83022E88 names placement factory 0x8289cf48.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         // CD2 0x8289D010: the placement factory (0x8289CF48) calls it out of line with the prototype.

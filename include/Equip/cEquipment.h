@@ -248,6 +248,12 @@ namespace Equip
         // RuffKing's (out of line there); CD2's PickUpRequested (0x82605C10) and CanDoOwnershipTransition (0x82606A98)
         // read the status field directly.
         EQUIP_STATUS GetStatus() const { return m_EquipmentStatus; }
+        // Descriptive name ours: CD2 0x826050D0 returns a terminated or dropped object to a free state (game
+        // importance back to eGI_Default, owner and carrier cleared, status STATUS_FREE). TermEquipmentProxy
+        // (0x826C9F..) and the pickup-spawn/turret teardown paths call it.
+        void ResetToFree();
+        // RuffKing's name; CD2 0x82605F70 clears the campaign pickup and flags its spawn point for respawn.
+        void ClearCampaignPickupStatus();
         static const Fun_Runtime::cClass *ms_pcEquipmentClass;
         static Fun_Runtime::cClass &StaticCreateClass();
     protected:

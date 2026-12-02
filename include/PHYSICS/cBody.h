@@ -1,4 +1,4 @@
-// Hierarchy correction: CD2 debug subobject at 0x120, cBody size 0x250.
+﻿// Hierarchy correction: CD2 debug subobject at 0x120, cBody size 0x250.
 // PHYSICS::cBody (Crackdown 2): STAND-IN with shared game/debug bases and selected own fields.
 // StaticCreateClass (0x82683318) builds cClass(0x63C, "cBody", 0x250); 0x250 is the size its registrar gives.
 #ifndef PHYSICS_CBODY_H
@@ -42,10 +42,15 @@ namespace PHYSICS
             virtual void HandleAttributes(const RWS::CAttributePacket &);
 
         private:
-            unsigned char m_unmodelledE0[0x1F0 - 0xE0];
+            unsigned char m_unmodelledE0[0x1E0 - 0xE0];
+            // CD2: IsValidCollisionData (0x826846A0) and RetCollisionData read this pointer; its pointee's +8 word is
+            // what the validity test checks (RuffKing's m_pCollisionData).
+            cColData *m_pCollisionData;
+            unsigned char m_unmodelled1E4[0x1F0 - 0x1E4];
 
             CD2_LAYOUT_CHECKS(cBodyPrototype,
-                CD2_SIZE(cBodyPrototype, 0x1F0))
+                CD2_SIZE(cBodyPrototype, 0x1F0)
+                CD2_OFFSET(cBodyPrototype, m_pCollisionData, 0x1E0))
         };
 
         // CD2 0x826832F0: primary virtual slot 11 returns the registered class name.
@@ -65,7 +70,7 @@ namespace PHYSICS
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // Primary slots 141..226: cBody's own virtuals. CD2's cBody table (0x8200C938, stored by the constructor
         // 0x82683400) has 227 slots. Names are not recovered yet; vfN is the slot index.
-        virtual void vf141(); virtual void vf142(); virtual void vf143(); virtual void vf144(); virtual void vf145(); virtual void vf146();
+        virtual void vf141(); virtual void vf142(); virtual void vf143(); virtual void vf144(); virtual void vf145(); virtual int vf146(int);
         // Slot 152: RuffKing's CustomiseShapeReferenceFix (vtable_offset 500). CD2 0x826C79E0 inlines
         // hkReferencedObject::removeReference on the shape.
         virtual void vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
@@ -77,7 +82,7 @@ namespace PHYSICS
         // (0x826D4948) passes both arguments on to its controller's CollisionEvent, as RuffKing's does.
         virtual void CreateHavokPhysics(); virtual void DeleteHavokPhysics(); virtual void FindCollisionResource(GOM::cObjectPrototype *); virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); virtual void CollisionEvent(float fDamage, cBody *pOtherObject); virtual void vf158();
         virtual void vf159(); virtual void vf160(); virtual void vf161(); virtual void vf162(); virtual void vf163(); virtual void vf164();
-        virtual void vf165(); virtual void vf166(); virtual void vf167(); virtual void vf168(); virtual void vf169(); virtual void vf170();
+        virtual void vf165(); virtual void vf166(); virtual bool vf167(); virtual void vf168(); virtual void vf169(); virtual void vf170();
         // Ret_pRB is the reference name; CD2 slot 172 at 0x82457858 returns m_pRigidBody (+0x224).
         virtual bool NeedsEnvironmentCollision(); virtual hkRigidBody *Ret_pRB(); virtual void vf173(); virtual void GetLocalAABB(hkAabb *) const; virtual void GetWorldAABB(hkAabb *) const; virtual void vf176();
         // Reference names; CD2 0x82683F50 forwards AI world bounds to primary slot 175.

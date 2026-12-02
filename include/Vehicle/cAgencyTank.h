@@ -25,6 +25,9 @@ namespace Vehicle
         static const Fun_Runtime::cClass *ms_pcAgencyTankClass;
         static Fun_Runtime::cClass &StaticCreateClass();
         void SetupTurret(); // Reference name; CD2 0x82700238 configures m_Turret from the tank prototype.
+        // Descriptive name ours: CD2 0x82700460 walks the tank's turret attach points and light states; its first
+        // parameter selects the state. Two of this class's virtuals call it.
+        void UpdateTurrets(bool bState);
 
         // Registered-class table 0x82139234: slot 0 (0x826FC640) and slot 1 (0x826FC650).
         virtual const Fun_Runtime::cClass &RetClass() const;

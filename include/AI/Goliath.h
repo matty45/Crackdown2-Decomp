@@ -12,6 +12,8 @@
 
 namespace AI
 {
+    class cAIEventSubscription;
+
     // RuffKing: AI::GoliathPrototype : NPCBehaviourPrototype, 144 bytes. CD2's Goliath::MakeNew (0x824B0EA8) allocates
     // 0x90, calls NPCBehaviourPrototype's constructor (0x824A8608) and stores this class's vptrs; its table
     // (0x82109670) overrides slot 1 with 0x824B2560.
@@ -42,15 +44,15 @@ namespace AI
         // __forceinline: CD2 inlines this constructor into SpawnFromPrototype (0x824B0F28), which calls
         // NPCBehaviourSM's constructor (0x824ABA30) out of line and then initialises the fields below (names ours).
         __forceinline Goliath()
-            : m_nUnknownE0(0), m_nUnknownE4(-1), m_nUnknownE8(0), m_nUnknownEC(0), m_nUnknownF0(0), m_fUnknownF4(0.0f) {}
+            : m_nUnknownE0(0), m_nUnknownE4(0xFFFF), m_nUnknownE8(0), m_pOnTookDamageSub(0), m_pOnDiedSub(0), m_fUnknownF4(0.0f) {}
 
     private:
         Fun_Runtime::Vec3 m_vVelocityOverride; // 0xD0 (RuffKing's name: Set/GetControlsVelocityOverride store and return it)
         unsigned int m_nUnknownE0;      // 0xE0
-        short m_nUnknownE4;             // 0xE4
+        unsigned short m_nUnknownE4;    // 0xE4 (read with lhz and compared with 0xFFFF)
         unsigned int m_nUnknownE8;      // 0xE8
-        unsigned int m_nUnknownEC;      // 0xEC
-        unsigned int m_nUnknownF0;      // 0xF0
+        cAIEventSubscription *m_pOnTookDamageSub; // 0xEC (Burn's field order; OnExit unsubscribes it)
+        cAIEventSubscription *m_pOnDiedSub;       // 0xF0
         float m_fUnknownF4;             // 0xF4
         unsigned char m_unmodelledF8[0x100 - 0xF8];
 

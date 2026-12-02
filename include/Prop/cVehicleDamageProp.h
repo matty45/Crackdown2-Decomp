@@ -6,6 +6,9 @@
 #define PROP_CVEHICLEDAMAGEPROP_H
 
 #include "Prop/cProp.h"
+#include "fun_runtime/safedeletablepointer.h"
+
+namespace Vehicle { class cVehicle; }
 
 namespace Prop
 {
@@ -13,10 +16,14 @@ namespace Prop
     {
     public:
         // CD2 table 0x82011120 extends the inherited interface at these slots.
-        virtual void vf341();
+        // RuffKing's RetVehicle; CD2 0x827321E8 (slot 341) downcasts the safe pointer's payload.
+        virtual Vehicle::cVehicle *RetVehicle();
         virtual void vf342();
 
         static const Fun_Runtime::cClass *ms_pcVehicleDamagePropClass;
+        // RuffKing's instance counter; CD2's constructor (0x82731E40) increments 0x83800FA0 and the
+        // out-of-line destructor (0x8234EC90) decrements it.
+        static unsigned int ms_nNumInstances;
         // CD2 0x8234EC90: restores this class's vtables (primary 0x82011120), then calls cProp's destructor.
         virtual ~cVehicleDamageProp();
         // CD2 0x8232A5E8 creates the named runtime descriptor.
@@ -68,6 +75,24 @@ namespace Prop
     public:
         // CD2 table 0x82011120 differs from cProp at these inherited slots.
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x827320B8
+
+    protected:
+        // RuffKing's type; CD2's destructor (0x8234EC90) restores 0x82155680 here and unlinks the node.
+        Fun_Runtime::cSafeDeletablePointer<Vehicle::cVehicle> m_pVehicle;
+        // RuffKing's m_pVehiclePrototype, shifted with CD2's base; HandleRenderableResources (0x82732020)
+        // passes it to cGameBase's slot-15 body (0x82323C98).
+        GOM::cObjectPrototype *m_pVehiclePrototype;              // 0xE40
+    private:
+        unsigned char m_unknownE44[0xEC0 - 0xE44];
+        // Descriptive name is ours: the constructor (0x82731E40) and Term (0x82732110) clear this word.
+        int m_nFieldEC0;
+        unsigned char m_unknownEC4[0xED0 - 0xEC4];
+
+        CD2_LAYOUT_CHECKS(cVehicleDamageProp,
+            CD2_SIZE(cVehicleDamageProp, 0xED0)
+            CD2_OFFSET(cVehicleDamageProp, m_pVehicle, 0xE30)
+            CD2_OFFSET(cVehicleDamageProp, m_pVehiclePrototype, 0xE40)
+            CD2_OFFSET(cVehicleDamageProp, m_nFieldEC0, 0xEC0))
     };
 }
 

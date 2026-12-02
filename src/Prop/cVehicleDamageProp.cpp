@@ -21,6 +21,7 @@
 #include "gom/proto_registrar.h"
 #include "rws/classfactory.h"
 #include "Prop/cVehicleDamageProp.h"
+#include "Vehicle/cVehicle.h"
 #include <new>
 #include "fun_runtime/inheritance_registrar.h"
 #include "cd2/memory.h"
@@ -28,6 +29,13 @@
 
 namespace Prop
 {
+    unsigned int cVehicleDamageProp::ms_nNumInstances;
+
+    cVehicleDamageProp::~cVehicleDamageProp()
+    {
+        --ms_nNumInstances;
+    }
+
     const Fun_Runtime::cClass &cVehicleDamageProp::RetClass() const
     {
         return *ms_pcVehicleDamagePropClass;
@@ -67,6 +75,40 @@ namespace Prop
         if (memory)
             return new (memory) cVehicleDamageProp(prototype);
         return 0;
+    }
+
+    Vehicle::cVehicle *cVehicleDamageProp::RetVehicle()
+    {
+        Fun_Runtime::cSafeDeletable *pPtr = m_pVehicle.m_pPtr;
+        if (pPtr)
+            return static_cast<Vehicle::cVehicle *>(pPtr);
+        return 0;
+    }
+
+    bool cVehicleDamageProp::HandleRenderableResources(GOM::cObjectPrototype *)
+    {
+        return cGameBase::HandleRenderableResources(m_pVehiclePrototype);
+    }
+
+    Fun_Runtime::RetVal cVehicleDamageProp::Term()
+    {
+        m_nFieldEC0 = 0;
+        return cProp::Term();
+    }
+
+    void cVehicleDamageProp::Slot13()
+    {
+        cProp::Slot13();
+    }
+
+    void cVehicleDamageProp::Slot24()
+    {
+        cProp::Slot24();
+    }
+
+    void cVehicleDamageProp::vf92()
+    {
+        cProp::vf92();
     }
 
     Fun_Runtime::RetVal cVehicleDamageProp::cVehicleDamagePropPrototype::Init(const RWS::CAttributePacket &)

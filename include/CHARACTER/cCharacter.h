@@ -1,4 +1,4 @@
-#include "gom/object_prototype.h"
+﻿#include "gom/object_prototype.h"
 // CHARACTER::cCharacter (Crackdown 2): STAND-IN, sized to CD2. Only what matched code needs so far. Evidence:
 //   - Size 0x2CC0: its StaticCreateClass builds cClass(0, "cCharacter", 0x2CC0); its constructor is 0x82543408.
 //   - Bases: CD2 constructor 0x82543408 calls cCharacterMotion's (0x82308218) and constructs
@@ -19,6 +19,7 @@
 #include "CHARACTER/ePowerUp.h"
 #include "TGT/cTargeting.h"
 #include "CHARACTER/cActionManager.h"
+#include "fun_runtime/vec3.h"
 #include "cd2/layout.h"
 namespace Anim { class cAnimationProfile; }
 namespace RPG { class cExplosivesSkillProfile; }
@@ -87,6 +88,12 @@ namespace CHARACTER
         // CD2 0x82542F70 / 0x82542F80: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
+        // The character's cSatchelChargeTarget overrides (Burn declares all four); CD2's bodies are 0x82538060,
+        // 0x82545A18, 0x82545C10 and 0x82545C18.
+        virtual cGameBase *RetSatchelAttachObject();
+        virtual Fun_Runtime::Mtx RetSCTransform(int nBoneID);
+        virtual int RetSCBone(Fun_Runtime::Vec3 vPosition);
+        virtual void OnAttachSatchelCharge(Equip::cCWSatchelCharge *pSatchel);
         // CD2 cReplicatedClass slot 23 (0x825430D0).
         virtual unsigned int GetMaxReplicatedFields() const;
         bool IsInGodMode() const;
@@ -109,6 +116,9 @@ namespace CHARACTER
         // RuffKing's (out of line there); CD2 expands it, reading the state info's vehicle pointer at +0x1700
         // (cChaseBehaviour 0x824CEB38). Its state-info accessor is defined in Vehicle/cVehicle.h.
         Vehicle::cVehicle *RetVehicle() { return m_ActionManager.RetCharacterStateInfo().RetVehicle(); }
+        // RuffKing's; CD2 0x82547610 releases one effect from the attached list (the body the
+        // cCwTransCharacter skin-glow overrides call before forwarding).
+        void RemoveEffect(VFX::cParticleEffectInstance **pVFX);
         // RuffKing's; CD2 0x825476A8 (22 callers; FreakBase::OnExit passes its acid-sack effect, as RuffKing's does).
         void TerminateEffect(VFX::cParticleEffectInstance **pVFX);
         // RetTarget is RuffKing's inline; the script-host form is ours. CD2's cChaseBehaviour calls the targeting's
@@ -117,11 +127,93 @@ namespace CHARACTER
         Fun_Runtime::cScriptHost *RetTargetScriptHost() { return m_pTargeting->RetTargetScriptHost(); }
         cGameBase *RetTarget() { return m_pTargeting->RetTarget(); }
 
+        // Inherited slots where CD2's table (0x821130C8) holds an address cCharacterMotion's (0x8200FA90) does not; names
+        // and signatures are the bases'.
+        virtual Fun_Runtime::RetVal Term();                     // 6: 0x82543E10
+        virtual void Slot14();                                  // 14: 0x8288FB78
+        virtual void Slot17();                                  // 17: 0x82543BE8
+        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x82543C60
+        virtual void UpdateRenderMatrix();                      // 26: 0x82233248
+        virtual void Slot30();                                  // 30: 0x82545CA0
+        virtual void Slot41();                                  // 41: 0x8239FD98
+        virtual void Slot61();                                  // 60: 0x82291510
+        virtual bool IsAIEntityOwner(Kaim::CEntity *pEntity);   // 61: 0x82294E88
+        virtual void vf71();                                    // 71: 0x82546950
+        virtual void vf72();                                    // 72: 0x82546890
+        virtual void vf73();                                    // 73: 0x827E56A8
+        virtual void vf77();                                    // 77: 0x82235840
+        virtual void GetAimMatrix(Fun_Runtime::Mtx &);          // 98: 0x82344500
+        virtual void vf114();                                   // 114: 0x822EC870
+        virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // 122: 0x82545F60
+        virtual unsigned char RetNumPointsOfInterest();         // 123: 0x82264388
+        virtual void vf125();                                   // 125: 0x82545F78
+        virtual void vf126();                                   // 126: 0x822269F0
+        virtual void vf127();                                   // 127: 0x82545F90
+        virtual void vf128();                                   // 128: 0x82327A80
+        virtual void vf130();                                   // 130: 0x823129A8
+        virtual void vf131();                                   // 131: 0x825482C8
+        virtual void vf140();                                   // 140: 0x82547838
+        virtual void vf158();                                   // 158: 0x82546170
+        virtual void vf163();                                   // 163: 0x82544D58
+        virtual bool vf167();                                   // 167: 0x8229FD40
+        virtual void vf168();                                   // 168: 0x825461C0
+        virtual void vf204();                                   // 204: 0x825444F8
+        virtual void vf205();                                   // 205: 0x822FCC90
+        virtual void vf210();                                   // 210: 0x827E56A8
+        virtual void SetRecentlyAffectedByExplosion(bool);      // 211: 0x82580578
+        virtual void vf216();                                   // 216: 0x82548150
+        virtual void vf244();                                   // 244: 0x82547D50
+        virtual void vf245();                                   // 245: 0x82547DC8
+        virtual void vf247();                                   // 247: 0x82544388
+        virtual void vf248();                                   // 248: 0x82544400
+        virtual void vf249();                                   // 249: 0x82544478
+        virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); // 254: 0x82394258
+        virtual void vf255();                                   // 255: 0x82547E40
+        virtual void vf283();                                   // 283: 0x822EDAE8
+        virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x82545E78
+        virtual void TerminateAttachedVFX(bool bTermNonCullable); // 297: 0x82545E18
+        virtual void vf298();                                   // 298: 0x8288FB78
+        virtual void vf299();                                   // 299: 0x825446A8
+        virtual void vf300();                                   // 300: 0x8229D728
+        virtual bool GetReplicatedPhysicalState();              // 308: 0x8254A1D8
+        virtual void vf317();                                   // 317: 0x82346870
+        virtual void vf318();                                   // 318: 0x82538048
+        virtual void vf320();                                   // 320: 0x825466F8
+        virtual void vf322();                                   // 322: 0x82537FB0
+        virtual void vf323();                                   // 323: 0x825462E0
+        virtual void vf324();                                   // 324: 0x821FF158
+        virtual void vf327();                                   // 327: 0x82538020
+        virtual void vf328();                                   // 328: 0x82538020
+        virtual void vf329();                                   // 329: 0x82538028
+        virtual void vf330();                                   // 330: 0x82538040
+        virtual void vf333();                                   // 333: 0x82538068
+        virtual void vf334();                                   // 334: 0x82538070
+        virtual float vf335() const;                            // 335: 0x82546888
+        virtual void vf340();                                   // 340: 0x82538010
+        // Secondary-table slots where cCharacter's constructor (0x82543408) installs an address cCharacterMotion's
+        // (0x82308218) table does not hold there.
+        virtual void HandleEvents(RWS::CMsg &);                 // CEventHandler 5: 0x825444F0
+        virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const; // cScriptHost 1: 0x8222E998
+        virtual const char *RetName() const;                    // cScriptHost 4: 0x822924A8
+        virtual void OnEnterNetRoleAuthority(etNetRole);        // cNetRoleObject 2: 0x82548430
+        virtual void OnEnterNetRoleSimulated(etNetRole);        // cNetRoleObject 3: 0x82548988
+        virtual float RetCatchFireTime() const;                 // cIgnitable 1: 0x82346F08
+        virtual bool CanCatchFireOnTouch() const;               // cIgnitable 7: 0x8288FB78
+        virtual float RetFireDamageModifier() const;            // cIgnitable 8: 0x825471F8
+        virtual float RetTimeTillCatchFire() const;             // cIgnitable 9: 0x825471E8
+        virtual void EventTriggerStartFire(CHARACTER::cCharacter *); // cIgnitable 10: 0x825470A8
+        virtual void EventTriggerEndFire();                     // cIgnitable 12: 0x82547188
+        virtual void CalculateRelevancy(int);                   // cReplicatedClass 2: 0x826DC898
+        virtual void CalculateLOD(int);                         // cReplicatedClass 3: 0x82548368
+        virtual void ReplicateHeaderData();                     // cReplicatedClass 10: 0x8254A140
         // The six pure slots of cCharacterMotion are implemented by CD2's cCharacter table.
+        // CD2 cCharacter's table 0x821130C8 holds its InitVariables at slot 314 (0x822EED58).
+        virtual void InitVariables() override;
         virtual void vf341(); virtual void vf342(); virtual void vf343();
         virtual void vf344(); virtual void vf345(); virtual void vf346();
         // Remaining own virtual names are unrecovered; slot-number placeholders preserve the evidenced order.
-        virtual void vf347();
+        // RuffKing's first own cCharacter virtual; CD2 player override 0x82538890 guards it with network role.
+        virtual bool CanUpdate();
         virtual void vf348();
         virtual void vf349();
         virtual void vf350();
@@ -167,10 +259,12 @@ namespace CHARACTER
         virtual void vf386();
         virtual void vf387();
         virtual void vf388();
-        virtual void vf389();
+        // CD2 player override 0x8253BC18 returns its ground position with w = 1; RuffKing names the slot.
+        virtual Fun_Runtime::Vec3 RetGroundPositionForMoveTo() const;
         virtual void vf390();
         virtual bool IsTransformationRequired() const;
-        virtual void vf392();
+        // RuffKing/Burn name this slot; CD2 player override 0x82538A60 scans the post-transform skills.
+        virtual unsigned char RetTransformLevel() const;
         virtual unsigned char RetAthleticLevel() const;
         virtual unsigned char RetExplosivesLevel() const;
         virtual unsigned char RetStrengthLevel() const;
@@ -231,9 +325,10 @@ namespace CHARACTER
         virtual unsigned int RetLastVehicleHitID() const;
         virtual void vf446();
         virtual void vf447();
-        virtual void vf448();
+        // RuffKing/Burn name this slot; CD2 player override 0x8253A418 guards it with its replicated-weapon flag.
+        virtual bool IsProxyPrimaryEquipVisible();
         virtual void vf449();
-        virtual void vf450();
+        virtual void ResetReplicatedVariables(); // 450: 0x8236EB40
         virtual void vf451();
         // Constructor 0x82543408's replication table (0x82113810) overrides the two slots cNetDynamicBody leaves pure.
         virtual bool IsSequential() const; // cReplicatedClass 6: 0x827E56A8
