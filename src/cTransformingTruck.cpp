@@ -25,6 +25,7 @@
 #include "cd2/memory.h"
 #include "unknown/cTransformingTruckPrototype.h"
 #include "unknown/cTransforming.h"
+#include "VFX/cParticleEffectInstance.h"
 #include <new>
 
 namespace unknown
@@ -90,10 +91,9 @@ namespace unknown
         return m_anField3C[nIndex];
     }
 
-    // Body not modelled yet; this out-of-line definition emits the deleting destructor 0x826B1FC0 and the
-    // adjustor thunks that forward to it.
     cTransformingTruck::~cTransformingTruck()
     {
+        VFX::cParticleEffectInstance::ParentDeleted(VFX::ParticleEffectParentPtr(this));
     }
 
     Fun_Runtime::RetVal cTransformingTruck::Term()

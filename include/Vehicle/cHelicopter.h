@@ -9,6 +9,8 @@
 #include "gom/object_prototype.h"
 #include "Vehicle/cVehicle.h"
 #include "Vehicle/cPintleMount.h"
+#include "Vehicle/cRappelRope.h"
+#include "Audio/cExhaustGameObject.h"
 #include "gom/cPointOfInterest.h"
 #include "PHYSICS/cDynamicBodyInteractionData.h"
 
@@ -131,7 +133,9 @@ namespace Vehicle
 
 
     private:
-        unsigned char m_unmodelled1740[0x17EA - 0x1740];
+        // RuffKing's member, before the engine flags and m_nPoiCount as there; the destructor (0x826B9DE0) destroys it.
+        Audio::cExhaustGameObject m_ExhaustWwiseGameObject;     // 0x1740
+        unsigned char m_unmodelled17E8[0x17EA - 0x17E8];
         // RuffKing's names and count (7); CD2's RetPointOfInterest (0x826BDCC8) bounds the index by the count.
         unsigned char m_nPoiCount;                          // 0x17EA
         unsigned char m_unmodelled17EB[0x17F0 - 0x17EB];
@@ -165,7 +169,10 @@ namespace Vehicle
         unsigned char m_unmodelled1E00[0x1E45 - 0x1E00];
         // The name is ours: ReenterPhysicalState (0x826BE890) re-enters physical state while this byte is set.
         bool m_bReenterPhysicalState;                       // 0x1E45
-        unsigned char m_unmodelled1E46[0x2C14 - 0x1E46];
+        unsigned char m_unmodelled1E46[0x1E50 - 0x1E46];
+        // RuffKing's members, 0x1A0 above its offsets as m_pCarriedObj; the destructor expands each rope's destructor.
+        cRappelRope m_RappelRopes[4];                       // 0x1E50
+        float m_fRopeDetachTimer;                           // 0x2C10
         // RuffKing's name and type; CD2's IsOnGround (0x826BDC98) tests it.
         Fun_Runtime::cSafeDeletablePointer<PHYSICS::cDynamicBody> m_pCarriedObj;   // 0x2C14
         unsigned char m_unmodelled2C24[0x2DB0 - 0x2C24];
@@ -184,6 +191,8 @@ namespace Vehicle
             CD2_OFFSET(cHelicopter, m_b1D6F, 0x1D6F)
             CD2_OFFSET(cHelicopter, m_nAttachedObjectIDField, 0x1DFC)
             CD2_OFFSET(cHelicopter, m_bReenterPhysicalState, 0x1E45)
+            CD2_OFFSET(cHelicopter, m_ExhaustWwiseGameObject, 0x1740)
+            CD2_OFFSET(cHelicopter, m_RappelRopes, 0x1E50)
             CD2_OFFSET(cHelicopter, m_pCarriedObj, 0x2C14))
     };
 }

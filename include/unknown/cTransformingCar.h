@@ -105,8 +105,8 @@ namespace unknown
         virtual bool CanHaveAttachedSatchelCharge(const Fun_Runtime::Vec3 &) const;// cSatchelChargeTarget 1: 0x826AB640
         // CD2 0x826ABC20: forwards to cCar's slot 13 (0x826B6940).
         virtual void Slot13();
-        // CD2 0x826AB7C0 (body not modelled yet); its deleting wrapper 0x826AB770 and the adjustor
-        // thunks that forward to it (0x826B1A40..) are emitted with this out-of-line destructor.
+        // CD2 0x826AB7C0; its deleting wrapper 0x826AB770 and the adjustor thunks that forward to it (0x826B1A40..)
+        // are emitted with this out-of-line destructor.
         virtual ~cTransformingCar();
 
     private:
@@ -115,12 +115,16 @@ namespace unknown
         hkEntity *m_pField66B0;
         // CD2 0x826ABBD0 unlinks and unregisters this event id; the constructor builds it at 0x826AB398.
         RWS::CEventId m_eventId;
-        unsigned char m_unmodelled66BC[0x67D0 - 0x66BC];
+        unsigned char m_unmodelled66BC[0x67C8 - 0x66BC];
+        // Names ours: two effect instances the transform update (0x826AC4E8) spawns; the destructor releases both.
+        VFX::cParticleEffectInstance *m_pTransformEffectA;     // 0x67C8
+        VFX::cParticleEffectInstance *m_pTransformEffectB;     // 0x67CC
 
         CD2_LAYOUT_CHECKS(cTransformingCar,
             CD2_SIZE(cTransformingCar, 0x67D0)
             CD2_OFFSET(cTransformingCar, m_pField66B0, 0x66B0)
-            CD2_OFFSET(cTransformingCar, m_eventId, 0x66B4))
+            CD2_OFFSET(cTransformingCar, m_eventId, 0x66B4)
+            CD2_OFFSET(cTransformingCar, m_pTransformEffectA, 0x67C8))
     };
 }
 

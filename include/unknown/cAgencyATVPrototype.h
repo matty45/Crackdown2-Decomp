@@ -17,18 +17,20 @@ namespace unknown
         unsigned char m_unmodelled4B0[0x5E0 - 0x4B0];
 
     public:
-        // Four floats HandleAttributes (0x826E2A68) sets; cAgencyATV's ResetState copies them. The names are ours.
-        float m_fTuning5E0;                                     // 0x5E0
-        float m_fTuning5E4;                                     // 0x5E4
-        float m_fTuning5E8;                                     // 0x5E8
-        float m_fTuning5EC;                                     // 0x5EC
+        // Four floats HandleAttributes (0x826E2A68) sets. cAgencyATV's SetupTurret (0x826E8CC0) copies them into the
+        // turret exactly as cAgencyTank's (0x82700238) copies cAgencyTankPrototype's, so they take its reference names.
+        float m_fTurretMaxPitch;                                // 0x5E0
+        float m_fTurretMinPitch;                                // 0x5E4
+        float m_fTurretPitchRate;                               // 0x5E8
+        float m_fTurretYawRate;                                 // 0x5EC
 
     private:
         unsigned char m_unmodelled5F0[0x670 - 0x5F0];
 
         CD2_LAYOUT_CHECKS(cAgencyATVPrototype,
             CD2_SIZE(cAgencyATVPrototype, 0x670)
-            CD2_OFFSET(cAgencyATVPrototype, m_fTuning5E0, 0x5E0))
+            CD2_OFFSET(cAgencyATVPrototype, m_fTurretMaxPitch, 0x5E0)
+            CD2_OFFSET(cAgencyATVPrototype, m_fTurretYawRate, 0x5EC))
     };
 }
 #endif

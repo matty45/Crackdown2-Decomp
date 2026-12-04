@@ -162,8 +162,8 @@ namespace Equip
         Fun_Runtime::Vec3 *pHint = &m_vMovementHint;
         Fun_Runtime::Vec3 v = *pHint;
         ReadVec3(&v, 24);
-        ReadFloat(&m_fVertAcc, 25);
-        ReadFloat(&m_fHorizAcc, 26);
+        ReplicateFloat(&m_fVertAcc, 25);
+        ReplicateFloat(&m_fHorizAcc, 26);
         if (m_iReadWrite == 199)
         {
             pHint->x = v.x;

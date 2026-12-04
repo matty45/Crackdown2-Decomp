@@ -118,7 +118,7 @@ namespace AI
 
     void cTacticalObjective::ReplicateFields()
     {
-        cReplicatedClass::ReplicateFields();
+        cMission::ReplicateFields();
         unsigned short nInitialNumCell = m_nInitialNumCell;
         unsigned int nHeliID = m_nHeliID;
         bool bInitialNumCell = ReplicateUInt16(&nInitialNumCell, 4);

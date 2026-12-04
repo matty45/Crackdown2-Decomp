@@ -35,6 +35,9 @@ namespace unknown
     {
     public:
         static Fun_Runtime::cClass &StaticCreateClass();
+        // CD2 0x826AB3C0, out of line: the transforming car's and truck's destructors call it last. Not virtual: the
+        // class's table has no destructor slot.
+        ~cTransforming();
 
         virtual const Fun_Runtime::cClass &RetClass() const;    // 0: 0x826AB2E8
         virtual bool IsA(const Fun_Runtime::cClass &) const;    // 1: 0x826AB2F8

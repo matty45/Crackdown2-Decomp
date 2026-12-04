@@ -174,6 +174,14 @@ namespace Vehicle
                 return 0;
             return m_VehicleSeats[nSeat];
         }
+        // RuffKing's inline (its out-of-line copy 0x822D3850 tests the seat vector for empty, then returns the first
+        // seat's occupant); CD2 expands it in cAgencySquadChopper::HandleEvents (0x826EFC90).
+        CHARACTER::cCharacter *RetDriver()
+        {
+            if (m_VehicleSeats.empty())
+                return 0;
+            return m_VehicleSeats[0]->RetOccupant();
+        }
         // RuffKing's; CD2 0x826D6F48.
         unsigned int RetSwapSeat(unsigned int nSeat);
         // CD2 script methods "RetPtrPassenger" (0x826D4FC8; RuffKing's RetPassenger) and "IsSeatOccupied" (0x826D6940).
@@ -298,8 +306,11 @@ private:
         unsigned char m_nJuggleCount;                   // 0x111A
         unsigned char m_nJuggleNodeStatus;              // 0x111B
         unsigned char m_nPhysicsLOD;                    // 0x111C
+    protected:
+        // Protected in RuffKing; cAgencySquadChopper replicates both (0x826F5AE8, 0x826F5C58).
         etEngineStatus m_eEngineState;                  // 0x1120
         float m_fEngineStateTime;                       // 0x1124
+    private:
         // RuffKing's name; HandleEvents (0x826CE3F0) compares the message's ID with it and the destructor (0x826CE0E8)
         // unlinks and unregisters it.
         RWS::CEventId m_Msg_Vehicle_Controls;           // 0x1128

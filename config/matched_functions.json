@@ -23963,9 +23963,7 @@
       {
         "address": "0x826B9D90",
         "size": 80,
-        "symbol": "??_GcHelicopter@Vehicle@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcHelicopter@Vehicle@@"
       },
       {
         "address": "0x826BE890",
@@ -24035,9 +24033,7 @@
       {
         "address": "0x826B9DE0",
         "size": 464,
-        "symbol": "??1cHelicopter@Vehicle@@",
-        "matching": false,
-        "note": "Empty WIP body kept to emit the class vtable; ??_G and adjustor thunks are exact. Real destructor body not recovered (2.6%)."
+        "symbol": "??1cHelicopter@Vehicle@@"
       },
       {
         "address": "0x826BD628",
@@ -33480,9 +33476,7 @@
       {
         "address": "0x824B2CD8",
         "size": 144,
-        "symbol": "?OnEnterReplicatedState@Reaper@AI@@",
-        "matching": false,
-        "note": "97.2%: 36/36 instructions, register-allocation tie (clrlwi r11,r30,25 vs r11,r11,25); source kept, no fake code."
+        "symbol": "?OnEnterReplicatedState@Reaper@AI@@"
       },
       {
         "address": "0x824B3058",
@@ -35646,9 +35640,7 @@
       {
         "address": "0x82538350",
         "size": 80,
-        "symbol": "??_GcCwTransCharacter@CHARACTER@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcCwTransCharacter@CHARACTER@@"
       },
       {
         "address": "0x825383D8",
@@ -36622,9 +36614,7 @@
       {
         "address": "0x8253EEB8",
         "size": 80,
-        "symbol": "??_GcCwTransCharacterWrapper@CHARACTER@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcCwTransCharacterWrapper@CHARACTER@@"
       },
       {
         "address": "0x8253EF20",
@@ -37143,8 +37133,7 @@
         "address": "0x82774D98",
         "size": 84,
         "symbol": "?SetPeriod@cTimeOfDay@Sim@@",
-        "matching": false,
-        "note": "23.8% plain, 5/21 words per-file LTCG; whole-program LTCG EXACT 21/21. The Clamp body, both stack temporaries, the 0x284 store and both tails are reproduced. CD2 loads 1440.0f through pool anchor 0x820F8C80+0x364; the per-file model puts 1440.0f at __pool@_0 offset 0, which it addresses as lis __pool + lfs __pool (20 words vs CD2's 21). 0.05f is registered direct and no other literal is pooled, so no natural spelling moves 1440 off offset 0; a fake const array is not allowed. Blocked by per-file pool layout/seed ordering."
+        "ltcg": true
       },
       {
         "address": "0x82775580",
@@ -41542,9 +41531,7 @@
       {
         "address": "0x82731FD0",
         "size": 80,
-        "symbol": "??_GcVehicleDamageProp@Prop@@UAAPAXI@Z",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcVehicleDamageProp@Prop@@UAAPAXI@Z"
       },
       {
         "address": "0x82732020",
@@ -43357,16 +43344,12 @@
       {
         "address": "0x82744CC8",
         "size": 260,
-        "symbol": "??0cHingedSpawnDoor@Prop@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??0cHingedSpawnDoor@Prop@@"
       },
       {
         "address": "0x82744DD0",
         "size": 80,
-        "symbol": "??_GcHingedSpawnDoor@Prop@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcHingedSpawnDoor@Prop@@"
       },
       {
         "address": "0x82744E20",
@@ -52057,9 +52040,7 @@
       {
         "address": "0x826AB770",
         "size": 80,
-        "symbol": "??_GcTransformingCar@unknown@@UAAPAXI@Z",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcTransformingCar@unknown@@UAAPAXI@Z"
       },
       {
         "address": "0x826ABB80",
@@ -52155,8 +52136,7 @@
         "address": "0x826AB7C0",
         "size": 564,
         "symbol": "??1cTransformingCar@unknown@@",
-        "matching": false,
-        "note": "Empty out-of-line WIP destructor: emits the exact deleting wrapper 0x826AB770 and adjustor thunks; real body (9 calls) not modelled."
+        "ltcg": true
       },
       {
         "address": "0x826AB590",
@@ -52390,9 +52370,7 @@
       {
         "address": "0x826B1FC0",
         "size": 80,
-        "symbol": "??_GcTransformingTruck@unknown@@UAAPAXI@Z",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcTransformingTruck@unknown@@UAAPAXI@Z"
       },
       {
         "address": "0x826B22C8",
@@ -52472,9 +52450,7 @@
       {
         "address": "0x826B2010",
         "size": 276,
-        "symbol": "??1cTransformingTruck@unknown@@",
-        "matching": false,
-        "note": "Empty out-of-line WIP destructor: emits the exact deleting wrapper 0x826B1FC0 and adjustor thunks; real body (5 calls) not modelled."
+        "symbol": "??1cTransformingTruck@unknown@@"
       },
       {
         "address": "0x826B1C98",
@@ -52736,16 +52712,12 @@
       {
         "address": "0x826E1C78",
         "size": 104,
-        "symbol": "?Init@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z",
-        "matching": false,
-        "note": "Override keeps CD2's slot; WIP base delegation, missing weapon setup 0x826E1DB0 (7.7%)."
+        "symbol": "?Init@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z"
       },
       {
         "address": "0x826E1D40",
         "size": 64,
-        "symbol": "?Reinitialise@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z",
-        "matching": false,
-        "note": "Override keeps CD2's slot; WIP base delegation, same missing weapon setup (6.2%)."
+        "symbol": "?Reinitialise@cWeaponisedHelicopter@unknown@@UAA?AVRetVal@Fun_Runtime@@PBVcSpawner@GOM@@@Z"
       }
     ],
     "src/cAgencyATV.cpp": [
@@ -52929,9 +52901,7 @@
       {
         "address": "0x826E34E0",
         "size": 80,
-        "symbol": "??_GcAgencyATV@unknown@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcAgencyATV@unknown@@"
       },
       {
         "address": "0x826E5440",
@@ -53003,35 +52973,28 @@
         "size": 380,
         "symbol": "??1cAgencyATV@unknown@@",
         "matching": false,
-        "note": "Empty WIP body kept to emit the class vtable; ??_G and the 12 adjustor thunks are exact. Real destructor body not recovered (2.6% earlier probes)."
+        "note": "Real body: 14 vptr restores, the 11-instance StopEmitters/SetAsOrphan/TerminateParticleEffect/Release loop over m_apEffectInstance (+0x3108), ~cCar call. Plain 79.2% (deleting flag li r4,1 that CD2 LTCG drops); per-file LTCG 87/95 words: only the callee-saved numbering of three loop values differs (CD2 counter r28, g_GlobalConstants base r27, manager address half r26; ours r27/r26/r28). ++i/i++, do/while, a reference to the slot do not change it."
       },
       {
         "address": "0x826E54A8",
         "size": 92,
-        "symbol": "?Init@cAgencyATV@unknown@@",
-        "matching": false,
-        "note": "39.1%: call target and frame right, but the ResetState call is elided while our WIP ResetState is empty."
+        "symbol": "?Init@cAgencyATV@unknown@@"
       },
       {
         "address": "0x826E5508",
         "size": 92,
-        "symbol": "?Reinitialise@cAgencyATV@unknown@@",
-        "matching": false,
-        "note": "39.1%: call target and frame right, ResetState call elided while our WIP ResetState is empty."
+        "symbol": "?Reinitialise@cAgencyATV@unknown@@"
       },
       {
         "address": "0x826E5568",
         "size": 92,
-        "symbol": "?Slot37@cAgencyATV@unknown@@",
-        "matching": false,
-        "note": "39.1%: call target and frame right, ResetState call elided while our WIP ResetState is empty."
+        "symbol": "?Slot37@cAgencyATV@unknown@@"
       },
       {
         "address": "0x826E8CC0",
         "size": 124,
-        "symbol": "?ResetState@cAgencyATV@unknown@@",
-        "matching": false,
-        "note": "Empty WIP body (descriptive name ours) kept so the three wrappers emit an out-of-line call; CD2 body not recovered."
+        "symbol": "?SetupTurret@cAgencyATV@unknown@@",
+        "ltcg": true
       },
       {
         "address": "0x826E8C68",
@@ -53740,9 +53703,7 @@
       {
         "address": "0x826EF500",
         "size": 80,
-        "symbol": "??_GcAgencySquadChopper@unknown@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcAgencySquadChopper@unknown@@"
       },
       {
         "address": "0x826F5A98",
@@ -53822,30 +53783,24 @@
       {
         "address": "0x826EFB58",
         "size": 308,
-        "symbol": "??1cAgencySquadChopper@unknown@@",
-        "matching": false,
-        "note": "Empty WIP body kept to emit the class vtable; ??_G and adjustor thunks are exact. Real destructor body not recovered (10.4%)."
+        "symbol": "??1cAgencySquadChopper@unknown@@"
       },
       {
         "address": "0x826F5AE8",
         "size": 360,
         "symbol": "?ReplicateInitialFields@cAgencySquadChopper@unknown@@UAAXXZ",
         "matching": false,
-        "note": "Override keeps CD2's replication table slot; body not reconstructed (base call only), WIP."
+        "note": "plain EXACT; per-file LTCG 40/90 words. The whole body is reproduced: UpdateTurretWeaponState(1.0f), the vehicle base, the three pintle mounts (parent/host, then ReplicateInitialFields 0x12/0x14/0x16), the five fixed turrets' replication spelled out in the loop (CD2's cFixedVehicleTurret::ReplicateInitialFields 0x826B7E18 is out of line in the turret's own object, so not inline), and fields 0x22..0x25. The only difference is the -180.0f load: CD2 reads it directly from .data 0x832B6D70 (unowned, shared by 8 objects); the per-file model pools it at __pool+0x20 behind an anchor addi. With the turret's body inline in its header the model happens to put -180.0f at pool offset 0 (LTCG EXACT) but then inlines it into cAgencyTank/cAgencyATV::ReplicateInitialFields, which CD2 calls out of line. Blocked by the per-file constant layout (as cGasCanister)."
       },
       {
         "address": "0x826F5C58",
         "size": 528,
-        "symbol": "?ReplicateFields@cAgencySquadChopper@unknown@@UAAXXZ",
-        "matching": false,
-        "note": "Override keeps CD2's replication table slot; body not reconstructed (base call only), WIP."
+        "symbol": "?ReplicateFields@cAgencySquadChopper@unknown@@UAAXXZ"
       },
       {
         "address": "0x826EFC90",
         "size": 360,
-        "symbol": "?HandleEvents@cAgencySquadChopper@unknown@@UAAXAAVCMsg@RWS@@@Z",
-        "matching": false,
-        "note": "Override keeps CD2's CEventHandler slot; body handles chopper event IDs and is not reconstructed, WIP."
+        "symbol": "?HandleEvents@cAgencySquadChopper@unknown@@UAAXAAVCMsg@RWS@@@Z"
       },
       {
         "address": "0x826EDB78",
@@ -53860,9 +53815,7 @@
       {
         "address": "0x826F5E68",
         "size": 48,
-        "symbol": "?ProcessDynamicObjectTerm@cAgencySquadChopper@unknown@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the base cNetDynamicBody::ProcessDynamicObjectTerm reference conflicts with cFlocket's unmodelled override (CD2 0x82689CE8); WIP until that override is modelled."
+        "symbol": "?ProcessDynamicObjectTerm@cAgencySquadChopper@unknown@@"
       },
       {
         "address": "0x826F8000",
@@ -54271,6 +54224,12 @@
         "address": "0x826FD3F0",
         "size": 8,
         "symbol": "?vf392@cAgencyTank@Vehicle@@"
+      },
+      {
+        "address": "0x82700238",
+        "size": 112,
+        "symbol": "?SetupTurret@cAgencyTank@Vehicle@@",
+        "ltcg": true
       }
     ],
     "src/PHYSICS/cWaterZone.cpp": [
@@ -55922,7 +55881,7 @@
         "size": 324,
         "symbol": "?HandleAttributes@cSupplyEntryPointPrototype@cSupplyEntryPoint@unknown@@UAAXABVCAttributePacket@RWS@@@Z",
         "matching": false,
-        "note": "98.8% (80/81 words): one immediate differs (CD2 addi r10,r11,0xff vs subi r10,r11,1); the override keeps CD2's prototype slot 1 correct; all source variants of the -1/+255 form collapse to the other spelling."
+        "note": "98.8% (80/81 words): one instruction differs, CD2 addi r10,r11,0xff where ours is subi r10,r11,1. A/B 2026-12-04: an unsigned char m_bE2 gives addi 0xff but in place (addi r11,r11,0xff, 79/81); the char member gives the new register with -1. Decrement forms, +0xFF/(unsigned char) spellings, an inline GetAs_UInt8, tail-duplicated case 2/3 and cd2 search do not combine the two. c2scope IL (2026-12-04): with the char member the sign extension survives to global allocation as its own value (r11), so the add gets a new register, and the signed byte store turns +255 into -1; with an unsigned member the narrowing drops the extension first and the add reuses r11. A signed operand into the unsigned member, +255/255u spellings and an inline setter parameter all keep one of the two."
       }
     ],
     "src/cTeleporterDoor.cpp": [
@@ -59029,8 +58988,7 @@
         "address": "0x826CE0E8",
         "size": 592,
         "symbol": "??1cVehicle@Vehicle@@",
-        "matching": false,
-        "note": "38.5% plain, 144/148 words LTCG: 13 vptr restores, UnLinkMsg/UnRegisterMsg, the string/turret/seat/message/safe-pointer destruction and the inlined cDamageMorphManager destructor are reproduced. The four differing words are the register holding cLinkedListItem's table: CD2 uses r5 across bl 0x825FC728 (ClearMorphSections), which LTCG proved preserves r5; the per-file model stubs the unmatched callee with blr and must use callee-saved r30. A /GL known-body diagnostic chose r9, confirming interprocedural callee knowledge. Needs 0x825FC728 matched/scaffolded."
+        "ltcg": true
       },
       {
         "address": "0x826D4DB0",
@@ -62619,9 +62577,7 @@
       {
         "address": "0x825512C0",
         "size": 84,
-        "symbol": "?IsUsingRagdollPosition@cCharacterMotion@CHARACTER@@",
-        "matching": false,
-        "note": "Natural source retained; CD2 rechecks the ragdoll position redundantly, ours 0% plain; source compiles, no fake code."
+        "symbol": "?IsUsingRagdollPosition@cCharacterMotion@CHARACTER@@"
       }
     ],
     "src/Equip/Weapon/cWeapon.cpp": [
@@ -64671,9 +64627,7 @@
       {
         "address": "0x82475F38",
         "size": 156,
-        "symbol": "?ReplicateFields@cTacticalObjective@AI@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the base cReplicatedClass::ReplicateFields reference conflicts with cTimeOfDay's table (CD2 0x82580578); WIP until that class's slots are modelled."
+        "symbol": "?ReplicateFields@cTacticalObjective@AI@@"
       },
       {
         "address": "0x82477DB0",
@@ -80346,9 +80300,7 @@
       {
         "address": "0x8245A0D0",
         "size": 204,
-        "symbol": "?TickUpdate@cMission@AI@@",
-        "matching": false,
-        "note": "Bytes EXACT, but cCityGliderMission overrides TickUpdate at 0x82261A18 (908-byte tier-4 body, not in a scaffolded file); until that override is modelled the inherited vtable slot is inconsistent, so this cannot count."
+        "symbol": "?TickUpdate@cMission@AI@@"
       },
       {
         "address": "0x8245A1A0",
@@ -80802,16 +80754,12 @@
       {
         "address": "0x8270A5E0",
         "size": 144,
-        "symbol": "??_GcPickup@PHYSICS@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcPickup@PHYSICS@@"
       },
       {
         "address": "0x8270AD98",
         "size": 80,
-        "symbol": "??_GcDynamicPickup@PHYSICS@@",
-        "matching": false,
-        "note": "Bytes EXACT, but the class vtable this deleting destructor/constructor stores is not fully modelled (verify_src relocation problems); WIP until the header's virtual slots match CD2."
+        "symbol": "??_GcDynamicPickup@PHYSICS@@"
       },
       {
         "address": "0x8270B2C0",
@@ -80873,14 +80821,14 @@
         "size": 216,
         "symbol": "?ReplicateFieldsRead@cDynamicPickup@PHYSICS@@",
         "matching": false,
-        "note": "Override keeps CD2's replication slot; body 5.6%, needs cGameMode's vtable slot 0x100 and Vec3 default-ctor zeroing."
+        "note": "77.8%: raw __vector4 read, one g_pPickupManager load, and the state change written out (old state to cGameMode::OnPickupStateChanged, Burn name, CD2 slot 64) reproduce everything but one slot: CD2 builds the Vec3 for SetPosition in the vector local own slot (lfs/stfs 0x60 back to 0x60), ours in a second slot (frame 0xA0 vs 0x90). A named Vec3 (Set, member stores, 3-float ctor, OldVec3) never shares; RuffKing Vec3(__vector4) is a vector store, not CD2s scalar copy. Burn SetPickupState as an inline member converts this (36%)."
       },
       {
         "address": "0x8270AF18",
         "size": 248,
         "symbol": "?ReplicateHeaderData@cDynamicPickup@PHYSICS@@",
         "matching": false,
-        "note": "Override keeps CD2's replication slot; body 9.7%, inlined SBitStream writers not byte-exact."
+        "note": "9.7% plain, 6/62 LTCG words; every instruction but one is reproduced: the writers read the float bits from the 16-byte vector in its stack slot (x,y,z at 0x50..0x58) as CD2 does. CD2 also stores w = 0.0f at 0x5C (the Vec3 copy constructor w), which c2 drops here as dead: Vec3 by value, const __vector4 & with v.w = 0.0f, a pointer to u[] keep it out; a by-value __vector4 keeps w but adds an lvx/stvx self-copy CD2 lacks. Burn (0x82F3CFD8, PDB) shows the source shape: the Vec3 built with scalar stores (x, y, w = 0.0f, z) and passed by value to SBitStream::WriteXMVECTOR3(__vector4), out of line there; CD2 expands that call, so its w store is the by-value copy's. With WriteXMVECTOR3(__vector4) inline here the w store stays but an lvx/stvx self-copy remains (plain and LTCG, 4/62)."
       }
     ],
     "src/AI/Streaming/cCrowdZoneHandler.cpp": [
@@ -81337,6 +81285,13 @@
         "address": "0x8303B6A0",
         "size": 4,
         "symbol": "??__FgRandGen@CHARACTER@@"
+      }
+    ],
+    "src/Damage/cDamageMorphManager.cpp": [
+      {
+        "address": "0x825FC728",
+        "size": 128,
+        "symbol": "?ClearMorphSections@cDamageMorphManager@Damage@@"
       }
     ]
   }

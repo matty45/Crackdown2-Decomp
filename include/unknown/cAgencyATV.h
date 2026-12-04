@@ -11,6 +11,7 @@
 #include "cd2/layout.h"
 #include "Vehicle/cAgencyCar.h"
 #include "Vehicle/cFixedVehicleTurret.h"
+#include "VFX/cParticleEffectInstance.h"
 
 namespace unknown
 {
@@ -55,8 +56,9 @@ namespace unknown
         static Fun_Runtime::cClass &StaticCreateClass();
 
     private:
-        // CD2 0x826E8CC0, called by the three RetVal wrappers above; the name is ours.
-        void ResetState();
+        // CD2 0x826E8CC0, called by the three RetVal wrappers above. Its body is cAgencyTank::SetupTurret's (RuffKing's
+        // name) plus the yaw interpolation rate.
+        void SetupTurret();
         // CD2 0x826E8950 (five callers): store the replicated 3-bit field and post its one-shot events. Name ours.
         void SetReplicatedBits(unsigned char nBits);
 
@@ -65,12 +67,14 @@ namespace unknown
         // fields (IDs 0x17 as three bits, 0x18 as a byte); nothing else in this class reads them.
         unsigned char m_ucReplicatedBits;                       // 0x30B8
         unsigned char m_unmodelled30B9[0x3100 - 0x30B9];
-        // The name is ours: the Init/Reinitialise/Slot37 wrappers clear it after ResetState.
+        // The name is ours: the Init/Reinitialise/Slot37 wrappers clear it after SetupTurret.
         unsigned int m_nResetStateField;                        // 0x3100
         unsigned char m_ucReplicatedValue;                      // 0x3104
-        unsigned char m_unmodelled3105[0x3140 - 0x3105];
+        // The destructor (0x826E3530) stops, orphans, terminates and releases these eleven effect instances. Name ours.
+        VFX::cParticleEffectInstance *m_apEffectInstance[11];   // 0x3108
+        unsigned char m_unmodelled3134[0x3140 - 0x3134];
         // CD2 embeds a cFixedVehicleTurret here: its ReplicateInitialFields/ReplicateFields (0x826B7E18/0x826B7E88)
-        // and the tunings ResetState (0x826E8CC0) writes (offsets 0x18..0x38, 0x60, 0x70, 0x7C, 0x80) all fall in
+        // and the tunings SetupTurret (0x826E8CC0) writes (offsets 0x18..0x38, 0x60, 0x70, 0x7C, 0x80) all fall in
         // this range. Fields are the shared header's; the class itself is 0x90 bytes.
         Vehicle::cFixedVehicleTurret m_Turret;                   // 0x3140
         unsigned char m_unmodelled31D0[0x31F0 - 0x31D0];
@@ -80,6 +84,7 @@ namespace unknown
             CD2_OFFSET(cAgencyATV, m_ucReplicatedBits, 0x30B8)
             CD2_OFFSET(cAgencyATV, m_nResetStateField, 0x3100)
             CD2_OFFSET(cAgencyATV, m_ucReplicatedValue, 0x3104)
+            CD2_OFFSET(cAgencyATV, m_apEffectInstance, 0x3108)
             CD2_OFFSET(cAgencyATV, m_Turret, 0x3140))
     };
 }

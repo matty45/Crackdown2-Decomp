@@ -7,6 +7,7 @@
 #include "Network/cReplicatedClass.h"
 #include "fun_runtime/vec3.h"
 #include "fun_runtime/quat.h"
+#include "gom/manager.h"
 namespace PHYSICS
 {
     class cNetDynamicBody : public cDynamicBody, public cPositionalProxy, public cReplicatedClass
@@ -51,7 +52,20 @@ namespace PHYSICS
         // the constructor 0x82687ED0) has 314 slots. Names and signatures are RuffKing's (its 12 own virtuals in this
         // order, without OnContingencyDepenetration and OnInitReplication): cVehicle's EndInterpolationOptional and
         // UpdateNetworkInterpolation bodies (0x826DAA40, 0x826DC888) are RuffKing's.
-        virtual void EndInterpolationOptional(); virtual void ProcessDynamicObjectTerm(unsigned char nNodeID, bool bForceDelete); virtual void UpdateNetworkInterpolation(float dt, bool bEnableNewInterp); virtual void ActivateNetworkInterpolation(const Fun_Runtime::Vec3 &vTargetInterpolationPosition, const Fun_Runtime::Quat &qTargetInterpolationOrientation, bool bEnableNewInterp); virtual bool GetReplicatedPhysicalState(); virtual void SetDeletingReason(char);
+        virtual void EndInterpolationOptional();
+        // CD2 0x82689CE8. Inline: cAgencySquadChopper's override (0x826F5E68) expands it, which /Ob1 does only for an
+        // inline function; the linker kept cNetDynamicBody.obj's copy.
+        virtual void ProcessDynamicObjectTerm(unsigned char nNodeID, bool bForceDelete)
+        {
+            if (bForceDelete)
+            {
+                GOM::DeleteGameObject(this);
+                return;
+            }
+            m_bProxyOwnerShipLockedStatus = false;
+            m_bFlagForOwnershipChange = true;
+        }
+        virtual void UpdateNetworkInterpolation(float dt, bool bEnableNewInterp); virtual void ActivateNetworkInterpolation(const Fun_Runtime::Vec3 &vTargetInterpolationPosition, const Fun_Runtime::Quat &qTargetInterpolationOrientation, bool bEnableNewInterp); virtual bool GetReplicatedPhysicalState(); virtual void SetDeletingReason(char);
         virtual char GetDeletingReason(); virtual void SetUpForReplication(unsigned int nID); virtual void ProxyFixupActivator(); virtual void ProxyFixupCarryingCharacter();
     private:
         unsigned char m_unknown740[0x770 - 0x740];

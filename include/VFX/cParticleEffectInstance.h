@@ -14,6 +14,7 @@
 #include "fun_runtime/class.h"
 #include "VFX/cParticleEffectParent.h"
 #include "VFX/cParticleEffectResource.h"
+#include "VFX/cParticleEffectManager.h"
 
 namespace VFX
 {
@@ -76,6 +77,26 @@ namespace VFX
             if (HasParent())
                 DoSetAsOrphan();
         }
+        // RuffKing's (DoParentDeleted is private and out of line there, 0x8293E828). CD2 expands both in the
+        // transforming vehicles' destructors (0x826AB7C0, 0x826B2010): the first orphan of the deleted parent is
+        // terminated.
+        static void ParentDeleted(const ParticleEffectParentPtr &parent)
+        {
+            DoParentDeleted(parent);
+        }
+    private:
+        static void DoParentDeleted(const ParticleEffectParentPtr &parent)
+        {
+            for (cParticleEffectInstance *pInstance = ms_pOrphanRoot; pInstance; pInstance = pInstance->m_pNextOrphan)
+            {
+                if (pInstance->m_Parent.CompareParent(parent))
+                {
+                    g_pParticleEffectManager->TerminateParticleEffect(pInstance);
+                    return;
+                }
+            }
+        }
+    public:
 
         CD2_LAYOUT_CHECKS(cParticleEffectInstance,
             CD2_SIZE(cParticleEffectInstance, 0x130)

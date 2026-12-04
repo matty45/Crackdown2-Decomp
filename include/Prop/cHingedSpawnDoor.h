@@ -48,7 +48,9 @@ namespace Prop
         // link order list's hot region); RuffKing's cHingedSpawnDoor declares TickUpdate.
         virtual void TickUpdate(float fDeltaTime);              // 23: 0x82251A38
         virtual bool ShouldHaveObjectPathPhantom();             // 288: 0x8235AC80
-        // cPathObjectOwner overrides, as in RuffKing's cHingedSpawnDoor (their CD2 bodies are in other objects).
+        // cPathObjectOwner overrides, as in RuffKing's cHingedSpawnDoor. CD2's table at 0xEB0 (0x82143FFC) holds the
+        // bodies cHingedDoor's (0x82143E2C) holds in slots 0, 1 and 10 (identical code, folded; config/symbol_aliases.txt),
+        // and its own OnEnterGraph (0x823B9320; cPathObjectOwner's table holds 0x82580578 there).
         virtual bool CreatePathObject();
         virtual void DestroyPathObject();
         virtual unsigned char GetCost(Kaim::CEntity *, Kaim::CEdge &, Kaim::CConstraint &, float &);

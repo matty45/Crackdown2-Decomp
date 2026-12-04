@@ -96,6 +96,13 @@ namespace CHARACTER
         // RuffKing's names. CD2 consults the ragdoll's by-value flags before it forwards effects-velocity calls to the
         // controller; bodies 0x825512C0/0x82551910/0x82551960/0x82551A60 confirm the flags at +0x524/+0x525.
         bool IsUsingRagdollPosition() const;
+        // RuffKing's (out of line there, 0x82518528); CD2 expands it in IsUsingRagdollPosition (0x825512C0).
+        bool IsUsingRagdoll() const
+        {
+            if (m_pRagdoll)
+                return m_pRagdoll->m_bUsingRagdoll;
+            return false;
+        }
         void SetEffectsVelocity(const Fun_Runtime::Vec3 &velocity);
         void AddEffectsVelocity(const Fun_Runtime::Vec3 &velocity);
         const Fun_Runtime::Vec3 &RetEffectsVelocity();

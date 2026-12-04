@@ -28,6 +28,7 @@
 #include "Havok/hkEntity.h"
 #include "PHYSICS/cPhysicsUniverse.h"
 #include "PHYSICS/cPhysicsWorld.h"
+#include "VFX/cParticleEffectInstance.h"
 #include <new>
 
 namespace unknown
@@ -74,10 +75,25 @@ namespace unknown
         return "cTransformingCar";
     }
 
-    // CD2 0x826AB7C0 (body not modelled yet); this out-of-line definition emits the deleting destructor
-    // 0x826AB770 and the adjustor thunks that forward to it.
     cTransformingCar::~cTransformingCar()
     {
+        if (m_pTransformEffectA)
+        {
+            m_pTransformEffectA->StopEmitters();
+            m_pTransformEffectA->SetAsOrphan();
+            VFX::g_pParticleEffectManager->TerminateParticleEffect(m_pTransformEffectA);
+            m_pTransformEffectA->Release();
+            m_pTransformEffectA = 0;
+        }
+        if (m_pTransformEffectB)
+        {
+            m_pTransformEffectB->StopEmitters();
+            m_pTransformEffectB->SetAsOrphan();
+            VFX::g_pParticleEffectManager->TerminateParticleEffect(m_pTransformEffectB);
+            m_pTransformEffectB->Release();
+            m_pTransformEffectB = 0;
+        }
+        VFX::cParticleEffectInstance::ParentDeleted(VFX::ParticleEffectParentPtr(this));
     }
 
     Fun_Runtime::RetVal cTransformingCar::Term()

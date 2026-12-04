@@ -10,6 +10,8 @@
 
 namespace VFX
 {
+    class cParticleEffectInstance;
+
     class cParticleEffectManager : public cNonGameBase
     {
     public:
@@ -21,6 +23,9 @@ namespace VFX
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         int RetEffectId(const char *); // RuffKing name; CD2 0x827EB880
+        // RuffKing name. CD2 0x827EB918 marks the instance terminated and updates the manager's counters; the owners'
+        // release sequences call it between SetAsOrphan and Release.
+        void TerminateParticleEffect(cParticleEffectInstance *instance);
         // RuffKing names this resource operation. CD2 0x827EA810 takes only the
         // resource name and obtains its manager from the singleton internally.
         static void UnregisterParticleEffectResource(const char *);

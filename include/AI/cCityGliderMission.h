@@ -53,6 +53,9 @@ namespace AI
     public:
         virtual void Activate(); // cRegisteredClass 2: 0x82459568
         virtual void Deactivate(); // cRegisteredClass 3: 0x82459618
+        // Primary slot 8 (0x82261A18, a 908-byte body in the link order list's hot region); RuffKing's
+        // cCityGliderMission overrides TickUpdate.
+        virtual void TickUpdate(float fDeltaTime);
     protected:
         // RuffKing's fields; size 0x440 from CD2's registrar (MakeNew allocates it).
         unsigned char m_nProgress[16];                                  // 0x3C0

@@ -53,6 +53,8 @@ LTCG code depends on whole-program facts, so a per-file LTCG test must model the
 
    **Resolved:** this was the pool layout. With 0.0f/1.0f registered, 1/32767 became the pool's first entry, and a constant at pool offset 0 is addressed as the pool symbol itself (`lis` + `lfs pool@l`) instead of through a base register. Seeding the pool with a dummy constant restores CD2's form.
 
+   **2026-12-04:** the seed only takes offset 0 when env.obj is linked *after* the sources. c2 generates the objects' code last first: with env.obj first on the link line its functions were compiled last, so the pool started with the source's own constants (cTimeOfDay's 1440.0f landed at offset 0 and SetPeriod, 0x82774D98, lost its base register). Both models now link env.obj after the sources and dependencies (`LINK_ORDER`); the pool starts with VerifyLtcgConstRegs' folded double and the seed, every matched function stays exact in both models, and SetPeriod becomes exact.
+
 ## The LTCG verifier (`tools/verify_ltcg.py`)
 For each manifest source it models the rest of the program automatically:
 - **escapes:** a copy of the source with an array taking the address of every data symbol in the plain object. It is compiled with `/Dprivate=public /Dprotected=public` to reach non-public static members. Taking the address of a declared-but-undefined global is enough. `/alternatename` references and `/EXPORT` do not count as escapes.

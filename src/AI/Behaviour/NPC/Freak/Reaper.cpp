@@ -62,7 +62,10 @@ namespace AI
         }
         else
         {
-            m_nNextRouteNode = nReplicatedData & 0x7F;
+            // Copied, then masked in place: CD2 masks the incoming register (clrlwi 25), where the one-line
+            // `= nReplicatedData & 0x7F` masks the zero-extended copy the other branch uses.
+            m_nNextRouteNode = nReplicatedData;
+            m_nNextRouteNode &= 0x7F;
             EnterStateCold(eState_FollowRoute);
         }
     }

@@ -24,10 +24,18 @@ namespace Vehicle
         virtual void UpdateTargetForAI(AI::cAiPlayer *pAiPlayer);       // 0x826B7FF8
         virtual bool AICanFire(AI::cAiPlayer *pAiPlayer);               // 0x826B7E00
         virtual Fun_Runtime::Vec3 RetCrosshairOffset();                 // 0x826B7D28
-        // RuffKing's names. CD2's ReplicateFields (0x826B7E88) takes a flag the references lack: while it is set, values
-        // received from the network are not applied (the name is ours). cAgencyTank passes false.
+        // RuffKing's names. CD2's ReplicateInitialFields (0x826B7E18) packs the yaw and pitch into one 16-bit field
+        // (cPintleMount::CalculatePackedOrientation, the yaw over -180..180) and then sends m_bFiring, where RuffKing
+        // sends two floats. CD2's ReplicateFields (0x826B7E88) takes a flag the references lack: while it is set,
+        // values received from the network are not applied (the name is ours). cAgencyTank passes false.
         void ReplicateInitialFields();                                  // 0x826B7E18
         void ReplicateFields(bool bIgnoreReceived);
+        // RuffKing's setters; CD2 has no out-of-line copies (its SetupTurret bodies store the fields directly).
+        // RuffKing passes the offset by value; CD2's SetupTurret makes no copy of it, so here it is a reference.
+        void SetReplicationHost(cReplicatedClass *pHost) { m_pReplicationHost = pHost; }
+        void SetParent(cGameBase *pParent) { m_pParent = pParent; }
+        void SetReplicationBaseField(unsigned int nField) { m_nReplicationBaseField = nField; }
+        void SetCrosshairOffset(const Fun_Runtime::Vec3 &vOffset) { m_vCrosshairOffset = vOffset; }
 
     public:
         float m_fTurretYaw;                                 // 0x10

@@ -109,7 +109,9 @@ namespace PHYSICS
 
     void cDynamicPickup::ReplicateHeaderData()
     {
-        cReplicatedClass::m_BitStream.WriteXMVECTOR3(m_Position);
+        Fun_Runtime::Vec3 v(m_Position.x, m_Position.y, m_Position.z);
+        v.w = 0.0f;
+        cReplicatedClass::m_BitStream.WriteXMVECTOR3(v.v);
         cReplicatedClass::m_BitStream.WriteUInt32(GetOwnerShipTimeStamp());
     }
 
@@ -133,19 +135,26 @@ namespace PHYSICS
 
     void cDynamicPickup::ReplicateFieldsRead()
     {
-        Fun_Runtime::Vec3 v;
-        if (ReplicateXMVECTOR3(&v.v, eRP_Position))
+        __vector4 vReplicated;
+        if (ReplicateXMVECTOR3(&vReplicated, eRP_Position))
         {
-            cDynamicPickup *pPickup = static_cast<cDynamicPickup *>(this);
-            PICKUP::g_pPickupManager->RemovePickupFromGrid(pPickup);
-            pPickup->SetPosition(v);
-            PICKUP::g_pPickupManager->AddPickupToGrid(pPickup);
+            Fun_Runtime::Vec3 vPosition;
+            vPosition.Set(vReplicated.x, vReplicated.y, vReplicated.z);
+            PICKUP::cPickupManager *pManager = PICKUP::g_pPickupManager;
+            pManager->RemovePickupFromGrid(this);
+            SetPosition(vPosition);
+            pManager->AddPickupToGrid(this);
         }
         unsigned char nPickupState = m_nPickupState;
         if (ReplicateUInt8(&nPickupState, eRP_PickupState))
         {
-            if (nPickupState != m_nPickupState)
+            unsigned char nOldState = m_nPickupState;
+            if (nPickupState != nOldState)
+            {
                 m_nPickupState = nPickupState;
+                if (m_pGameMode)
+                    m_pGameMode->OnPickupStateChanged(m_pNode, nOldState);
+            }
         }
     }
 }

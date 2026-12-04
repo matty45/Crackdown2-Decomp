@@ -46,6 +46,9 @@ namespace unknown
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826E1D80
         virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *pSpawner); // 38: 0x826E1D40
         virtual Fun_Runtime::RetVal TermForReuse();                            // 39: 0x826E1D10
+        // CD2 0x826E1DB0, after a successful-or-not base Init/Reinitialise: creates the prototype's two pintle weapons
+        // at the given location and attaches them to m_aTurrets. The name is ours.
+        void SetupWeapons(const Fun_Runtime::Mtx &mLocation);
         // CD2 spawning initializer 0x82FEA550 names placement factory 0x826e18f0.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);

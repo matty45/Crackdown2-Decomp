@@ -46,12 +46,21 @@ namespace CHARACTER
         return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1;
     }
 
+    // CD2 and RuffKing (0x82518588) both test the blending flag a second time after the carry test, with the true
+    // return between the two tests: keep the separate ifs.
     bool cCharacterMotion::IsUsingRagdollPosition() const
     {
-        bool bHasRagdoll = m_pRagdoll && m_pRagdoll->m_bUsingRagdoll;
-        if (!bHasRagdoll)
-            return false;
-        return !m_pRagdoll->m_bUsingBlending || m_pRagdoll->m_bCarry;
+        if (IsUsingRagdoll())
+        {
+            if (m_pRagdoll->m_bUsingBlending)
+            {
+                if (m_pRagdoll->m_bCarry)
+                    return true;
+            }
+            if (!m_pRagdoll->m_bUsingBlending)
+                return true;
+        }
+        return false;
     }
 
     void cCharacterMotion::vf319(Fun_Runtime::Vec3 &position) const

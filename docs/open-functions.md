@@ -178,6 +178,19 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - Aggregate getters 0x8287E280..0x8287E2A0 (cHunterGathererGameModePrototype.cpp): unidentified. Burn's
   Fun_Runtime::RGBA produces byte copies rather than CD2's word copy, so that return-type probe was removed.
 
+## src/Damage/cDamageMorphManager.cpp
+
+- cDamageMorphManager::CalcHitMaterial (0x825FC378): 78/80 words, plain and LTCG. RuffKing's loop (CanTakeMorphDamage,
+  i.e. the parent's HasNGBFlags(1) on the byte at 0x79, expanded inline; best distance 10000.0f; each section's
+  fDist = 100.0f; cMorphSection::IsValidHitLocation 0x825FC970 against the parent's RetTransform, slot 100; the
+  closest section's component's collision model's MaterialData at +0xA0 copied out; a fully damaged section,
+  m_nDamage >= 255, turns physics material 14 into 28 with audio material 0) reproduces everything but the loop head:
+  CD2 loads m_pParent before the fDist store, ours stores first. Reading the parent into a local first, fDist outside
+  the loop, a matrix local, nested ifs, other iterator spellings and `cd2.py search` all leave it at 78/80. Needs
+  stand-ins for Damage::cComponent (m_pCollision at +4) and PHYSICS::cObjectModel (MaterialData at 0xA0; RuffKing
+  Physics/collisiontypes.h). Keep it out of the file until exact: a defined but unmatched CalcHitMaterial stops the
+  file from being cVehicle.cpp's LTCG dependency, which cVehicle's destructor (0x826CE0E8) needs.
+
 ## src/Equip/Gadget/cPulseRifle.cpp
 
 - `cPulseRiflePrototype` constructor (0x8260FEA8): whole-profile memset followed by typed defaults and one shared
@@ -310,10 +323,6 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   `m_bMarkerAdded = false` give every instruction, but CD2 hoists the cPositionalProxy (+0x420) table store to fifth
   place where ours keeps it ninth (54.9%; initializer-list and body forms identical, search finds nothing). Its deleting
   destructor (0x826FCDD8) and IsA thunk (0x82700760) are EXACT once the constructor emits the table; probe removed.
-- `cAgencyTank::SetupTurret` (0x82700238): typed turret/prototype fields and a Vec3::Set temporary give all 28
-  instructions but 18/28 words (register numbering differs); standard search finds no improvement. Reference by-value
-  SetCrosshairOffset introduces absent copy/frame work. Probe removed; checked layouts and exact Init/Reinitialise
-  wrappers remain.
 
 ## src/Vehicle/cCar.cpp
 

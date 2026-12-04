@@ -103,6 +103,14 @@ both. History belongs in git, not here.
   0x828D83F8, 0x82457958) need their `vfN` names in `config/symbol_aliases.txt`.
 
 ## Codegen idioms
+- **Copy, then mask in place, to mask the incoming register.** For a `unsigned char` argument the callee zero-extends
+  it once; `m = n & 0x7F` in one branch then masks that copy (`clrlwi r11,r11,25`), where CD2's Reaper
+  OnEnterReplicatedState (0x824B2CD8) masks the argument's own register (`clrlwi r11,r30,25`). A/B: the one-line
+  form gives 35/36 words; `m = n; m &= 0x7F;` gives 36/36. `& ~0x80`, `% 128`, a local copy and casts do not.
+- **`- 1` stored to a byte: `char` gives `subi`, `unsigned char` gives `addi 0xFF`.** With an `unsigned char`
+  destination c2 adds 255 (as CD2's `--m_nCount` sites do: lbz, `addi rX,rX,0xff`, stb); with a `char` destination
+  it subtracts 1. The spelling (`- 1`, `+ 0xFF`, `--`, casts) does not matter, only the destination type
+  (cSupplyEntryPoint::HandleAttributes, 0x82740710, A/B 2026-12-04).
 - **Parallel-array store order chooses the induction base.** Turret setup MakeNew (0x82672A40)
   gives 60/62 plain words when its reset loop clears turret/weapon/gunner entries: XDK uses
   object+0x48 as the loop pointer. Gunner/turret/weapon order selects object+0x3C and matches
@@ -250,6 +258,16 @@ both. History belongs in git, not here.
   inlined; a function defined out of line in a `.cpp` never is. So if CD2 inlined something, the original had it inline,
   and accessors that CD2 inlines must be inline in the shared headers (several in `rws/attributes.h` are, for this
   reason). The reverse does not hold: `/Ob1`'s heuristics still decline some inline functions.
+  - **Where an out-of-line copy lies tells whether the function was inline.** Lab links (2026-12-04): under `/Ob1` +
+    `/LTCG` a callee not declared inline stays a call at every call site, even in a loop and at `-inlT1000`; and the
+    out-of-line copy of an inline function is placed with the first object, in link order, that references it
+    (ignore callers in the order-list region, see "Traps"). So a copy that lies among its own class's functions, after
+    objects that call it, is an ordinary out-of-line function, and a CD2 body that contains its code word for word
+    spells that code out. cAgencySquadChopper::ReplicateInitialFields (0x826F5AE8) repeats
+    cFixedVehicleTurret::ReplicateInitialFields (0x826B7E18, called out of line by cAgencyTank and cAgencyATV) in
+    its five-turret loop; declaring the turret's function inline also matches the loop, but the LTCG model then
+    expands it into the tank's and ATV's callers, which CD2 does not. A single-call site and a loop site split on the
+    threshold (a loop counts ten times), but at the model's threshold both expand.
   - **Template helpers need `inline` under `/Ob1`**, or they stay calls.
   - **A container destructor's element loop.** cVehicle's destructor (0x826CE0E8) expands cVectorip's destructor and
     its `destroy(first, last)` loop over the turrets. Ordinary in-class inline keeps one or both as calls under `/Ob1`;
@@ -458,6 +476,10 @@ both. History belongs in git, not here.
   The third shape, `if (a || b || c) return true; return false;`, branches every success to one `li r3,1; blr` and
   converts the last test in place (`li r3,0; cmplwi; beqlr`): cLandVehicle::IsFunctionallyDamaged (0x826C25D8) is
   EXACT that way, 70% as `return a || b || c;`.
+  A test CD2 repeats after a true return comes from separate `if`s: cCharacterMotion::IsUsingRagdollPosition
+  (0x825512C0, and RuffKing's 0x82518588) tests blending, then carry, returns true, then tests blending again.
+  `if (a) { if (b) return true; } if (!a) return true; return false;` reproduces it (EXACT); the single condition
+  `(a && b) || !a` puts the retest before the true return (71%).
 - **Helpers CD2 inlines into several files, with no out-of-line copy anywhere,** are header inlines here
   (cVehicle's IsSufficientlyInWater, IsSeatDoorLocked and RetVehicleSeat, cDynamicBody's IsInWater; RuffKing, built
   -Ob1, has them out of line). The `&&` form of IsSufficientlyInWater gives CD2's `li 1 / li 0` pair; a flag set in

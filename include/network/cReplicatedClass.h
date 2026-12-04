@@ -92,10 +92,14 @@ public:
     // CD2 0x8282BE80 reads/writes a 16-bit field by ID (name ours); cTacticalObjective::ReplicateFields passes
     // the address of an `unsigned short` local. Same shape as ReplicateUInt32 below.
     bool ReplicateUInt16(unsigned short *pVal, int field);
-    // CD2 0x8282C160 and 0x8282C0D0 read one replicated field by ID (names ours); cFlocket::ReplicateFields calls
-    // them and compares the byte at 0x88 with 199.
+    // CD2 0x8282C160 reads one replicated field by ID (name ours); cFlocket::ReplicateFields calls it and compares
+    // the byte at 0x88 with 199.
     void ReadVec3(Fun_Runtime::Vec3 *out, int id);
-    void ReadFloat(float *out, int id);
+    // Reference name (NetReplicationCD2.h) for 0x8282C0D0; cAgencySquadChopper::ReplicateFields (0x826F5C58) tests
+    // its result before storing the value.
+    bool ReplicateFloat(float *pVal, int field);
+    // Reference name; CD2 0x8282C3C0 (cAgencySquadChopper::ReplicateFields passes a bool local and field 0x22).
+    bool ReplicateBool(bool *pVal, int field);
     // Reference name (NetReplicationCD2.h); CD2 0x8282C328 drops the reference build's debug-name parameter.
     bool ReplicateXMVECTOR3(__vector4 *pVal, int field);
     // CD2 0x8282BFA8 reads/writes a 32-bit field and returns whether it was processed.
@@ -116,6 +120,9 @@ public:
     void _AllocateBool(bool value, int field, sReplicatedField::etReplicatedFieldState state);
     // Reference name; CD2 0x8282BAA8 uses the active replication object like the other static allocate helpers.
     static void _AllocateXMVECTOR3(__vector4 val, int field, sReplicatedField::etReplicatedFieldState state);
+    // Reference name; CD2 0x8282B588 reads the active replication object itself: its callers (cFlocket 0x826268A0,
+    // cAgencySquadChopper 0x826F5AE8) pass the value in f1 and the field and state in r4/r5, as for a static.
+    static void _AllocateFloat(float val, int field, sReplicatedField::etReplicatedFieldState state);
     void _AllocateUInt32(unsigned int value, int field, sReplicatedField::etReplicatedFieldState state);
     // CD2 0x8282B130, the 16-bit form: cTacticalObjective::ReplicateInitialFields passes a zero-extended ushort.
     void _AllocateUInt16(unsigned short value, int field, sReplicatedField::etReplicatedFieldState state);

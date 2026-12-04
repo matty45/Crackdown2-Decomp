@@ -23,6 +23,8 @@
 #include "cd2/memory.h"
 #include "unknown/cAgencyATVPrototype.h"
 #include "Vehicle/cAgencyCar.h"
+#include "Vehicle/cVehicleWeaponProfile.h"
+#include "VFX/cParticleEffectManager.h"
 #include "fun_runtime/inheritance_registrar.h"
 
 namespace unknown
@@ -73,10 +75,19 @@ namespace unknown
         return ms_pcAgencyATVClass->IsA(c);
     }
 
-    // WIP: CD2's destructor is 0x826E3530; this body is not yet recovered. It exists so the class's vtable,
-    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
     cAgencyATV::~cAgencyATV()
     {
+        for (unsigned char i = 0; i < 11; ++i)
+        {
+            if (m_apEffectInstance[i])
+            {
+                m_apEffectInstance[i]->StopEmitters();
+                m_apEffectInstance[i]->SetAsOrphan();
+                VFX::g_pParticleEffectManager->TerminateParticleEffect(m_apEffectInstance[i]);
+                m_apEffectInstance[i]->Release();
+                m_apEffectInstance[i] = 0;
+            }
+        }
     }
 
     bool cAgencyATV::IsOkToInteract()
@@ -92,7 +103,7 @@ namespace unknown
     Fun_Runtime::RetVal cAgencyATV::Init(const GOM::cSpawner *spawner)
     {
         cCar::Init(spawner);
-        ResetState();
+        SetupTurret();
         m_nResetStateField = 0;
         return Ret_OK;
     }
@@ -100,7 +111,7 @@ namespace unknown
     Fun_Runtime::RetVal cAgencyATV::Reinitialise(const GOM::cSpawner *spawner)
     {
         cCar::Reinitialise(spawner);
-        ResetState();
+        SetupTurret();
         m_nResetStateField = 0;
         return Ret_OK;
     }
@@ -108,27 +119,27 @@ namespace unknown
     Fun_Runtime::RetVal cAgencyATV::Slot37()
     {
         cCar::Slot37();
-        ResetState();
+        SetupTurret();
         m_nResetStateField = 0;
         return Ret_OK;
     }
 
-    // CD2 0x826E8CC0; the name is ours.
-    void cAgencyATV::ResetState()
+    // CD2 0x826E8CC0.
+    void cAgencyATV::SetupTurret()
     {
         Fun_Runtime::Vec3 offset;
-        offset.Set(0.0f, 0.25f, 0.0f);
-        m_Turret.m_vCrosshairOffset = offset;
-        m_Turret.m_pReplicationHost = static_cast<cReplicatedClass *>(this);
-        m_Turret.m_pParent = this;
-        m_Turret.m_nReplicationBaseField = 25;
+        offset.Set(0.0f, Vehicle::cVehicleWeaponProfile::RetRocketGunCarCrosshairHeight(), 0.0f);
+        m_Turret.SetCrosshairOffset(offset);
+        m_Turret.SetReplicationHost(this);
+        m_Turret.SetParent(this);
+        m_Turret.SetReplicationBaseField(25);
         if (m_pPrototype)
         {
             const cAgencyATVPrototype *prototype = static_cast<const cAgencyATVPrototype *>(m_pPrototype);
-            m_Turret.m_fMinPitch = prototype->m_fTuning5E4;
-            m_Turret.m_fMaxPitch = prototype->m_fTuning5E0;
-            m_Turret.m_fPitchRate = prototype->m_fTuning5E8;
-            m_Turret.m_fYawRate = prototype->m_fTuning5EC;
+            m_Turret.m_fMinPitch = prototype->m_fTurretMinPitch;
+            m_Turret.m_fMaxPitch = prototype->m_fTurretMaxPitch;
+            m_Turret.m_fPitchRate = prototype->m_fTurretPitchRate;
+            m_Turret.m_fYawRate = prototype->m_fTurretYawRate;
             m_Turret.m_fYawInterpRate = 150.0f;
         }
     }

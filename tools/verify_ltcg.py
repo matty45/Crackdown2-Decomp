@@ -389,6 +389,12 @@ def map_symbols(path):
     return sorted(out)
 
 
+def map_stub_names(path):
+    """The symbols the link map credits to the stubs object (write_stubs): they hold a `blr`, not the symbol's data"""
+    return {m.group(1) for m in (re.match(r'\s*[0-9a-f]{4}:[0-9a-f]+\s+(\S+)\s+[0-9a-f]{8}\s.*\sstubs\.obj\s*$', l)
+                                 for l in open(path)) if m}
+
+
 def pdb_streams(path):
     """The streams of an MSF 7.00 file (the link's PDB): [bytes]."""
     d = open(path, 'rb').read()
@@ -479,6 +485,7 @@ class StaticNames:
             statics.append((base + vas[sec - 1] + off, name))
         self.symbols = sorted(map_symbols(os.path.join(d, 't.map')) + statics)
         self.statics = statics
+        self.stubs = map_stub_names(os.path.join(d, 't.map'))
 
     def symbol_bytes(self, name, n):
         return None  # strings are compared by check_references itself
@@ -864,7 +871,10 @@ def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_byt
         if op in FLOAT_LOADS:  # a float constant: the values must agree
             n = FLOAT_LOADS[op]
             theirs_v = cd2_bytes(caddr, n)
-            if our_read(addr, n) != theirs_v:
+            # an external global the model stubs holds a `blr`, not its value: it is checked by name below (the
+            # consistency check), and its data where its own file defines it
+            stub = obj is not None and name in getattr(obj, 'stubs', ()) and not off
+            if not stub and our_read(addr, n) != theirs_v:
                 problems.append('%s %s+%X: float constant %s, CD2 holds %s at %08X' % (src, fname, 4 * i,
                                 our_read(addr, n).hex(), (theirs_v or b'').hex(), caddr))
             if name is None or MODEL.match(name):
@@ -888,6 +898,13 @@ def escape_copy(text, globs, name='g_verify_ltcg_escapes'):
     return text + ('\n\n// ---- appended by tools/verify_ltcg.py: take the address of the globals CD2 takes the address\n'
                    '// of and of every static/free function this file refers to or defines\n'
                    'void *%s[] = {\n%s\n    0\n};\n' % (name, ''.join('    (void *)&%s,\n' % g for g in globs)))
+
+
+# env.obj goes after the sources on both models' link lines: c2 generates the objects' code last first, so env.cpp's
+# functions are compiled before any source's. Only then does the pool seed take the start of the constant pool (with
+# VerifyLtcgConstRegs' folded sum) and the constant registrations get read first. With env.obj first a source's own
+# constant could land at offset 0 and be loaded without the pool base (cTimeOfDay::SetPeriod's 1440.0f).
+LINK_ORDER = 'sources, dependencies, env, stubs'
 
 
 def env_source(what, consts):
@@ -980,7 +997,7 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
         cached = buildcache.entry('ltcg', buildcache.digest(dict(
             buildcache.common(env, os.path.dirname(os.path.abspath(srcpath))), flags=flags, inline=inline,
             source=os.path.abspath(srcpath), model=buildcache.sha(text.encode('utf-8', 'surrogateescape')),
-            env_model=buildcache.sha(env_text.encode('utf-8', 'surrogateescape')),
+            env_model=buildcache.sha(env_text.encode('utf-8', 'surrogateescape')), link_order=LINK_ORDER,
             stubs=sorted(names), refs=refs, deps=[[os.path.basename(obj), buildcache.file_sha(obj), sorted(taken)]
                                        for obj, taken in deps])))
         if buildcache.lookup(cached) is not None and buildcache.restore(cached, outputs):
@@ -999,8 +1016,9 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
         r = subprocess.run([os.path.join(BIN, 'link.exe'), '/nologo', '/LTCG', '/NODEFAULTLIB', '/FORCE:UNRESOLVED',
                             '/ENTRY:VerifyLtcgStub', '/OPT:NOREF', '/OPT:NOICF', '/MAP:' + os.path.join(d, 't.map'),
                             '/DEBUG', '/INCREMENTAL:NO', '/PDB:' + os.path.join(d, 't.pdb'), inline,
-                            '/OUT:' + os.path.join(d, 't.exe'), os.path.join(d, 'env.obj'), os.path.join(d, 'src.obj')]
-                           + [obj for obj, _ in deps] + ([stubs] if stubs else []), env=env, capture_output=True, text=True)
+                            '/OUT:' + os.path.join(d, 't.exe'), os.path.join(d, 'src.obj')]
+                           + [obj for obj, _ in deps] + [os.path.join(d, 'env.obj')] + ([stubs] if stubs else []),
+                           env=env, capture_output=True, text=True)
         dup = set(re.findall(r'stubs\.obj : error LNK2005: .*?\((\S+)\) already defined', r.stdout))
         unres = unresolved_symbols(r.stdout)
         if not dup and not unres:
@@ -1239,7 +1257,7 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
     if buildcache.enabled():
         cached = buildcache.entry('whole', buildcache.digest(dict(
             buildcache.common(env, os.path.join(ROOT, 'src')), inline=inline, stubs=sorted(names), refs=refs,
-            env_model=buildcache.file_sha(envsrc),
+            env_model=buildcache.file_sha(envsrc), link_order=LINK_ORDER,
             objects=[[os.path.basename(o), buildcache.file_sha(o)] for _, o in built.values()])))
         if buildcache.lookup(cached) is not None and buildcache.restore(cached, {'.pe': outputs['.pe'], '.map': outputs['.map']}):
             buildcache.count('whole_hits')
@@ -1254,7 +1272,7 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
         args = ['/nologo', '/LTCG', '/NODEFAULTLIB', '/FORCE:UNRESOLVED', '/ENTRY:VerifyLtcgStub', '/OPT:NOREF',
                 '/OPT:NOICF', '/MAP:' + outputs['.map'], '/DEBUG', '/INCREMENTAL:NO', '/PDB:' + outputs['.pdb']] + (
                     [inline] if inline else []) + [
-                '/OUT:' + os.path.join(d, 't.exe'), envobj] + [o for _, o in built.values()] + ([stubs] if stubs else [])
+                '/OUT:' + os.path.join(d, 't.exe')] + [o for _, o in built.values()] + [envobj] + ([stubs] if stubs else [])
         rsp = os.path.join(d, 'link.rsp')
         open(rsp, 'w').write('\n'.join('"%s"' % a for a in args) + '\n')  # 491 objects overrun a command line
         r = subprocess.run([os.path.join(BIN, 'link.exe'), '@' + rsp], env=env, capture_output=True, text=True)

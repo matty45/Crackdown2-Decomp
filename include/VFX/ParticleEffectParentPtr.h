@@ -25,6 +25,9 @@ namespace VFX
             PHYSICS::cBody *Body;
             void *Pointer;
         };
+        // RuffKing's constructor; the transforming vehicles' destructors pass their body to
+        // cParticleEffectInstance::ParentDeleted this way.
+        ParticleEffectParentPtr(PHYSICS::cBody *pBody) : Type(Type_Body), Body(pBody) {}
 
         CD2_LAYOUT_CHECKS(ParticleEffectParentPtr,
             CD2_SIZE(ParticleEffectParentPtr, 0x8)

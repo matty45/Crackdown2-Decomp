@@ -88,7 +88,11 @@ public:
     // cGameBase::GetAimMatrix (0x8274B830) does. Other vf98 declarations in the
     // non-game behaviour hierarchy belong to a separate interface.
     virtual void GetAimMatrix(Fun_Runtime::Mtx &);
-    virtual void vf99(); virtual void vf100(); virtual void vf101(); virtual void vf102(); virtual void vf103();
+    // RuffKing's next two (inline there): CD2 slot 99 (0x82451500) copies m_Transform out, slot 100 (0x82451458)
+    // returns its address.
+    virtual void GetTransform(Fun_Runtime::Mtx *pMatrix);
+    virtual const Fun_Runtime::Mtx &RetTransform() const;
+    virtual void vf101(); virtual void vf102(); virtual void vf103();
     virtual void vf104(); virtual void vf105(); virtual void vf106(); virtual void vf107(); virtual void vf108(); virtual void vf109();
     virtual void vf110(); virtual void vf111(); virtual void vf112(); virtual void vf113(); virtual void vf114(); virtual void vf115();
     virtual void vf116(); virtual void vf117(); virtual void vf118(); virtual void vf119(); virtual void vf120(); virtual void vf121();

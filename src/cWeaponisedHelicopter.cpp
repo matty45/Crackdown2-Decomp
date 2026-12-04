@@ -21,6 +21,7 @@
 #include "Vehicle/cHelicopter.h"
 #include "rws/classfactory.h"
 #include "unknown/cWeaponisedHelicopter.h"
+#include "gom/cSpawner.h"
 #include "cd2/memory.h"
 #include <new>
 
@@ -97,16 +98,19 @@ namespace unknown
         cHelicopter::Slot13();
     }
 
-    // WIP: CD2 0x826E1C78 delegates to cHelicopter::Init, then re-fetches the spawner through primary slot 100 and
-    // runs the weapon-setup body at 0x826E1DB0. That virtual's return type and the setup body are not modelled yet.
     Fun_Runtime::RetVal cWeaponisedHelicopter::Init(GOM::cSpawner const *pSpawner)
     {
-        return cHelicopter::Init(pSpawner);
+        Fun_Runtime::RetVal ret = cHelicopter::Init(pSpawner);
+        if (ret)
+            SetupWeapons(RetTransform());
+        return ret;
     }
 
-    // WIP: CD2 0x826E1D40 delegates to cHelicopter::Reinitialise and then runs the weapon setup at 0x826E1DB0.
     Fun_Runtime::RetVal cWeaponisedHelicopter::Reinitialise(GOM::cSpawner const *pSpawner)
     {
-        return cHelicopter::Reinitialise(pSpawner);
+        Fun_Runtime::RetVal ret = cHelicopter::Reinitialise(pSpawner);
+        if (ret)
+            SetupWeapons(pSpawner->m_mLocation);
+        return ret;
     }
 }

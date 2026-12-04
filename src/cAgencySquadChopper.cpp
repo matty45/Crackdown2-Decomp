@@ -26,6 +26,7 @@
 #include "PHYSICS/cPhysicsWorld.h"
 #include "Havok/hkShapePhantom.h"
 #include "cd2/memory.h"
+#include "Sim/cTimeOfDay.h"
 
 namespace unknown
 {
@@ -92,10 +93,10 @@ namespace unknown
         return pObject == ((int)m_VehicleSeats.size() > 1 ? m_VehicleSeats[1]->RetOccupant() : 0);
     }
 
-    // WIP: CD2's destructor is 0x826EFB58; this body is not yet recovered. It exists so the class's vtable,
-    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
     cAgencySquadChopper::~cAgencySquadChopper()
     {
+        UnLinkMsg(iMsgTODDusk);
+        UnLinkMsg(iMsgTODDawn);
     }
 
     void cAgencySquadChopper::UpdateCollisionLayer()
@@ -114,18 +115,13 @@ namespace unknown
         return cVehicle::CheckForReplicationActivation(nRetCode);
     }
 
-    // CD2 0x826F5E68: reset the ownership/importance state, or forward a forced term to cNetDynamicBody's copy.
+    // CD2 0x826F5E68: flag the ownership change and reset the importance, then the base's handling, which LTCG
+    // expands here (cNetDynamicBody's copy is 0x82689CE8).
     void cAgencySquadChopper::ProcessDynamicObjectTerm(unsigned char nNodeID, bool bForceDelete)
     {
         m_bFlagForOwnershipChange = true;
         m_nGameImportance = eGI_Default;
-        if (bForceDelete)
-        {
-            PHYSICS::cNetDynamicBody::ProcessDynamicObjectTerm(nNodeID, bForceDelete);
-            return;
-        }
-        m_bFlagForOwnershipChange = true;
-        m_bProxyOwnerShipLockedStatus = false;
+        cVehicle::ProcessDynamicObjectTerm(nNodeID, bForceDelete);
     }
 
     bool cAgencySquadChopper::IsOnGround()
@@ -223,24 +219,105 @@ namespace unknown
         return 38;
     }
 
-    // WIP: CD2 0x826F5AE8 also resets the chopper's turrets and replicates its own fields after the vehicle base.
-    // Those members (the three pintle mounts, five 0x90-byte turret blocks and the fields at 0x159D/0xFB66) are not
-    // modelled yet, so only the base call is recovered here.
     void cAgencySquadChopper::ReplicateInitialFields()
     {
+        UpdateTurretWeaponState(1.0f);
         cVehicle::ReplicateInitialFields();
+        for (int i = 0; i < 3; ++i)
+        {
+            m_aTurrets[i].SetParentGameObject(this);
+            m_aTurrets[i].SetReplicationHost(this);
+        }
+        m_aTurrets[0].ReplicateInitialFields(0x12);
+        m_aTurrets[1].ReplicateInitialFields(0x14);
+        m_aTurrets[2].ReplicateInitialFields(0x16);
+        // The body of cFixedVehicleTurret::ReplicateInitialFields, spelled out: CD2 has it here in the loop, while that
+        // function (0x826B7E18) is an ordinary out-of-line one that cAgencyTank and cAgencyATV call. It is not inline in
+        // RuffKing, CD2's copy lies in the turret's own object, and LTCG under /Ob1 expands only inline functions.
+        for (int i = 0; i < 5; ++i)
+        {
+            Vehicle::cFixedVehicleTurret &turret = m_aFixedTurrets[i];
+            bool bFiring = turret.m_bFiring;
+            turret.m_pReplicationHost->_AllocateUInt16(Vehicle::cPintleMount::CalculatePackedOrientation(
+                turret.m_fTurretYaw, turret.m_fTurretPitch, -180.0f, 180.0f, turret.m_fMinPitch, turret.m_fMaxPitch),
+                turret.m_nReplicationBaseField, sReplicatedField::Normal);
+            turret.m_pReplicationHost->_AllocateBool(bFiring, turret.m_nReplicationBaseField + 1,
+                sReplicatedField::Normal);
+        }
+        g_pActiveReplicationClass->_AllocateBool(m_b1AAD, 0x22, sReplicatedField::Normal);
+        _AllocateUInt8(m_nGameImportance, 0x23, sReplicatedField::WriteReliable);
+        _AllocateUInt8(static_cast<unsigned char>(m_eEngineState), 0x24, sReplicatedField::WriteReliable);
+        _AllocateFloat(m_fEngineStateTime, 0x25, sReplicatedField::Normal);
     }
 
-    // WIP: CD2 0x826F5C58 replicates the chopper's own fields and pintle mounts after the vehicle base (see above).
     void cAgencySquadChopper::ReplicateFields()
     {
         cVehicle::ReplicateFields();
+        for (int i = 0; i < 3; ++i)
+        {
+            m_aTurrets[i].SetParentGameObject(this);
+            m_aTurrets[i].SetReplicationHost(this);
+        }
+        m_aTurrets[0].ReplicateFields(0x12);
+        m_aTurrets[1].ReplicateFields(0x14);
+        m_aTurrets[2].ReplicateFields(0x16);
+        for (int i = 0; i < 3; ++i)
+            m_aTurrets[i].m_nMountIndex = i;
+        for (int i = 0; i < 5; ++i)
+            m_aFixedTurrets[i].ReplicateFields(m_abFixedTurretIgnoreReceived[i]);
+        bool b1AAD = m_b1AAD;
+        bool bGot1AAD = ReplicateBool(&b1AAD, 0x22);
+        unsigned char nGameImportance = m_nGameImportance;
+        bool bGotGameImportance = ReplicateUInt8(&nGameImportance, 0x23);
+        unsigned char nEngineState = static_cast<unsigned char>(m_eEngineState);
+        bool bGotEngineState = ReplicateUInt8(&nEngineState, 0x24);
+        float fEngineStateTime = m_fEngineStateTime;
+        bool bGotEngineStateTime = ReplicateFloat(&fEngineStateTime, 0x25);
+        if (m_iReadWrite == 199)
+        {
+            if (bGotGameImportance)
+                m_nGameImportance = nGameImportance;
+            bool bInitialPacket = !m_InitOrUpdate;
+            if (bGot1AAD)
+                m_b1AAD = b1AAD;
+            if (bInitialPacket)
+            {
+                if (!m_b1AAD)
+                {
+                    m_f1AB0 = m_f1A90;
+                    m_f1AB4 = m_f1A94;
+                    m_f1AB8 = m_f1A98;
+                    m_f1AC0 = m_f1AA4;
+                    m_f1ABC = m_f1AA0;
+                }
+                else
+                {
+                    m_f1AB0 = m_f1A8C;
+                    m_f1AB4 = m_f1A8C;
+                    m_f1AB8 = m_f1A8C;
+                    m_f1AC0 = m_f1A8C;
+                    m_f1ABC = m_f1A8C;
+                }
+                UpdateDeployment(0.0f);
+            }
+            if (bGotEngineState)
+                SetEngineState(static_cast<Vehicle::etEngineStatus>(nEngineState));
+            if (bGotEngineStateTime)
+                m_fEngineStateTime = fEngineStateTime;
+        }
     }
 
-    // WIP: CD2 0x826EFC90 handles two chopper event IDs and does not call the vehicle base; those event IDs and the
-    // seat/character paths they reach are not modelled yet.
     void cAgencySquadChopper::HandleEvents(RWS::CMsg &msg)
     {
-        cVehicle::HandleEvents(msg);
+        if (msg.Id == iMsgTODDusk)
+        {
+            if (RetDriver() && RetDriver()->IsAlive())
+                TurnOnLights();
+        }
+        else if (msg.Id == iMsgTODDawn)
+        {
+            if (RetDriver() && RetDriver()->IsAlive())
+                TurnOffLights(false);
+        }
     }
 }

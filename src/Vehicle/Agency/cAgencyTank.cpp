@@ -26,6 +26,7 @@
 #include "cd2/memory.h"
 #include <new>
 #include "Vehicle/cAgencyTankPrototype.h"
+#include "Vehicle/cVehicleWeaponProfile.h"
 
 namespace Vehicle
 {
@@ -109,6 +110,24 @@ namespace Vehicle
         cCar::Reinitialise(spawner);
         SetupTurret();
         return Ret_OK;
+    }
+
+    void cAgencyTank::SetupTurret()
+    {
+        Fun_Runtime::Vec3 offset;
+        offset.Set(0.0f, cVehicleWeaponProfile::RetRocketGunCarCrosshairHeight(), 0.0f);
+        m_Turret.SetCrosshairOffset(offset);
+        m_Turret.SetReplicationHost(this);
+        m_Turret.SetParent(this);
+        m_Turret.SetReplicationBaseField(23);
+        if (m_pPrototype)
+        {
+            const cAgencyTankPrototype *prototype = static_cast<const cAgencyTankPrototype *>(m_pPrototype);
+            m_Turret.m_fMinPitch = prototype->m_fTurretMinPitch;
+            m_Turret.m_fMaxPitch = prototype->m_fTurretMaxPitch;
+            m_Turret.m_fPitchRate = prototype->m_fTurretPitchRate;
+            m_Turret.m_fYawRate = prototype->m_fTurretYawRate;
+        }
     }
 
 }

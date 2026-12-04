@@ -29,6 +29,8 @@ namespace VFX
             }
         }
         bool HasParent() const { return m_Parent.Pointer != 0; }
+        // RuffKing's; CD2's expanded ParentDeleted compares only the pointers.
+        bool CompareParent(const ParticleEffectParentPtr &parent) const { return m_Parent.Pointer == parent.Pointer; }
 
         CD2_LAYOUT_CHECKS(cParticleEffectParent,
             CD2_SIZE(cParticleEffectParent, 0xA0)

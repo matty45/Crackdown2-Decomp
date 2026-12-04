@@ -16,6 +16,7 @@
 #include "cd2/memory.h"
 #include <new>
 #include "VEHICLE_CONTROL/cHelicopterController.h"
+#include "Sim/cTimeOfDay.h"
 
 namespace Vehicle
 {
@@ -75,10 +76,10 @@ namespace Vehicle
         return *cHelicopterClass;
     }
 
-    // WIP: CD2's destructor is 0x826B9DE0; this body is not yet recovered. It exists so the class's vtable,
-    // deleting destructor and adjustor thunks are emitted in their CD2 slots.
     cHelicopter::~cHelicopter()
     {
+        UnLinkMsg(iMsgTODDusk);
+        UnLinkMsg(iMsgTODDawn);
     }
 
     void cHelicopter::vf374()

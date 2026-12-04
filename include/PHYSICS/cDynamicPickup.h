@@ -8,8 +8,9 @@
 #include "PHYSICS/cPickup.h"
 #include "network/cReplicatedClass.h"
 #include "fun_runtime/vec3.h"
+#include "GameManagement/cGameMode.h"
 namespace Fun_Runtime { template <class T> class cQNode; }
-namespace GameManagement { class cNetGamePickupSpawnPoint; class cGameMode; }
+namespace GameManagement { class cNetGamePickupSpawnPoint; }
 namespace PHYSICS
 {
     class cDynamicPickup : public cPickup, public cReplicatedClass

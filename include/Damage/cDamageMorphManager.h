@@ -8,14 +8,14 @@
 #define DAMAGE_CDAMAGEMORPHMANAGER_H
 
 #include "cd2/layout.h"
+#include "fun_runtime/pool.h"
+#include "Damage/cMorphSection.h"
 
 namespace PHYSICS { class cDynamicBody; class cCustomMaterial; }
 namespace Fun_Runtime { class Vec3; }
 
 namespace Damage
 {
-    class cMorphSection;
-
     class cDamageMorphManager
     {
     public:
@@ -24,11 +24,14 @@ namespace Damage
         virtual void Init(PHYSICS::cDynamicBody *pParent);
         virtual void ClearDamage();
         virtual void ForceDamagedFraction(float fProportion);
+        // CD2 0x825FC728.
         void ClearMorphSections();
         // RuffKing's; CD2 0x825FC378, called by cVehicle::CalcHitMaterial (0x826D1748) as RuffKing's.
         bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial);
 
     private:
+        // RuffKing's; CD2 0x830C9DB0, the pool ClearMorphSections returns the sections to.
+        static Fun_Runtime::cPool<cMorphSection, 8000> ms_MorphSectionPool;
         PHYSICS::cDynamicBody *m_pParent;               // 0x4
         cMorphSection *m_apMorphSections[32];           // 0x8
         unsigned char m_nNumMorphSections;              // 0x88
