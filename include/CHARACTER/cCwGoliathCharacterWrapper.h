@@ -35,6 +35,8 @@ namespace CHARACTER
         public:
             // CD2 table 0x82005618 slot 1 (0x82542EB8); forwards to the cCwCharacterPrototype implementation.
             virtual void HandleAttributes(const RWS::CAttributePacket &);
+            // CD2 table 0x82005618 slot 5 (0x82542EC0): Ret_OK, as cObjectPrototype's Init.
+            virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
 
             CD2_LAYOUT_CHECKS(cCwGoliathCharacterWrapperPrototype,
                 CD2_SIZE(cCwGoliathCharacterWrapperPrototype, 0x340))

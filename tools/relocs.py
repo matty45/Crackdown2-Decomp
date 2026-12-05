@@ -16,8 +16,8 @@ Rules (check_consistency):
   - names with internal linkage (header statics, their initializers) are one name, one address per file, and within a
     file an address one of them resolves to has no other name. One exception, listed by name in LTCG_SHARED_COPIES
     and checked by CONTENT (identical_copies): g_GlobalConstants may resolve to the file's own copy and to 0x830ACBD8,
-    0x830B7F30 and 0x830B0910, the copies LTCG's inlined code reads in other objects, when all hold identical, not
-    all-zero bytes;
+    0x830B7F30, 0x830B0910 and 0x830B1B30, the copies LTCG's inlined code reads in other objects, when all hold
+    identical, not all-zero bytes;
   - local (per-object) symbols ('$...', '.rdata' section symbols) are only checked for content where possible.
 Data (check_data, check_extents): the data a matched function references and our object defines (a vtable, an
 initialized global, a constant table) must equal CD2's at the resolved address, byte for byte outside its relocations;
@@ -536,9 +536,13 @@ def known_key(src, name, obj):
 # object's own copy (its header constants' initializers 0x82F67E18, 0x82F67E40 and 0x82F68078 and cFaceAgent::Think
 # 0x82286BA8 read it), wherever LTCG inlined it: in the 15 CreateAgent instances of cFaceAgent and its derived agents
 # in cCharacterEntityIF's object (0x823F58C0 ... 0x823FA310) and in cFaceAndPrimaryFireAgent's constructor 0x8240CA48.
+# Fun_Runtime::cRandGen::FRandx (RuffKing's: Rand() * 2/32767 - CONST_FLOAT_1, +0x14, one fmsubs) reads 0x830B1B30
+# wherever LTCG expanded it: about 25 functions in different objects (cVirtualCamera::InitCameraBasis 0x825371F0,
+# cFlocket::Launch 0x826265F4, 0x821FEE10, 0x82417830, ...); the owning object's header constants' initializers
+# (0x82F6BEB0, 0x82F6BED8, 0x82F6BF00, 0x82F6BF18, 0x82F6C198) read the same copy.
 # Add a name or an address only with that evidence: anything not listed here keeps the rule one name, one address
 # per file.
-_GLOBAL_CONSTANTS_COPIES = (0x830ACBD8, 0x830B7F30, 0x830B0910)
+_GLOBAL_CONSTANTS_COPIES = (0x830ACBD8, 0x830B7F30, 0x830B0910, 0x830B1B30)
 LTCG_SHARED_COPIES = {'g_GlobalConstants': _GLOBAL_CONSTANTS_COPIES,
                       '?g_GlobalConstants@Fun_Runtime@@3UtGlobalConstants@1@A': _GLOBAL_CONSTANTS_COPIES}
 

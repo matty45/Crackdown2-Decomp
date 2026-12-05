@@ -20,6 +20,7 @@ namespace Vehicle { class cVehicle; }
 namespace AI
 {
     class cCoverPoint;
+    class cAIEventSubscription;
 
     class cAgressiveResponseChaseBehaviour : public cAgressiveResponseBase
     {
@@ -80,7 +81,7 @@ namespace AI
 
         // Inlined into SpawnFromPrototype (0x824C92B0): the base constructor (0x824C9180) takes only this.
         __forceinline cAgressiveResponseChaseBehaviour(GOM::cObjectPrototype *pPrototype)
-            : m_nUnknown100(0), m_nUnknown108(0), m_pVehicleToGetIn(0),
+            : m_pSubscription(0), m_pSubscription3(0), m_pVehicleToGetIn(0),
               m_fCurrentGoalDistanceSq(0.0f), m_fFailedToPathTime(-1.0f), m_fEnteredVehicleTime(-1.0f),
               m_bTransitioningToCover(false),
               m_pARCBProto(static_cast<cAgressiveResponseChaseBehaviourPrototype *>(pPrototype))
@@ -154,9 +155,9 @@ namespace AI
         virtual void OnTargetAcquired(); // 118: 0x824CB938
         virtual void Slot2(); // cSafeDeletable 2: 0x824CBAA0
 
-        unsigned int m_nUnknown100;                     // 0x100
-        unsigned int m_nUnknown104;                     // 0x104
-        unsigned int m_nUnknown108;                     // 0x108
+        cAIEventSubscription *m_pSubscription;           // 0x100: cAIEventManager::Unsubscribe in OnExit
+        cAIEventSubscription *m_pSubscription2;          // 0x104: cAIEventManager::Unsubscribe in OnExit
+        cAIEventSubscription *m_pSubscription3;          // 0x108: cAIEventManager::Unsubscribe in OnExit
         cCoverPoint *m_pCoverPoint;                     // 0x10C
         Fun_Runtime::cSafeDeletablePointer<Vehicle::cVehicle> m_pVehicleToGetIn; // 0x110
         unsigned int m_nTargetVehicleSeat;              // 0x120

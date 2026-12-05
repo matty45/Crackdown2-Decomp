@@ -48,6 +48,20 @@ namespace AI
         return *cBreachHoleClass;
     }
 
+    void cBreachHole::HandleSystemCommands(const RWS::CAttributePacket &packet)
+    {
+        for (RWS::CAttributeCommandIterator it(packet, RWS::CSystemCommands::pCSystemCommandsClassID);
+             !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case RWS::CSystemCommands::CMD_LoadMatrix:
+                m_mMat = it->GetAs_Mtx();
+                return;
+            }
+        }
+    }
+
     void cBreachHole::StartDeActivateBreachHole()
     {
         if (m_eBreachHoleState != eBHS_Closed)

@@ -6,6 +6,7 @@
 #include "rws/eventhandler.h"
 #include "rws/dynamicallocationpolicy.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/mtx.h"
 #include "rws/attributes.h"
 #include "cd2/layout.h"
 
@@ -57,7 +58,19 @@ namespace AI
             eBS_Invalid = eBS_NumStates
         };
         void StartDeActivateBreachHole();
+        // RuffKing's name; CD2 0x8246F9F0 (cFinalMission::ResetBreachHoleList calls it after TryKillAllSpawned, as
+        // RuffKing's does).
+        void Reset();
         void ChangeState(eBreachHoleState eBHSNewState);       // CD2 0x8246FB40
+        // Reference name; CD2's callers compare the state word directly.
+        eBreachHoleState RetBreachState() const { return m_eBreachHoleState; }
+        // CD2's DeactivateBreachHoleList expands this sequence: leave the old state, record the new one, enter it.
+        void SetBreachHoleState(eBreachHoleState eBHSNewState)
+        {
+            ExitState(m_eBreachHoleState);
+            m_eBreachHoleState = eBHSNewState;
+            EnterState(eBHSNewState);
+        }
         virtual void ExitState(eBreachHoleState eBHSNewState);                  // 18: 0x824700B8
         virtual void EnterState(eBreachHoleState eBHSNewState);                 // 19: 0x8246FBB0
 
@@ -72,13 +85,16 @@ namespace AI
         float m_fSuspendTimer;                                  // 0x68
         unsigned char m_unmodelled6C[0xA4 - 0x6C];
         cBreachHole *m_pAlternateBreach;                        // 0xA4
-        unsigned char m_unmodelledA8[0x1C0 - 0xA8];
+        unsigned char m_unmodelledA8[0x160 - 0xA8];
+        Fun_Runtime::Mtx m_mMat;                                // 0x160 HandleSystemCommands stores it
+        unsigned char m_unmodelled1A0[0x1C0 - 0x1A0];
         CD2_LAYOUT_CHECKS(cBreachHole,
             CD2_SIZE(cBreachHole, 0x1C0)
             CD2_OFFSET(cBreachHole, m_eBreachHoleState, 0x20)
             CD2_OFFSET(cBreachHole, m_fOpenTimer, 0x5C)
             CD2_OFFSET(cBreachHole, m_fCurrentTimer, 0x64)
-            CD2_OFFSET(cBreachHole, m_pAlternateBreach, 0xA4))
+            CD2_OFFSET(cBreachHole, m_pAlternateBreach, 0xA4)
+            CD2_OFFSET(cBreachHole, m_mMat, 0x160))
     };
 }
 

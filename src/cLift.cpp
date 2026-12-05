@@ -100,6 +100,12 @@ namespace unknown
     {
     }
 
+    // CD2 0x82739630: forwards to cDynamicBody's slot 31 with no adjustment.
+    bool cLift::EnterRenderableState(eResourcesType type)
+    {
+        return cPrismaticProp::EnterRenderableState(type);
+    }
+
     Fun_Runtime::RetVal cLift::cLiftPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;

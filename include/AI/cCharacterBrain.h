@@ -29,6 +29,9 @@ namespace AI
         void DropImmediately() { m_bCarrying = false; }
         void SetAiming(bool bAiming) { m_bAiming = bAiming; }
         void SetInVehicle(bool bInVehicle) { m_bInVehicle = bInVehicle; }
+        // RuffKing names m_bCanJump at +0x29; CD2's flags sit four bytes earlier, so its byte is at 0x25 (FreakBase's
+        // Reaper::OnExit 0x824B2C30 clears it). The setter name is ours.
+        void SetCanJump(bool bCanJump) { m_bCanJump = bCanJump; }
 
         struct tAgentCacheBlock
         {
@@ -99,7 +102,8 @@ namespace AI
         bool m_bCovering;               // 0x22
         bool m_bCarrying;               // 0x23
         bool m_bInVehicle;              // 0x24
-        unsigned char m_unmodelled25[0x38 - 0x25];
+        bool m_bCanJump;                // 0x25 (RuffKing +0x29)
+        unsigned char m_unmodelled26[0x38 - 0x26];
         cAgent *m_pActiveAgent;         // 0x38
         unsigned int m_nActiveAgentChanges; // 0x3C
         unsigned char m_unmodelled40[0x74 - 0x40];
@@ -110,6 +114,7 @@ namespace AI
             CD2_OFFSET(cCharacterBrain, m_bCrouching, 0x21)
             CD2_OFFSET(cCharacterBrain, m_bCarrying, 0x23)
             CD2_OFFSET(cCharacterBrain, m_bInVehicle, 0x24)
+            CD2_OFFSET(cCharacterBrain, m_bCanJump, 0x25)
             CD2_OFFSET(cCharacterBrain, m_pActiveAgent, 0x38)
             CD2_OFFSET(cCharacterBrain, m_nActiveAgentChanges, 0x3C)
             CD2_OFFSET(cCharacterBrain, m_vpAgentCache, 0x74))

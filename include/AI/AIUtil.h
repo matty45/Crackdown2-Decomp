@@ -9,6 +9,9 @@
 namespace AI
 {
     inline float RetGameTime() { return GMan::cGameManager::ms_fGameTimerSecs; }
+    // CD2 0x823E7AC0 (the copy the linker kept in cAiPlayer's object): draws a float from the file's CHARACTER::gRandGen.
+    // The name is ours.
+    float RetRandomRange(float fMin, float fMax);
 }
 
 #endif // AI_AIUTIL_H

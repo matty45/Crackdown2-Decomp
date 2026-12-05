@@ -39,6 +39,7 @@ namespace Vehicle { class cVehicle; }
 namespace AI
 {
     class cAiPlayer;
+    class cAIEventSubscription;
 
     // What the cAiPlayer constructor (0x823E8650) calls after its fields. Nothing in CD2 or the reference builds names
     // these; the names are ours, from their addresses:
@@ -122,19 +123,19 @@ namespace AI
         // The constructor (0x823E8650) zeroes 0x5A0..0x5D4 word by word, builds the two safe pointers, and sets the
         // floats to 0.3, 1.0, 20.0, 20.0 and 0.0, then 0x60C..0x61B; the unnamed fields' names are ours.
         AIDamageCache m_DamageCache;                            // 0x540
-        unsigned int m_nUnknown5A0;
-        unsigned int m_nUnknown5A4;
-        unsigned int m_nUnknown5A8;
-        unsigned int m_nUnknown5AC;
-        unsigned int m_nUnknown5B0;
-        unsigned int m_nUnknown5B4;
-        unsigned int m_nUnknown5B8;
-        unsigned int m_nUnknown5BC;
-        unsigned int m_nUnknown5C0;
-        unsigned int m_nUnknown5C4;
-        unsigned int m_nUnknown5C8;
-        unsigned int m_nUnknown5CC;
-        unsigned int m_nUnknown5D0;
+        cAIEventSubscription *m_pUnknown5A0;
+        cAIEventSubscription *m_pUnknown5A4;
+        cAIEventSubscription *m_pUnknown5A8;
+        cAIEventSubscription *m_pUnknown5AC;
+        cAIEventSubscription *m_pUnknown5B0;
+        cAIEventSubscription *m_pUnknown5B4;
+        cAIEventSubscription *m_pUnknown5B8;
+        cAIEventSubscription *m_pUnknown5BC;
+        cAIEventSubscription *m_pUnknown5C0;
+        cAIEventSubscription *m_pUnknown5C4;
+        cAIEventSubscription *m_pUnknown5C8; // event subscriptions made when a vehicle is owned
+        cAIEventSubscription *m_pUnknown5CC;
+        cAIEventSubscription *m_pUnknown5D0;
         unsigned int m_nUnknown5D4;
         // Two pointee types: CD2 builds the safe-pointer vtable address separately for each (one folded table,
         // 0x82155680). Vehicle::cVehicle is RuffKing's vehicle class; the second pointer's type is not known.
@@ -153,10 +154,13 @@ namespace AI
         bool m_bUnknown618;
         bool m_bUnknown619;
         bool m_bUnknown61A;
-        bool m_bUnknown61B;
+        // Set by SetEnemy(cGameBase *, int) and cleared by ClearEnemy(); RetFriendlyFireTolerance compares it with 0 and 1.
+        unsigned char m_nEnemyStatus;                           // 0x61B
         unsigned char m_pad61C[0x620 - 0x61C];
 
     protected:
+        // CD2 0x823EB130: normal tolerance, zero for the current enemy, combat tolerance otherwise.
+        float RetFriendlyFireTolerance(CHARACTER::cCharacterInterface *pEntity);
         virtual const Fun_Runtime::cClass &RetClass() const;
         // CD2 0x8222FC18 (order-list region): slot 1 of this class's registered-class table, where
         // cCharacterEntityIF's table holds its own IsA (0x823EBE30).
@@ -172,8 +176,19 @@ namespace AI
         // CD2 script methods "SetEnemy" (0x823E9640) and "SetTriggerEventFlags" (0x823E97B8): cChaseBehaviour's
         // SetTargetAndEnemy (0x824CF058) passes its target and 4, its OnEnter (0x824CE750) the flags 0xBF, as RuffKing's
         // OnEnter does; the parameter names are ours.
-        void SetEnemy(cGameBase *pEnemy, int nEnemyFlags);
+        void SetEnemy(CHARACTER::cCharacter *pEnemy, unsigned int nEnemyFlags);
         void SetTriggerEventFlags(unsigned int nFlags);
+        // CD2 script method "SetOwnedVehicle" (0x823E9350); the two helpers below have descriptive names (ours).
+        void SetOwnedVehicle(Vehicle::cVehicle *pVehicle);
+        void UnsubscribeAll();
+        void ClearEventSubscriptions();
+        void SubscribeOwnedVehicle(Vehicle::cVehicle *pVehicle);
+        // CD2 0x823EB0F8 is the script method "IsFriendlyFire"; the two-argument form (0x823AF9D8) lives outside this
+        // file's range and is declared here only.
+        bool IsFriendlyFire(CHARACTER::cCharacterInterface *pAttacker);
+        bool IsFriendlyFire(CHARACTER::cCharacterInterface *pAttacker, float fTolerance);
+        // CD2 script method "IsDamageToVehicleAnAttack" (0x823EB058).
+        bool IsDamageToVehicleAnAttack(CHARACTER::cCharacterInterface *pCharacter, unsigned int nDamageType);
         // CD2 script method "CanSwitchToEnemy" (0x823E9BC8, registered at 0x823E7F7C). Name and signature are
         // RuffKing's; the body lives out of line at 0x8221B138 (see Ext_8221B138 below).
         bool CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy);

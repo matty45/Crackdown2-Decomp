@@ -20,8 +20,17 @@ namespace Vehicle
         eVSS_MaxStates,
     };
 
+    // RuffKing's seat sides; CD2 cVehicle::RetSwapSeat (0x826D6F48) branches on the seat's side at +0x10.
+    enum eSeatSide
+    {
+        eSS_Left = 0,
+        eSS_Right,
+        eSS_MaxSeatSides,
+    };
+
     class cVehicleSeat
     {
+        friend class cVehicle;
     public:
         // RuffKing's; CD2 0x826DF8C0 (cVehicle's destructor calls it for each of its six seats).
         ~cVehicleSeat();
@@ -32,13 +41,18 @@ namespace Vehicle
         CHARACTER::cCharacter *RetInteractor() { return m_pInteractor; }
 
     protected:
-        unsigned char m_unmodelled0[0x34];
-        Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacter> m_pOccupant;      // 0x34
+        unsigned char m_unmodelled0[0x10];
+        // RuffKing's m_nSeatSide; CD2 has one four-byte word more before m_pOccupant than RuffKing, which puts this at
+        // +0x10 (RetSwapSeat, 0x826D6F48, loads a 32-bit value there and compares it with eSS_Left).
+        eSeatSide m_nSeatSide;                                                      // 0x10
+        unsigned char m_unmodelled14[0x34 - 0x14];
+        Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacter> m_pOccupant;     // 0x34
         Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacter> m_pInteractor;    // 0x44
         unsigned char m_unmodelled54[0x5C - 0x54];
 
         CD2_LAYOUT_CHECKS(cVehicleSeat,
             CD2_SIZE(cVehicleSeat, 0x5C)
+            CD2_OFFSET(cVehicleSeat, m_nSeatSide, 0x10)
             CD2_OFFSET(cVehicleSeat, m_pOccupant, 0x34)
             CD2_OFFSET(cVehicleSeat, m_pInteractor, 0x44))
     };

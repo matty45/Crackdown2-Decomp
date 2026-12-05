@@ -23,9 +23,12 @@
 #include "unknown/cScriptManager.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "lua/lua.h"
 
 namespace unknown
 {
+    volatile bool g_bMissionsEnabled = true; // volatile: the setter is unscaffolded, so LTCG would fold the load
+
     cScriptManager *cScriptManager::ms_pInstance;
 
     cScriptManager::~cScriptManager()
@@ -77,5 +80,25 @@ namespace unknown
     RWS::CAttributeHandler *cScriptManager::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cScriptManager;
+    }
+
+    bool cScriptManager::RetMissionsEnabled() const
+    {
+        return g_bMissionsEnabled;
+    }
+
+    void cScriptManager::InstructionHook(lua_State *, lua_Debug *)
+    {
+        ms_pInstance->m_nLuaInstructionCount += 100;
+    }
+
+    bool cScriptManager::RunLuaFile(const char *name, int length, int nresults)
+    {
+        lua_pushlstring(m_pLuaState, "require", 7);
+        lua_rawget(m_pLuaState, LUA_GLOBALSINDEX);
+        lua_pushlstring(m_pLuaState, name, length);
+        int result = lua_pcall(ms_pInstance->m_pLuaState, 1, nresults, 0);
+        bool ok = 0 == result;
+        return ok;
     }
 }

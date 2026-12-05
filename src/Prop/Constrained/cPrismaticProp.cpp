@@ -274,4 +274,20 @@ namespace Prop
         return Ret_OK;
     }
 
+    void cPrismaticProp::STATE_Sliding_To_Min::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
+    {
+        cPrismaticProp *prop = static_cast<cPrismaticProp *>(machine);
+        prop->CreateMotor(-prop->m_fSlideSpeed,
+            static_cast<cPrismaticPropPrototype *>(prop->m_pPrototype)->m_fSlideGain);
+        prop->CreateConstraint();
+    }
+
+    void cPrismaticProp::STATE_Sliding_To_Max::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
+    {
+        cPrismaticProp *prop = static_cast<cPrismaticProp *>(machine);
+        prop->CreateMotor(prop->m_fSlideSpeed,
+            static_cast<cPrismaticPropPrototype *>(prop->m_pPrototype)->m_fSlideGain);
+        prop->CreateConstraint();
+    }
+
 }

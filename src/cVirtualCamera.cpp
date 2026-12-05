@@ -24,6 +24,9 @@
 #include "Cam/cCameraManager.h"
 #include "PLAYER/cPlayer.h"
 #include "fun_runtime/pointer_list.h"
+#include "fun_runtime/randgen.h"
+#include "fun_runtime/maths.h"
+#include "RPG/cSkillSet.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -92,6 +95,50 @@ namespace unknown
         m_word7C4 = 2;
     }
 
+    // CD2 0x8252E088: converts the direction from `from` to `to` to pitch and yaw in degrees.
+    // The function and parameter names are ours (the class is not in either reference build).
+    void CalcDirectionAngles(const Fun_Runtime::Vec3 &from, const Fun_Runtime::Vec3 &to, float *pitch, float *yaw)
+    {
+        __vector4 delta = __vsubfp(from.v, to.v);
+        *yaw = static_cast<float>(atan2(static_cast<double>(delta.x), static_cast<double>(delta.z)));
+        *pitch = static_cast<float>(atan2(static_cast<double>(delta.y),
+            static_cast<double>(sqrtf(delta.x * delta.x + delta.z * delta.z))));
+        *yaw *= 57.29578f;
+        *yaw = static_cast<float>(fmod(static_cast<double>(*yaw), 360.0));
+        *pitch *= 57.29578f;
+        *pitch = static_cast<float>(fmod(static_cast<double>(*pitch), 360.0));
+    }
+
+    // CD2 0x8252E910: applies the stored camera mode, then flags the local player's camera state. Name ours.
+    void cVirtualCamera::ApplyCameraMode()
+    {
+        ChangeMode(static_cast<eCameraMode>(m_word9D0));
+        PLAYER::cPlayer *player = PLAYER::cPlayer::g_pLocalPlayer;
+        if (player)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(player->RetCamera());
+            const bool ok = player->RetCamera() && camera->m_word7BC == 0x15 && camera->m_word7B4;
+            if (!ok)
+                player->SetCameraModeDirty();
+        }
+    }
+
+    // CD2 0x825304D8: reads the followed player's fighting skill through the character's skill set.
+    // The function name is ours; the slot and the skill are evidenced by the clamp and the array offset.
+    char cVirtualCamera::RetTargetFightingSkillIndex() const
+    {
+        char index = 0;
+        if (m_pTarget370)
+        {
+            if (m_pTarget370->RetCharacter()->RetSkillSet())
+            {
+                signed char level = m_pTarget370->RetCharacter()->RetSkillSet()->RetActualSkill(RPG::eSk_Fighting);
+                index = Fun_Runtime::Clamp<signed char>(level, 1, 5) - 1;
+            }
+        }
+        return index;
+    }
+
     void cVirtualCamera::ToggleByte4E5()
     {
         m_byte4E5 = !m_byte4E5;
@@ -128,6 +175,27 @@ namespace unknown
         static_cast<cVirtualCamera *>(object)->ChangeMode(cVirtualCamera::eFly);
     }
 
+    // CD2 0x82534300: console handler that toggles the debug camera activity volume and reports the new state.
+    void ToggleDebugCameraVolume(void *, wchar_t *)
+    {
+        Cam::cCameraManager *manager = Cam::cCameraManager::RetInstanceInline();
+        GameManagement::cList &cameras = manager->RetCameras();
+        Fun_Runtime::cListNode *end = cameras.end();
+        for (Fun_Runtime::cListNode *node = cameras.begin(); node != end; node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->m_word7BC == 0x15)
+            {
+                camera->SetDebugVolume(camera->m_byte352 == 0);
+                const wchar_t *message = camera->m_byte352
+                    ? L"Debug camera activity volume on"
+                    : L"Debug camera activity volume off";
+                GDb::ConsoleOutput(message);
+                return;
+            }
+        }
+    }
+
     // CD2 0x825343A8: finds the in-use camera that follows the local player. Name ours.
     void SelectLocalPlayerCamera()
     {
@@ -159,6 +227,136 @@ namespace unknown
             GDb::ConsoleOutput(L"Fly camera deactivated.");
     }
 
+    bool g_bFlyCameraActive = false;
+    bool g_bCameraControlActive = false;
+
+
+
+    // CD2 0x82534550: console handler that switches the fly camera onto the local player's second control.
+    // The function and field names are ours (the class is not in either reference build).
+    void ToggleSecondControlFlyCamera(void *, wchar_t *)
+    {
+        PLAYER::cPlayer *player = PLAYER::cPlayer::g_pLocalPlayer;
+        if (!player)
+            return;
+        Cam::cCameraManager *manager = Cam::cCameraManager::RetInstanceInline();
+        GameManagement::cList &cameras = manager->RetCameras();
+        Fun_Runtime::cListNode *begin = cameras.begin();
+        Fun_Runtime::cListNode *end = cameras.end();
+        cVirtualCamera *active;
+        for (Fun_Runtime::cListNode *node = begin; node != end; node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->m_byte350 != 0 && camera->m_pTarget370 == player)
+            {
+                active = camera;
+                goto foundActive;
+            }
+        }
+        active = 0;
+    foundActive:
+        cVirtualCamera *fly;
+        for (Fun_Runtime::cListNode *node = begin; node != end; node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->m_word7BC == 0x15)
+            {
+                fly = camera;
+                goto foundBoth;
+            }
+        }
+        fly = 0;
+    foundBoth:
+        if (!active || !fly)
+            return;
+        if (!g_bFlyCameraActive)
+        {
+            Ext_82388AC0();
+            SetCameraFromMatrix(fly, &active->m_Transform, true);
+            g_bFlyCameraActive = true;
+            PLAYER::cPlayer *followed = active->m_pTarget370;
+            fly->m_pTarget370 = followed;
+            if (followed)
+                followed->SetCamera(fly);
+            GDb::ConsoleOutput(L"Fly camera on second control activated.");
+            g_bCameraControlActive = true;
+        }
+        else
+        {
+            Cam::cCameraManager::ActivateLocalPlayerCamera();
+            fly->ApplyCameraMode();
+            g_bFlyCameraActive = false;
+            PLAYER::cPlayer *followed = active->m_pTarget370;
+            if (followed)
+                followed->SetCamera(active);
+            g_bCameraControlActive = false;
+            GDb::ConsoleOutput(L"Fly camera on second control deactivated.");
+        }
+    }
+
+    // CD2 0x82534698: companion handler that also clears both cameras' debug volumes.
+    void SetSecondControlFlyCamera(void *, wchar_t *)
+    {
+        PLAYER::cPlayer *player = PLAYER::cPlayer::g_pLocalPlayer;
+        if (!player)
+            return;
+        Cam::cCameraManager *manager = Cam::cCameraManager::RetInstanceInline();
+        GameManagement::cList &cameras = manager->RetCameras();
+        Fun_Runtime::cListNode *begin = cameras.begin();
+        Fun_Runtime::cListNode *end = cameras.end();
+        cVirtualCamera *active;
+        for (Fun_Runtime::cListNode *node = begin; node != end; node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->m_byte350 != 0 && camera->m_pTarget370 == player)
+            {
+                active = camera;
+                goto tentActive;
+            }
+        }
+        active = 0;
+    tentActive:
+        cVirtualCamera *fly;
+        for (Fun_Runtime::cListNode *node = begin; node != end; node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->m_word7BC == 0x15)
+            {
+                fly = camera;
+                goto tentBoth;
+            }
+        }
+        fly = 0;
+    tentBoth:
+        if (!active || !fly)
+            return;
+        if (!g_bFlyCameraActive)
+        {
+            Ext_82388AC0();
+            fly->SetDebugVolume(false);
+            active->SetDebugVolume(true);
+            SetCameraFromMatrix(fly, &active->m_Transform, true);
+            g_bFlyCameraActive = true;
+            PLAYER::cPlayer *followed = active->m_pTarget370;
+            fly->m_pTarget370 = followed;
+            if (followed)
+                followed->SetCamera(fly);
+            GDb::ConsoleOutput(L"Fly camera on second control activated.");
+            g_bCameraControlActive = true;
+        }
+        else
+        {
+            Cam::cCameraManager::ActivateLocalPlayerCamera();
+            fly->ApplyCameraMode();
+            g_bFlyCameraActive = false;
+            PLAYER::cPlayer *followed = active->m_pTarget370;
+            if (followed)
+                followed->SetCamera(active);
+            g_bCameraControlActive = false;
+            GDb::ConsoleOutput(L"Fly camera on second control deactivated.");
+        }
+    }
+
     bool g_bCameraSmoothing = true;
 
     void ToggleCameraSmoothing(void *, wchar_t *)
@@ -187,17 +385,46 @@ namespace unknown
     // The function and field names are ours.
     void SetCameraParams(void *, wchar_t *cmdLine)
     {
-        float a, b, c, d, e;
-        swscanf(cmdLine, L"%f %f %f %f %f", &a, &b, &c, &d, &e);
+        // CD2 fills the five stack slots last-first (the first parsed value lands in the highest
+        // slot) and reads them all out before storing the fields, so keep the reversed argument
+        // order and the p0..p4 copies: they reproduce 0x825348A0's slot and load/store schedule.
+        float params[5];
+        swscanf(cmdLine, L"%f %f %f %f %f", &params[4], &params[3], &params[2], &params[1], &params[0]);
         cVirtualCamera *camera = RetActiveCamera();
+        float p0 = params[0];
+        float p1 = params[1];
+        float p2 = params[2];
+        float p3 = params[3];
+        float p4 = params[4];
         camera->m_word870 = 0;
-        camera->m_f828 = a;
-        camera->m_f82C = b;
-        camera->m_f830 = c;
-        camera->m_f834 = d;
-        camera->m_f838 = e;
+        camera->m_f828 = p4;
+        camera->m_f82C = p3;
+        camera->m_f830 = p2;
+        camera->m_f834 = p1;
+        camera->m_f838 = p0;
         if (camera->m_f83C == 0.0f)
             camera->InitCameraBasis();
+    }
+
+    // CD2 0x825370B8: bounding-sphere versus the six frustum planes at 0x130.
+    // Returns 2 when the sphere is inside every plane, 1 when it crosses one and 0 when it is outside.
+    // The function and type names are ours (the class is not in either reference build).
+    int cVirtualCamera::TestFrustum(const cCameraSphere &sphere) const
+    {
+        Fun_Runtime::Vec3 center(sphere.m_vCenter);
+        int result = 2;
+        const cCameraPlane *plane = m_aFrustumPlanes;
+        for (int i = 6; i != 0; --i, ++plane)
+        {
+            Fun_Runtime::Vec3 normal(plane->m_vNormal);
+            __vector4 dot = __vmsum3fp(center.v, normal.v);
+            const float distance = dot.x - plane->m_fDistance;
+            if (distance > sphere.m_fRadius)
+                return 0;
+            if (distance > -sphere.m_fRadius)
+                result = 1;
+        }
+        return result;
     }
 
     // CD2 0x82537168: distance-scale blend. Field names are ours (the class is not in either reference build).
@@ -223,5 +450,15 @@ namespace unknown
         }
         const float t = (root - m_f890) / (range - m_f890);
         m_f824 = (m_f888 - t * (m_f888 - m_f88C)) * amount;
+    }
+
+    // CD2 0x825371F0: copies one camera vector and draws three random shake offsets. Name ours.
+    void cVirtualCamera::InitCameraBasis()
+    {
+        static Fun_Runtime::cRandGen rand;
+        m_v850 = m_v840;
+        m_f860 = rand.FRandx() * m_f82C;
+        m_f864 = rand.FRandx() * m_f830;
+        m_f868 = rand.FRandx() * m_f834;
     }
 }

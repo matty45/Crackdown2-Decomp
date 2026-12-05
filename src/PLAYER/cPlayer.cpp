@@ -26,11 +26,17 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cCharacterEntityIF.h"
 #include "PLAYER/cPlayer.h"
+#include "GameManagement/cGameModeManager.h"
+#include "GameManagement/cGameModeSession.h"
 #include "PLAYER/cBreakoutInputScriptRegistration.h"
+#include "unknown/cVirtualCamera.h"
+#include "Cam/cCameraManager.h"
 #include "lua/lua.h"
 #include "rws/classfactory.h"
+#include "rws/msg.h"
 #include "cd2/memory.h"
 #include <stddef.h>
+#include <math.h>
 #include <new>
 #include "fun_runtime/script_type_registrar.h"
 #include "GMan/cGameManager.h"
@@ -41,6 +47,10 @@
 #include "AI/cPlayerAIBreakoutAttemptEvent.h"
 #include "AI/cDeadPlayerEvent.h"
 #include "AI/cReincarnatedEvent.h"
+
+// CD2 0x82839420 (outside the scaffolded files): applies an AI action-state id to the local player. The name is ours;
+// vf128 calls it with 0xB, 0xC or 0xD.
+void AI_ApplyPlayerActionState(int nState);
 
 namespace PLAYER
 {
@@ -74,6 +84,33 @@ namespace AI
 
 namespace PLAYER
 {
+    // CD2 0x8271F720 (cPlayer::FilterInput_Squared): the stick dead-zone curve's breakpoints and the
+    // squared output at each. Descriptive names/values are ours; the values come from the target data.
+    float cPlayer::FilterInput_Squared(float fInput)
+    {
+        static const float s_afFilterInputThresholds[6] = {0.0f, 5.0f, 6.0f, 90.0f, 110.0f, 150.0f};
+        // Writable in CD2: the final return's operand order (value * scale) is the multiply of a table load the
+        // compiler cannot fold as a constant, which a `const` table would not give.
+        static float s_afFilterInputValues[6] = {0.0f, 5.0f, 10.0f, 30.0f, 90.0f, 230.0f};
+        float fScale = 1.0f;
+        if (fInput < 0.0f)
+            fScale = -1.0f;
+        const float *pValues = s_afFilterInputValues;
+        float fAbs = fabsf(fInput);
+        unsigned int i = 1;
+        while (i < 6)
+        {
+            if (fAbs < s_afFilterInputThresholds[i])
+            {
+                float f = (fAbs - s_afFilterInputThresholds[i - 1])
+                    / (s_afFilterInputThresholds[i] - s_afFilterInputThresholds[i - 1]);
+                return (pValues[i - 1] + f * (pValues[i] - pValues[i - 1])) * fScale;
+            }
+            ++i;
+        }
+        return pValues[5] * fScale;
+    }
+
     const Fun_Runtime::cClass &cPlayer::RetClass() const
     {
         return *ms_pcPlayerClass;
@@ -136,6 +173,70 @@ namespace PLAYER
         lua_settable(state, -3);
     }
 
+    // CD2 0x82723C80: cPlayer's slot-124 override copies a script host's position into the caller's vector.
+    bool cPlayer::vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut)
+    {
+        *pOut = pObj->RetScriptPosition();
+        return true;
+    }
+
+    // CD2 0x82723CD0: recompute m_nCameraMode from the active camera; when that camera is not in the fixed mode,
+    // look through the camera manager's list for a fixed camera in mode 0x15. Field names follow cVirtualCamera.h.
+    void cPlayer::UpdateCameraMode()
+    {
+        if (!m_pCamera)
+            return;
+        int nNewMode = m_nCameraMode;
+        if (m_pCamera->RetCameraState() == 3)
+        {
+            nNewMode = m_pCamera->RetCameraMode();
+        }
+        else
+        {
+            Fun_Runtime::cPointerList<void *> &cameras = Cam::cCameraManager::RetInstanceInline()->RetCameras();
+            for (Fun_Runtime::cListNode *pNode = cameras.begin(); pNode != cameras.end(); pNode = pNode->m_pNext)
+            {
+                unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
+                if (pCamera->RetCameraMode() == 0x15)
+                {
+                    if (pCamera->RetCameraState() == 3)
+                        nNewMode = 0x15;
+                    break;
+                }
+            }
+        }
+        if (m_nCameraMode != nNewMode)
+            m_nCameraMode = nNewMode;
+    }
+
+    // CD2 0x82723D50: primary slot 22 forwards the frame update to MainUpdate.
+    void cPlayer::Slot22()
+    {
+        MainUpdate();
+    }
+
+    // CD2 0x827240B8 (slot 69): the base observer update, then the AI entity's slot-5 update, then the character's
+    // bit 0x80.
+    void cPlayer::vf69()
+    {
+        CHARACTER::cCharacterInterface::vf69();
+        m_pAIEntity->vf5();
+        RetCharacter()->m_flags2815 |= 0x80;
+    }
+
+    // CD2 0x82721A98: the player's event-handler override. It ignores the script manager's begin/end-play
+    // notifications and re-reads the active camera's mode when a virtual-camera-mode change is posted.
+    void cPlayer::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == unknown::iMsgScriptManagerBeginPlay)
+            return;
+        if (msg.Id == unknown::iMsgScriptManagerEndPlay)
+            return;
+        if (msg.Id != iMsgVirtualCameraModeChanged)
+            return;
+        UpdateCameraMode();
+    }
+
     void cPlayer::SetAIActive(bool active)
     {
         m_bIsAIActive = active;
@@ -171,6 +272,22 @@ namespace PLAYER
     void *cPlayer::RetCameraPtr() const
     {
         return m_pCamera;
+    }
+
+    // CD2 0x82724928: only the local player can be playing a mini-game, and only when the current session was
+    // started as one. RuffKing's names.
+    bool cPlayer::IsPlayingAMiniGame()
+    {
+        if (this == g_pLocalPlayer)
+        {
+            GameManagement::cGameModeSession *pSession = GameManagement::RetGameModeManager()->RetCurrentGameModeSession();
+            if (pSession)
+            {
+                if (pSession->m_eSessionStartMethod == GameManagement::eGMSM_MiniGame)
+                    return true;
+            }
+        }
+        return false;
     }
 
     void cPlayer::Slot24()
@@ -217,14 +334,52 @@ namespace PLAYER
         return GMan::cGameManager::ms_nGameTicks < m_nH2HContactFrame + 30;
     }
 
+
+
     bool cPlayer::vf97()
     {
         return m_byteD99;
     }
 
+    // CD2 0x827209E0: authority-only state update. Once the character position is cached, the change in height
+    // selects an action state (0xD climbing, 0xC falling, 0xB when the fall threshold is exceeded). Names are ours.
+    void cPlayer::vf128()
+    {
+        if (!IsAuthority())
+            return;
+        if (m_cachedPositionState.valid)
+            return;
+        // The reference makes the compiler base both stores on this+0x560, as CD2 does.
+        cCachedPositionState &state = m_cachedPositionState;
+        state.position = RetCharacter()->RetScriptPosition();
+        state.valid = true;
+        float fDelta = m_cachedPositionState.position.y - m_cachedPositionState.height;
+        if (fDelta > 10.0f)
+            AI_ApplyPlayerActionState(0xD);
+        else if (fDelta < -20.0f)
+            AI_ApplyPlayerActionState(0xC);
+        else if (m_cachedPositionState.threshold > 10.0f)
+            AI_ApplyPlayerActionState(0xB);
+    }
+
     void cPlayer::vf130()
     {
         m_fEC4 = 0.0f;
+    }
+
+    // CD2 0x82720AD0: the AI fire/throw agents call it before acting on this player. RuffKing's name.
+    bool cPlayer::IsPlayerRecentlyStunnedOrDamagedNotControllable()
+    {
+        if (m_fEC4 < m_fEC0)
+            return true;
+        if (RetCharacter()->RetActionManager().m_nFlags5E6 & 0x10)
+            return true;
+        if (RetCharacter()->RetActionManager().m_nFlags5E6 & 0x20)
+            return true;
+        if (!(RetCharacter()->RetActionManager().m_nFlags5E8 & 0x1)
+            && (RetCharacter()->RetActionManager().m_nFlags5E5 & 0x2))
+            return true;
+        return false;
     }
 
     void cPlayer::vf131()
@@ -290,6 +445,54 @@ namespace PLAYER
         if (fDistSq < m_fCameraCutRadSq)
             return true;
         return false;
+    }
+
+    // CD2 0x82725AA8 (RuffKing's name): a forced cut is always active; otherwise the active camera reports it.
+    bool cPlayer::IsCameraCutActive()
+    {
+        unknown::cVirtualCamera *pCamera = unknown::RetActiveCamera();
+        if (!pCamera)
+            return false;
+        return m_bForceCameraCut || pCamera->RetCameraMode() == 0xC;
+    }
+
+    // CD2 0x82725B18 (RuffKing's name): authority only; the camera-cut input activates the default action
+    // unless a cut is already permitted, and the vehicle-entry input always does.
+    bool cPlayer::ShouldDoDefaultActionOverCameraCut()
+    {
+        Input::cGameController *pController = GetGameController();
+        if (!pController)
+            return false;
+        return (pController->CanActivateAction(GA_CHARACTER_ACTIVATECAMCUT) && !m_bCanCameraCut)
+            || pController->CanActivateAction(GA_CHARACTER_ENTERVEHICLE);
+    }
+
+    // CD2 0x82725BE0 (RuffKing's name): debounce the camera-cut action when it just activated a cut, or when the
+    // vehicle-entry action is active.
+    void cPlayer::DebounceDefaultActionOverCameraCut()
+    {
+        if (m_eNetRole != eNR_Authority)
+            return;
+        Input::cGameController *pController = Input::cGameControlManager::RetInstancePtr()->RetPrimaryController();
+        if (!pController)
+            return;
+        if (pController->CanActivateAction(GA_CHARACTER_ACTIVATECAMCUT) && !m_bCanCameraCut)
+            pController->DebounceAction(GA_CHARACTER_ACTIVATECAMCUT);
+        else if (pController->CanActivateAction(GA_CHARACTER_ENTERVEHICLE))
+            pController->DebounceAction(GA_CHARACTER_ACTIVATECAMCUT);
+    }
+
+    // CD2 0x82725858: clear the forced cut, debounce the activate-cut action as authority, then re-try a cut.
+    void cPlayer::UpdateCameraCut()
+    {
+        m_bForceCameraCut = false;
+        if (m_eNetRole == eNR_Authority)
+        {
+            Input::cGameController *pController = Input::cGameControlManager::RetInstancePtr()->RetPrimaryController();
+            if (pController)
+                pController->DebounceAction(GA_CHARACTER_ACTIVATECAMCUT);
+        }
+        TryActivateCameraCut();
     }
 
     static RWS::CClassFactory::CRegistrar cPlayerRegistrar(

@@ -7,6 +7,7 @@
 
 #include "gom/non_game_base.h"
 #include "GDb/cDebugPageHandler.h"
+#include <vectorintrinsics.h>
 
 namespace VFX
 {
@@ -27,6 +28,8 @@ namespace VFX
         cOutlines();
         // CD2 0x827A3390: console command registered by the constructor; name from RuffKing's header.
         static void EnableAfterlightTiming(void *pObjectUntyped, wchar_t *sArgs);
+        // CD2 0x827A1058: HandleAttributes' colour case; name from RuffKing's header.
+        static void GetAsColour(__vector4 *v, RWS::CAttributeCommandIterator &attr_it);
 
     private:
         // Own data 0x80..0x44B (textures, shaders, tile buffers, PS parameters) is not modelled yet.

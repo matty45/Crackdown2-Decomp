@@ -70,9 +70,10 @@ namespace Vehicle
         virtual void SetMidBackLeftWheelMatrix(Fun_Runtime::Mtx &Matrix);      // 497: 0x8234A0D0
         virtual void SetMidBackRightWheelMatrix(Fun_Runtime::Mtx &Matrix);     // 498: 0x826CB918
 
-    private:
-        // RuffKing field name; CD2 RemoveWedge loads and clears +0x3070.
+    protected:
+        // RuffKing field name and access; CD2 RemoveWedge and cTransformingTruck's LeavePhysicalState use it.
         hkRigidBody *m_pWedgeRigidBody;
+    private:
         unsigned char m_unmodelled3074[0x3290 - 0x3074];
 
         CD2_LAYOUT_CHECKS(cTruck,

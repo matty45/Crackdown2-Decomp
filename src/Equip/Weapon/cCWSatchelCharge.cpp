@@ -20,6 +20,7 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "AI/cGrenadeAppearedEvent.h"
+#include "VFX/cGlobalLightManager.h"
 #include "Equip/cCWSatchelCharge.h"
 #include "fun_runtime/script_type_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
@@ -96,6 +97,31 @@ namespace Equip
     {
     }
 
+    void cCWSatchelCharge::SetStatus(Equip::cEquipment::EQUIP_STATUS status)
+    {
+        cGrenade::SetStatus(status);
+        if (m_eNetRole == eNR_Authority && (status == STATUS_STORED || status == STATUS_EQUIPPED))
+        {
+            vf416(0);
+            if (m_nNGBFlags & 1)
+                Unstick();
+        }
+    }
+
+    Fun_Runtime::RetVal cCWSatchelCharge::Term()
+    {
+        DeactivatePerceptionRecord();
+        UnregisterPerceptionRecord();
+        if (m_pAttachObject)
+            m_pAttachObject->DetachSatchelCharge(this);
+        for (int i = 0; i < 2; ++i)
+        {
+            if (m_apLight[i])
+                VFX::cGlobalLightManager::ReturnLight(&m_apLight[i]);
+        }
+        return cExplosiveGrenade::Term();
+    }
+
     unsigned short cCWSatchelCharge::RetExplosionSurfaceID() const
     {
         if (m_bStuck)
@@ -106,6 +132,16 @@ namespace Equip
     void cCWSatchelCharge::LeavePhysicalState()
     {
         cExplosiveGrenade::LeavePhysicalState();
+    }
+
+    void cCWSatchelCharge::OnAttachedToObject(cSatchelChargeTarget *pTarget, const Fun_Runtime::Mtx &matOffset)
+    {
+        m_pAttachObject = pTarget;
+        if (m_eNetRole == eNR_Authority)
+        {
+            m_matAttachOffset = matOffset;
+            NowStuck();
+        }
     }
 
     bool cCWSatchelCharge::CanForceNetTransform() const

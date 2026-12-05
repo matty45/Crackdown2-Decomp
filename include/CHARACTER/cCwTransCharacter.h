@@ -200,9 +200,9 @@ namespace CHARACTER
         virtual void vf368();                                   // 368: 0x8234A3F8
         virtual void vf376();                                   // 376: 0x8253A680
         virtual void vf377();                                   // 377: 0x82538AC0
-        virtual void vf379();                                   // 379: 0x822EDE50
+        virtual RPG::cSkillSet *RetSkillSet();                  // 379: 0x822EDE50
         virtual void vf396();                                   // 396: 0x8230E290
-        virtual void vf398();                                   // 398: 0x825390D8
+        virtual bool vf398();                                   // 398: 0x825390D8
         virtual void vf400();                                   // 400: 0x827E56A8
         virtual void vf405();                                   // 405: 0x8253A4C8
         virtual void vf408();                                   // 408: 0x8231D730

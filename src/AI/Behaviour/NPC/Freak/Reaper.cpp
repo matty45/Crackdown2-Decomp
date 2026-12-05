@@ -11,14 +11,26 @@
 #include "AI/FreakBase.h"
 #include "AI/cAiPlayer.h"
 #include "AI/cAiTargetInfo.h"
+#include "AI/cAIEventManager.h"
 #include "AI/Reaper.h"
+#include "PHYSICS/cDynamicBody.h"
+#include "CHARACTER/cActionManager.h"
 #include "rws/classfactory.h"
 #include "rws/time.h"
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
+#include <math.h>
 
 namespace AI
 {
+    // Reaper.obj's own constant (Burn's MIN_RUSH_ATTACK_SPEED); CD2 0x824B6490 compares the target's 2D speed with it.
+    static const float MIN_RUSH_ATTACK_SPEED = 4.0f;
+
+    // The global state query TryBarge checks against 8; CD2 0x82528920 has 225 callers and no reference name.
+    int Ext_82528920();
+    // CD2 0x82295DC0: the character's controller when it IsA PLAYER::cPlayer (outside the scaffolded range).
+    void *Ext_82295DC0(CHARACTER::cCharacter *pCharacter);
+
     const Fun_Runtime::cClass *Reaper::ms_pReaperClass = &Reaper::StaticCreateClass();
 
     Reaper::Reaper() {}
@@ -49,6 +61,50 @@ namespace AI
     bool Reaper::IsA(const Fun_Runtime::cClass &c) const
     {
         return ms_pReaperClass->IsA(c);
+    }
+
+    // CD2 0x824B2A38: a mission-spawned reaper (object ID range 0x28000) that cannot jump emerges, everything else
+    // starts in PostSpawn.
+    void Reaper::OnEnter()
+    {
+        PlayFreakVOA();
+        InitBehaviour();
+        if ((m_pHost->RetCharacter()->m_nObjectID & 0xFFFF8000u) != 0x28000u || m_pReaperPrototype->m_bCanJump)
+            ChangeState(eState_PostSpawn);
+        else
+        {
+            SetSpawnAction(1);
+            ChangeState(eState_Emerging);
+        }
+    }
+
+    // CD2 0x824B2C30: the base's exit, then Reaper's own subscriptions, enemy and target.
+    void Reaper::OnExit()
+    {
+        FreakBase::OnExit();
+        if (m_pDestinationReachedSub)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pDestinationReachedSub);
+            m_pDestinationReachedSub = 0;
+        }
+        if (m_aJumpEventSubs[0])
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_aJumpEventSubs[0]);
+            m_aJumpEventSubs[0] = 0;
+        }
+        if (m_aJumpEventSubs[1])
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_aJumpEventSubs[1]);
+            m_aJumpEventSubs[1] = 0;
+        }
+        if (m_aJumpEventSubs[2])
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_aJumpEventSubs[2]);
+            m_aJumpEventSubs[2] = 0;
+        }
+        m_pHost->ClearEnemy();
+        m_pHost->m_TargetCache.ClearTarget();
+        m_pHost->RetCharacterBrain()->SetCanJump(false);
     }
 
     // CD2 0x824B2CD8: the replicated state carries the sniper bit and the target state, or a route node.
@@ -86,11 +142,65 @@ namespace AI
         return result;
     }
 
+    // CD2 0x824B2DB0: enter PropThrow once the freak is carrying something, unless it is already in a prop state.
+    void Reaper::PreUpdateAllStates(float)
+    {
+        if (!m_pHost->RetCharacter()->RetActionManager().RetCharacterStateInfo().RetCarriedObject())
+            return;
+        if (m_nState == eState_PropPickup || m_nState == eState_PropThrow)
+            return;
+        if (m_nStateToEnterOnceFacing == eState_PropThrow)
+            return;
+        ChangeState(eState_PropThrow);
+    }
+
     // CD2 0x824B3058: try an attack first, otherwise run the base circling update.
     void Reaper::STATE_Update_Circling(float fDeltaTime)
     {
         if (!TryExecuteAttack())
             FreakBase::STATE_Update_Circling(fDeltaTime);
+    }
+
+    // CD2 0x824B3150: the look-up attack data when flagged, otherwise a random alerted attack; then clear the flag.
+    // CD2 0x824B30A8: an idle reaper turns on an attacker unless it is the squad's compulsory target or a
+    // player-controlled gang-1 character.
+    void Reaper::STATE_Attacked_Idle(CHARACTER::cCharacter *pAttacker, const Fun_Runtime::Vec3 &, cAIEvent *)
+    {
+        if (!pAttacker)
+            return;
+        if (IsSquadTargetCompulsory())
+            return;
+        AI::cAiPlayer *pController = pAttacker->RetAiPlayer();
+        if (pController && pController->RetGangIndex() == 1)
+            return;
+        if (!Ext_82295DC0(pAttacker))
+            return;
+        SetHostileTarget(pAttacker);
+        ChangeState(eState_Chasing);
+    }
+
+    void Reaper::STATE_Enter_Alerted()
+    {
+        tFreakAttackAnimData data;
+        if (m_bPlayAlertedLookUp)
+            data = m_pReaperPrototype->m_LookUpData[0];
+        else
+            data = m_pReaperPrototype->RetRandomAlertedAnim();
+        m_pHost->ActivateFullBodyAnimateAgent(data.m_nAnimID, 0x10, data.m_fBlendTime, data.m_fRate);
+        m_bPlayAlertedLookUp = false;
+    }
+
+    // CD2 0x824B31F0: attack immediately if possible, else chase with a 3-second timeout.
+    void Reaper::STATE_Enter_Chasing()
+    {
+        if (!TryExecuteAttack())
+        {
+            m_pHost->SetMovementType(2);
+            m_pHost->Chase();
+            ResetStuckTimeout();
+            m_bNoPathToTarget = false;
+            m_nStateTimeout = RWS::Time::RetGameTime() + 0xBB8;
+        }
     }
 
     // CD2 0x824B35C0: a power attack that connected ends in Alerted; otherwise try the next attack.
@@ -105,6 +215,39 @@ namespace AI
         {
             TryExecuteAttack();
         }
+    }
+
+    // CD2 0x824B3620: follow the target; without one, chase or fall back to idle. A reached target with both flags
+    // starts the acid fire, otherwise the freak keeps facing it.
+    void Reaper::STATE_Update_Tracking(float)
+    {
+        // Both failed tests share the continuation, so the source keeps them as one condition.
+        if (!m_pHost->RetCharacter()->RetTargeting()->RetTarget() && !AcquireNewTarget())
+        {
+            ChangeState(eState_Idle);
+            return;
+        }
+        bool bHadNoPath = m_bNoPathToTarget;
+        m_bNoPathToTarget = false;
+        if (!bHadNoPath && !m_bSniper)
+        {
+            FaceTargetAndChangeState(eState_Chasing);
+            return;
+        }
+        const cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.RetTargetInfo();
+        if (pTargetInfo && pTargetInfo->m_bFacingTarget && pTargetInfo->m_bVisible)
+            FaceTargetAndChangeState(eState_FiringAcid);
+        else
+            m_pHost->Face(0.0f);
+    }
+
+    // CD2 0x824B3ED0: the rush-attack animation from its data, on the data's attack bone.
+    void Reaper::STATE_Enter_RushAttack()
+    {
+        tFreakAttackAnimData data = m_pReaperPrototype->m_RushAttackData[0];
+        m_nAttackBone = data.m_nAttackBone;
+        m_pHost->ActivateFullBodyAnimateAgent(data.m_nAnimID, 0x10, data.m_fBlendTime, data.m_fRate);
+        ResetStuckTimeout();
     }
 
     // CD2 0x824B3F40: the firing-acid animation starts and the state gets a 3-second timeout.
@@ -139,11 +282,33 @@ namespace AI
         }
     }
 
+    // CD2 0x824B4178: keep facing the jump target while the launch is in progress, then run the stuck check.
+    void Reaper::STATE_Update_JumpLaunch(float)
+    {
+        Fun_Runtime::Vec3 vTarget(m_vcJumpTarget.x, m_vcJumpTarget.y, m_vcJumpTarget.z);
+        m_pHost->Face(0.0f, reinterpret_cast<const Fun_Runtime::OldVec3 &>(vTarget));
+        UpdateStuck();
+    }
+
     // CD2 0x824B4A90: leaving the prop-pickup state releases both tracked targets.
     void Reaper::STATE_Exit_PropPickup()
     {
         m_pPickupTarget = 0;
         m_pPrevTarget = 0;
+    }
+
+    // CD2 0x824B4B90: throw the object already in hand, or give up the throw and chase or idle.
+    void Reaper::STATE_Enter_PropThrow()
+    {
+        if (!m_pHost->RetCharacter()->RetActionManager().RetCharacterStateInfo().RetCarriedObject())
+        {
+            if (m_pHost->RetCharacter()->RetTargeting()->RetTarget())
+                FaceTargetAndChangeState(eState_Chasing);
+            else
+                ChangeState(eState_Idle);
+            return;
+        }
+        m_pHost->Throw(0.0f);
     }
 
     // CD2 0x824B4C78: an ambient freak that is attacked turns on the attacker and gives chase.
@@ -170,11 +335,85 @@ namespace AI
         NPCBehaviourSM::ChangeState(nState);
     }
 
+    // CD2 0x824B5E68: the attack's minimum delay (prototype seconds) becomes a game-time deadline in milliseconds.
+    // Attack 0 (the prop throw) also schedules attack 1, which shares its entry.
+    void Reaper::UpdateNextAttackTime(eReaperAttack attack)
+    {
+        m_nNextAtkTimes[attack] = RWS::Time::RetGameTime()
+            + (unsigned int)floorf(m_pReaperPrototype->m_fAtkMinDelay[attack] * 1000.0f);
+        if (attack == eReaperAttack_PropThrow)
+            m_nNextAtkTimes[1] = RWS::Time::RetGameTime()
+                + (unsigned int)floorf(m_pReaperPrototype->m_fAtkMinDelay[1] * 1000.0f);
+    }
+
+    // CD2 0x824B5F40: seed every attack's next time within its minimum delay.
+    void Reaper::RandomiseNextAttackTimes()
+    {
+        unsigned int nGameTime = RWS::Time::RetGameTime();
+        for (int i = 0; i < 10; ++i)
+            m_nNextAtkTimes[i] = nGameTime
+                + Fun_Runtime::g_RandGen.Rand(
+                    (unsigned int)floorf(m_pReaperPrototype->m_fAtkMinDelay[i] * 1000.0f) + 1);
+    }
+
     // CD2 0x824B6010: the cached target is present, facing this freak and visible.
     bool Reaper::HasLoSToTarget()
     {
         const cAiTargetInfo *pTargetInfo = m_pHost->m_TargetCache.RetTargetInfo();
         return pTargetInfo && pTargetInfo->m_bFacingTarget && pTargetInfo->m_bVisible;
+    }
+
+    // CD2 0x824B6048: a slash jump needs a grounded target that is not mid-damage, not standing on a body and
+    // facing this freak; it launches at the target's script position.
+    bool Reaper::TryJumpSlash(CHARACTER::cCharacter &target)
+    {
+        if (!target.IsOnGround())
+            return false;
+        if (target.RetActionManager().RetCharacterStateInfo().m_flags[1] & 0x40)
+            return false;
+        if (target.m_pPhantom->RetStandingOnBody())
+            return false;
+        if (!m_pHost->m_TargetCache.RetTargetInfo()
+            || !m_pHost->m_TargetCache.RetTargetInfo()->m_bFacingTarget)
+            return false;
+        JumpToPoint(target.RetScriptPosition(), CHARACTER::eReaperJump_Slash, true, false);
+        return true;
+    }
+
+    // CD2 0x824B6118: the bomb jump checks the same target conditions as the slash jump.
+    bool Reaper::TryJumpBomb(CHARACTER::cCharacter &target)
+    {
+        if (!target.IsOnGround())
+            return false;
+        if (target.RetActionManager().RetCharacterStateInfo().m_flags[1] & 0x40)
+            return false;
+        if (target.m_pPhantom->RetStandingOnBody())
+            return false;
+        if (!m_pHost->m_TargetCache.RetTargetInfo()
+            || !m_pHost->m_TargetCache.RetTargetInfo()->m_bFacingTarget)
+            return false;
+        JumpToPoint(target.RetScriptPosition(), CHARACTER::eReaperJump_Bomb, true, false);
+        return true;
+    }
+
+    // CD2 0x824B6390: barge only while closing on the target, and not while the local player is in state 8.
+    bool Reaper::TryBarge(CHARACTER::cCharacter &)
+    {
+        if (m_fDistToTarget2DSq > m_fLastDistToTarget2DSq)
+            return false;
+        if (Ext_82528920() == 8)
+            return false;
+        FaceTargetAndChangeState(eState_Barge);
+        return true;
+    }
+
+    // CD2 0x824B6400: lob acid only at a grounded target.
+    bool Reaper::TryAcidLob(CHARACTER::cCharacter &target)
+    {
+        if (!target.IsOnGround())
+            return false;
+        FaceTargetAndChangeState(eState_LobbingAcid);
+        return true;
     }
 
     // CD2 0x824B6468: start the hand-to-hand attack once facing the target.
@@ -184,11 +423,47 @@ namespace AI
         return true;
     }
 
+    // CD2 0x824B6490: rush only a target that moves at least MIN_RUSH_ATTACK_SPEED and is already facing this freak.
+    bool Reaper::TryRushAttack(CHARACTER::cCharacter &)
+    {
+        if (m_pHost->RetCharacter()->Ret2DAverageVelocity() < MIN_RUSH_ATTACK_SPEED)
+            return false;
+        if (!m_pHost->m_TargetCache.RetTargetInfo()
+            || !m_pHost->m_TargetCache.RetTargetInfo()->m_bFacingTarget)
+            return false;
+        ChangeState(eState_RushAttack);
+        return true;
+    }
+
     // CD2 0x824B6520: start the acid fire once facing the target.
     bool Reaper::TryAcidFire(CHARACTER::cCharacter &)
     {
         FaceTargetAndChangeState(eState_FiringAcid);
         return true;
+    }
+
+    // CD2 0x824B7290: an animation end either resumes route movement, chases a live target or falls back to Idle.
+    void Reaper::OnFullBodyAnimFinished()
+    {
+        switch (m_nState)
+        {
+        case eState_Emerging:
+            if (m_bReactResupplyPointSet)
+                ChangeState(eState_MoveTo);
+            else
+                ChangeState(eState_Idle);
+            break;
+        case eState_Alerted:
+        case eState_H2HAttack:
+        case eState_FiringAcid:
+            if (m_pHost->RetCharacter()->RetTargeting()->RetTarget())
+                FaceTargetAndChangeState(eState_Chasing);
+            else
+                ChangeState(eState_Idle);
+            break;
+        }
+        if (m_nState == eState_Detonate)
+            ChangeState(eState_Null);
     }
 
     // CD2 0x824B6548: drop the cached target and restart the chase or fall back to idle.
@@ -204,12 +479,62 @@ namespace AI
             ChangeState(eState_Idle);
     }
 
+    // CD2 0x824B69F0: the jump, barge and attack character events, then FreakBase's handling.
+    void Reaper::OnCharacterEvent(unsigned char eEventType, unsigned char eEventSubType, unsigned char eEvent)
+    {
+        if (eEventType == 5 && eEventSubType == 1)
+            OnJumpCEvent(eEvent);
+        else if (eEventType == 5 && eEventSubType == 15)
+        {
+            if (eEvent == 3 || eEvent == 4)
+                FaceTargetAndChangeState(eState_Alerted);
+        }
+        else if (eEventType == 3 && eEventSubType == 13)
+        {
+            if (eEvent == 3 || eEvent == 4)
+                FaceTargetAndChangeState(eState_Alerted);
+        }
+        else if (eEventType == 2 && eEventSubType == 13)
+        {
+            if (eEvent == 3 || eEvent == 4)
+                FaceTargetAndChangeState(eState_Chasing);
+        }
+        else if (eEventType == 6 && eEventSubType == 19 && eEvent == 1)
+            m_bPowerAttackDidDamage = true;
+        FreakBase::OnCharacterEvent(eEventType, eEventSubType, eEvent);
+    }
+
+    // CD2 0x824B7488: re-use the previous character target, otherwise acquire one; then enter PropThrow.
+    void Reaper::OnPickedUpObject()
+    {
+        cGameBase *pPrevTarget = m_pPrevTarget;
+        if (pPrevTarget && pPrevTarget->IsA(*CHARACTER::cCharacter::ms_pcCharacterClass))
+        {
+            SetHostileTarget(static_cast<CHARACTER::cCharacter *>(pPrevTarget));
+            FaceTargetAndChangeState(eState_PropThrow);
+            return;
+        }
+        if (AcquireNewTarget())
+            FaceTargetAndChangeState(eState_PropThrow);
+        else
+            ChangeState(eState_PropThrow);
+    }
+
     // CD2 0x824B7F50: 20.0 when the prototype allows jumping, 1.0 otherwise.
     float Reaper::RetMaxTargetHeightDelta() const
     {
         if (m_pReaperPrototype->m_bCanJump)
             return 20.0f;
         return 1.0f;
+    }
+
+    // CD2 0x824B7F78: the pickup target's position, raised half a unit; the origin when there is no target.
+    Fun_Runtime::Vec3 Reaper::RetPickupTargetPosition() const
+    {
+        if (!static_cast<PHYSICS::cDynamicBody *>(m_pPickupTarget))
+            return Fun_Runtime::Vec3(Fun_Runtime::ZeroVec);
+        Fun_Runtime::Vec3 vPos = static_cast<PHYSICS::cDynamicBody *>(m_pPickupTarget)->RetScriptPosition();
+        return Fun_Runtime::Vec3(vPos.x, vPos.y + 0.5f, vPos.z);
     }
 
     // CD2 0x824B8050: Reaper's own state names first, then FreakBase's. CD2 inlines the base body here
@@ -273,3 +598,5 @@ namespace AI
     static GOM::cProtoRegistrar ReaperSpawningRegistrar(
         Reaper::StaticCreateClass(), Reaper::SpawnFromPrototype);
 }
+
+

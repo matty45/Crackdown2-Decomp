@@ -58,7 +58,7 @@ namespace unknown
         virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826AF850
         virtual void vf140();                                   // 140: 0x826AF6D8
         virtual int vf146(int);                                 // 146: 0x826B1CF0
-        virtual void vf147();                                   // 147: 0x826AB6C0
+        virtual int vf147();                                    // 147: 0x826AB6C0
         virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x826B4768
         virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x826B0CE8
         virtual void vf223();                                   // 223: 0x826B1568
@@ -69,7 +69,7 @@ namespace unknown
         virtual float RetRoofCover();                           // 354: 0x826AD4F0
         virtual void vf356();                                   // 356: 0x8288FB78
         virtual bool IsLightActive(VFX::cGlobalLight *pLight, unsigned char nLightType, unsigned char nIndex); // 382: 0x826AEF00
-        virtual void vf412();                                   // 412: 0x826B19D8
+        virtual bool vf412();                                   // 412: 0x826B19D8
         virtual float RetRampForceMagnitude();                  // 442: 0x826AB590
         virtual float RetRampForceSpeedThreshold();             // 443: 0x826AB5E8
         virtual void ActionUpdate(float);                       // 448: 0x826AD3A8
@@ -84,7 +84,7 @@ namespace unknown
         virtual void UpdateLightVFX();                          // 476: 0x826AF600
         virtual void TurnOnAfterlights();                       // 479: 0x826AFC60
         virtual void DamageAfterlights();                       // 480: 0x826AFEA8
-        virtual void vf492();                                   // 492: 0x826B0108
+        virtual tRenderableInfo vf492();                        // 492: 0x826B0108
         // Slots shared with cTransforming (its 5..14 and 18): CD2's vehicle-side table holds an adjustor thunk to the
         // body in this class's cTransforming table, so these override both bases' virtuals.
         virtual unsigned char vf328();                          // 328: thunk 0x826B1A88 to 0x826AB568
@@ -115,7 +115,14 @@ namespace unknown
         hkEntity *m_pField66B0;
         // CD2 0x826ABBD0 unlinks and unregisters this event id; the constructor builds it at 0x826AB398.
         RWS::CEventId m_eventId;
-        unsigned char m_unmodelled66BC[0x67C8 - 0x66BC];
+        unsigned char m_unmodelled66BC[0x66E4 - 0x66BC];
+        // Names ours; CD2's AddVehicleLights override (0x826AEFB0) passes these arrays to cVehicle::AddVehicleLight
+        // with counts 10 and 6 (vehicle-relative 0x30A4/0x30E4 and 0x30CC/0x310C).
+        VFX::cGlobalLight *m_apLightSetAVFX[10];                // 0x66E4
+        VFX::cGlobalLight *m_apLightSetBVFX[6];                 // 0x670C
+        Vehicle::cVehicle::tMarkerInfo m_aLightSetAInfo[10];    // 0x6724
+        Vehicle::cVehicle::tMarkerInfo m_aLightSetBInfo[6];     // 0x674C
+        unsigned char m_unmodelled6764[0x67C8 - 0x6764];
         // Names ours: two effect instances the transform update (0x826AC4E8) spawns; the destructor releases both.
         VFX::cParticleEffectInstance *m_pTransformEffectA;     // 0x67C8
         VFX::cParticleEffectInstance *m_pTransformEffectB;     // 0x67CC

@@ -10,6 +10,7 @@
 #include "cd2/layout.h"
 #include "Damage/cDamageMorphManager.h"
 #include "Damage/cHingedComponent.h"
+#include "Damage/cVehicleDoor.h"
 
 namespace Vehicle { class cVehicle; }
 
@@ -21,6 +22,8 @@ namespace Damage
         virtual void Init(Vehicle::cVehicle *pVehicle);
         // RuffKing's (out of line there); CD2 has no copy: cVehicle::CalcHitMaterial (0x826D1748) tests the address.
         cDamageMorphManager *RetDamageMorphManager() { return &m_DMManager; }
+        // RuffKing's name and signature; CD2 0x825FEAC0 scans m_apDoor for the door whose seat ID is nSeatID.
+        cVehicleDoor *RetDoorBySeatID(unsigned char nSeatID);
         // RuffKing's (out of line there, 0x826B2208); CD2 has no copy: cVehicle::EnterGhostState (0x826D4990) and
         // 0x82732200 expand it, which ordinary inline does not do (the call stays).
         __forceinline void BreakConstraints()

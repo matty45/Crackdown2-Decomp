@@ -34,6 +34,7 @@
 #include "VEHICLE_CONTROL/cHelicopterController.h"
 #include "Havok/hkRigidBody.h"
 #include "PHYSICS/cCustomMaterial.h"
+#include "ExplosionManager/cExplosive.h"
 #include "VFX/cParticleEffectInstance.h"
 #include <new>
 
@@ -226,6 +227,63 @@ namespace Vehicle
         return FindPartialNamedFrame("BODY", &pClump);
     }
 
+    bool cVehicle::EnterRenderableState(eResourcesType eResources)
+    {
+        bool bResult = PHYSICS::cDynamicBody::EnterRenderableState(eResources);
+        if (m_bBlownUp)
+            vf413();
+        if (RetVehicleDamageManager())
+            Ext_825FC7A8(RetVehicleDamageManager()->RetDamageMorphManager());
+        Ext_826DA7C0(this);
+        return bResult;
+    }
+
+    void cVehicle::ReleaseAttachedVFXInstance(VFX::cParticleEffectInstance **ppInstance)
+    {
+        if (*ppInstance)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                if (*ppInstance == m_aAttachedVFX[i].m_pInstance)
+                {
+                    m_aAttachedVFX[i].Terminate();
+                    break;
+                }
+            }
+            (*ppInstance)->Release();
+            *ppInstance = 0;
+        }
+    }
+
+    void cVehicle::tAttachedVFX::Terminate()
+    {
+        if (m_pInstance)
+        {
+            m_pInstance->StopEmitters();
+            m_pInstance->SetAsOrphan();
+            VFX::g_pParticleEffectManager->TerminateParticleEffect(m_pInstance);
+            m_pInstance->Release();
+            m_pInstance = 0;
+        }
+        // CD2 stores the null inside the guard and again after it; both stores are in its bytes.
+        m_pInstance = 0;
+        m_nFlags &= 0x3F;
+    }
+
+    void cVehicle::tAttachedVFX::Release()
+    {
+        if (m_pInstance)
+        {
+            m_pInstance->StopEmitters();
+            m_pInstance->SetAsOrphan();
+            m_pInstance->Release();
+            m_pInstance = 0;
+        }
+        // CD2 stores the null inside the guard and again after it; both stores are in its bytes.
+        m_pInstance = 0;
+        m_nFlags &= 0x3F;
+    }
+
     void cVehicle::SpawnAttachedVFX()
     {
         if (IsOnFire())
@@ -316,6 +374,34 @@ namespace Vehicle
         return false;
     }
 
+    bool cVehicle::CanSeatDoorBeClosed(unsigned int nSeat)
+    {
+        Damage::cVehicleDoor *pDoor = 0;
+        if (RetVehicleDamageManager())
+            pDoor = RetVehicleDamageManager()->RetDoorBySeatID(nSeat);
+        if (pDoor)
+            return pDoor->CanBeClosed();
+        return false;
+    }
+
+    void cVehicle::OpenSeatDoor(unsigned int nSeat, float fOpenFraction)
+    {
+        Damage::cVehicleDoor *pDoor = 0;
+        if (RetVehicleDamageManager())
+            pDoor = RetVehicleDamageManager()->RetDoorBySeatID(nSeat);
+        if (pDoor)
+            pDoor->Open(fOpenFraction);
+    }
+
+    void cVehicle::RemoveSeatDoorMotor(unsigned int nSeat)
+    {
+        if (!RetVehicleDamageManager())
+            return;
+        Damage::cVehicleDoor *pDoor = RetVehicleDamageManager()->RetDoorBySeatID(nSeat);
+        if (pDoor)
+            pDoor->RemoveMotor();
+    }
+
     bool cVehicle::IsOkToInteract()
     {
         return IsOnGround() && IsUpRight() && IsDoorAngleOk() && !IsSufficientlyInWater() && !IsSeatDoorLocked(0)
@@ -381,6 +467,11 @@ namespace Vehicle
         return nMask;
     }
 
+    bool cVehicle::vf167()
+    {
+        return IsAlive() && RetDriver() && RetDriver()->IsAlive();
+    }
+
     void cVehicle::Detonate(CHARACTER::cCharacterInterface *pAttacker)
     {
         BlowUp(0, pAttacker, 4, true);
@@ -400,6 +491,11 @@ namespace Vehicle
     {
         m_pObjectPathPhantom = PHYSICS::GetPathPhantomManager()->RequestObjectPathPhantom(this,
             static_cast<cVehiclePrototype *>(m_pPrototype)->m_fVehicleSoundVolume);
+    }
+
+    bool cVehicle::IsPlayerDriver()
+    {
+        return RetDriver() && RetDriver()->IsA(*PLAYER::cPlayer::ms_pcPlayerClass);
     }
 
     bool cVehicle::IsPlayerInVehicle()
@@ -433,6 +529,14 @@ namespace Vehicle
         UpdateAttachedSatchelCharges();
     }
 
+    bool cVehicle::vf280(const Fun_Runtime::Vec3 &vecPos)
+    {
+        if (m_pExplosive)
+            return ExplosionManager::Ext_823B8418(m_pExplosive, RetPosition(), vecPos);
+        else
+            return false;
+    }
+
     void cVehicle::EndInterpolationOptional()
     {
         if (g_CullVehicleInterpOnCollision)
@@ -448,6 +552,21 @@ namespace Vehicle
                 nMask |= 1 << i;
         }
         return nMask;
+    }
+
+    void cVehicle::SetVehicleLightAlpha(VFX::cGlobalLight **paLight, float fAlpha, unsigned char nCount)
+    {
+        int nRemaining = nCount;
+        if (nRemaining > 0)
+        {
+            VFX::cGlobalLight **pLight = paLight;
+            do
+            {
+                if (*pLight)
+                    (*pLight)->SetAlphaPercent(fAlpha);
+                ++pLight;
+            } while (--nRemaining != 0);
+        }
     }
 
     bool cVehicle::IsLightActive(VFX::cGlobalLight *pLight, unsigned char, unsigned char)
@@ -486,6 +605,13 @@ namespace Vehicle
         return 0.1f;
     }
 
+    void cVehicle::vf381(unsigned char nNodeID)
+    {
+        unsigned int nObjectID = RetUniqueID();
+        if (nObjectID != 0 && nNodeID != 0xFF)
+            Ext_82815260(nObjectID, 0x20, 3, nNodeID, 0, 0);
+    }
+
     void cVehicle::PickUpAudio()
     {
         if (m_VehicleAudio.IsRegistered())
@@ -502,6 +628,25 @@ namespace Vehicle
     {
         if (m_VehicleAudio.IsRegistered())
             m_VehicleAudio.PostWaterExitEvent(fImpulseValue);
+    }
+
+    void cVehicle::vf430()
+    {
+        if (!Ext_822F0668())
+            return;
+        if (m_eNetRole == eNR_Authority)
+        {
+            if (!m_bNetSquadActive && vf433())
+            {
+                vf431();
+                m_bNetSquadActive = true;
+            }
+        }
+        else
+        {
+            m_nNetSquadState = 0;
+            m_fNetSquadTimer = 0.0f;
+        }
     }
 
     PHYSICS::cNetDynamicBody::eArbitrationResult cVehicle::ArbitrateOwnership(unsigned char nNodeID, unsigned int TimeStamp)

@@ -25,6 +25,9 @@
 #include "gom/non_game_base.h"
 #include "CHARACTER/cCharacterInterface.h"
 #include "CHARACTER/cLODLevelScriptRegistration.h"
+#include "PLAYER/cPlayer.h"
+#include "Vehicle/cHelicopter.h"
+#include "GangManager/eFactions.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include <new>
@@ -53,6 +56,14 @@ namespace CHARACTER
 
     cCharacterInterface::~cCharacterInterface()
     {
+    }
+
+    void cCharacterInterface::vf70()
+    {
+        if (!RetCharacter())
+            return;
+        RetCharacter()->m_pController = 0;
+        m_pCharacter = 0;
     }
 
     Fun_Runtime::cClass &cCharacterInterface::StaticCreateClass()
@@ -167,6 +178,23 @@ namespace CHARACTER
     bool cCharacterInterface::IsFriend(cCharacterInterface *pCharacterInterface)
     {
         return pCharacterInterface ? RetRelationship(pCharacterInterface) >= GangManager::eFriend : false;
+    }
+
+    bool cCharacterInterface::CanShareVehicle(cCharacterInterface *pCharacterInterface)
+    {
+        if (m_bCanShareVehicleWithPlayer && pCharacterInterface->IsA(*PLAYER::cPlayer::ms_pcPlayerClass))
+            return true;
+        if (pCharacterInterface->m_bCanShareVehicleWithPlayer && IsA(*PLAYER::cPlayer::ms_pcPlayerClass))
+            return true;
+        if (m_nGang == pCharacterInterface->m_nGang)
+            return true;
+        if (RetCharacter()->RetVehicle() && RetCharacter()->RetVehicle()->IsA(*Vehicle::cHelicopter::ms_pcHelicopterClass))
+        {
+            if (RetCharacter()->RetVehicle() && IsA(*PLAYER::cPlayer::ms_pcPlayerClass)
+                && pCharacterInterface->m_nGang == GangManager::FACTION_AGENCY)
+                return true;
+        }
+        return false;
     }
 
     static RWS::CClassFactory::CRegistrar cCharacterInterfaceRegistrar(

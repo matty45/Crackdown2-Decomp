@@ -45,6 +45,16 @@ namespace AI
         virtual SNetworkHeader::etNetworkDataType GetReplicatedObjectType() const;
         virtual unsigned int GetMaxReplicatedFields() const;
         cMission *RetMission() const { return m_pMission; }
+        // CD2's LinkToCore expands this pair of stores: the owning mission, then the spawn point leaves play.
+        void SetMission(cMission *pMission)
+        {
+            m_pMission = pMission;
+            SetInPlay(false);
+        }
+        // CD2 0x8245DD60 sets the owning mission without changing play state; name ours.
+        void SetOwningMission(cMission *pMission) { m_pMission = pMission; }
+        // CD2's AU mission sets bits in the prop-state byte (0x8245E310 bit 0, 0x8245E4B0 bit 2). Name ours.
+        void OrPropState(unsigned char nState) { m_nPropState |= nState; }
     protected:
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         cMission *m_pMission;

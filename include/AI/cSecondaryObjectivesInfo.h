@@ -10,6 +10,18 @@
 
 namespace AI
 {
+    // Opaque system-command iterator used by cSecondaryObjectivesInfo::HandleSystemCommands (CD2 0x824591E8).
+    // Its 4-byte state holds a node pointer; the node's first word is tested. Layout beyond that is not recovered.
+    struct cSystemCommandNode
+    {
+        unsigned int m_nCommand;
+    };
+    struct cSystemCommandIterator
+    {
+        cSystemCommandNode *m_pNode;
+    };
+    extern unsigned int g_8308C548;
+
     class cSecondaryObjectivesInfo : public RWS::CSystemCommands, public RWS::CAttributeHandler
     {
     public:

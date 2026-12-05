@@ -19,6 +19,12 @@ struct SNetGlobalData
     unsigned int m_nLocalTime;
     bool m_bHasValidSharedTime;
 
+    // RuffKing's (out of line there, with an assertion on m_bHasValidSharedTime); CD2's inline expansion in
+    // cBeaconMission::ReplicateFields (0x824648D0) adds the local time and the offset.
+    unsigned int GetSharedTime() { return m_nLocalTime + m_nSharedTimeOffset; }
+    // RuffKing's name; CD2 0x82818C08 (outside the scaffolded files).
+    void InitSharedTimeFromNetwork(unsigned int nTime);
+
     CD2_LAYOUT_CHECKS(SNetGlobalData,
         CD2_OFFSET(SNetGlobalData, m_bHost, 0x1)
         CD2_OFFSET(SNetGlobalData, m_nNetworkValid, 0x8))
@@ -42,6 +48,26 @@ namespace Network
 
     // RuffKing's name; CD2 0x82812AF8 (outside the scaffolded files).
     unsigned char RetLocalNodeID();
+
+    // RuffKing's three (out of line there); CD2 expands them in cBeaconMission::ReplicateFields (0x824648D0).
+    inline bool IsValidSharedTime()
+    {
+        return gNetGlobalDataVar.m_bHasValidSharedTime;
+    }
+
+    inline unsigned int GetSharedTime()
+    {
+        return gNetGlobalDataVar.GetSharedTime();
+    }
+
+    inline void UpdateSharedTimeFromPacketTimestamp(unsigned int nTimeStamp)
+    {
+        if (IsValidSharedTime() && nTimeStamp > GetSharedTime())
+        {
+            gNetGlobalDataVar.m_bHasValidSharedTime = false;
+            gNetGlobalDataVar.InitSharedTimeFromNetwork(nTimeStamp);
+        }
+    }
 }
 
 #endif // CD2_NETWORK_SNETGLOBALDATA_H

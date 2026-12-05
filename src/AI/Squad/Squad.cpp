@@ -9,6 +9,7 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "gom/non_game_base.h"
+#include "network/SNetGlobalData.h"
 #include "AI/Squad.h"
 #include "AI/SquadPrototype.h"
 #include "AI/cSquadTargetEvent.h"
@@ -51,6 +52,31 @@ namespace AI
     bool Squad::IsA(const Fun_Runtime::cClass &c) const
     {
         return ms_pSquadClass->IsA(c);
+    }
+
+    void Squad::MakeSimulatedProxy()
+    {
+        if (m_eNetRole == eNR_SimulatedProxy || m_bIsTransitioning)
+            return;
+        RetUniqueID();
+        m_nNodeID = 0xFF;
+        SetNetRole(eNR_SimulatedProxy);
+        unsigned int nTime = gNetGlobalDataVar.m_bHasValidSharedTime
+            ? gNetGlobalDataVar.m_nSharedTimeOffset + gNetGlobalDataVar.m_nLocalTime
+            : 0;
+        SetOwnerShipTimeStamp(nTime);
+        if (m_bRegisteredWithReplicationManager)
+            Network::cReplicationManager::UnRegisterReplicatedClass(this);
+    }
+
+    bool Squad::IsOwnedLocally()
+    {
+        return IsAuthority();
+    }
+
+    void Squad::SetPingedFieldStatesForNode(unsigned char nNodeID)
+    {
+        SetFieldStateForNode(nNodeID, sReplicatedField::WriteAlwaysOnce, 1);
     }
 
     // CD2 0x82F9D298: runtime class inheritance registration.

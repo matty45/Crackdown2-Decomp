@@ -13,6 +13,7 @@
 namespace AI
 {
     class cAIEventSubscription;
+    class cGoliathPatrolRouteEvent;
 
     // RuffKing: AI::GoliathPrototype : NPCBehaviourPrototype, 144 bytes. CD2's Goliath::MakeNew (0x824B0EA8) allocates
     // 0x90, calls NPCBehaviourPrototype's constructor (0x824A8608) and stores this class's vptrs; its table
@@ -44,13 +45,19 @@ namespace AI
         // __forceinline: CD2 inlines this constructor into SpawnFromPrototype (0x824B0F28), which calls
         // NPCBehaviourSM's constructor (0x824ABA30) out of line and then initialises the fields below (names ours).
         __forceinline Goliath()
-            : m_nUnknownE0(0), m_nUnknownE4(0xFFFF), m_nUnknownE8(0), m_pOnTookDamageSub(0), m_pOnDiedSub(0), m_fUnknownF4(0.0f) {}
+            : m_nNumEventRepetitions(0), m_nUnknownE4(0xFFFF), m_pLastEvent(0), m_pOnTookDamageSub(0), m_pOnDiedSub(0), m_fUnknownF4(0.0f) {}
 
     private:
+        // Burn's private helper (CD2 0x824B1208, in this file's range but not scaffolded as a task): subscribes the
+        // damage/died events, sets the trigger flags and adds the rock-bomb equipment.
+        void InitBehaviour();
+
+        // CD2 0x824B1E80 and 0x824B1AA8 read 0xE8 as a pointer to the last patrol-route event (RuffKing's
+        // m_pLastEvent); its field at 0x94 is an animation id.
         Fun_Runtime::Vec3 m_vVelocityOverride; // 0xD0 (RuffKing's name: Set/GetControlsVelocityOverride store and return it)
-        unsigned int m_nUnknownE0;      // 0xE0
+        unsigned int m_nNumEventRepetitions; // 0xE0 (Burn's name; OnRouteEventComplete increments it)
         unsigned short m_nUnknownE4;    // 0xE4 (read with lhz and compared with 0xFFFF)
-        unsigned int m_nUnknownE8;      // 0xE8
+        cGoliathPatrolRouteEvent *m_pLastEvent; // 0xE8
         cAIEventSubscription *m_pOnTookDamageSub; // 0xEC (Burn's field order; OnExit unsubscribes it)
         cAIEventSubscription *m_pOnDiedSub;       // 0xF0
         float m_fUnknownF4;             // 0xF4
@@ -61,6 +68,7 @@ namespace AI
             CD2_SIZE(Goliath, 0x100)
             CD2_OFFSET(Goliath, m_vVelocityOverride, 0xD0)
             CD2_OFFSET(Goliath, m_nUnknownE4, 0xE4)
+            CD2_OFFSET(Goliath, m_pLastEvent, 0xE8)
             CD2_OFFSET(Goliath, m_fUnknownF4, 0xF4))
 
     public:
@@ -76,6 +84,17 @@ namespace AI
         virtual void SetControlsVelocityOverride(const Fun_Runtime::Vec3 &); // slot 92: 0x824B1030
         virtual unsigned int RetCorpseFadeOutTimeMillis() const; // slot 93: 0x824B12F0
         virtual IBehaviourState *GetState(unsigned char nState); // slot 100: 0x824B1348
+
+        // State callbacks stored in GetState's static state table; Burn's Goliath declares these. CD2's retail bodies
+        // drop Burn's asserts.
+        void STATE_Enter_PostSpawn();      // 0x824B17B0: ActivateFullBodyAnimateAgent(500001, 0x14)
+        void STATE_Enter_Flinch();         // 0x824B1B08: ActivateFullBodyAnimateAgent(115001, 0x14)
+        void STATE_Enter_AnimFromEvent();  // 0x824B1AA8: animate the last route event, else ChangeState(2)
+        // Burn's OnRouteEventComplete; the helper it calls is CD2 0x824B20B8, outside this file's range.
+        void OnRouteEventComplete();       // 0x824B1E80
+
+    private:
+        void TriggerPatrolRouteEvent(bool bResetCount);
     };
 }
 

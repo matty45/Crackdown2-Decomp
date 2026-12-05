@@ -13,6 +13,9 @@
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
+#include "rws/msg.h"
+#include "Sim/cTimeOfDay.h"
+#include "AI/cAIEventManager.h"
 
 namespace AI
 {
@@ -62,6 +65,52 @@ namespace AI
         if (memory)
             return new (memory) cAmbientTrafficBehaviour;
         return 0;
+    }
+
+    void cAmbientTrafficBehaviour::HandleEvents(RWS::CMsg &pMsg)
+    {
+        if (pMsg.Id == iMsgTODDawn)
+            m_bIsNight = false;
+        if (pMsg.Id == iMsgTODDusk)
+            m_bIsNight = true;
+    }
+
+    void cAmbientTrafficBehaviour::UnregisterEvents()
+    {
+        if (m_pUnknownE4)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknownE4);
+            m_pUnknownE4 = 0;
+        }
+        if (m_pUnknownE8)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknownE8);
+            m_pUnknownE8 = 0;
+        }
+        if (m_pUnknownEC)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknownEC);
+            m_pUnknownEC = 0;
+        }
+        if (m_pUnknownF0)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknownF0);
+            m_pUnknownF0 = 0;
+        }
+        if (m_pUnknown110)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown110);
+            m_pUnknown110 = 0;
+        }
+        if (m_pUnknown114)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown114);
+            m_pUnknown114 = 0;
+        }
+        if (m_pUnknown118)
+            m_pUnknown118 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown118);
+        UnLinkMsg(iMsgTODDawn);
+        UnLinkMsg(iMsgTODDusk);
     }
 
     void cAmbientTrafficBehaviour::OnExit()

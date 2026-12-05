@@ -11,9 +11,12 @@
 #include "rws/eventhandler.h"
 #include "AI/cMission.h"
 #include "fun_runtime/vectorip.h"
+#include "fun_runtime/allocator.h"
+#include <list>
 #include "PLAYER/cPlayer.h"
 #include "AI/cHeliCallZone.h"
 #include "AI/cMissionActivationCylinder.h"
+#include "Activity/cSquadSpawnPoint.h"
 
 namespace GameManagement { class cCampaignPlayerSpawnGroup; }
 namespace VEHICLE_CONTROL { class cVehicleCollectionZone; }
@@ -75,20 +78,14 @@ namespace AI
         // cReplicatedClass slots 8 and 9 (CD2 0x82475ED0 / 0x82475F38).
         virtual void ReplicateInitialFields();
         virtual void ReplicateFields();
+        // RuffKing's inline, returning its eRF_NumEvents (6, after eRF_InitialPop 4 and eRF_HeliID 5): CD2's table
+        // holds the `return 6` it folds with cBeaconMission's (0x825CCEB0).
+        virtual unsigned int GetMaxReplicatedFields() const { return 6; }
     protected:
+        virtual void OnTransitionMissionState(unsigned char nState);
         virtual void OnLeaveGlobalMissionState(etGlobalMissionState nState);
         virtual void GetSaveStateForMissionState(unsigned char &nGlobalMissionState, unsigned char &nMissionState);
     public:
-
-        bool IsPlayerInsideInner(const PLAYER::cPlayer &player) const;   // CD2 0x82477550
-        // CD2 expands it into IsLocalPlayerNearby (0x82478A80); RuffKing has it out of line.
-        bool IsLocalPlayerInsideInner() const
-        {
-            if (!PLAYER::cPlayer::g_pLocalPlayer)
-                return false;
-            return IsPlayerInsideInner(*PLAYER::cPlayer::g_pLocalPlayer);
-        }
-
         enum eDrivingLevel
         {
             eDL_1 = 0,
@@ -98,6 +95,19 @@ namespace AI
             eDL_5,
             eNumLevels,
         };
+
+        bool IsPlayerInsideInner(const PLAYER::cPlayer &player) const;   // CD2 0x82477550
+        // CD2 0x824774D8: tests the local player against m_pContainmentZone through the trigger base.
+        bool IsPlayerInContainmentZone();
+        // CD2 0x82476A80: disables the target level's spawn points, records the level, then re-evaluates them.
+        void EnableSpawnItems(eDrivingLevel eLevel);
+        // CD2 expands it into IsLocalPlayerNearby (0x82478A80); RuffKing has it out of line.
+        bool IsLocalPlayerInsideInner() const
+        {
+            if (!PLAYER::cPlayer::g_pLocalPlayer)
+                return false;
+            return IsPlayerInsideInner(*PLAYER::cPlayer::g_pLocalPlayer);
+        }
 
     private:
         // RuffKing's fields, names and offsets; CD2's registrar gives the same size (0x530).
@@ -126,8 +136,10 @@ namespace AI
         VEHICLE_CONTROL::cVehicleCollectionZone *m_pCollectionZone;     // 0x42C
         Fun_Runtime::cVectorip<cHeliDropPoint *, 6> m_vHeliDropPoints;  // 0x430
         Fun_Runtime::cVectorip<cMission *, 20> m_vMissions;             // 0x460
-        unsigned int m_lLevelBasedSquads[5][3];         // 0x4C0 RuffKing: cList<Activity::cSquadSpawnPoint *>[5]; not modelled
-        unsigned int m_lCriticalGuySquads[3];           // 0x4FC RuffKing: cList<Activity::cSquadSpawnPoint *>; not modelled
+        // RuffKing's squad lists: std::list with the shared 4-byte allocator slot, 12 bytes each.
+        typedef std::list<Activity::cSquadSpawnPoint *, Fun_Runtime::cAllocator<Activity::cSquadSpawnPoint *> > tSquadSpawnPointList;
+        tSquadSpawnPointList m_lLevelBasedSquads[5];                    // 0x4C0
+        tSquadSpawnPointList m_lCriticalGuySquads;                      // 0x4FC
         bool m_bBackupHasDropped;                       // 0x508
         bool m_bProgressMessage;                        // 0x509
         bool m_bDayHasPassed;                           // 0x50A

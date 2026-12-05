@@ -38,6 +38,7 @@
 
 namespace Vehicle { class cHelicopter; }
 namespace ExplosionManager { class cExplosive; }
+namespace VFX { class cGlobalLight; }
 
 namespace Prop
 {
@@ -79,10 +80,14 @@ namespace Prop
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // CD2's cProp table 0x8200DFC8 has 341 primary slots, extending cNetDynamicBody's 314.
         // These slot indices are retained until the individual virtual names/signatures are recovered.
-        virtual void Breakoff(bool bForce); virtual void vf315(); virtual void vf316(); virtual void OnSpawnedAsFragment(cGameBase *pParent); virtual void vf318();
+        // Slot 316 is RuffKing's ForceSetVelocity(Fun_Runtime::OldVec3); CD2 0x82729C58 builds a vector and calls
+        // the body's velocity setter (slot 109).
+        virtual void Breakoff(bool bForce); virtual void vf315(); virtual void vf316(Fun_Runtime::OldVec3 v); virtual void OnSpawnedAsFragment(cGameBase *pParent); virtual void vf318();
         virtual void vf319(); virtual void vf320(); virtual void vf321(); virtual void vf322(); virtual void vf323();
         virtual void vf324(); virtual void vf325(); virtual void vf326(); virtual void vf327(); virtual void vf328();
-        virtual void vf329(); virtual bool vf330(); virtual void vf331(); virtual void vf332(); virtual void vf333();
+        // Slot 332 (CD2 0x827303E8) takes a node ID: it sends the network event cVehicle's vf381 sends, with 4 in
+        // place of its 3, for a valid node of an object with an ID.
+        virtual void vf329(); virtual bool vf330(); virtual void vf331(); virtual void vf332(unsigned char nNodeID); virtual void vf333();
         virtual void vf334(); virtual unsigned int RetInteractionAnimID() const; virtual void vf336(); virtual void vf337(); virtual void vf338();
         virtual void vf339(); virtual void vf340();
         class cPropPrototype : public PHYSICS::cDynamicBody::cDynamicBodyPrototype
@@ -125,7 +130,12 @@ namespace Prop
             // RuffKing's name and offset; cProp's ShouldHaveObjectPathPhantom (0x8272AA00) tests it.
             bool m_bHasPathPhantom;                         // 0x45A
         private:
-            unsigned char m_unmodelled45B[0x47A - 0x45B];
+            unsigned char m_unmodelled45B[0x45E - 0x45B];
+        public:
+            // RuffKing's name and offset; CD2's SetExplosive (0x8272BE98) passes it to cExplosive::Init.
+            unsigned char m_nExplosionLevel;                // 0x45E
+        private:
+            unsigned char m_unmodelled45F[0x47A - 0x45F];
         public:
             // RuffKing's name and offset; DoDynamicPropCoverInvalidation tests it.
             bool m_bCanAffectCover;                         // 0x47A
@@ -144,12 +154,19 @@ namespace Prop
                 CD2_OFFSET(cPropPrototype, m_nMotionType, 0x280)
                 CD2_OFFSET(cPropPrototype, m_bCanBreakApart, 0x458)
                 CD2_OFFSET(cPropPrototype, m_bHasPathPhantom, 0x45A)
+                CD2_OFFSET(cPropPrototype, m_nExplosionLevel, 0x45E)
                 CD2_OFFSET(cPropPrototype, m_bCanAffectCover, 0x47A))
         };
         // RuffKing's inline (its out-of-line copy 0x822E12E0).
         cPropPrototype *RetPropPrototype() { return static_cast<cPropPrototype *>(m_pPrototype); }
         // Reference name; CD2 broken-state callbacks call 0x8272AFE0 with eMT_DYNAMIC.
         void SetMotion(eMotionType);
+        // Descriptive name ours; CD2 0x8272BE98 creates the prop's explosive from the prototype level,
+        // or returns it to the explosion manager when false.
+        void SetExplosive(bool bSet);
+        // Descriptive name ours: CD2's cAUMission::OnMissionCriticalPropDetached (0x8245E4B0) reads the member directly
+        // at +0xA2C; this inline accessor compiles to the same load.
+        eMotionType RetMotionType() const { return m_nMotionType; }
     protected:
         // RuffKing's (out of line there); CD2 inlines it into the net-role overrides (0x827296A0).
         void DoDynamicPropCoverInvalidation()
@@ -177,7 +194,18 @@ namespace Prop
         unsigned char m_unknownA34[0xA95 - 0xA34];
         // CD2 RetName (0x8272C3E0) returns this+0xA79 through the +0x1C cScriptHost subobject (complete
         // offset 0xA95). RuffKing's cProp has no name field there; the extent is unknown, only the start.
-        char m_szName[0xB00 - 0xA95];
+        // The attached-light array at 0xAD0 (below) bounds it.
+        char m_szName[0xAD0 - 0xA95];
+        // CD2 vf140 (0x82729F20) and vf326 (0x8272B0D0) iterate five lights here and call SetAlphaPercent/SetMode.
+        VFX::cGlobalLight *m_apAttachedLights[5];        // 0xAD0
+        // Only null-tested by vf140/vf326, and zeroed by Init (0x827296C0); the pointee is not reached here.
+        void *m_pAttachedLightGroup;                    // 0xAE4
+        unsigned char m_unknownAE8[0xAF1 - 0xAE8];
+        // Descriptive name ours: CD2's Slot13 (0x82729CA8) sets it when it registers the prop as AI object type 10;
+        // LeavePhysicalState (0x8272A370), OnSpawnedAsFragment (0x8272AA20) and vf338 (0x8272B150) clear it before
+        // RemoveObjectTypeRegistration(10, this).
+        bool m_bRegisteredObjectType;                   // 0xAF1
+        unsigned char m_unknownAF2[0xB00 - 0xAF2];
         // Reference array, 0x70 bytes below RuffKing's +0xB70 in CD2.
         tAttachedEffect m_vAttachedEffects[6];
         // Reference order; CD2 constructor 0x82337808 initializes these pointer,
@@ -261,6 +289,21 @@ namespace Prop
         // Reference name/signature; CD2 0x8272C5A0 releases attached effects
         // whose turn-off flags overlap this mask.
         void UnAttachEffects(unsigned char nTurnOffFlags);
+        // Inline in CD2: EventTriggerEndFire (0x8272B858) expands this scan twice.
+        void UnAttachEffect(tAttachedVFXHandle *pHandle)
+        {
+            if (pHandle->m_pAttachedEffect)
+            {
+                for (int i = 0; i < 6; ++i)
+                {
+                    if (pHandle->m_pAttachedEffect->m_pInstance == m_vAttachedEffects[i].m_pInstance)
+                    {
+                        m_vAttachedEffects[i].Release();
+                        break;
+                    }
+                }
+            }
+        }
         virtual void vf127(); // 127: 0x8272BC10
         virtual void CreateHavokPhysics(); // 153: 0x8272ABE0
         virtual void DeleteHavokPhysics(); // 154: 0x8272AC18
@@ -280,7 +323,8 @@ namespace Prop
         virtual void vf217(); // 217: 0x82604F40
         virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); // 254: 0x8272AB30
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump); // 266: 0x821D1C58
-        virtual void vf280(); // 280: 0x8272C370
+        // The explosive's IsInDangerZone test against the prop's own position (cVehicle's copy is 0x826DA608).
+        virtual bool vf280(const Fun_Runtime::Vec3 &vecPos); // 280: 0x8272C370
         virtual void vf281(); // 281: 0x8221A208
         virtual void vf282(); // 282: 0x82457A88
         // RuffKing's name; CD2 0x8272A650 tests m_bAllowNetworking and vf330.
@@ -307,6 +351,9 @@ namespace Prop
             CD2_OFFSET(cProp, m_ColDamageListener, 0xA24)
             CD2_OFFSET(cProp, m_nMotionType, 0xA2C)
             CD2_OFFSET(cProp, m_pExplosive, 0xA30)
+            CD2_OFFSET(cProp, m_apAttachedLights, 0xAD0)
+            CD2_OFFSET(cProp, m_pAttachedLightGroup, 0xAE4)
+            CD2_OFFSET(cProp, m_bRegisteredObjectType, 0xAF1)
             CD2_OFFSET(cProp, m_vAttachedEffects, 0xB00)
             CD2_OFFSET(cProp, m_pBreakOffVFX, 0xDA0)
             CD2_OFFSET(cProp, m_pDestroyedVFX, 0xDA4)

@@ -9,3 +9,43 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
+#include "GameManagement/cTagParticipant.h"
+#include "GameManagement/cGameMode.h"
+#include "GameManagement/cTagGameModePrototype.h"
+#include "CHARACTER/cAgentTintProfile.h"
+
+namespace GameManagement
+{
+    void cTagParticipant::OnEndGame()
+    {
+        if (m_bCarryingOrb)
+        {
+            DestroyOrbVFX();
+            m_bCarryingOrb = false;
+        }
+        cGameModeParticipant::OnEndGame();
+    }
+
+    unsigned int cTagParticipant::RetParticipantColour() const
+    {
+        if (m_bCarryingOrb)
+            return static_cast<cTagGameModePrototype *>(RetGameMode()->m_pPrototype)->RetOrbCarrierMMColour();
+        return cGameModeParticipant::RetParticipantColour();
+    }
+
+    bool cTagParticipant::IsVisibleToLocalParticipant(cGameModeParticipant *pLocalParticipant) const
+    {
+        if (m_bCarryingOrb)
+            return true;
+        if (pLocalParticipant && static_cast<const cTagParticipant *>(pLocalParticipant)->m_bCarryingOrb)
+            return true;
+        return cGameModeParticipant::IsVisibleToLocalParticipant(pLocalParticipant);
+    }
+
+    _XMCOLOR cTagParticipant::CalcTintColour()
+    {
+        if (m_bCarryingOrb)
+            return CHARACTER::cAgentTintProfile::RetTintColour(CHARACTER::AT_ORB_CARRIER);
+        return cGameModeParticipant::CalcTintColour();
+    }
+}

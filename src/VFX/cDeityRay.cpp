@@ -6,6 +6,7 @@
 #include "rws/classfactory.h"
 #include "VFX/cDeityRay.h"
 #include "VFX/cDeityRayOccludeShader.h"
+#include "VFX/cShader.h"
 #include "cd2/memory.h"
 
 namespace VFX
@@ -136,5 +137,17 @@ namespace VFX
     RWS::CAttributeHandler *cDeityRay::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cDeityRay;
+    }
+
+    void cDeityRay::TermShaders()
+    {
+        delete m_pShader18;
+        delete m_pShader1C;
+        delete m_pShader20;
+        delete m_pShader24;
+        delete m_pShader28;
+        delete m_pShader2C;
+        D3DResource_Release(m_pTexture30);
+        D3DResource_Release(m_pTexture3C);
     }
 }

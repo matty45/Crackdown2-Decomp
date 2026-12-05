@@ -22,6 +22,9 @@ namespace ExplosionManager
     {
     public:
         virtual ~cExplosive();
+        // RuffKing's signature; CD2's cProp::SetExplosive (0x8272BE98) calls it at 0x8263F770.
+        bool Init(PHYSICS::cBody *pAttach, unsigned int nLevel, bool bLive,
+            cExplosionCallback *pCallback, bool bDeleteOnDetonation);
         // RuffKing's (out of line there); CD2 expands it into its callers.
         void SetLevel(unsigned int nLevel) { m_nLevel = nLevel; }
         unsigned int RetLevel() const { return m_nLevel; }
@@ -40,6 +43,9 @@ namespace ExplosionManager
             CD2_OFFSET(cExplosive, m_pCallback, 0xD0)
             CD2_OFFSET(cExplosive, m_nLevel, 0xD4))
     };
+
+    // CD2 0x823B8418: RuffKing's cExplosive::IsInDangerZone, out of line in an unscaffolded object. Address name ours.
+    bool Ext_823B8418(const cExplosive *pExplosive, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetPos);
 }
 
 #endif // EXPLOSIONMANAGER_CEXPLOSIVE_H

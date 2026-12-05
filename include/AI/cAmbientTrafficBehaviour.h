@@ -10,6 +10,8 @@
 
 namespace AI
 {
+    class cAIEventSubscription;
+
     class cAmbientTrafficBehaviour : public AI::NPCBehaviour
     {
     public:
@@ -39,6 +41,43 @@ namespace AI
         // Descriptive name is ours: CD2 0x824CD248 releases seven event
         // subscriptions, then unlinks this behaviour's two message registrations.
         void UnregisterEvents();
+
+        // CD2 constructor 0x824CCBE8 stores 1 (idle) here and clears the day/night flag.
+        enum eSubState
+        {
+            eSubNull = 0,
+            eSubIdle,
+            eSubDrivingTraffic,
+            eSubRagingOutsideOfCar,
+            eSubWandering,
+            eSubBackupWandering,
+            eSubTryingToGetBackIntoVehicle,
+            eSubBailForFlee,
+            eSubFlee,
+            eSubDriveFleeingDanger,
+            eDead,
+            eSubNumStates,
+        };
+
+        int m_eState;               // 0xC0 (constructor stores 1)
+        bool m_bIsNight;            // 0xC4 (HandleEvents: dawn clears, dusk sets)
+        unsigned int m_nInitialEdge; // 0xC8 (constructor stores -1)
+        unsigned char m_unmodelledCC[0xE4 - 0xCC]; // state timer and the vehicle safe pointer live here
+        cAIEventSubscription *m_pUnknownE4; // subscriptions UnregisterEvents releases
+        cAIEventSubscription *m_pUnknownE8;
+        cAIEventSubscription *m_pUnknownEC;
+        cAIEventSubscription *m_pUnknownF0;
+        unsigned char m_unmodelledF4[0x110 - 0xF4];
+        cAIEventSubscription *m_pUnknown110;
+        cAIEventSubscription *m_pUnknown114;
+        cAIEventSubscription *m_pUnknown118;
+        unsigned char m_unmodelled11C[0x140 - 0x11C];
+
+        CD2_LAYOUT_CHECKS(cAmbientTrafficBehaviour,
+            CD2_SIZE(cAmbientTrafficBehaviour, 0x140)
+            CD2_OFFSET(cAmbientTrafficBehaviour, m_bIsNight, 0xC4)
+            CD2_OFFSET(cAmbientTrafficBehaviour, m_pUnknownE4, 0xE4)
+            CD2_OFFSET(cAmbientTrafficBehaviour, m_pUnknown118, 0x118))
     };
 }
 

@@ -2,12 +2,15 @@
 #include "Equip/cCWSatchelCharge.h"
 #include "gom/object_prototype.h"
 #include "rws/attributes.h"
-// Equip::cProxMine (Crackdown 2): STAND-IN: constructor-confirmed base; remaining instance fields are not modelled.
+// Equip::cProxMine (Crackdown 2): STAND-IN: constructor-confirmed base; own fields from RuffKing at CD2's offsets.
 // StaticCreateClass (0x8261F960) builds cClass(0x13265, "cProxMine", 0xB10); 0xB10 is the size its registrar gives.
 #ifndef EQUIP_CPROXMINE_H
 #define EQUIP_CPROXMINE_H
 
 #include "fun_runtime/class.h"
+#include "fun_runtime/vec3.h"
+
+namespace VFX { class cGlobalLight; class cParticleEffectInstance; }
 
 namespace Equip
 {
@@ -58,7 +61,7 @@ namespace Equip
     public:
         // CD2 table 0x82123EF0 differs from cCWSatchelCharge at these inherited slots.
         virtual void Launched(cGameBase *pAttacker); // slot 406: 0x826202B8
-        virtual void vf413(); // slot 413: 0x82620EB0
+        virtual bool vf413(); // slot 413: 0x82620EB0 (CD2 returns false)
 
     public:
         // CD2 table 0x82123EF0 differs from cCWSatchelCharge at these inherited slots.
@@ -69,6 +72,33 @@ namespace Equip
         virtual void NowStuck(); // 432: 0x82620B58
         virtual void Unstick(); // 433: 0x82620DE8
         virtual void Reorient(const Fun_Runtime::Vec3 &, const Fun_Runtime::Vec3 &); // 436: 0x82621368
+        // RuffKing's helpers; CD2 expands both into Unstick (no out-of-line copy).
+        inline void ReleaseProxLight();
+        inline void ReleaseProxVFX();
+        inline void CreateProxVFX();
+        inline void UpdateProxVFX();
+        inline void CreateProxLight();
+        inline void UpdateProxLight();
+    private:
+        // RuffKing's order and names, 0xA0 lower in CD2 (constructor 0x8261FA00 stores each at these offsets).
+        VFX::cGlobalLight *m_pProxLight;            // 0xAE0
+        VFX::cParticleEffectInstance *m_pProxVFX;   // 0xAE4
+        float m_fAngle;                             // 0xAE8
+        float m_fCachedRadius;                      // 0xAEC
+        Fun_Runtime::Vec3 m_vCachedScale;           // 0xAF0
+        float m_fPrimeTimer;                        // 0xB00
+        unsigned char m_nFriendlyID;                // 0xB04, constructor 0x8261FA00 stores 0xFF
+        int m_nProxEffectID;                        // 0xB08
+        char m_nProxLightID;                        // 0xB0C
+        unsigned char m_unmodelledB0D[0xB10 - 0xB0D];
+        CD2_LAYOUT_CHECKS(cProxMine,
+            CD2_SIZE(cProxMine, 0xB10)
+            CD2_OFFSET(cProxMine, m_pProxLight, 0xAE0)
+            CD2_OFFSET(cProxMine, m_fAngle, 0xAE8)
+            CD2_OFFSET(cProxMine, m_vCachedScale, 0xAF0)
+            CD2_OFFSET(cProxMine, m_nFriendlyID, 0xB04)
+            CD2_OFFSET(cProxMine, m_nProxEffectID, 0xB08)
+            CD2_OFFSET(cProxMine, m_nProxLightID, 0xB0C))
     };
 }
 

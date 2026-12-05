@@ -281,6 +281,20 @@ namespace Prop
         GoToBrokenOffState();
     }
 
+    bool cHingedProp::vf167()
+    {
+        return !IsInBrokenOffState();
+    }
+
+    cHingedProp::cHingedPropPrototype::cHingedPropPrototype(const RWS::CAttributePacket &attr)
+        : cPivotBasedPropPrototype(attr)
+        , m_fMinAngle(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1)
+        , m_fMaxAngle(2.0f)
+        , m_RotFreeAtStart(false)
+        , m_bFlipHinge(false)
+    {
+    }
+
     Fun_Runtime::RetVal cHingedProp::cHingedPropPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
@@ -296,6 +310,12 @@ namespace Prop
     {
         cHingedProp *prop = static_cast<cHingedProp *>(machine);
         prop->CreateConstraint(true, static_cast<cHingedPropPrototype *>(prop->m_pPrototype)->m_fMaxAngle);
+    }
+
+    void cHingedProp::STATE_Rotating_Free::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
+    {
+        static_cast<cHingedProp *>(machine)->CreateConstraint(
+            false, Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0);
     }
 
     void cHingedProp::STATE_Rotating_Free::LeavePhysicalState(Fun_Runtime::cStateMachine *machine)

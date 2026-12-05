@@ -122,12 +122,19 @@ namespace GameRenderer
         cGameBase *m_pGameBase;                             // 0x4
         unsigned int m_nDirtyFlags;                         // 0x8
     private:
-        unsigned char m_unknownC[0x80 - 0xC];
+        unsigned char m_unknownC[0x68 - 0xC];
+    public:
+        // RuffKing's name, 0x20 above its 0x48 like m_LODClumps below; CD2 cProp::NotifyDetonation (0x8272BE40)
+        // stores 1.0 here when the prop detonates.
+        float m_fBurntFraction;                             // 0x68
+    private:
+        unsigned char m_unknown6C[0x80 - 0x6C];
     public:
         cClump m_LODClumps[2];                              // 0x80
 
         CD2_LAYOUT_CHECKS(cLODClump,
             CD2_OFFSET(cLODClump, m_nDirtyFlags, 0x8)
+            CD2_OFFSET(cLODClump, m_fBurntFraction, 0x68)
             CD2_OFFSET(cLODClump, m_LODClumps, 0x80))
     };
 }

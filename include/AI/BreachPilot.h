@@ -33,7 +33,7 @@ namespace AI
         virtual void vf98(); // slot 98: 0x824D6BE8
         virtual void vf105(); // slot 105: 0x824D2670
         virtual void vf106(); // slot 106: 0x824D1AC0
-        virtual void vf109(); // slot 109: 0x824D23D8
+        virtual void vf109(Fun_Runtime::OldVec3 const &); // slot 109: 0x824D23D8
         virtual void vf110(); // slot 110: 0x824D2298
         virtual void vf113(); // slot 113: 0x824D1A10
         virtual void vf114(); // slot 114: 0x824D1A30

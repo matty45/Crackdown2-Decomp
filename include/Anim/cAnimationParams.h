@@ -17,6 +17,8 @@ namespace Anim
         static const Fun_Runtime::cClass *ms_pcAnimationParamsClass;
         cAnimationParams();
         virtual ~cAnimationParams();
+        // CD2 0x824DFD90 (outside the scaffolded files): copies the ID and times, merging the option bits.
+        cAnimationParams &operator=(const cAnimationParams &);
     private:
         int m_nAnimID;
         float m_fPlayBackRate;

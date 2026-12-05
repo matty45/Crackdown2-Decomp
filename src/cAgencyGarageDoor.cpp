@@ -105,4 +105,13 @@ namespace unknown
     {
         return Ret_OK;
     }
+
+    // CD2 0x82735B48: the element loop of a vector of safe pointers. Descriptive name ours.
+    void DestroySafePointers(Fun_Runtime::cSafeDeletablePointerBase *first, Fun_Runtime::cSafeDeletablePointerBase *last)
+    {
+        Fun_Runtime::cSafeDeletablePointerBase *pEnd = last;
+        Fun_Runtime::cSafeDeletablePointerBase *pIt = first;
+        for (; pIt != pEnd; ++pIt)
+            pIt->~cSafeDeletablePointerBase();
+    }
 }

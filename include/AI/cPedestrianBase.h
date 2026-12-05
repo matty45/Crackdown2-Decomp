@@ -23,14 +23,17 @@ namespace VEHICLE_CONTROL { class cVehicleController; }
 
 namespace AI
 {
+    class cAIEventSubscription;
+
     class cPedestrianBase : public NPCBehaviour
     {
     public:
         // CD2 table 0x8200B1F8 has 111 primary slots. Names/signatures of these slots remain unrecovered.
-        virtual void vf96(); // primary slot 96
+        // Slot 96 takes the replicated state byte; slot 98/99 are RuffKing's EnterState/ExitState, which take the state.
+        virtual void vf96(unsigned char nState); // primary slot 96
         virtual void vf97(); // primary slot 97
-        virtual void vf98(); // primary slot 98
-        virtual void vf99(); // primary slot 99
+        virtual void vf98(char nState); // primary slot 98
+        virtual void vf99(char nState); // primary slot 99
         virtual void vf100(); // primary slot 100
         virtual void vf101(); // primary slot 101
         virtual void vf102(); // primary slot 102
@@ -38,7 +41,7 @@ namespace AI
         virtual void vf104(); // primary slot 104
         virtual void vf105(); // primary slot 105
         virtual void vf106(); // primary slot 106
-        virtual void vf107(); // primary slot 107
+        virtual float vf107(); // primary slot 107
         virtual void vf108(); // primary slot 108
         virtual void vf109(); // primary slot 109
         virtual void vf110(); // primary slot 110
@@ -65,9 +68,10 @@ namespace AI
     private:
         Fun_Runtime::cSafeDeletablePointer<Prop::cProp> m_pObjToHold;                        // 0xC4
         Fun_Runtime::cSafeDeletablePointer<VEHICLE_CONTROL::cVehicleController> m_pVehicle; // 0xD4
-        unsigned int m_nUnknownE4;                                                           // 0xE4
-        unsigned int m_nUnknownE8;                                                           // 0xE8
-        unsigned int m_nUnknownEC;                                                           // 0xEC
+        // EnterCold (0x824A9428) stores three SubscribeImmediate results here.
+        cAIEventSubscription *m_nUnknownE4;                                                 // 0xE4
+        cAIEventSubscription *m_nUnknownE8;                                                 // 0xE8
+        cAIEventSubscription *m_nUnknownEC;                                                 // 0xEC
         Fun_Runtime::Vec3 m_vReactionPoint;                                                  // 0xF0
         Fun_Runtime::Vec3 m_vVelocity;                                                       // 0x100
         unsigned int m_nInitialEdge;                                                         // 0x110
@@ -77,6 +81,15 @@ namespace AI
         bool m_bAmbEventHasObject;                                                           // 0x11D
         bool m_bDoReactions;                                                                 // 0x11E
         static const float m_fReactTimer;
+        // Set by daylight phase/dawn and dusk messages (HandleEvents 0x824A9310) and EnterCold 0x824A9428.
+        static bool m_bIsNight;
+
+    protected:
+        void EnterCold();
+        void ChangeState(char nState);
+        // CD2 0x824AAC68; RuffKing's name. CD2's second argument is the reaction position, not an instigator.
+        bool StartReaction(char nEndReactState, const Fun_Runtime::Vec3 &vReactionPos, int nReaction,
+                           unsigned int nReactionFlags, Fun_Runtime::Vec3 *pvReactionSourceVelocity);
 
     public:
         cPedestrianBase();
@@ -127,3 +140,4 @@ namespace AI
 }
 
 #endif
+

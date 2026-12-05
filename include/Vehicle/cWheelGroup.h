@@ -37,7 +37,7 @@ namespace Vehicle
         virtual void vf140();                                   // 140: 0x826E20E0
         virtual bool vf167();                                   // 167: 0x826E2238
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);                                   // 296: 0x826E2178
-        virtual void vf342();                                   // 342: 0x826AB2D0
+        virtual unsigned char RetNumWheels();                   // 342: 0x826AB2D0 (RuffKing's name)
         virtual void ProcessControls(float);                    // 461: 0x822EC9E0
         virtual void UpdateWheelModels(const hkTransform &, float);    // 462: 0x822BE878
         virtual void UpdateWheelInfo();                         // 463: 0x822E0F38

@@ -11,6 +11,7 @@
 #include "Vehicle/cWheelGroup.h"
 #include "Vehicle/cPintleMount.h"
 #include "gom/cPointOfInterest.h"
+#include "Havok/hkAabb.h"
 
 namespace Vehicle
 {
@@ -76,7 +77,8 @@ namespace Vehicle
         virtual void vf334();                                   // 334: 0x826B70C0
         virtual void vf340();                                   // 340: 0x826B7030
         virtual void vf341();                                   // 341: 0x826B1C48
-        virtual void vf365();                                   // 365: 0x826B6848
+        virtual void SetVehicleBlownUp(bool bState, cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker,
+            unsigned char nActivationType, bool bSpawningBlownUp); // 365: 0x826B6848
         // Reference name; CD2 0x826B6E70 forwards its boolean to both pintle cleanup calls.
         void TerminatePintleMounts(bool);
         virtual float RetNetworkDoorOpenCloseSpeed(unsigned char nSeatIdx);   // 373: 0x822AAD78
@@ -91,7 +93,7 @@ namespace Vehicle
         virtual void vf487();                                   // 487: 0x826B7100
         virtual void vf488();                                   // 488: 0x8228DAC0
         // Slots 489..494 are cCar's own virtuals; their bodies are not identified yet.
-        virtual void vf489(); virtual void vf490(); virtual void vf491(); virtual void vf492(); virtual void vf493();
+        virtual void vf489(); virtual void vf490(); virtual void vf491(); virtual tRenderableInfo vf492(); virtual void vf493();
         virtual void vf494();
         virtual void ReplicateInitialFields();                  // cReplicatedClass 8: 0x826B6A40
         virtual void ReplicateFields();                         // cReplicatedClass 9: 0x826B6AC0
@@ -100,7 +102,11 @@ namespace Vehicle
     private:
         // CD2 0x826B6E70 starts here and advances by cPintleMount's 0x150-byte stride twice.
         cPintleMount m_aPintleMounts[2];
-        unsigned char m_unmodelled2CD0[0x2D60 - 0x2CD0];
+        unsigned char m_unmodelled2CD0[0x2D40 - 0x2CD0];
+    protected:
+        // CD2 0x826B4768 (cBody slot 174) copies these 32 bytes to its hkAabb argument with two vectors.
+        hkAabb m_localAABB;                             // 0x2D40
+    private:
         // CD2 0x8230E310 (slot 123) returns this byte; the array's stride 0x30 and base 0x2D70 are
         // CD2 0x826B7540's. The element count is RuffKing's for this point-of-interest array.
         unsigned char m_nPoiCount;                      // 0x2D60
@@ -111,6 +117,7 @@ namespace Vehicle
         CD2_LAYOUT_CHECKS(cCar,
             CD2_SIZE(cCar, 0x3070)
             CD2_OFFSET(cCar, m_aPintleMounts, 0x2A30)
+            CD2_OFFSET(cCar, m_localAABB, 0x2D40)
             CD2_OFFSET(cCar, m_nPoiCount, 0x2D60)
             CD2_OFFSET(cCar, m_aPointsOfInterest, 0x2D70))
     };

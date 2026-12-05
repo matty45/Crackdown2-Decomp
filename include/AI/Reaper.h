@@ -7,6 +7,7 @@
 #include "fun_runtime/class.h"
 #include "fun_runtime/mtx.h"
 #include "rws/attributes.h"
+#include "CHARACTER/cActionDataReaperJump.h"
 
 namespace AI
 {
@@ -28,6 +29,22 @@ namespace AI
             eState_PropThrow = 25,
             eState_PropAttack = 26,
             eState_ReaperTotal = 27
+        };
+
+        // RuffKing/Burn's attack kinds; UpdateNextAttackTime takes one of them.
+        enum eReaperAttack
+        {
+            eReaperAttack_PropThrow = 0,
+            eReaperAttack_AcidLob,
+            eReaperAttack_Barge,
+            eReaperAttack_JumpBomb,
+            eReaperAttack_JumpSlash,
+            eReaperAttack_JumpAcid,
+            eReaperAttack_AcidFire,
+            eReaperAttack_Rush,
+            eReaperAttack_H2H,
+            eReaperAttack_Beacon,
+            eReaperAttack_Total,
         };
 
         // CD2 table 0x82109970 has 179 primary slots, as FreakBase's: Reaper's CEventHandler table (its first word the
@@ -78,8 +95,24 @@ namespace AI
             unsigned int m_nAcidShotsInBurst;       // 0x1C4
             float m_fAcidSpreadAtTarget;            // 0x1C8
             float m_fAcidSpreadInSpeed;             // 0x1CC
-            // RuffKing/Burn's tFreakAttackAnimData arrays and attack counts (0x1D0..0x363) are not modelled yet.
-            unsigned char m_unmodelled1D0[0x370 - 0x1D0];
+            // RuffKing/Burn's attack data and counts; CD2's state helpers copy these entries.
+            tFreakAttackAnimData m_GroundAttackData[4];     // 0x1D0
+            tFreakAttackAnimData m_BeaconAttackData[4];     // 0x220
+            tFreakAttackAnimData m_StandingAttackData[6];   // 0x270
+            tFreakAttackAnimData m_AlertedData[4];          // 0x2E8
+            tFreakAttackAnimData m_RushAttackData[1];       // 0x338
+            tFreakAttackAnimData m_LookUpData[1];           // 0x34C
+            const unsigned char m_nGroundAttackCount;       // 0x360
+            const unsigned char m_nBeaconAttackCount;       // 0x361
+            const unsigned char m_nStandingAttackCount;     // 0x362
+            const unsigned char m_nAlertedCount;            // 0x363
+            unsigned char m_unmodelled364[0x370 - 0x364];
+
+            // RuffKing's inline; CD2 inlines it into STATE_Enter_Alerted (0x824B3150).
+            const tFreakAttackAnimData &RetRandomAlertedAnim() const
+            {
+                return RetRandomAttack(m_AlertedData, m_nAlertedCount);
+            }
 
             CD2_LAYOUT_CHECKS(ReaperPrototype,
                 CD2_SIZE(ReaperPrototype, 0x370)
@@ -87,7 +120,11 @@ namespace AI
                 CD2_OFFSET(ReaperPrototype, m_fAtkMinDelay, 0xD0)
                 CD2_OFFSET(ReaperPrototype, m_bAtkEnabled, 0x1A4)
                 CD2_OFFSET(ReaperPrototype, m_bCanJump, 0x1B8)
-                CD2_OFFSET(ReaperPrototype, m_fAcidSpreadInSpeed, 0x1CC))
+                CD2_OFFSET(ReaperPrototype, m_fAcidSpreadInSpeed, 0x1CC)
+                CD2_OFFSET(ReaperPrototype, m_AlertedData, 0x2E8)
+                CD2_OFFSET(ReaperPrototype, m_RushAttackData, 0x338)
+                CD2_OFFSET(ReaperPrototype, m_LookUpData, 0x34C)
+                CD2_OFFSET(ReaperPrototype, m_nAlertedCount, 0x363))
         };
 
         virtual const Fun_Runtime::cClass &RetClass() const;
@@ -144,13 +181,42 @@ namespace AI
         void STATE_Enter_FiringAcid();
         void STATE_Update_FiringAcid(float);
         void STATE_AnimEvent_FiringAcid(unsigned char nType, int nBaseState, short nEventID);
+        void STATE_Update_JumpLaunch(float fDeltaTime);
         void STATE_Exit_PropPickup();
+        // Burn's; CD2 0x824B4B90 throws the carried prop or resumes chasing/idle.
+        void STATE_Enter_PropThrow();
+        // Burn's; CD2 0x824B3620 follows the target and chooses chasing or firing acid.
+        void STATE_Update_Tracking(float fDeltaTime);
         bool TryExecuteAttack();
+        // Burn's; CD2 0x824B5E68 schedules the attack's minimum delay in game-time milliseconds.
+        void UpdateNextAttackTime(eReaperAttack attack);
+        // RuffKing/Burn's; CD2 0x824B5F40 staggers all ten attack times within their minimum delays.
+        void RandomiseNextAttackTimes();
         void FireAcidAtTarget();
+        // Burn's; CD2 0x824B6718 launches the reaper at a point with the selected jump kind. The call sites pass the
+        // returned Vec3 straight through (CD2's callers keep the hidden-return address in the argument register), so
+        // the point is taken by value.
+        void JumpToPoint(Fun_Runtime::Vec3 point, CHARACTER::eReaperJumpType type, bool bDropPointToGround,
+                         bool bSnapToLandingPoint);
         bool HasLoSToTarget();
+        // Burn's; CD2 0x824B7488 re-targets the previous target before entering PropThrow.
+        void OnPickedUpObject();
+        // Burn's; CD2 0x824B6B18 handles the jump character events.
+        void OnJumpCEvent(unsigned char eEvent);
+        // Burn's; CD2 0x824B7F78 returns the pickup target's position raised half a unit.
+        Fun_Runtime::Vec3 RetPickupTargetPosition() const;
         // Burn's attack helpers: each enters its state after facing the target.
         bool TryHand2Hand(CHARACTER::cCharacter &target);
         bool TryAcidFire(CHARACTER::cCharacter &target);
+        // Burn's; CD2 0x824B6048 / 0x824B6118 start a slash or bomb jump at the target's script position.
+        bool TryJumpSlash(CHARACTER::cCharacter &target);
+        bool TryJumpBomb(CHARACTER::cCharacter &target);
+        // Burn's; CD2 0x824B6390 enters Barge only while closing on the target and the local player is not busy.
+        bool TryBarge(CHARACTER::cCharacter &target);
+        // Burn's; CD2 0x824B6490 enters RushAttack when the target is moving fast enough and faces this freak.
+        bool TryRushAttack(CHARACTER::cCharacter &target);
+        // Burn's; CD2 0x824B6400 lobs acid only at a grounded target.
+        bool TryAcidLob(CHARACTER::cCharacter &target);
         // CD2's constructor (0x824B27E0) initializes these at the offsets shown; the member names and order are
         // RuffKing/Burn's, whose Reaper layout agrees with CD2's code.
         unsigned int m_nNextAtkTimes[10];               // 0x120 (memset 0x28)

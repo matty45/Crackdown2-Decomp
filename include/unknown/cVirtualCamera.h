@@ -10,11 +10,36 @@
 #include "fun_runtime/class.h"
 #include "gom/game_base.h"
 #include "GDb/cDebugPageHandler.h"
+#include "fun_runtime/vec3.h"
 
 namespace PLAYER { class cPlayer; }
+namespace Cam { class cCameraManager; }
 
 namespace unknown
 {
+    class cVirtualCamera;
+    // A frustum plane, 0x30 bytes: CD2's frustum test (0x825370B8) reads a normal at +0 and a
+    // signed distance at +0x10 from each of six 0x30-byte entries. The type and names are ours.
+    class cCameraPlane
+    {
+    public:
+        Fun_Runtime::OldVec3 m_vNormal;
+        float m_fDistance;
+        unsigned char m_unmodelled14[0x30 - 0x14];
+        CD2_LAYOUT_CHECKS(cCameraPlane, CD2_SIZE(cCameraPlane, 0x30)
+            CD2_OFFSET(cCameraPlane, m_vNormal, 0x0)
+            CD2_OFFSET(cCameraPlane, m_fDistance, 0x10))
+    };
+    // A bounding sphere: centre at +0 and radius at +0x10. CD2's frustum test and its caller
+    // 0x82531960 build it on the stack. The type and names are ours.
+    class cCameraSphere
+    {
+    public:
+        Fun_Runtime::OldVec3 m_vCenter;
+        float m_fRadius;
+        CD2_LAYOUT_CHECKS(cCameraSphere, CD2_SIZE(cCameraSphere, 0x14)
+            CD2_OFFSET(cCameraSphere, m_fRadius, 0x10))
+    };
     // Names ours, from CD2's console command "toggleh2hcamera" (0x82227BD0).
     // The shared switch at 0x830A3042 is initially true and read by camera updates.
     extern bool g_bH2HCameraEnabled;
@@ -25,6 +50,8 @@ namespace unknown
     void FixedTrackingCamera(void *, wchar_t *);
     void SatelliteCamera(void *, wchar_t *);
     void FlyCamera(void *, wchar_t *);
+    // CD2 0x82534300: console handler toggling the debug camera activity volume. Name ours.
+    void ToggleDebugCameraVolume(void *, wchar_t *);
     void ToggleCameraSmoothing(void *, wchar_t *);
     void ToggleH2HCamera(void *, wchar_t *);
     // CD2 0x82534858: toggles one camera byte. Both the function and the field names are ours.
@@ -38,8 +65,22 @@ namespace unknown
     void SetCameraParams(void *, wchar_t *);
     // CD2 0x8220F410: hands the camera selected at CD2 0x825343A8 to its owner. Name ours.
     void ActivateCamera(class cVirtualCamera *);
+    // CD2 0x8252E088: direction to pitch/yaw in degrees. Name ours.
+    void CalcDirectionAngles(const Fun_Runtime::Vec3 &, const Fun_Runtime::Vec3 &, float *, float *);
+
     // CD2 0x825343A8: passes the camera following the local player. Name ours.
     void SelectLocalPlayerCamera();
+    // CD2 0x82534550: console handler that moves the fly camera to the local player's second control. Name ours.
+    void ToggleSecondControlFlyCamera(void *, wchar_t *);
+    // CD2 0x82534698: companion handler that also resets both cameras' debug volumes. Name ours.
+    void SetSecondControlFlyCamera(void *, wchar_t *);
+    // CD2 0x8252E760: rebuilds a camera from a matrix. The name is ours; the body is still open.
+    void SetCameraFromMatrix(cVirtualCamera *, const Fun_Runtime::Mtx *, bool);
+    // CD2 0x82388AC0: camera-manager reset helper outside the scaffolded files.
+    void Ext_82388AC0();
+    // CD2 0x83800A7E / 0x83800A7C: fly-camera and second-control flags. Descriptive names ours.
+    extern bool g_bFlyCameraActive;
+    extern bool g_bCameraControlActive;
 
     class cVirtualCamera : public cGameBase, public GDb::cDebugPageHandler
     {
@@ -52,6 +93,10 @@ namespace unknown
         };
         // CD2 0x8252DB88 changes mode through 0x823632D0, then resets mode flags.
         void ChangeMode(eCameraMode);
+        // CD2 0x8252E910: applies the stored mode, then flags the local player's camera state. Name ours.
+        void ApplyCameraMode();
+        // CD2 0x8252D5C0: stores the flag at 0x352 and rebuilds the debug camera volume. Descriptive name ours.
+        void SetDebugVolume(bool);
         cVirtualCamera(); // CD2 0x8230C710, out of line
         void ToggleByte4E5();
         // CD2 0x8252CDD0: cScriptHost slot 1; descriptive method name is ours.
@@ -63,28 +108,55 @@ namespace unknown
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // CD2 0x8252D5A8: first virtual after cGameBase's 141 slots (primary slot 141). Name ours.
         virtual void vf141();
+        // CD2 0x825370B8: bounding-sphere versus the six frustum planes; 2 inside, 1 crossing, 0 outside.
+        // The name is ours.
+        int TestFrustum(const cCameraSphere &) const;
         // CD2 0x82537168: blends a distance output from the camera range at the given distance.
         // Descriptive name ours; the fields it touches are unrecovered (their names ours).
         void UpdateDistanceScale(float amount, float distance);
+        // CD2 0x825304D8: the followed player's post-transform fighting skill, as a 0-based index.
+        // The step from 1..5 to 0..4 and the skill slot are CD2's; the descriptive name is ours.
+        char RetTargetFightingSkillIndex() const;
         // Inlined into the free console handler at CD2 0x82534858.
         void ToggleFlag() { m_byteCC0 = !m_byteCC0; }
-        // CD2 0x825371F0: rebuilds the camera basis vectors; called by SetCameraParams. Name ours.
+        // The camera mode word; cPlayer::IsCameraCutActive reads it (CD2 0x82725AA8). Name ours.
+        int RetCameraMode() const { return m_word7BC; }
+        // CD2 0x8252C628 / 0x8252C678 read these two fields directly; accessor names ours.
+        unsigned char RetInUseFlag() const { return m_byte350; }
+        PLAYER::cPlayer *RetTargetPlayer() const { return m_pTarget370; }
+        // CD2 0x82723CD0 (cPlayer::UpdateCameraMode) tests this against 3 before using RetCameraMode(). Name ours.
+        int RetCameraState() const { return m_word7B4; }
+        // CD2 0x825371F0: copies one camera vector and draws three random shake offsets; called by
+        // SetCameraParams. Name ours.
         void InitCameraBasis();
         // The console handler at CD2 0x825348A0 stores the parsed parameters directly.
         friend void SetCameraParams(void *, wchar_t *);
         friend void SelectLocalPlayerCamera();
+        friend void ToggleDebugCameraVolume(void *, wchar_t *);
+        friend void ToggleSecondControlFlyCamera(void *, wchar_t *);
+        friend void SetSecondControlFlyCamera(void *, wchar_t *);
+        friend bool ToggleFlyCameraMode();
+        // CD2 0x8252C678 reads the followed-player pointer directly (null test compiles unsigned).
+        friend class Cam::cCameraManager;
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static const Fun_Runtime::cClass *ms_pcVirtualCameraClass;
         static Fun_Runtime::cClass &StaticCreateClass();
     private:
         unsigned char m_byte124;                    // 0x124, cleared by vf141
-        unsigned char m_unmodelled125[0x350 - 0x125];
+        unsigned char m_unmodelled125[0x130 - 0x125];
+        // CD2 0x825370B8 tests a point against six 0x30-byte planes starting here.
+        cCameraPlane m_aFrustumPlanes[6]; // 0x130
+        unsigned char m_unmodelled250[0x350 - 0x250];
         unsigned char m_byte350;                    // 0x350, camera-in-use flag read by SelectLocalPlayerCamera
-        unsigned char m_unmodelled351[0x370 - 0x351];
+        unsigned char m_unmodelled351[0x352 - 0x351];
+        unsigned char m_byte352;                    // 0x352, debug camera activity volume toggled by 0x82534300
+        unsigned char m_unmodelled353[0x370 - 0x353];
         PLAYER::cPlayer *m_pTarget370;              // 0x370, followed player read by SelectLocalPlayerCamera
         unsigned char m_unmodelled374[0x4E5 - 0x374];
         unsigned char m_byte4E5;                    // 0x4E5
-        unsigned char m_unmodelled4E6[0x7BC - 0x4E6];
+        unsigned char m_unmodelled4E6[0x7B4 - 0x4E6];
+        int m_word7B4;                               // 0x7B4, tested by 0x8252E910
+        unsigned char m_unmodelled7B8[0x7BC - 0x7B8];
         int m_word7BC;                              // 0x7BC, camera mode (0x11 = fixed in UpdateDistanceScale)
         unsigned char m_unmodelled7C0[0x7C4 - 0x7C0];
         int m_word7C4;                              // 0x7C4, set to 2 by vf141
@@ -96,9 +168,16 @@ namespace unknown
         float m_f834;                               // 0x834, console-set camera parameter
         float m_f838;                               // 0x838, console-set camera parameter
         float m_f83C;                               // 0x83C, initialised when it is zero
-        unsigned char m_unmodelled840[0x870 - 0x840];
+        Fun_Runtime::Vec3 m_v840;                   // 0x840, copied to m_v850 by InitCameraBasis
+        Fun_Runtime::Vec3 m_v850;                   // 0x850
+        float m_f860;                               // 0x860, random shake offset (InitCameraBasis)
+        float m_f864;                               // 0x864
+        float m_f868;                               // 0x868
+        unsigned char m_unmodelled86C[0x870 - 0x86C];
         int m_word870;                              // 0x870, cleared by SetCameraParams
-        unsigned char m_unmodelled874[0x880 - 0x874];
+        float m_f874;                               // 0x874, view-plane offset scaled by the up row
+        float m_f878;                               // 0x878, view-plane offset scaled by the right row
+        unsigned char m_unmodelled87C[0x880 - 0x87C];
         float m_f880;                               // 0x880, blend range outside the fixed mode
         unsigned char m_unmodelled884[0x888 - 0x884];
         float m_f888;                               // 0x888, near blend scale
@@ -106,14 +185,19 @@ namespace unknown
         float m_f890;                               // 0x890, blend threshold distance
         unsigned char m_unmodelled894[0x8A4 - 0x894];
         float m_f8A4;                               // 0x8A4, blend range in the fixed mode
-        unsigned char m_unmodelled8A8[0xCC0 - 0x8A8];
+        unsigned char m_unmodelled8A8[0x9D0 - 0x8A8];
+        int m_word9D0;                               // 0x9D0, camera mode applied by 0x8252E910 (name ours)
+        unsigned char m_unmodelled9D4[0xCC0 - 0x9D4];
         unsigned char m_byteCC0;                    // 0xCC0, toggled by ToggleCameraFlag
         unsigned char m_unmodelledCC1[0xF10 - 0xCC1];
         CD2_LAYOUT_CHECKS(cVirtualCamera, CD2_SIZE(cVirtualCamera, 0xF10)
             CD2_OFFSET(cVirtualCamera, m_byte124, 0x124)
+            CD2_OFFSET(cVirtualCamera, m_aFrustumPlanes, 0x130)
             CD2_OFFSET(cVirtualCamera, m_byte350, 0x350)
+            CD2_OFFSET(cVirtualCamera, m_byte352, 0x352)
             CD2_OFFSET(cVirtualCamera, m_pTarget370, 0x370)
             CD2_OFFSET(cVirtualCamera, m_byte4E5, 0x4E5)
+            CD2_OFFSET(cVirtualCamera, m_word7B4, 0x7B4)
             CD2_OFFSET(cVirtualCamera, m_word7BC, 0x7BC)
             CD2_OFFSET(cVirtualCamera, m_word7C4, 0x7C4)
             CD2_OFFSET(cVirtualCamera, m_f824, 0x824)
@@ -123,8 +207,16 @@ namespace unknown
             CD2_OFFSET(cVirtualCamera, m_f834, 0x834)
             CD2_OFFSET(cVirtualCamera, m_f838, 0x838)
             CD2_OFFSET(cVirtualCamera, m_f83C, 0x83C)
+            CD2_OFFSET(cVirtualCamera, m_v840, 0x840)
+            CD2_OFFSET(cVirtualCamera, m_v850, 0x850)
+            CD2_OFFSET(cVirtualCamera, m_f860, 0x860)
+            CD2_OFFSET(cVirtualCamera, m_f864, 0x864)
+            CD2_OFFSET(cVirtualCamera, m_f868, 0x868)
             CD2_OFFSET(cVirtualCamera, m_word870, 0x870)
+            CD2_OFFSET(cVirtualCamera, m_word9D0, 0x9D0)
             CD2_OFFSET(cVirtualCamera, m_f880, 0x880)
+            CD2_OFFSET(cVirtualCamera, m_f874, 0x874)
+            CD2_OFFSET(cVirtualCamera, m_f878, 0x878)
             CD2_OFFSET(cVirtualCamera, m_f888, 0x888)
             CD2_OFFSET(cVirtualCamera, m_f88C, 0x88C)
             CD2_OFFSET(cVirtualCamera, m_f890, 0x890)

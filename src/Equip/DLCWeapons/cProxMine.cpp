@@ -25,6 +25,9 @@
 #include "gom/proto_registrar.h"
 #include "rws/classfactory.h"
 #include "Equip/cProxMine.h"
+#include "VFX/cGlobalLightManager.h"
+#include "Prop/cTurretBase.h"
+#include "VFX/cParticleEffectInstance.h"
 #include "cd2/memory.h"
 
 namespace Equip
@@ -78,6 +81,62 @@ namespace Equip
         if (memory)
             return new (memory) cProxMine;
         return 0;
+    }
+
+    __forceinline void cProxMine::ReleaseProxLight()
+    {
+        if (m_pProxLight)
+            VFX::cGlobalLightManager::ReturnLight(&m_pProxLight);
+    }
+
+    __forceinline void cProxMine::ReleaseProxVFX()
+    {
+        if (m_pProxVFX)
+        {
+            m_pProxVFX->FadeOut(0.2f, true);
+            m_pProxVFX->SetAsOrphan();
+            m_pProxVFX->Release();
+            m_pProxVFX = 0;
+        }
+    }
+
+    void cProxMine::ReplicateInitialFields()
+    {
+        cCWSatchelCharge::ReplicateInitialFields();
+        _AllocateUInt8(m_nFriendlyID, 0x1F,
+            static_cast<sReplicatedField::etReplicatedFieldState>(
+                sReplicatedField::WriteFastOnChange | sReplicatedField::WriteReliable));
+    }
+
+    void cProxMine::ReplicateFields()
+    {
+        cCWSatchelCharge::ReplicateFields();
+        ReplicateUInt8(&m_nFriendlyID, 0x1F);
+    }
+
+    void cProxMine::Unstick()
+    {
+        cCWSatchelCharge::Unstick();
+        ReleaseProxLight();
+        ReleaseProxVFX();
+    }
+
+    Fun_Runtime::RetVal cProxMine::Term()
+    {
+        RemoveObjectTypeRegistration(0x24, this);
+        ReleaseProxLight();
+        ReleaseProxVFX();
+        return cCWSatchelCharge::Term();
+    }
+
+    bool cProxMine::vf413()
+    {
+        if (!m_bStuck)
+        {
+            Reorient(Fun_Runtime::YAxis, RetScriptPosition());
+            NowStuck();
+        }
+        return false;
     }
 
     // CD2 keeps this forwarding override as a tail call to the satchel implementation.

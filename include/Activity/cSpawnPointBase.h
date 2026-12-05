@@ -51,6 +51,26 @@ namespace Activity
         // the quaternion from the supplied matrix. HandleSystemCommands calls it.
         void SetTransform(const Fun_Runtime::Mtx &);
         cNonGameBase *RetSpawnedObject() const { return m_pSpawned; }
+        // Descriptive name (ours): the member-read test CD2 compiles in cSquadSpawnPoint::IsSquadTargetCompulsory.
+        bool HasSpawnedObject() const { return m_pSpawned != 0; }
+        // Reference name (RuffKing); bit 0 of m_nStatusBitfield. LinkToCore passes false, which CD2 compiles to the
+        // bare clear.
+        void SetInPlay(bool bInPlay)
+        {
+            if (bInPlay)
+                m_nStatusBitfield |= 1;
+            else
+                m_nStatusBitfield &= ~1;
+        }
+        // RuffKing's SetDamaged; CD2's cProp::vf338 (0x8272B150) and vf340 (0x8272B920)
+        // expand bit 7 of m_nStatusBitfield for the true case.
+        void SetDamaged(bool bDamaged)
+        {
+            if (bDamaged)
+                m_nStatusBitfield |= 0x80;
+            else
+                m_nStatusBitfield &= ~0x80;
+        }
 
     protected:
         virtual void HandleSystemCommands(const RWS::CAttributePacket &);

@@ -22,7 +22,9 @@
 #include "fun_runtime/vec3.h"
 #include "cd2/layout.h"
 namespace Anim { class cAnimationProfile; }
-namespace RPG { class cExplosivesSkillProfile; }
+namespace RPG { class cExplosivesSkillProfile; class cSkillSet; }
+namespace PLAYER { class cPlayer; }
+namespace AI { class cAiPlayer; }
 
 namespace CHARACTER
 {
@@ -36,7 +38,10 @@ namespace CHARACTER
         static const Fun_Runtime::cClass *ms_pcCharacterClass;
         static Fun_Runtime::cClass &StaticCreateClass();
     private:
-        unsigned char m_unmodelled11F8[0x1524 - 0x11F8];
+        unsigned char m_unmodelled11F8[0x1520 - 0x11F8];
+    public:
+        // RuffKing's m_pController: FreakBase::OnHeardSuspiciousSound (0x824ADBF0) passes it to IsEnemy and reads +0xAD.
+        cCharacterInterface *m_pController;     // 0x1520
     protected:
         TGT::cTargeting *m_pTargeting;          // 0x1524
     private:
@@ -47,7 +52,9 @@ namespace CHARACTER
         unsigned char m_eLODLevel;              // 0x2812
     private:
         unsigned char m_pad2813[0x2815 - 0x2813];
-        // CD2 script getters 0x825430B0/0x825430C0 read bits 5/4. Byte name is ours.
+    public:
+        // CD2 script getters 0x825430B0/0x825430C0 read bits 5/4. Byte name is ours. Public because
+        // cPlayer::vf69 (0x827240B8) sets bit 0x80 through the character pointer.
         unsigned char m_flags2815;
         unsigned char m_pad2816[0x2CC0 - 0x2816];
 
@@ -126,6 +133,8 @@ namespace CHARACTER
         // calls RetTarget in both.
         Fun_Runtime::cScriptHost *RetTargetScriptHost() { return m_pTargeting->RetTargetScriptHost(); }
         cGameBase *RetTarget() { return m_pTargeting->RetTarget(); }
+        // RuffKing/Burn name it; CD2 0x82546808 returns m_pController when it IsA AI::cAiPlayer.
+        AI::cAiPlayer *RetAiPlayer() const;
 
         // Inherited slots where CD2's table (0x821130C8) holds an address cCharacterMotion's (0x8200FA90) does not; names
         // and signatures are the bases'.
@@ -236,7 +245,7 @@ namespace CHARACTER
         virtual void vf367();
         virtual void vf368();
         virtual void vf369();
-        virtual void vf370();
+        virtual void SetCharacterState(int); // CD2 primary slot 370 (RuffKing: SetCharacterState(__int32))
         virtual unsigned int RetCharacterState(); // CD2 primary slot 371
         virtual void vf372();
         virtual void vf373();
@@ -247,7 +256,9 @@ namespace CHARACTER
         virtual void vf376();
         virtual void vf377();
         virtual void vf378();
-        virtual void vf379();
+        // RuffKing's slot order between SetCharacterStateProfileFromIndex and RetActualSkill.
+        // CD2 0x822EDE50 returns the skill set; 0x825304D8 reads its post-transform skill byte.
+        virtual RPG::cSkillSet *RetSkillSet();
         // Burn's RetActualSkill immediately precedes RetSkill; CD2 player override is 0x82539078.
         virtual char RetActualSkill(unsigned int skill) const;
         virtual char RetSkill(unsigned int skill) const;
@@ -270,7 +281,7 @@ namespace CHARACTER
         virtual unsigned char RetStrengthLevel() const;
         virtual void vf396();
         virtual unsigned char RetFirearmsLevel() const;
-        virtual void vf398();
+        virtual bool vf398();
         virtual void vf399();
         virtual void vf400();
         virtual void vf401();
@@ -337,6 +348,7 @@ namespace CHARACTER
         CD2_LAYOUT_CHECKS(cCharacter,
             CD2_SIZE(cCharacter, 0x2CC0)
             CD2_OFFSET(cCharacter, m_nObjectID, 0x548)
+            CD2_OFFSET(cCharacter, m_pController, 0x1520)
             CD2_OFFSET(cCharacter, m_pTargeting, 0x1524)
             CD2_OFFSET(cCharacter, m_ActionManager, 0x1530)
             CD2_OFFSET(cCharacter, m_eLODLevel, 0x2812)

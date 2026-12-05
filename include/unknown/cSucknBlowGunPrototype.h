@@ -4,6 +4,7 @@
 #ifndef CD2_UNKNOWN_CSUCKNBLOWGUNPROTOTYPE_H
 #define CD2_UNKNOWN_CSUCKNBLOWGUNPROTOTYPE_H
 #include "Equip/cCWWeapon.h"
+#include "fun_runtime/vec3.h"
 namespace unknown
 {
     class cSucknBlowGunPrototype : public Equip::cCWWeapon::cCWWeaponPrototype
@@ -15,12 +16,20 @@ namespace unknown
     protected:
         friend class cSucknBlowGun;
         // CD2 0x82638810 reads the float at +0x490; the name is ours.
-        unsigned char m_unmodelled3E0[0x490 - 0x3E0];
+        unsigned char m_unmodelled3E0[0x460 - 0x3E0];
+        // CD2's constructor stores a zero vector here (a vector store from ZeroVec) and 0x82638FD8 passes
+        // its address to the matrix translation helper; the name is ours.
+        Fun_Runtime::Vec3 m_vRawOffset;   // 0x460
+        unsigned char m_unmodelled470[0x48C - 0x470];
+        // CD2 0x826369B0 compares a body's mass (float) against this. Name ours.
+        float m_fTargetMassThreshold;   // 0x48C
         float m_fAttackRange;   // 0x490
         unsigned char m_unmodelled494[0x4B0 - 0x494];
 
         CD2_LAYOUT_CHECKS(cSucknBlowGunPrototype,
             CD2_SIZE(cSucknBlowGunPrototype, 0x4B0)
+            CD2_OFFSET(cSucknBlowGunPrototype, m_vRawOffset, 0x460)
+            CD2_OFFSET(cSucknBlowGunPrototype, m_fTargetMassThreshold, 0x48C)
             CD2_OFFSET(cSucknBlowGunPrototype, m_fAttackRange, 0x490))
     };
 }

@@ -13,6 +13,8 @@ namespace PHYSICS
         cStaticBody();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static Fun_Runtime::cClass &StaticCreateClass();
+        // CD2 initializer 0x82FE02D8 stores StaticCreateClass() here; 0x826369B0 tests it. Name is the reference member.
+        static const Fun_Runtime::cClass *ms_pcStaticBodyClass;
     protected:
         // RuffKing name/type (0x290 there; Burn 0x200): CD2 0x8268AF20 clears it, 0x82808D38 stores GetResource().
         PHYSICS::cColData *m_pCollisionData; // 0x250
@@ -23,3 +25,4 @@ namespace PHYSICS
     };
 }
 #endif
+

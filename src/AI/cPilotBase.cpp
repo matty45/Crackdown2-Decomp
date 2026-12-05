@@ -13,12 +13,42 @@
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
+#include "AI/cAiPlayer.h"
+#include "AI/cAIEventManager.h"
+#include "rws/time.h"
+#include "Trigger/cTriggerManager.h"
 
 namespace AI
 {
     const Fun_Runtime::cClass *cPilotBase::ms_pcPilotBaseClass = &cPilotBase::StaticCreateClass();
 
     cPilotBase::cPilotBase() {}
+
+    void cPilotBase::vf97(unsigned char nState)
+    {
+        OnEnterCold();
+        m_nMigratedState = nState;
+    }
+
+    void cPilotBase::OnExit()
+    {
+        if (m_pUnknownC4)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknownC4);
+            m_pUnknownC4 = 0;
+        }
+        m_nState = eNull;
+        m_pHost->RetCharacterBrain()->ClearActiveAgent();
+    }
+
+    void cPilotBase::OnAttacked(CHARACTER::cCharacter *, const Fun_Runtime::Vec3 &, cAIEvent *)
+    {
+        if (!m_bAttackedNotified)
+        {
+            Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_AirSupportUnderAttack);
+            m_bAttackedNotified = true;
+        }
+    }
 
     const Fun_Runtime::cClass &cPilotBase::RetClass() const
     {

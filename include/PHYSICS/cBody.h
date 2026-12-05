@@ -73,7 +73,9 @@ namespace PHYSICS
         virtual void vf141(); virtual void vf142(); virtual void vf143(); virtual void vf144(); virtual void vf145(); virtual int vf146(int);
         // Slot 152: RuffKing's CustomiseShapeReferenceFix (vtable_offset 500). CD2 0x826C79E0 inlines
         // hkReferencedObject::removeReference on the shape.
-        virtual void vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
+        // CD2's body returns an int (cTransformingCar/cTransformingTruck slot 147, 0x826AB6C0 returns
+        // m_anField3C[m_b3606]); the base slot had no recovered signature.
+        virtual int vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
         // 153/154 are RuffKing's CreateHavokPhysics/DeleteHavokPhysics: cEquipment's (0x82604F98, 0x82604FA0) create
         // the body physics, and delete it only when there is a rigid body, as RuffKing's do; its ResetHavokPhysics
         // (0x82604FB8) calls 154 then 153. Slot 155: CD2 cStaticEnvironment override 0x82808D38 is named
@@ -104,6 +106,9 @@ namespace PHYSICS
         virtual void vf222(); virtual void vf223(); virtual void FullySubmergedEvent();
         virtual void vf225(); virtual void vf226();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // CD2 0x82684338: registered as the script method "IsUpsideDown" (name at 0x822F0B34); non-virtual, so
+        // callers reach it directly (cCharacterEntityIF::IsVehicleOperable at 0x823F4458 does).
+        bool IsUpsideDown();
         static const Fun_Runtime::cClass *ms_pcBodyClass;
         static Fun_Runtime::cClass &StaticCreateClass();
     protected:

@@ -23,6 +23,8 @@ namespace Fun_Runtime
         // initializers store three floats, and Mtx builds its rows with the second (mtx.h).
         OldVec3() : x(0.0f), y(0.0f), z(0.0f) {}
         OldVec3(float xx, float yy, float zz) : x(xx), y(yy), z(zz) {}
+        // Burn's inline copy constructor from a vector (its out-of-line copy 0x82C35AB0).
+        OldVec3(__vector4 const other) { __stvx(other, this, 0); }
     };
 
     extern const OldVec3 ZeroVec;
@@ -30,7 +32,6 @@ namespace Fun_Runtime
     // 0x82FD5C78 and 0x82FD5CA0 store (1,0,0), (0,1,0) and (0,0,1) as three floats at 0x8383A860/70/80, and
     // cChainGunPrototype's constructor (0x82616EB0) reads XAxis's three floats into a Vec3 (w = 1).
     extern const OldVec3 XAxis;
-    extern const OldVec3 YAxis;
     extern const OldVec3 ZAxis;
 }
 

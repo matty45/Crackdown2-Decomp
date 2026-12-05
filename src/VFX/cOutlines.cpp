@@ -16,7 +16,10 @@
 #include "rws/classfactory.h"
 #include "VFX/cOutlines.h"
 #include "cd2/memory.h"
+#include "rw/rwmem.h"
 #include <stdlib.h>
+#include <xtl.h>
+#include <d3d9.h>
 
 namespace VFX
 {
@@ -44,6 +47,40 @@ namespace VFX
         return *cOutlinesClass;
     }
 
+    D3DVertexDeclaration *CreateRopeVertexDecl(const D3DVERTEXELEMENT9 *);
+
+    // CD2 0x827A0CF0: lazily builds the two-stream vertex declaration used by the outline full-screen passes.
+    static D3DVertexDeclaration *s_pOutlineVertexDecl;
+
+    void CheckVertexDecl(D3DDevice *pDevice)
+    {
+        if (s_pOutlineVertexDecl == 0)
+        {
+            D3DVERTEXELEMENT9 elements[3] =
+            {
+                { 0, 0, 0x1A23A6, 0, 0, 0 },
+                { 0, 16, 0x2C23A5, 0, 5, 0 },
+                D3DDECL_END()
+            };
+            s_pOutlineVertexDecl = CreateRopeVertexDecl(elements);
+        }
+    }
+
+    // CD2 0x827A0CA0: afterlight GPU timing accumulator; 0x827A0C90 records the current time into it.
+    static LARGE_INTEGER s_GPUTimerStart;
+
+    void GPUTimerStartCallback(unsigned long context)
+    {
+        QueryPerformanceCounter(&s_GPUTimerStart);
+    }
+
+    void GPUTimerEndCallback(LARGE_INTEGER *pTime)
+    {
+        LARGE_INTEGER now;
+        QueryPerformanceCounter(&now);
+        pTime->QuadPart = pTime->QuadPart - s_GPUTimerStart.QuadPart + now.QuadPart;
+    }
+
     const Fun_Runtime::cClass *cOutlines::ms_pcOutlinesClass = &cOutlines::StaticCreateClass();
 
     static RWS::CClassFactory::CRegistrar cOutlinesRegistrar(
@@ -57,6 +94,17 @@ namespace VFX
     RWS::CAttributeHandler *cOutlines::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cOutlines;
+    }
+
+    // CD2 0x827A1058: unpacks a D3DCOLOR attribute into the [0,1] float colour the PS parameters hold.
+    void cOutlines::GetAsColour(__vector4 *v, RWS::CAttributeCommandIterator &attr_it)
+    {
+        unsigned int colour = rwSwap32(attr_it->GetAs_UInt32());
+        __vector4 packed = __vsldoi(__lvlx(&colour, 0), __lvlx(&colour, 0), 4);
+        __vector4 unpacked = __vupkd3d(packed, VPACK_D3DCOLOR);
+        const __vector4 scale = { 8388608.0f / 255.0f, 8388608.0f / 255.0f, 8388608.0f / 255.0f, 8388608.0f / 255.0f };
+        const __vector4 bias = { -8388608.0f / 255.0f, -8388608.0f / 255.0f, -8388608.0f / 255.0f, -8388608.0f / 255.0f };
+        *v = __vmaddfp(scale, unpacked, bias);
     }
 
     // CD2 0x827A3390: console command registered by the constructor; name from RuffKing.

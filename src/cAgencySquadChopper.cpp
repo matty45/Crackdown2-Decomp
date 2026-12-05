@@ -27,6 +27,7 @@
 #include "Havok/hkShapePhantom.h"
 #include "cd2/memory.h"
 #include "Sim/cTimeOfDay.h"
+#include "Prop/cTurretBase.h"
 
 namespace unknown
 {
@@ -99,6 +100,98 @@ namespace unknown
         UnLinkMsg(iMsgTODDawn);
     }
 
+    // CD2 0x826F1248: switch the spot, warning and tail lights on once.
+    void cAgencySquadChopper::TurnOnLights()
+    {
+        if (!m_bLightsEnabled)
+        {
+            TurnOnVehicleLights(&m_apSpotLightVFX[0], 1, Vehicle::eVLT_SpotLight);
+            TurnOnVehicleLights(&m_apWarningLightVFX[0], 2, Vehicle::eVLT_WarningLight);
+            cVehicle::TurnOnVehicleLight(&m_apTailLightVFX[0], &m_aTailLightInfo[0], 1, Vehicle::eVLT_TailLight);
+            m_bLightsEnabled = true;
+        }
+    }
+
+    // CD2 0x826F12C0: switch the spot, warning and tail lights off (or force it when bForce is set).
+    void cAgencySquadChopper::TurnOffLights(bool bForce)
+    {
+        if (m_bLightsEnabled || bForce)
+        {
+            TurnOffVehicleLights(m_apSpotLightVFX, 1);
+            TurnOffVehicleLights(m_apWarningLightVFX, 2);
+            cVehicle::TurnOffVehicleLights(&m_apTailLightVFX[0], &m_aTailLightInfo[0], 1);
+            m_bLightsEnabled = false;
+        }
+    }
+
+    // CD2 0x826F2810: reset the deployment state, then refresh it.
+    void cAgencySquadChopper::ResetDeployment()
+    {
+        m_f1ABC = m_f1A9C;
+        m_f1AC0 = m_f1AA4;
+        m_b1AAE = false;
+        m_b1AAD = true;
+        m_b1AD0 = false;
+        m_f1AB0 = 0.0f;
+        m_b1AAB = false;
+        m_f1AB4 = 0.0f;
+        m_b1AA8 = true;
+        m_f1AB8 = 0.0f;
+        m_b1AA9 = false;
+        m_b1AAC = true;
+        m_bCollisionStateChanged = false;
+        m_bLegCollisionEnabled = true;
+        m_bSpecialCasePreventLegCollision = false;
+        UpdateDeployment(1.0f);
+    }
+
+    // CD2 0x826F2870 (slot 6): silence the exhaust, tear down the mounts, lights and VFX, then the base's Term.
+    Fun_Runtime::RetVal cAgencySquadChopper::Term()
+    {
+        m_ExhaustWwiseGameObject.Disable();
+        TerminatePintleMounts(false);
+        TerminateChopperLights();
+        TerminateVFX();
+        ReleaseBladePhantom();
+        return cVehicle::Term();
+    }
+
+    // CD2 0x826F28F0 (slot 39): the same teardown as Term, then drop the object-type registration and the flag.
+    Fun_Runtime::RetVal cAgencySquadChopper::TermForReuse()
+    {
+        m_ExhaustWwiseGameObject.Disable();
+        TerminatePintleMounts(false);
+        TerminateChopperLights();
+        TerminateVFX();
+        ReleaseBladePhantom();
+        unsigned int objectID = m_nObjectID;
+        RemoveObjectTypeRegistration(12, &objectID);
+        m_b2354 = false;
+        return cVehicle::TermForReuse();
+    }
+
+    // CD2 0x826F2B48 (slot 37): after the base call succeeds, the reset RuffKing's cHelicopter::Reinitialise performs
+    // through TurnOffLights(true), then two fields of this class's own.
+    Fun_Runtime::RetVal cAgencySquadChopper::Slot37()
+    {
+        Fun_Runtime::RetVal result = cVehicle::Slot37();
+        if (result == Ret_OK)
+        {
+            m_bBladesDestroyed = false;
+            ResetDeployment();
+            ResetTurrets();
+            NukeVFXData();
+            NukeLightArrays();
+            SetupChopperLights();
+            SetupPintleMounts();
+            ResetEngineState();
+            TurnOffLights(true);
+            m_f2338 = 0.0f;
+            m_b1A7D = false;
+        }
+        return result;
+    }
+
     void cAgencySquadChopper::UpdateCollisionLayer()
     {
         cVehicle::UpdateCollisionLayer();
@@ -122,6 +215,26 @@ namespace unknown
         m_bFlagForOwnershipChange = true;
         m_nGameImportance = eGI_Default;
         cVehicle::ProcessDynamicObjectTerm(nNodeID, bForceDelete);
+    }
+
+    // CD2 0x826F7728: clear the fixed turrets' aim state and reset the three pintle mounts.
+    void cAgencySquadChopper::ResetTurrets()
+    {
+        m_f2300 = 0.0f;
+        m_f2304 = 0.0f;
+        m_ab1AE0[0] = false;
+        m_ab1AE0[1] = false;
+        for (int i = 0; i < 5; ++i)
+            m_aFixedTurrets[i].Reset();
+        for (int i = 0; i < 3; ++i)
+        {
+            Vehicle::cPintleMount &mount = m_aTurrets[i];
+            mount.m_pAttachedWeapon = 0;
+            mount.m_pFacePlateProp = 0;
+            mount.m_pParent = 0;
+            mount.m_pReplicationHost = 0;
+            mount.Reset();
+        }
     }
 
     bool cAgencySquadChopper::IsOnGround()
@@ -169,6 +282,66 @@ namespace unknown
         cVehicle::HandleTryToExitInteractPermisiionQuery(pInteractionData, pNonGameBase, bInteractionResult);
     }
 
+    // CD2 0x826F7B88 (slot 418): a vehicle may be entered only upright, with the doors shut, out of the water and
+    // not driven by the AI.
+    bool cAgencySquadChopper::IsOkToInteract()
+    {
+        bool bResult = false;
+        if (IsUpRight() && IsDoorAngleOk() && !IsSufficientlyInWater() && !IsDrivenByAI())
+            bResult = true;
+        return bResult;
+    }
+
+    // CD2 0x826F7EE8: release the spotlight (and its afterlight), the two warning lights and the tail light.
+    void cAgencySquadChopper::TerminateChopperLights()
+    {
+        if (m_apSpotLightVFX[0])
+        {
+            VFX::cGlobalLightManager::ReturnLight(&m_apSpotLightVFX[0]);
+            m_apSpotLightVFX[0] = 0;
+        }
+        if (m_apSpotLightAfterLightVFX[0])
+        {
+            VFX::FreeALRounded(&m_apSpotLightAfterLightVFX[0]);
+            m_apSpotLightAfterLightVFX[0] = 0;
+        }
+        for (int i = 0; i < 2; ++i)
+        {
+            if (m_apWarningLightVFX[i])
+            {
+                VFX::cGlobalLightManager::ReturnLight(&m_apWarningLightVFX[i]);
+                m_apWarningLightVFX[i] = 0;
+            }
+        }
+        if (m_apTailLightVFX[0])
+        {
+            VFX::cGlobalLightManager::ReturnLight(&m_apTailLightVFX[0]);
+            m_apTailLightVFX[0] = 0;
+        }
+    }
+
+    // CD2 0x826F7F88: release the thruster and turbo-thruster effects and clear their amounts.
+    void cAgencySquadChopper::TerminateThrusterEffects()
+    {
+        VFX::cParticleEffectManager *pManager = VFX::g_pParticleEffectManager;
+        for (int i = 0; i < 2; ++i)
+        {
+            if (m_apThrusterEffect[i])
+            {
+                pManager = pManager->TerminateParticleEffect(m_apThrusterEffect[i]);
+                m_apThrusterEffect[i] = 0;
+            }
+            if (m_apTurboThrusterEffect[i])
+            {
+                pManager = pManager->TerminateParticleEffect(m_apTurboThrusterEffect[i]);
+                m_apTurboThrusterEffect[i] = 0;
+            }
+        }
+        m_fThrusterAmount = 0.0f;
+        m_fTurboThrusterAmount = 0.0f;
+        m_fthrust = 0.0f;
+    }
+
     // CD2 0x826F8000: tear down and reset the three pintle mounts (cCar's TerminatePintleMounts body).
     void cAgencySquadChopper::TerminatePintleMounts(bool bSpawnBlownUp)
     {
@@ -185,13 +358,43 @@ namespace unknown
         }
     }
 
-    void cAgencySquadChopper::ReenterPhysicalState()
+    // CD2 0x826F8340 (slot 365): RuffKing's cHelicopter::SetVehicleBlownUp, with the pintle mounts torn down where
+    // its TerminateWeapons is, and the physics rebuilt unless spawning blown up outside the flagged state.
+    void cAgencySquadChopper::SetVehicleBlownUp(bool bState, cGameBase *pInstigator,
+        CHARACTER::cCharacterInterface *pAttacker, unsigned char nActivationType, bool bSpawningBlownUp)
     {
-        if (m_bReenterPhysicalState)
+        cVehicle::SetVehicleBlownUp(bState, pInstigator, pAttacker, nActivationType, bSpawningBlownUp);
+        DestroyBlades();
+        TerminateChopperLights();
+        TerminatePintleMounts(true);
+        SetLegComponentCollisionMask(false);
+        if (!bSpawningBlownUp || HasNGBFlags(1))
+            RebuildPhysicsForCollisionChanges();
+    }
+
+    // CD2 0x826F9210: release the five blade-distortion effects, then the thruster and chopper-light effects.
+    void cAgencySquadChopper::TerminateVFX()
+    {
+        VFX::cParticleEffectManager *pManager = VFX::g_pParticleEffectManager;
+        for (int i = 0; i < 5; ++i)
+        {
+            if (m_apBladeDistortTestEffect[i])
+            {
+                pManager = pManager->TerminateParticleEffect(m_apBladeDistortTestEffect[i]);
+                m_apBladeDistortTestEffect[i] = 0;
+            }
+        }
+        TerminateThrusterEffects();
+        TerminateChopperLights();
+    }
+
+    void cAgencySquadChopper::RebuildPhysicsForCollisionChanges()
+    {
+        if (m_bCollisionStateChanged)
         {
             LeavePhysicalState();
             EnterPhysicalState();
-            m_bReenterPhysicalState = false;
+            m_bCollisionStateChanged = false;
         }
     }
 

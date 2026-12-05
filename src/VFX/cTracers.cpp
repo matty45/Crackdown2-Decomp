@@ -8,6 +8,7 @@
 #include "VFX/cTracers.h"
 #include "cd2/memory.h"
 #include <stdio.h>
+#include <d3d9.h>
 #include "GDb/console.h"
 
 namespace VFX
@@ -49,6 +50,21 @@ namespace VFX
     RWS::CAttributeHandler *cTracers::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cTracers;
+    }
+
+    D3DVertexDeclaration *CreateRopeVertexDecl(const D3DVERTEXELEMENT9 *);
+
+    // CD2 0x827B9E30: builds the tracer vertex declaration the constructor stores at +0xE8.
+    void cTracers::InitializeTracerVertexDecl()
+    {
+        D3DVERTEXELEMENT9 elements[4] =
+        {
+            { 0, 0, 0x2A23B9, 0, 0, 0 },
+            { 0, 12, 0x182886, 0, 10, 0 },
+            { 0, 16, 0x2C23A5, 0, 5, 0 },
+            D3DDECL_END()
+        };
+        m_pTracerVertexDecl = CreateRopeVertexDecl(elements);
     }
 
     // CD2 0x827BB598 / 0x827BB620: same shape as cRopes::ShowRopeSegments.

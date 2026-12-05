@@ -14,6 +14,8 @@ namespace AI
     public:
         static cGameDirectionManager *ms_pGameDirectionManager;
         void SetCurrentCSMission(cCellStrongholdMission *pMission);
+        // CD2 0x8248F140: a state/command dispatch with an optional payload; descriptive name ours.
+        void HandleStateCommand(int nCommand, void *pData);
     };
 }
 

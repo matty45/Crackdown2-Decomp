@@ -93,7 +93,7 @@ public:
     virtual void GetTransform(Fun_Runtime::Mtx *pMatrix);
     virtual const Fun_Runtime::Mtx &RetTransform() const;
     virtual void vf101(); virtual void vf102(); virtual void vf103();
-    virtual void vf104(); virtual void vf105(); virtual void vf106(); virtual void vf107(); virtual void vf108(); virtual void vf109();
+    virtual void vf104(); virtual void vf105(); virtual void vf106(); virtual float vf107(); virtual void vf108(); virtual void vf109(Fun_Runtime::OldVec3 const &);
     virtual void vf110(); virtual void vf111(); virtual void vf112(); virtual void vf113(); virtual void vf114(); virtual void vf115();
     virtual void vf116(); virtual void vf117(); virtual void vf118(); virtual void vf119(); virtual void vf120(); virtual void vf121();
     virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); virtual unsigned char RetNumPointsOfInterest(); virtual void vf124(); virtual void vf125(); virtual void vf126(); virtual void vf127();
@@ -120,8 +120,15 @@ public:
     // RuffKing's name and type (public there too); CD2's TermClump (slot 70, 0x82651180) releases it, and cVehicle's
     // Show (0x826CFE90) sets its visibility.
     GameRenderer::cLODClump *m_pClump;
+protected:
+    // RuffKing names; his 0x110/0x114 are 0x18 lower in CD2 like the health triple below (m_fHealth 0x128 -> 0x110).
+    // CD2's cAcidBomblet::FadeInOut (0x82618F30) stores the fraction at 0xFC.
+    float m_fTargetAlpha;               // 0xF8
+    float m_fCurrentAlpha;              // 0xFC
+    // Descriptive name ours: cEquipment::SetMarkedForDeletion (0x82604E78) stores bDelete here (1 marked, 0 cleared).
+    bool m_bDeleteRequested;            // 0x100
 private:
-    unsigned char m_unknownF8[0x108 - 0xF8];
+    unsigned char m_unknown101[0x108 - 0x101];
     // Descriptive name ours: CD2 TickUpdate (0x82808DC8) increments this word when m_nNGBFlags bit 0 is set.
     unsigned int m_nTickCount;
     unsigned char m_unknown10C[4];
@@ -159,9 +166,13 @@ private:
         CD2_OFFSET(cGameBase, m_nWaterZoneID, 0x80)
         CD2_OFFSET(cGameBase, m_Transform, 0x90)
         CD2_OFFSET(cGameBase, m_pClump, 0xF4)
+        CD2_OFFSET(cGameBase, m_fTargetAlpha, 0xF8)
+        CD2_OFFSET(cGameBase, m_fCurrentAlpha, 0xFC)
+        CD2_OFFSET(cGameBase, m_bDeleteRequested, 0x100)
         CD2_OFFSET(cGameBase, m_nTickCount, 0x108)
         CD2_OFFSET(cGameBase, m_fHealth, 0x110)
         CD2_OFFSET(cGameBase, m_fFullHealth, 0x114)
         CD2_OFFSET(cGameBase, m_fFullHealthMultiplier, 0x118))
 };
 #endif
+

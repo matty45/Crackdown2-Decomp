@@ -65,7 +65,7 @@ namespace PHYSICS
         // Primary slots 227..303: cDynamicBody's own virtuals. CD2's cDynamicBody table (0x8200D058, stored by the
         // constructor 0x82685050) has 304 slots. Names are not recovered yet; vfN is the slot index.
         virtual void vf227(); virtual void vf228(); virtual void vf229(); virtual void vf230(); virtual void vf231(); virtual void vf232();
-        virtual void vf233(); virtual void vf234(); virtual void vf235(); virtual void vf236(); virtual void vf237(); virtual void vf238();
+        virtual void vf233(); virtual void vf234(); virtual void vf235(float, Fun_Runtime::Vec3 const &); virtual void vf236(float, Fun_Runtime::Vec3 const &, Fun_Runtime::Vec3 const &); virtual void vf237(); virtual void vf238();
         virtual void vf239(); virtual float RetFwdMPH(); virtual void vf241(); virtual void vf242(); virtual void vf243(); virtual void vf244();
         virtual void vf245(); virtual void vf246(); virtual void vf247(); virtual void vf248(); virtual void vf249(); virtual void vf250();
         // Reference SetCarriedByCharacter signature; cProp's 0x8272AB30 and
@@ -77,7 +77,7 @@ namespace PHYSICS
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump);
         virtual void vf267(); virtual void vf268();
         virtual void vf269(); virtual void vf270(); virtual void EnterGhostState() { m_bGhostState = true; SetRecentlyAffectedByExplosion(false); } virtual void vf272(); virtual void vf273(); virtual void vf274();
-        virtual void vf275(); virtual void vf276(); virtual void vf277(); virtual void vf278(); virtual void vf279(); virtual void vf280();
+        virtual void vf275(); virtual void vf276(); virtual void vf277(); virtual void vf278(); virtual void vf279(); virtual bool vf280(const Fun_Runtime::Vec3 &vecPos);
         virtual void vf281(); virtual void vf282(); virtual void vf283();
         // Reference names/signatures; CD2 character overrides consume the incoming water height in f1.
         virtual void TriggerEnterWater(float fWaterLevel);
@@ -142,9 +142,9 @@ namespace PHYSICS
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x8237D638
         virtual void vf101(); // 101: 0x82686D08
         virtual void vf102(); // 102: 0x82292150
-        virtual void vf107(); // 107: 0x8236E830
+        virtual float vf107(); // 107: 0x8236E830
         virtual void vf108(); // 108: 0x82269868
-        virtual void vf109(); // 109: 0x82687860
+        virtual void vf109(Fun_Runtime::OldVec3 const &); // 109: 0x82687860
         virtual void vf111(); // 111: 0x82209A98
         virtual void vf114(); // 114: 0x82685C48
         virtual void vf115(); // 115: 0x8229DA48
@@ -188,3 +188,4 @@ namespace PHYSICS
     };
 }
 #endif
+

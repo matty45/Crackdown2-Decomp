@@ -24,11 +24,34 @@ namespace unknown
     // Transform data reached through this+0x14. CD2's ramp getters read floats at 0xAC + level*0x24
     // (0x826AB590/0x826AB5E8) and the truck's ram-explosion getter at (level+5)*0x24 (0x826B1C98); slot
     // 470 reads the signed-byte table at 0x1D6. The struct name and field names are ours.
+    // The 4-byte slots of the transform table are also read one byte at a time by cTransformingCar::vf492
+    // (0x826B0108: lbz at level*0x24 + 0xB8). The view exists so that read is typed; the name is ours.
+    struct cLevelPart
+    {
+        unsigned char m_bFlag;
+        unsigned char m_unmodelled[3];
+    };
+
     struct cTransformData
     {
-        float m_aFloats[0x75];                          // 0x000: 0x24-byte-stride transform data
-        unsigned char m_unmodelled1D4[0x1D6 - 0x1D4];
-        signed char m_aExhaustActive[256];              // 0x1D6: indexed by exhaust part (slot 470)
+        union
+        {
+            struct
+            {
+                float m_aFloats[0x75];                  // 0x000: 0x24-byte-stride transform data
+                unsigned char m_unmodelled1D4[0x1D6 - 0x1D4];
+                signed char m_aExhaustActive[256];      // 0x1D6: indexed by exhaust part (slot 470)
+            };
+            struct
+            {
+                signed char m_aPartState[0x1D6];        // 0x000: same storage as the float table
+                signed char m_aExhaustActiveView[256];  // 0x1D6: union view of m_aExhaustActive
+            };
+            struct
+            {
+                cLevelPart m_aLevelParts[0x75];         // 0x000: 4-byte view of the same slots
+            };
+        };
     };
 
     class cTransforming : public Fun_Runtime::cRegisteredClass
@@ -38,6 +61,9 @@ namespace unknown
         // CD2 0x826AB3C0, out of line: the transforming car's and truck's destructors call it last. Not virtual: the
         // class's table has no destructor slot.
         ~cTransforming();
+        // CD2 0x826A6AC8, non-virtual (not in the 19-slot table): clears the transform state and the sixteen part
+        // links at +0x5C. The derived TermForReuse overrides call it before the vehicle base's TermForReuse.
+        void TermForReuse();
 
         virtual const Fun_Runtime::cClass &RetClass() const;    // 0: 0x826AB2E8
         virtual bool IsA(const Fun_Runtime::cClass &) const;    // 1: 0x826AB2F8

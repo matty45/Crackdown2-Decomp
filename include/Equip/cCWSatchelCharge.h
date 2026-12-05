@@ -44,6 +44,8 @@ namespace Equip
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // RuffKing's name; CD2 0x8261B358. cSatchelChargeTarget::UpdateAttachedSatchelCharges calls it for each charge.
         void UpdateAttachment();
+        // RuffKing's inline accessor; CD2 cPedestrianBase::OnAttachSatchelCharge (0x824A9B98) expands it (cmpwi on 0xABC).
+        cCWSatchelCharge *RetNextAttached() { return m_pNextAttached; }
     protected:
         // The target walks the attached charges' list (UpdateAttachedSatchelCharges, inline below).
         friend class cSatchelChargeTarget;

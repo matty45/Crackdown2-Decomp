@@ -13,5 +13,7 @@ public:
     void removeAction(hkAction *);
     // Havok's (RuffKing's) name and signature; CD2 0x82BCCF48, called by cPulse::Stop (0x8260F400).
     void removePhantom(hkPhantom *);
+    // CD2 0x82BCCE20; cStaticEnvironment::EnterPhysicalState (0x82808EB8) adds its collector phantom.
+    hkPhantom *addPhantom(hkPhantom *);
 };
 #endif

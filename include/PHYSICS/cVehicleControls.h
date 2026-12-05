@@ -20,12 +20,17 @@ public:
     // The name is ours: cHelicopter's slot-374 replicate body (0x826BD628) sends this byte as replicated field 11.
     unsigned char m_nReplicatedFlag;                    // 0xF
 private:
-    unsigned char m_unmodelled10[0x18 - 0x10];
+    unsigned char m_unmodelled10[0x17 - 0x10];
+public:
+    // The name is ours: cTransformingCar/cTransformingTruck slot 412 (0x826B19D8) tests bit 0x40 of this byte.
+    unsigned char m_bFlag17;                            // 0x17
+private:
 
     CD2_LAYOUT_CHECKS(cVehicleControls,
         CD2_SIZE(cVehicleControls, 0x18)
         CD2_OFFSET(cVehicleControls, m_fBrake, 8)
-        CD2_OFFSET(cVehicleControls, m_nReplicatedFlag, 0xF))
+        CD2_OFFSET(cVehicleControls, m_nReplicatedFlag, 0xF)
+        CD2_OFFSET(cVehicleControls, m_bFlag17, 0x17))
 };
 
 #endif // PHYSICS_CVEHICLECONTROLS_H

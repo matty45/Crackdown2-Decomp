@@ -32,6 +32,20 @@ namespace AI
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x824C0118
+
+    public:
+        // CD2 Goliath 0x824B1AA8 passes the 0x94 field to ActivateFullBodyAnimateAgent as the animation id; Goliath reads
+        // it directly, so the original field is visible to it. m_nAnimID and m_bEarlyFinishPermitted are Burn's names;
+        // the opaque 0x90 gap is ours.
+        unsigned char m_unmodelled90[0x94 - 0x90];
+        int m_nAnimID; // 0x94 (Burn's name; Goliath's animation callbacks read it)
+        bool m_bEarlyFinishPermitted; // 0x98 (Burn's name; STATE_AnimEvent_AnimFromEvent tests it)
+        unsigned char m_unmodelled99[0xA0 - 0x99];
+
+        CD2_LAYOUT_CHECKS(cGoliathPatrolRouteEvent,
+            CD2_SIZE(cGoliathPatrolRouteEvent, 0xA0)
+            CD2_OFFSET(cGoliathPatrolRouteEvent, m_nAnimID, 0x94)
+            CD2_OFFSET(cGoliathPatrolRouteEvent, m_bEarlyFinishPermitted, 0x98))
     };
 }
 

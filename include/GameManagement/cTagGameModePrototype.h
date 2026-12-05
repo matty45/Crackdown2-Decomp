@@ -48,6 +48,8 @@ namespace GameManagement
         // CD2: cTagGameModePrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
+        // Reference field m_nOrbCarrierMMColour; CD2 cTagParticipant::RetParticipantColour (0x82854720) loads it at 0x1D4.
+        unsigned int RetOrbCarrierMMColour() const { return m_nOrbCarrierMMColour; }
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x828521B8
         virtual GameManagement::etGameModeType RetType() const; // 14: 0x8288F788
         virtual void vf15(); // 15: 0x8288FB78

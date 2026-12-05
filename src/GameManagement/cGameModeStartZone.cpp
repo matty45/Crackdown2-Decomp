@@ -1,4 +1,4 @@
-// Header constants: CD2's initializer run for this object shows these headers' constants in this order. RuffKing's
+﻿// Header constants: CD2's initializer run for this object shows these headers' constants in this order. RuffKing's
 // object gets them through its other headers (docs/matching-notes.md, "Header constants"); included directly here.
 #include "PHYSICS/physicsconsts.h"
 #include "PHYSICS/physicsproject.h"
@@ -48,8 +48,16 @@ namespace GameManagement
         return 32;
     }
 
+    // CD2 0x828833B8: the replicated LOD is valid (0) only for a node whose start-zone byte is set.
+    void cGameModeStartZone::CalculateLOD(int nNodeID)
+    {
+        m_LOD[nNodeID] = m_abNodeConnected[nNodeID] == 0 ? -1 : 0;
+    }
+
+
     static RWS::CClassFactory::CRegistrar cGameModeStartZoneRegistrar(
         "cGameModeStartZone", cGameModeStartZone::MakeNew, 0x3d0, false);
 
 
 }
+

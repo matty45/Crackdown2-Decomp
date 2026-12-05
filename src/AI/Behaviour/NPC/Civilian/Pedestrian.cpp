@@ -56,14 +56,14 @@ namespace AI
         cPedestrianBase::Update(fDeltaTime);
     }
 
-    void Pedestrian::vf98()
+    void Pedestrian::vf98(char nState)
     {
-        cPedestrianBase::vf98();
+        cPedestrianBase::vf98(nState);
     }
 
-    void Pedestrian::vf99()
+    void Pedestrian::vf99(char nState)
     {
-        cPedestrianBase::vf99();
+        cPedestrianBase::vf99(nState);
     }
 
     static RWS::CClassFactory::CRegistrar PedestrianRegistrar(

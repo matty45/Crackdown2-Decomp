@@ -76,8 +76,8 @@ namespace AI
         virtual void OnHeardSuspiciousSound(CHARACTER::cCharacter *, const Fun_Runtime::Vec3 &, cAIEvent *); // slot 75: 0x824AB408
         virtual void OnObjectApproached(CHARACTER::cCharacter *, PHYSICS::cDynamicBody *, const Fun_Runtime::Vec3 &, cAIEvent *); // slot 77: 0x82580578
         virtual void OnDied(CHARACTER::cCharacter *, cAIEvent *); // slot 79: 0x824AB478
-        virtual void vf98(); // slot 98: 0x824AB480
-        virtual void vf99(); // slot 99: 0x824AB4B8
+        virtual void vf98(char nState); // slot 98: 0x824AB480
+        virtual void vf99(char nState); // slot 99: 0x824AB4B8
         virtual void vf100(); // slot 100: 0x824AB558
     };
 }

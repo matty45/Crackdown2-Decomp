@@ -8,6 +8,7 @@
 #include "SaveGame/cLoadStream.h"
 #include "cd2/memory.h"
 #include "unknown/NoiseVolume.h"
+#include "unknown/cNoiseVolumesManager.h"
 
 namespace unknown
 {
@@ -34,9 +35,16 @@ namespace unknown
 
     void ReadNoiseVolume(SaveGame::cLoadStream *, NoiseVolume *);
 
-    struct cNoiseVolumesManager;
     cNoiseVolumesManager *Ext_8279A8D0(cNoiseVolumesManager *);
     void Ext_8279AC30();
+    // 0x82765b88: opens a save-game stream (mode, mode, name) and returns null on failure.
+    SaveGame::cLoadStream *Ext_82765B88(int, int, const char *);
+    // 0x82765a68: closes a save-game stream.
+    void Ext_82765A68(SaveGame::cLoadStream *, int);
+    // 0x8279bbb8: loads the fog01.dat seed, noise table and volume records into the manager.
+    void Ext_8279BBB8(cNoiseVolumesManager *);
+    // 0x8279bd48: builds the 256x256 noise texture from the random bytes.
+    void Ext_8279BD48(cNoiseVolumesManager *, const unsigned char *);
     cNoiseVolumesManager *RetNoiseVolumesManager();
 }
 

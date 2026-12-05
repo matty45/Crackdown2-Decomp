@@ -6,9 +6,11 @@
 #define GAMEMANAGEMENT_CGAMEMODE_H
 
 #include "network/netrole.h"
+#include "cd2/layout.h"
 
 namespace Fun_Runtime { template <class T> class cQNode; }
 namespace PHYSICS { class cDynamicPickup; }
+namespace GameManagement { class cGameModePrototype; }
 
 namespace GameManagement
 {
@@ -28,6 +30,13 @@ namespace GameManagement
         virtual void vf56(); virtual void vf57(); virtual void vf58(); virtual void vf59(); virtual void vf60();
         virtual void vf61(); virtual void vf62(); virtual void vf63();
         virtual void OnPickupStateChanged(Fun_Runtime::cQNode<PHYSICS::cDynamicPickup> *pID, unsigned char nOldState);
+
+        // RuffKing's cGameMode::m_pPrototype at +0x8; CD2's cTagParticipant::RetParticipantColour (0x82854720) reads
+        // the session's game mode at +0x24C, this pointer at +0x8, then the prototype's orb colour at +0x1D4.
+        cGameModePrototype *m_pPrototype;                       // 0x8
+
+        CD2_LAYOUT_CHECKS(cGameMode,
+            CD2_OFFSET(cGameMode, m_pPrototype, 0x8))
     };
 }
 

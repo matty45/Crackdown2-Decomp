@@ -36,6 +36,8 @@ namespace PHYSICS
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x826886C0
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x82688780
         virtual void SkipDefaultReplicatedFields(); // cReplicatedClass 11: 0x82688540
+        // CD2 FreakBase::STATE_Exit_PostSpawn (0x824AEF28) clears m_bOwnerShipLocked directly; the accessor name is ours.
+        void SetOwnerShipLocked(bool bLocked) { m_bOwnerShipLocked = bLocked; }
         // Primary overrides: the slots where CD2's cNetDynamicBody table (0x82131E80) differs from cDynamicBody's
         // (0x8200D058); names and signatures are the bases'.
         virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *);               // 18: 0x826880A0

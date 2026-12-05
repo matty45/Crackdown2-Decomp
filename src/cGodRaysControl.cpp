@@ -27,6 +27,7 @@ namespace VFX
     float g_fGodRaysSize = 350.0f;
     int g_nGodRaysMode;
     int g_nGodRaysTry;
+    int g_nGodRaysSurfaceDivisor = 4;
 
     void SetGodRaysCloudBlockFactor(void *, wchar_t *argument)
     {
@@ -46,6 +47,22 @@ namespace VFX
     void SetGodRaysSize(void *, wchar_t *argument)
     {
         g_fGodRaysSize = static_cast<float>(_wtof(argument));
+    }
+
+    void SetGodRaysSurfaceDivisor(void *context, wchar_t *argument)
+    {
+        int divisor = _wtoi(argument);
+        if (divisor & 1)
+            return;
+        if (divisor < 1)
+            divisor = 0;
+        else if (divisor > 16)
+            divisor = 16;
+        if (divisor != g_nGodRaysSurfaceDivisor)
+        {
+            g_nGodRaysSurfaceDivisor = divisor;
+            RebuildGodRaysTargets(context);
+        }
     }
 
     void SetGodRaysMode(void *, wchar_t *argument)

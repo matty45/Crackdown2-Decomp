@@ -12,14 +12,16 @@
 #include "VFX/cParticleEffectInstance.h"
 #include "Audio/cPhysicsBodyGameObject.h"
 namespace Vehicle { class cPintleMount; }
+namespace Fun_Runtime { class Mtx; }
 
 namespace Equip
 {
     class cCWWeapon : public cWeapon
     {
     public:
-        // CD2 table 0x820133D0 extends the inherited interface at these slots.
-        virtual void vf406();
+        // CD2 table 0x820133D0 extends the inherited interface at these slots. CD2's vf406 body
+        // (0x82233E58) writes four 16-byte rows to the pointer in r4, so it takes the destination matrix.
+        virtual void vf406(Fun_Runtime::Mtx *pMtx);
         virtual void vf407();
     protected:
         // Reference method/order; CD2 slot 408 is forwarded by PostAnimUpdate.

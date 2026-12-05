@@ -39,9 +39,9 @@ namespace CHARACTER
         virtual void Slot43();                                  // 43: 0x82551318
         virtual void Slot47();                                  // 47: 0x82551AF0
         virtual void vf101();                                   // 101: 0x82551498
-        virtual void vf107();                                   // 107: 0x823AC650
+        virtual float vf107();                                   // 107: 0x823AC650
         virtual void vf108();                                   // 108: 0x82551AC0
-        virtual void vf109();                                   // 109: 0x823B34F0
+        virtual void vf109(Fun_Runtime::OldVec3 const &);                                   // 109: 0x823B34F0
         virtual void vf111();                                   // 111: 0x82551860
         virtual void vf117();                                   // 117: 0x822D0380
         virtual void vf118();                                   // 118: 0x82537D68
@@ -107,17 +107,29 @@ namespace CHARACTER
         void AddEffectsVelocity(const Fun_Runtime::Vec3 &velocity);
         const Fun_Runtime::Vec3 &RetEffectsVelocity();
         float RetEffectsYVelocity();
+        // RuffKing's inline getter (returns m_StateData.m_fAverage2DVelocity); CD2 inlines it at 0x824B6490.
+        float Ret2DAverageVelocity() const { return m_fAverage2DVelocity; }
+        // RuffKing's; CD2's body is out of this file's range at 0x82399980 (Reaper::TryAcidLob calls it).
+        bool IsOnGround() const;
     private:
         unsigned char m_unmodelled7A0[0x80C - 0x7A0];
+    public:
         // RuffKing's m_pPhantom / m_pRagdoll; CD2 stores the controller at 0x80C (cFrontEndAgent's constructor
-        // 0x8289D250 writes its embedded controller there) and the ragdoll at 0x810.
+        // 0x8289D250 writes its embedded controller there) and the ragdoll at 0x810. Public because CD2's
+        // TryJumpSlash/TryJumpBomb read the controller in place (the reference's inline accessor returns it).
         cCharacterController *m_pPhantom; // 0x80C
         cRagDoll *m_pRagdoll;             // 0x810
-        unsigned char m_unmodelled814[0x11F0 - 0x814];
+    private:
+        unsigned char m_unmodelled814[0xDC4 - 0x814];
+        // RuffKing's cCharacterStateData::m_fAverage2DVelocity; CD2 0x824B6490 reads the cached float at 0xDC4.
+        float m_fAverage2DVelocity;       // 0xDC4 (name from the reference state data)
+        unsigned char m_unmodelledDC8[0x11F0 - 0xDC8];
         CD2_LAYOUT_CHECKS(cCharacterMotion,
             CD2_SIZE(cCharacterMotion, 0x11F0)
             CD2_OFFSET(cCharacterMotion, m_pPhantom, 0x80C)
-            CD2_OFFSET(cCharacterMotion, m_pRagdoll, 0x810))
+            CD2_OFFSET(cCharacterMotion, m_pRagdoll, 0x810)
+            CD2_OFFSET(cCharacterMotion, m_fAverage2DVelocity, 0xDC4))
     };
 }
 #endif
+

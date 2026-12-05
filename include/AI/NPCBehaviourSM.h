@@ -46,6 +46,12 @@ namespace AI
         // Burn's protected inline accessor (its m_nState is private). A switch on its result compiles to signed
         // compares (cmpwi) where a switch on the member itself gives cmplwi (FreakBase::OnStuck).
         unsigned char GetCurrentStateID() const { return m_nState; }
+        // RuffKing/Burn's inline (RuffKing's out-of-line copy 0x82418850 has the same register copy before the call as
+        // CD2's expansion in FreakBase::OnDetectedEnemy, 0x824ADAA0).
+        bool HasFlagsSetCurrentState(unsigned int nTestFlags) const
+        {
+            return m_pCurrentState ? m_pCurrentState->HasFlagsSet(nTestFlags) : false;
+        }
 
         IBehaviourState *m_pCurrentState;       // 0xC0
         unsigned char m_nState;                 // 0xC4

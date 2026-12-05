@@ -21,12 +21,33 @@ namespace AI
 {
     class cAIEventSubscription;
     class cBasePatrolRouteEvent;
+    class cReachedDestinationEvent;
+    class cFinishedReactionEvent;
+
+    // Burn's tFreakAttackAnimData (20 bytes); CD2 copies it as five words.
+    struct tFreakAttackAnimData
+    {
+        int m_nAnimID;          // 0x0
+        float m_fRate;          // 0x4
+        float m_fBlendTime;     // 0x8
+        unsigned char m_nWeight; // 0xC
+        int m_nAttackBone;      // 0x10 (Anim::etCommonSkeletonBone)
+        CD2_LAYOUT_CHECKS(tFreakAttackAnimData,
+            CD2_SIZE(tFreakAttackAnimData, 0x14)
+            CD2_OFFSET(tFreakAttackAnimData, m_fRate, 0x4)
+            CD2_OFFSET(tFreakAttackAnimData, m_fBlendTime, 0x8)
+            CD2_OFFSET(tFreakAttackAnimData, m_nWeight, 0xC)
+            CD2_OFFSET(tFreakAttackAnimData, m_nAttackBone, 0x10))
+    };
+
     // RuffKing: AI::FreakPrototype : NPCBehaviourPrototype, 176 bytes. CD2's FreakBase::MakeNew (0x824ABC10) allocates
     // 0xB0 and calls this constructor (0x824B0B78), which calls NPCBehaviourPrototype's (0x824A8608).
     class FreakPrototype : public NPCBehaviourPrototype
     {
     public:
         FreakPrototype(const RWS::CAttributePacket &);
+        // RuffKing's; CD2 0x8221D6C0 picks a weighted entry from an attack-data array.
+        static const tFreakAttackAnimData &RetRandomAttack(const tFreakAttackAnimData *options, unsigned char numOptions);
 
     private:
         unsigned char m_unmodelled90[0xB0 - 0x90];
@@ -74,6 +95,10 @@ namespace AI
         void UpdateStuck();
         bool MoveToNextRouteNode();
         void RecoverFromInterruption();
+        // RuffKing's; CD2 0x824AF4C8 reads the squad spawn point's compulsory target state.
+        bool IsSquadTargetCompulsory() const;
+        // RuffKing's; CD2 0x824AF5F8 sets the stuck timeout 1000ms ahead.
+        void ResetStuckTimeout();
         // Burn's non-virtual sound reaction helper; CD2 0x824AD568.
         void TrySoundReaction(CHARACTER::cCharacter *pSource, cAIEvent *pEvent, const Fun_Runtime::Vec3 &vPosition);
         // RuffKing's; CD2 0x824AF750 (STATE_Enter_FacingUp tests it first, as RuffKing's does).
@@ -151,11 +176,11 @@ namespace AI
         virtual void STATE_ReachedDestination_Chasing(bool bSuccess);
         virtual void STATE_ReachedDestination_MoveTo(bool bSuccess);
         virtual void STATE_ReachedDestination_FollowRoute(bool bSuccess);
-        virtual void OnReactionFinishedEvent(cAIEvent *pEvent); // CD2 only
+        virtual void OnReactionFinishedEvent(cFinishedReactionEvent *pEvent); // CD2 only
         virtual void OnFinishedReaction(bool bSuccess);
         virtual const char *RetStringForState(unsigned char nState);
         virtual void OnTookDamage(cAIEvent *pEvent);
-        virtual void OnDestinationReachedEvent(cAIEvent *pEvent); // CD2 only
+        virtual void OnDestinationReachedEvent(cReachedDestinationEvent *pEvent); // CD2 only
         virtual void OnAcidSackHit(CHARACTER::cCharacterInterface *pAttacker);
         virtual bool OnStuck();
         virtual void OnRouteEvent(const cBasePatrolRouteEvent &routeEvent);

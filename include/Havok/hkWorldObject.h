@@ -13,6 +13,8 @@ class hkWorldObject : public hkReferencedObject
 public:
     virtual hkWorldOperation::Result setShape(hkShape *);
     const hkCollidable *getCollidable() const { return &m_collidable; }
+    // RuffKing's hkWorldObject::getWorld() const (inline there), returning m_world at +8.
+    hkWorld *getWorld() const { return m_world; }
     // RuffKing's (Havok's) name; CD2 0x82BD22E0 (30 callers), called by cEquipment::EnterGhostState as RuffKing's.
     void addReference();
     // RuffKing's and Burn's (Havok's) name: CD2 0x82BD2300, beside addReference in hkdynamics.lib(hkWorldObject.obj).

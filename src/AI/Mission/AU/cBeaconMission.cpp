@@ -11,11 +11,14 @@
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "SaveGame/cLoadStream.h"
+#include "SaveGame/cSaveStream.h"
 #include "Crowd/cCrowdCD2.h"
 #include "PLAYER/cPlayer.h"
 #include "CHARACTER/cCharacter.h"
 #include "gom/game_base.h"
 #include "AI/cMissionCriticalPropSpawnPoint.h"
+#include "Network/SNetGlobalData.h"
+#include "fun_runtime/maths.h"
 
 // Reference free helper (RuffKing 0x823ABE18); CD2 0x82461D30.
 int RetInterpolationType(unsigned int nValue)
@@ -39,6 +42,24 @@ int RetInterpolationType(unsigned int nValue)
     default:
         return 0;
     }
+}
+
+// Reference-named (RuffKing); CD2 0x82466B90. Normalises the timer to nine steps, clamps the
+// index to the ten-point table and interpolates between neighbouring values.
+float InterpolatePoints(float fCurrentTimer, float fFullDuration, float const *fPoints)
+{
+    float fraction;
+    int index;
+    {
+        // The scope reuses intPart's 0x58 slot for index, as CD2 does; the double->float
+        // conversion is CD2's frsp before fctiwz.
+        double intPart;
+        fraction = (float)modf(fCurrentTimer / (fFullDuration * (1.0f / 9.0f)), &intPart);
+        index = (int)(float)intPart;
+    }
+    index = Fun_Runtime::Clamp(index, 0, 9);
+    // CD2 zero-extends the clamped index's low byte before scaling it (clrlslwi).
+    return (1.0f - fraction) * fPoints[(unsigned char)index] + fPoints[(unsigned char)index + 1] * fraction;
 }
 
 namespace AI
@@ -87,6 +108,70 @@ namespace AI
     // CD2 0x82F88C20: runtime mission inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar cBeaconMissioncMissionInheritRegistrar(
         AI::cBeaconMission::StaticCreateClass(), AI::cMission::StaticCreateClass());
+
+    void cBeaconMission::InitReplication()
+    {
+        if (Network::IsHost())
+        {
+            m_nNodeID = Network::RetLocalNodeID();
+            SetReplicatedObjectID(RetMissionID());
+            InitReplicatedClass(this, false);
+            SetNetRole(eNR_Authority);
+        }
+        else
+            SetNetRole(eNR_DumbProxy);
+
+        if (m_pBeaconTargetSpawnPoint)
+            m_pBeaconTargetSpawnPoint->InitReplication();
+        if (m_pSWGTTargetSpawnPoint)
+            m_pSWGTTargetSpawnPoint->InitReplication();
+        if (m_pWFDRTTargetSpawnPoint)
+            m_pWFDRTTargetSpawnPoint->InitReplication();
+        for (unsigned char i = 0; i < 4; ++i)
+            m_apShieldPanelSpawnPoints[i]->InitReplication();
+    }
+
+    void cBeaconMission::ReplicateInitialFields()
+    {
+        cMission::ReplicateInitialFields();
+        cReplicatedClass *pRep = g_pActiveReplicationClass;
+        pRep->_AllocateUInt32(m_nBreachHoleStates, 4, sReplicatedField::WriteReliable);
+        pRep->_AllocateUInt32(m_nMissionStateSharedStartTime, 5, sReplicatedField::WriteReliable);
+    }
+
+    // CD2 0x824648D0: RuffKing's ReplicateFields. On a read, the breach holes take their three-bit states from the
+    // packed word, the first hole the highest bits.
+    void cBeaconMission::ReplicateFields()
+    {
+        cMission::ReplicateFields();
+        unsigned int nBreachHoleStates = m_nBreachHoleStates;
+        unsigned int nSharedStartTime = m_nMissionStateSharedStartTime;
+        bool bBreachHoleStates = ReplicateUInt32(&nBreachHoleStates, eRF_BreachHoleStates);
+        ReplicateUInt32(&nSharedStartTime, eRF_CurrentStageSharedStart);
+        if (m_iReadWrite == 199)
+        {
+            if (bBreachHoleStates)
+            {
+                m_nBreachHoleStates = nBreachHoleStates;
+                unsigned char nIndex = static_cast<unsigned char>(m_vBreachHoles.size());
+                if (nIndex)
+                {
+                    for (vBreachHole::iterator it = m_vBreachHoles.begin(); it != m_vBreachHoles.end(); ++it)
+                    {
+                        (*it)->ChangeState(static_cast<cBreachHole::eBreachHoleState>(
+                            (m_nBreachHoleStates >> ((nIndex - 1) * 3)) & 7));
+                        --nIndex;
+                    }
+                }
+            }
+            if (m_nMissionStateSharedStartTime != nSharedStartTime)
+            {
+                m_nMissionStateSharedStartTime = nSharedStartTime;
+                Network::UpdateSharedTimeFromPacketTimestamp(nSharedStartTime);
+                m_bNeedsStateStartTimeUpdate = true;
+            }
+        }
+    }
 
     void cBeaconMission::OnLeaveGlobalMissionState(etGlobalMissionState nState)
     {
@@ -145,6 +230,16 @@ namespace AI
         cMission::Load(pStream);
     }
 
+    void cBeaconMission::Save(SaveGame::cSaveStream *pStream)
+    {
+        pStream->WriteUInt32(&m_fLastMissionPhase);
+        pStream->WriteUInt32(&m_fMissionCompletePhase);
+        pStream->WriteUInt32(&m_nNumDaysPassed);
+        pStream->WriteUInt32(&m_nPhase2SpecialCaseSpawnSkip);
+        pStream->WriteUInt32(&m_nPhase3SpecialCaseExtraDay);
+        cMission::Save(pStream);
+    }
+
     void cBeaconMission::NotifyDeliveryStart(int nHeliID)
     {
         m_nHeliID = nHeliID;
@@ -160,6 +255,27 @@ namespace AI
             ResetMission();
     }
 
+    void cBeaconMission::NotifyDeliveryDrop(bool bSuccess)
+    {
+        if (bSuccess)
+        {
+            if (IsAuthority())
+                SetMissionState(eBMS_Dropping, true);
+            else
+            {
+                Ext_822E2110(this, eBMS_EnRoute);
+                SetMissionState(eBMS_Pending_Dropping, true);
+            }
+        }
+    }
+
+    bool cBeaconMission::IsLocalPlayerNearby() const
+    {
+        if (m_eGlobalMissionState == eGMS_Incomplete)
+            return m_bLocalPlayerInMissionArea;
+        return Ext_824674D0(this);
+    }
+
     bool cBeaconMission::IsPosInMissionZone(Fun_Runtime::Vec3 vTestPos)
     {
         for (Fun_Runtime::cVector<cMissionActivationCylinder *>::iterator it = m_vContainmentZones.begin();
@@ -169,6 +285,17 @@ namespace AI
                 return true;
         }
         return false;
+    }
+
+    void cBeaconMission::ResetMission()
+    {
+        if (IsAuthority())
+            SetMissionState(eBMS_Resetting, true);
+        else
+        {
+            Ext_822E2110(this, eBMS_RaisingWFDRT);
+            SetMissionState(eBMS_Pending_Failed, true);
+        }
     }
 
     void cBeaconMission::OnMissionCriticalPropDestroyed(cMissionCriticalPropSpawnPoint *pSpawnPoint)

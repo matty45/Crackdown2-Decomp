@@ -12,6 +12,13 @@
 #include "AI/cPedestrianBase.h"
 #include "rws/classfactory.h"
 #include "AI/BehaviourClassID.h"
+#include "AI/cAiPlayer.h"
+#include "AI/cAIEventManager.h"
+#include "CHARACTER/cCharacter.h"
+#include "Equip/cCWSatchelCharge.h"
+#include "rws/msg.h"
+#include "Sim/cTimeOfDay.h"
+#include "Trigger/cTriggerManager.h"
 #include "cd2/memory.h"
 #include <new>
 
@@ -26,6 +33,7 @@ namespace AI
 
     const Fun_Runtime::cClass *cPedestrianBase::ms_pcPedestrianBaseClass = &cPedestrianBase::StaticCreateClass();
     const float cPedestrianBase::m_fReactTimer = 8.0f;
+    bool cPedestrianBase::m_bIsNight;
 
     RWS::CAttributeHandler *cPedestrianBase::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)
     {
@@ -40,6 +48,133 @@ namespace AI
           m_nInitialEdge(0xFFFFFFFF), m_nStoredCollisionFilterInfo(0), m_fCurrentTimer(m_fReactTimer),
           m_bPanicRun(false), m_bAmbEventHasObject(false), m_bDoReactions(true)
     {
+    }
+
+    void cPedestrianBase::HandleEvents(RWS::CMsg &pMsg)
+    {
+        RWS::CRegisteredMsgs *pId = pMsg.Id;
+        if (pId == iMsgTODDawn)
+            m_bIsNight = false;
+        if (pId == iMsgTODDusk)
+            m_bIsNight = true;
+    }
+
+    // CD2 0x824A9428. Work in progress: the host brain's field at +0x70 and the rate call at 0x82C61298 are not
+    // modelled yet; the subscriptions, trigger flags and time-of-day phase logic are.
+    void cPedestrianBase::EnterCold()
+    {
+        m_nUnknownE4 = SubscribeImmediate(0x2B, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_nUnknownE8 = SubscribeImmediate(2, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_nUnknownEC = SubscribeImmediate(3, m_pHost, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pHost->SetTriggerEventFlags(0xBF);
+        m_pHost->m_nPerceptionOptions = 0x41;
+        LinkMsg(iMsgTODDawn, 0, 0x8000);
+        LinkMsg(iMsgTODDusk, 0, 0x8000);
+        Sim::cTimeOfDay *pTime = Sim::cTimeOfDay::ms_pInstance;
+        const bool bDay = pTime->IsDayTime();
+        m_bPanicRun = false;
+        m_bAmbEventHasObject = false;
+        m_bIsNight = !bDay;
+    }
+
+    void cPedestrianBase::vf96(unsigned char nState)
+    {
+        EnterCold();
+        if (nState == 8)
+            nState = 1;
+        ChangeState(nState);
+    }
+
+    void cPedestrianBase::OnTransitionFromCrowd(unsigned char nMode)
+    {
+        if (nMode == 1)
+            ChangeState(2);
+    }
+
+    void cPedestrianBase::OnDied(CHARACTER::cCharacter *pKiller, cAIEvent *pEvent)
+    {
+        OnExit();
+        if (pKiller && pKiller->RetAiPlayer())
+            Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_NearbyCivilianWasKilledByNPC);
+    }
+
+    void cPedestrianBase::ChangeState(char nState)
+    {
+        vf99(m_nState);
+        m_pHost->RetCharacterBrain()->ClearActiveAgent();
+        m_nState = nState;
+        vf98(nState);
+    }
+
+    void cPedestrianBase::vf98(char nState)
+    {
+        switch (nState)
+        {
+        case eWandering:
+            vf104();
+            break;
+        case eFleeing:
+            vf105();
+            break;
+        case eFleeingToCar:
+            vf106();
+            break;
+        case eFleeingDriving:
+            vf107();
+            break;
+        case eTrafficDriving:
+            vf108();
+            break;
+        case eAmbient:
+            vf109();
+            break;
+        case ePatrol:
+            vf110();
+            break;
+        }
+    }
+
+    void cPedestrianBase::OnExit()
+    {
+        if (m_nUnknownE4)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_nUnknownE4);
+            m_nUnknownE4 = 0;
+        }
+        if (m_nUnknownE8)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_nUnknownE8);
+            m_nUnknownE8 = 0;
+        }
+        if (m_nUnknownEC)
+        {
+            cAIEventManager::ms_pEventManager->Unsubscribe(m_nUnknownEC);
+            m_nUnknownEC = 0;
+        }
+        UnLinkMsg(iMsgTODDawn);
+        UnLinkMsg(iMsgTODDusk);
+        m_nState = eNull;
+        m_pHost->RetCharacterBrain()->ClearActiveAgent();
+        m_pHost->ClearEnemy();
+        m_pHost->m_TargetCache.ClearTarget();
+    }
+
+    void cPedestrianBase::OnAttacked(CHARACTER::cCharacter *pAttacker, const Fun_Runtime::Vec3 &vPosition, cAIEvent *)
+    {
+        if ((unsigned char)m_nState == eWandering || (unsigned char)m_nState == eAmbient)
+        {
+            m_pHost->m_TargetCache.SetTarget(pAttacker, vPosition, 1);
+            ChangeState(eFleeing);
+        }
+    }
+
+    void cPedestrianBase::OnAttachSatchelCharge(Equip::cCWSatchelCharge *pSatchel)
+    {
+        if (pSatchel && !pSatchel->RetNextAttached())
+        {
+            StartReaction(eFleeing, pSatchel->RetScriptPosition(), 5, 9, 0);
+            m_bPanicRun = true;
+        }
     }
 
     const Fun_Runtime::cClass &cPedestrianBase::RetClass() const

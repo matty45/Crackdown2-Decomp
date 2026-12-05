@@ -29,8 +29,8 @@ namespace AI
     public:
         // CD2 table 0x8200B038 differs from PedestrianGuard at these inherited slots.
         virtual void OnEnter(); // slot 68: 0x824AB8A8
-        virtual void vf98(); // slot 98: 0x824AB980
-        virtual void vf99(); // slot 99: 0x824AB998
+        virtual void vf98(char nState); // slot 98: 0x824AB980
+        virtual void vf99(char nState); // slot 99: 0x824AB998
     };
 }
 

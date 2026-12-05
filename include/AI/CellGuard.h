@@ -1,6 +1,8 @@
 // CD2 constructor 0x821F09C8 confirms this behaviour-base chain; remaining instance fields are incomplete.
 #include "AI/cNPCArmourySetup.h"
 #include "AI/NPCArmedBehaviour.h"
+#include "AI/cCoverPoint.h"
+#include "VFX/cParticleEffectInstance.h"
 #include "fun_runtime/class.h"
 #include "gom/object_prototype.h"
 #ifndef AI_CellGuard_H
@@ -115,6 +117,8 @@ namespace AI
         unsigned char CanEngage() const;
         bool CanReact() const;
         void RestoreState();
+        // RuffKing's CellGuard::SetTargetAndEnemy; its out-of-line body lies in CD2's order-list region (0x82281F58).
+        void SetTargetAndEnemy(CHARACTER::cCharacter *pCharacter, const Fun_Runtime::Vec3 &vPos, bool bInformSquad);
 
         // RuffKing's names, types and order (its +0x14C..+0x154); GetStateReplicationInfo (0x824C0EA0) returns the
         // next state, or the current one when there is none.
@@ -125,7 +129,11 @@ namespace AI
         cAIEventSubscription *m_pSubscribe3A;   // 0xF8
         cAIEventSubscription *m_pSubscribe37;   // 0xFC
         cAIEventSubscription *m_pSubscribe2C;   // 0x100
-        unsigned char m_unmodelled104[0x110 - 0x104];
+        // RuffKing's field order: cPatrolRoute::sNode const* (0x104), cCoverPoint* (0x108), cParticleEffectInstance*
+        // (0x10C). The node type is not modelled; OnExit only clears the pointer.
+        const void *m_pLastNode;                // 0x104
+        cCoverPoint *m_pCoverPoint;             // 0x108
+        VFX::cParticleEffectInstance *m_pEffectInstance; // 0x10C
         eStates m_StoredState;                  // 0x110
         eStates m_CurrentState;                 // 0x114
         eStates m_NextState;                    // 0x118
@@ -134,6 +142,9 @@ namespace AI
 
         CD2_LAYOUT_CHECKS(CellGuard,
             CD2_SIZE(CellGuard, 0x1A0)
+            CD2_OFFSET(CellGuard, m_pLastNode, 0x104)
+            CD2_OFFSET(CellGuard, m_pCoverPoint, 0x108)
+            CD2_OFFSET(CellGuard, m_pEffectInstance, 0x10C)
             CD2_OFFSET(CellGuard, m_StoredState, 0x110)
             CD2_OFFSET(CellGuard, m_CurrentState, 0x114)
             CD2_OFFSET(CellGuard, m_NextState, 0x118)

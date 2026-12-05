@@ -41,6 +41,11 @@ namespace ExplosionManager
         return ms_pcExplosionManagerClass->IsA(c);
     }
 
+    RWS::CAttributeHandler *cExplosionManager::MakeNew(const RWS::CAttributePacket &, bool)
+    {
+        return new cExplosionManager();
+    }
+
     const char *cExplosionManager::RetClassName() const
     {
         return "cExplosionManager";

@@ -71,17 +71,17 @@ namespace AI
         cPedestrianBase::OnDied(pCharacter, pEvent);
     }
 
-    void PedestrianGuard::vf98()
+    void PedestrianGuard::vf98(char nState)
     {
         if (m_nState != 9)
-            cPedestrianBase::vf98();
+            cPedestrianBase::vf98(nState);
         else
             m_pHost->FaceAndPrimaryFire(1.0f, 45.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    void PedestrianGuard::vf99()
+    void PedestrianGuard::vf99(char nState)
     {
         if (m_nState != 9)
-            cPedestrianBase::vf99();
+            cPedestrianBase::vf99(nState);
     }
 }

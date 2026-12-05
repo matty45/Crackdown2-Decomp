@@ -1,7 +1,13 @@
 // CD2 constructor 0x82635628 confirms the shared base constructor chain.
 #include "Equip/cCWWeapon.h"
+#include "Equip/cPulse.h"
 #include "gom/object_prototype.h"
 #include "rws/attributes.h"
+#include "fun_runtime/oldvec3.h"
+#include "fun_runtime/safedeletablepointer.h"
+#include "PHYSICS/cNetDynamicBody.h"
+#include "PHYSICS/cBody.h"
+#include "VFX/cParticleEffectInstance.h"
 // unknown::cSucknBlowGun (Crackdown 2): STAND-IN: constructor-confirmed base; remaining instance fields are not modelled.
 // StaticCreateClass (0x82635588) builds cClass(0x27418, "cSucknBlowGun", 0xDF0); 0xDF0 is the size its registrar gives.
 #ifndef UNKNOWN_CSUCKNBLOWGUN_H
@@ -31,6 +37,32 @@ namespace unknown
         virtual bool BeginAttack();
         // Name ours; CD2 helper 0x82638230 that BeginAttack calls with the attack-mode value.
         void EnterAttackState(int state);
+        // CD2 0x82638288/0x826383C0/0x82638640: the three per-state helpers EnterAttackState calls in order.
+        // Names are ours; each is a switch on the byte state.
+        void OnExitAttackState(unsigned char state);
+        void OnEnterAttackState(int state);
+        void OnUpdateAttackState(int state);
+        // CD2 0x82638950: builds this weapon's world matrix through slot 406 and returns its translation row.
+        // Name ours; the row type and matrix are the shared ones.
+        Fun_Runtime::OldVec3 RetWorldPosition();
+        // CD2 0x82638FD8 (primary slot 406): cCWWeapon's override, then the prototype's raw offset.
+        virtual void vf406(Fun_Runtime::Mtx *pMtx);
+        // CD2 0x82638860: per-state target update, then the pulse subobject's Update. Name ours.
+        void UpdateAttackStateEffects();
+        // CD2 0x82638D80 / 0x82639020 / 0x82638EA0: per-state helpers the update calls. Names are ours.
+        void UpdateTargetState(PHYSICS::cBody *pBody, VFX::cParticleEffectInstance **pEffect);
+        void UpdatePulseAim();
+        void UpdatePulseTarget();
+        // CD2 0x82639400: clears one target slot - its body pointer and its particle effect. Name ours.
+        void RemoveTarget(int index);
+        // CD2 0x82635A00: returns the tracked net body's replicated object ID, or zero. Name ours.
+        unsigned int RetTargetObjectID();
+        // CD2 0x82635A80: combines the attack-state bit with the tracked body's replication type. Name ours.
+        unsigned char RetReplicatedStateMask();
+        // CD2 0x82639298: finds or allocates the body's slot in the 32-entry target array. Name ours.
+        int FindOrAddTarget(PHYSICS::cBody *pBody);
+        // CD2 0x826369B0: target filter. Name ours.
+        bool IsValidTarget(PHYSICS::cNetDynamicBody *pBody);
         // CD2 spawning initializer 0x82FD3FB8 names placement factory 0x82635558.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
@@ -39,13 +71,42 @@ namespace unknown
 
     private:
         // CD2 0x82638810 reads the byte at +0xA10 and the float at +0xA14; the names are ours.
-        bool m_bAttackArmed;    // 0xA10
+        unsigned char m_nAttackState;    // 0xA10 (name ours)
         float m_fAttackRange;   // 0xA14
+        unsigned char m_unmodelledA18[0xA20 - 0xA18];
+        // CD2's constructor (0x82635628) builds the 0x70-byte pulse subobject here; 0x82638860 updates it.
+        Equip::cPulse m_Pulse; // 0xA20
+        // CD2's constructor installs a typed safe-pointer vtable at +0xA90 and 0x82635A00 converts its payload
+        // at +0xA9C to a cNetDynamicBody; the name is ours.
+        Fun_Runtime::cSafeDeletablePointer<PHYSICS::cNetDynamicBody> m_pTarget; // 0xA90
+        // CD2 0x82639298/0x82639400 walk 32 0x14-byte target slots based at +0xB50: each holds a particle
+        // effect instance (0x82639400/0x82639528 release it) then a cSafeDeletablePointer<PHYSICS::cBody>.
+        // The names are ours.
+        struct cTargetSlot
+        {
+            VFX::cParticleEffectInstance *m_pEffect;                        // 0x00 (name ours)
+            Fun_Runtime::cSafeDeletablePointer<PHYSICS::cBody> m_Target;    // 0x04
+            CD2_LAYOUT_CHECKS(cTargetSlot,
+                CD2_SIZE(cTargetSlot, 0x14)
+                CD2_OFFSET(cTargetSlot, m_pEffect, 0x00)
+                CD2_OFFSET(cTargetSlot, m_Target, 0x04))
+        };
+        unsigned char m_unmodelledAA0[0xB50 - 0xAA0];
+        cTargetSlot m_aTargets[32]; // 0xB50
+        // CD2 0x82635BC0/0x826383C0 release these four attack effects, highest offset first.
+        VFX::cParticleEffectInstance *m_apAttackEffects[4]; // 0xDD0 (name ours)
+        unsigned char m_unmodelledDE0[0xDF0 - 0xDE0];
 
         CD2_LAYOUT_CHECKS(cSucknBlowGun,
-            CD2_OFFSET(cSucknBlowGun, m_bAttackArmed, 0xA10)
-            CD2_OFFSET(cSucknBlowGun, m_fAttackRange, 0xA14))
+            CD2_OFFSET(cSucknBlowGun, m_nAttackState, 0xA10)
+            CD2_OFFSET(cSucknBlowGun, m_fAttackRange, 0xA14)
+            CD2_OFFSET(cSucknBlowGun, m_Pulse, 0xA20)
+            CD2_OFFSET(cSucknBlowGun, m_pTarget, 0xA90)
+            CD2_OFFSET(cSucknBlowGun, m_aTargets, 0xB50)
+            CD2_OFFSET(cSucknBlowGun, m_apAttackEffects, 0xDD0)
+            CD2_SIZE(cSucknBlowGun, 0xDF0))
     };
 }
 
 #endif // UNKNOWN_CSUCKNBLOWGUN_H
+

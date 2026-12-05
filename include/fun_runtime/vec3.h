@@ -24,6 +24,9 @@ namespace Fun_Runtime
         // RuffKing/Burn declare this overload; CD2 damage-vector returns set the homogeneous component to one.
         Vec3(float xValue, float yValue, float zValue) : x(xValue), y(yValue), z(zValue), w(1.0f) {}
         void Set(float xValue, float yValue, float zValue) { x = xValue; y = yValue; z = zValue; }
+        // RuffKing declares IsEqual(Vec3 const, float const) const; CD2's out-of-line body at 0x82410718 compares
+        // three components against a tolerance, and its callers pass the ZeroVec OldVec3 directly.
+        bool IsEqual(const OldVec3 &other, float epsilon) const;
         // CD2 ZeroLastControlsVelocity loads the complete typed zero-vector object.
         void Zero() { v = __lvx(&ZeroVec, 0); }
         Vec3 &operator=(const Vec3 &other) { v = other.v; return *this; }
@@ -33,6 +36,10 @@ namespace Fun_Runtime
         // previous store (a reference source), then w = 1.0.
         Vec3(const OldVec3 &o) : x(o.x), y(o.y), z(o.z), w(1.0f) {}
     };
+
+    // RuffKing's constants.cpp declares this axis as a Vec3; CD2's cProxMine::vf413 (0x82620EB0) passes the
+    // 16-byte object at 0x8383A870 straight to Reorient as a Vec3 const&, so it is not an OldVec3 here.
+    extern const Vec3 YAxis;
 }
 
 #endif // FUN_RUNTIME_VEC3_H

@@ -16,6 +16,9 @@ namespace Audio
     {
     public:
         virtual ~cExhaustGameObject() {}
+        // CD2 slot 5 (RuffKing's cGameObject name and slot): cAgencySquadChopper::Term calls it through the object's
+        // vtable at this+0x1740 before tearing the vehicle down.
+        virtual void Disable();
 
     private:
         unsigned char m_unmodelled90[0xA8 - 0x90];

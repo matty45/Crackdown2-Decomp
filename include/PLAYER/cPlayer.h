@@ -29,20 +29,54 @@
 #include "CHARACTER/cCwTransCharacterWrapper.h"
 #include "fun_runtime/vector.h"
 #include "fun_runtime/vec3.h"
+#include "rws/eventid.h"
+#include "Input/cGameController.h"
+#include "Input/cGameControlManager.h"
 #include "cd2/layout.h"
+
+namespace unknown
+{
+    class cVirtualCamera;
+    // CD2 0x8385150C / 0x83851514: the two message objects cScriptManager's constructor (0x82770388) registers as
+    // "iMsgScriptManagerBeginPlay" / "iMsgScriptManagerEndPlay". cPlayer's HandleEvents ignores them.
+    extern RWS::CEventId iMsgScriptManagerBeginPlay;
+    extern RWS::CEventId iMsgScriptManagerEndPlay;
+}
+// CD2 0x83823800: the message registered as "iMsgVirtualCameraModeChanged" (string 0x820F0C74); cPlayer's
+// HandleEvents reacts to it. The declaration scope here is ours.
+extern RWS::CEventId iMsgVirtualCameraModeChanged;
 
 namespace PLAYER
 {
     class cPlayer : public AI::cCharacterEntityIF
     {
     private:
-        unsigned char m_pad540[0x7E4 - 0x540];
+        unsigned char m_pad540[0x54D - 0x540];
+        // CD2 0x8252E910 sets this byte when the local player's camera is not in the debug fly mode. Name ours.
+        bool m_bCameraModeDirty; // 0x54D
+        unsigned char m_pad54E[0x560 - 0x54E];
+        // Fields used by vf128 (0x827209E0), a non-authority early-out state update. CD2 addresses the cached
+        // position at 0x580 and its valid flag at 0x560 through one base register, so they form one state record:
+        // valid flag at +0, previous height at +0x14, the character script position at +0x20 and a fall threshold at
+        // +0x30. Names are ours (no reference counterpart).
+        struct cCachedPositionState
+        {
+            bool valid;                       // +0x00 (0x560)
+            unsigned char m_pad[0x14 - 1];
+            float height;                     // +0x14 (0x574)
+            unsigned char m_pad2[0x20 - 0x18];
+            Fun_Runtime::Vec3 position;       // +0x20 (0x580)
+            float threshold;                  // +0x30 (0x590)
+        };
+        cCachedPositionState m_cachedPositionState; // 0x560 (0x40 bytes, 16-byte aligned by its Vec3)
+        unsigned char m_pad5A0[0x7E4 - 0x5A0];
         // CD2 ForceCharacterH2HContact/HasRecentlyHadH2HContact (0x82720FC0/0x82720FD0);
         // RuffKing names the saved game-tick count m_nH2HContactFrame.
         unsigned int m_nH2HContactFrame;
         unsigned char m_pad7E8[0x858 - 0x7E8];
         unsigned int m_nAutomaticAIBreakoutFlags; // 0x858
-        unsigned char m_pad85C[0xD90 - 0x85C];
+        int m_nCameraMode; // 0x85C; CD2 0x82723CD0 caches the active virtual camera's mode here; name ours
+        unsigned char m_pad860[0xD90 - 0x860];
     protected:
         bool m_bIsAIActive;         // 0xD90
         bool m_bIsAITargeting;      // 0xD91
@@ -54,7 +88,10 @@ namespace PLAYER
     protected:
         char m_strName[255]; // 0xDC0; RuffKing name and size, CD2 RetName address adjusted from cScriptHost
     private:
-        unsigned char m_padEBF[0xEC4 - 0xEBF];
+        unsigned char m_padEBF[0xEC0 - 0xEBF];
+        // CD2 0x82720AD0 compares this timestamp with m_fEC4; both are cleared/renewed by the stun-damage code.
+        // Name is ours (no reference field name recovered).
+        float m_fEC0; // 0xEC0
         float m_fEC4; // 0xEC4
         unsigned char m_padEC8[0xED3 - 0xEC8];
         // RuffKing names: the camera-cut gate (m_bCanCameraCut at 0x533, m_bForceCameraCut at 0x534 there) and
@@ -68,7 +105,7 @@ namespace PLAYER
         Fun_Runtime::Vec3 m_vTargetPos;     // 0xF00
         float m_fCameraCutRadSq;            // 0xF10
         unsigned char m_padF14[0xF18 - 0xF14];
-        void *m_pCamera; // 0xF18, returned by the script method RetCameraPtr
+        unknown::cVirtualCamera *m_pCamera; // 0xF18, returned by the script method RetCameraPtr
         unsigned char m_padF1C[0xF34 - 0xF1C];
         // CD2 0x82724EA8 (script method "RetGatheredNearestObject") indexes this vector; name ours.
         Fun_Runtime::cVector<void *> m_vGatheredObjects; // 0xF34
@@ -97,6 +134,12 @@ namespace PLAYER
             CD2_LAYOUT_CHECKS(cPlayerPrototype,
                 CD2_SIZE(cPlayerPrototype, 0x70))
         };
+        // CD2 0x8252E910 reads the camera through an inline accessor (its null test is signed) and sets the
+        // camera-mode dirty flag. Both names are ours.
+        void *RetCamera() const { return m_pCamera; }
+        // CD2 0x82534550 / 0x82534698 store the activated camera into m_pCamera. Descriptive name ours.
+        void SetCamera(unknown::cVirtualCamera *pCamera) { m_pCamera = pCamera; }
+        void SetCameraModeDirty() { m_bCameraModeDirty = true; }
         static const Fun_Runtime::cClass *ms_pcPlayerClass;
         // RuffKing's name; CD2 0x83800F88, read by cTacticalObjective::IsLocalPlayerNearby (0x82478A80).
         static cPlayer *g_pLocalPlayer;
@@ -110,6 +153,8 @@ namespace PLAYER
             return g_pLocalPlayer->m_pCharacter;
         }
         static Fun_Runtime::cClass &StaticCreateClass();
+        // RuffKing's name: scales the analogue stick input through a piecewise-linear curve. CD2 0x8271F720.
+        static float FilterInput_Squared(float fInput);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         virtual const char *RetName() const;
@@ -126,6 +171,22 @@ namespace PLAYER
         bool IsAutomaticAIBreakout() const;
         int RetAutomaticAIBreakoutFlags() const;
         void *RetCameraPtr() const;
+        // CD2 0x82724928: script method "IsPlayingAMiniGame" (RuffKing's name). True only for the local player and
+        // only while the current game-mode session was started as a mini-game.
+        bool IsPlayingAMiniGame();
+        // CD2 0x8232FA18 (RuffKing's name): the player's per-frame update; 0x82723D50 (Slot22) forwards to it.
+        void MainUpdate();
+        // RuffKing's and Burn's helper used by the camera-cut and input code: the local controller when this object
+        // is the network authority, otherwise null.
+        Input::cGameController *GetGameController()
+        {
+            if (!IsAuthority())
+                return 0;
+            return Input::cGameControlManager::RetInstancePtr()->RetPrimaryController();
+        }
+        // CD2 0x82723CD0: re-reads the active camera's mode into m_nCameraMode; called by HandleEvents for the
+        // virtual-camera-mode-changed message. Descriptive name is ours.
+        void UpdateCameraMode();
         // CD2 0x82724EA8: script method "RetGatheredNearestObject" (1-based index).
         void *RetGatheredNearestObject(float fIndex);
         void SetAITargeting(bool bAITargeting);
@@ -135,9 +196,23 @@ namespace PLAYER
         virtual bool HasRecentlyHadH2HContact();
         virtual bool ShouldTriggerFootStepEvent();
         virtual bool ShouldTriggerBulletSoundEvent();
+        // CD2 0x82720AD0: the AI fire/throw agents call it to skip a player who is stunned or damaged.
+        // RuffKing's name.
+        bool IsPlayerRecentlyStunnedOrDamagedNotControllable();
         virtual bool vf97();     // slot 97 (0x8271F160): returns m_byteD99; no reference name
         // CD2 0x827257B8: non-virtual; RuffKing's name. Local player, a camera-cut gate and distance to the cut position.
         bool IsAllowedToActivateCameraCut();
+        // CD2 0x82725AA8 / 0x82725BE0: RuffKing's names; the active camera's cut state and the cut-action debounce.
+        bool IsCameraCutActive();
+        // CD2 0x82725B18: RuffKing's name; the default action is due when the cut input fires without a permitted cut,
+        // or when the vehicle-entry input fires.
+        bool ShouldDoDefaultActionOverCameraCut();
+        void DebounceDefaultActionOverCameraCut();
+        // CD2 0x82725858: clears the forced-cut flag, debounces the activate-cut action as authority and then
+        // re-tries activation. Descriptive names are ours.
+        void UpdateCameraCut();
+        // CD2 0x827258C8: RuffKing's name; uses IsAllowedToActivateCameraCut and the active camera.
+        void TryActivateCameraCut();
 
         // cPlayer's own primary slots 125..138 (table 0x8200C0E0 has 139 entries; cCharacterEntityIF ends at 124).
         // Unnamed slots keep their index; 125, 127 and 129 are bodies in the order-list region.
@@ -157,7 +232,7 @@ namespace PLAYER
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8237D410
         virtual bool EnterPhysicalState(); // 7: 0x821EE6B8
-        virtual void Slot22(); // 22: 0x82723D50
+        virtual void Slot22(); // 22: 0x82723D50 forwards to MainUpdate
         virtual void TickUpdate(float fDeltaTime); // 23: 0x82723E80
         virtual void Slot24(); // 24: 0x82723E38
         virtual void Slot51(); // 50: 0x82721230
@@ -175,11 +250,14 @@ namespace PLAYER
         virtual bool IsFriend(CHARACTER::cCharacterInterface *pCharacterInterface); // 109: 0x82399A88
         virtual void vf115(); // 115: 0x827219D0
         virtual void vf121(); // 121: 0x8237D1E0
-        virtual void vf124(); // 124: 0x82723C80
+        // CD2 slot 124 override (0x82723C80): copies the script host's position into the caller's vector.
+        virtual bool vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut);
         virtual void Slot2(); // cSafeDeletable 2: 0x82724A30
     public:
         CD2_LAYOUT_CHECKS(cPlayer,
             CD2_SIZE(cPlayer, 0x1160)
+            CD2_OFFSET(cPlayer, m_bCameraModeDirty, 0x54D)
+            CD2_OFFSET(cPlayer, m_cachedPositionState, 0x560)
             CD2_OFFSET(cPlayer, m_nH2HContactFrame, 0x7E4)
             CD2_OFFSET(cPlayer, m_bIsAIActive, 0xD90)
             CD2_OFFSET(cPlayer, m_bIsAITargeting, 0xD91)
@@ -187,6 +265,7 @@ namespace PLAYER
             CD2_OFFSET(cPlayer, m_nAutomaticAIBreakoutFlags, 0x858)
             CD2_OFFSET(cPlayer, m_strName, 0xDC0)
             CD2_OFFSET(cPlayer, m_byteD99, 0xD99)
+            CD2_OFFSET(cPlayer, m_fEC0, 0xEC0)
             CD2_OFFSET(cPlayer, m_fEC4, 0xEC4)
             CD2_OFFSET(cPlayer, m_bCanCameraCut, 0xED3)
             CD2_OFFSET(cPlayer, m_bForceCameraCut, 0xED4)

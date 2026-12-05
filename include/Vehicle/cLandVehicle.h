@@ -111,6 +111,11 @@ namespace Vehicle
         virtual void SetMustStop(bool);
         // CD2 primary slot 410 (0x826C4980), matching the reference police-light virtual order.
         virtual bool IsAPoliceVehicle();
+        // The three wheel predicates loop over m_WheelInfo, bound by the virtual RetNumWheels()
+        // (cVehicle slot 342; cWheelGroup overrides it). WheelsInTheAir is RuffKing's name; the other two are ours.
+        bool WheelsInTheAir();
+        bool AllWheelsOnGround();
+        unsigned char RetNumWheelsOnGround();
         // CD2 0x826C2458; the deleting destructor 0x826C1878 calls it.
         virtual ~cLandVehicle();
 
@@ -159,7 +164,8 @@ namespace Vehicle
         // 364: 0x826C4940. Name ours: CD2's slot after SetEngineDamage (not in RuffKing's table) returns the
         // multiplier SetEngineDamage stores, and cVehicle's copy (0x826B8928) returns 1.0.
         virtual float RetEngineDamage();
-        virtual void vf365();                                   // 365: 0x826C60F8
+        virtual void SetVehicleBlownUp(bool bState, cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker,
+            unsigned char nActivationType, bool bSpawningBlownUp); // 365: 0x826C60F8
         virtual void vf366();                                   // 366: 0x826C53C8
         virtual void vf367();                                   // 367: 0x826C64A0
         virtual void vf368();                                   // 368: 0x826C6578

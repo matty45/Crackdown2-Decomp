@@ -23,6 +23,8 @@
 #include "gom/non_game_base.h"
 #include "rws/classfactory.h"
 #include "Cam/cCameraManager.h"
+#include "unknown/cVirtualCamera.h"
+#include "PLAYER/cPlayer.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 
@@ -38,6 +40,47 @@ namespace Cam
     cCameraManager *cCameraManager::RetInstance()
     {
         return sm_pInstance;
+    }
+
+    unknown::cVirtualCamera *cCameraManager::GetDebugCamera()
+    {
+        for (Fun_Runtime::cListNode *pNode = m_Cameras.begin(); pNode != m_Cameras.end(); pNode = pNode->m_pNext)
+        {
+            unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
+            if (pCamera->RetCameraMode() == 0x15)
+                return pCamera;
+        }
+        return 0;
+    }
+
+    unknown::cVirtualCamera *cCameraManager::RetLocalPlayerCamera()
+    {
+        cCameraManager *pManager = sm_pInstance;
+        for (Fun_Runtime::cListNode *pNode = pManager->m_Cameras.begin(); pNode != pManager->m_Cameras.end();
+             pNode = pNode->m_pNext)
+        {
+            unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
+            if (pCamera->RetInUseFlag() && pCamera->RetTargetPlayer() == PLAYER::cPlayer::g_pLocalPlayer)
+                return pCamera;
+        }
+        return 0;
+    }
+
+    unknown::cVirtualCamera *cCameraManager::Ret1stPlayerCamera()
+    {
+        unknown::cVirtualCamera *pFirst = 0;
+        for (Fun_Runtime::cListNode *pNode = m_Cameras.begin(); pNode != m_Cameras.end(); pNode = pNode->m_pNext)
+        {
+            unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
+            if (pCamera->RetInUseFlag())
+            {
+                if (!pFirst)
+                    pFirst = pCamera;
+                if (pCamera->m_pTarget370)
+                    return pCamera;
+            }
+        }
+        return pFirst;
     }
 
     const Fun_Runtime::cClass *cCameraManager::ms_pcCameraManagerClass = &cCameraManager::StaticCreateClass();

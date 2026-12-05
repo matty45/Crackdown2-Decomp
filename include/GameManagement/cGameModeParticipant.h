@@ -1,0 +1,71 @@
+// STAND-IN: GameManagement::cGameModeParticipant. Base chain and the first fields are from the RuffKing PDB
+// (cReplicatedClass at +0x0, Network::cNetRoleObject at +0x230, then m_pGameModeSession at +0x238); CD2's cTagParticipant
+// constructor (0x828547F0) and methods read 0x238/0x250/0x254, which confirm it. Virtual slots are CD2's: the class's
+// table is cTagParticipant's primary table 0x8215C788, whose slot 24 is IsVisibleToLocalParticipant and whose slot 46
+// holds cTagParticipant's CalcTintColour; the slots between them that no modelled signature names are vfN.
+#ifndef GAMEMANAGEMENT_CGAMEMODEPARTICIPANT_H
+#define GAMEMANAGEMENT_CGAMEMODEPARTICIPANT_H
+
+#include <xtl.h>
+#include <xnamath.h>
+#include "network/cReplicatedClass.h"
+#include "network/netrole.h"
+#include "GameManagement/cGameModeSession.h"
+#include "cd2/layout.h"
+
+namespace GameManagement
+{
+    class cGameMode;
+    class cGameModeSession;
+    class cGameModeParticipant;
+}
+
+namespace GameManagement
+{
+    class cGameModeParticipant : public cReplicatedClass, public Network::cNetRoleObject
+    {
+    public:
+        virtual bool IsVisibleToLocalParticipant(cGameModeParticipant *pLocalParticipant) const; // 24
+        virtual void Init();                                    // 25
+        virtual void Term();                                    // 26
+        virtual void OnEndGame();                               // 27
+        virtual void vf28();                                    // 28
+        virtual void vf29();                                    // 29
+        virtual void TickUpdate(float dT);                      // 30
+        virtual void vf31();                                    // 31
+        virtual void vf32();                                    // 32
+        virtual unsigned int RetParticipantColour() const;      // 33
+        virtual void vf34(); virtual void vf35(); virtual void vf36(); virtual void vf37(); // 34..37
+        virtual void vf38(); virtual void vf39(); virtual void vf40(); virtual void vf41(); // 38..41
+        virtual void vf42(); virtual void vf43(); virtual void vf44(); virtual void vf45(); // 42..45
+        virtual _XMCOLOR CalcTintColour();                      // 46
+        // Reference override; CD2's table 0x8215B1C8 slot 9 is 0x8283DF48 (replicates the team field). Slot 47 is the
+        // shared empty virtual 0x82580578, which CD2's table holds before cDeathMatchParticipant's new slot 48.
+        virtual void ReplicateFields();                         // 9
+        virtual void vf47();                                    // 47
+
+    public:
+        // Reference name; CD2 inlines it into cTagParticipant::RetParticipantColour (0x82854720).
+        cGameMode *RetGameMode() const { return m_pGameModeSession ? m_pGameModeSession->m_pGameMode : 0; }
+
+    protected:
+        cGameModeSession *m_pGameModeSession;                   // 0x238
+        // RuffKing's m_pHudNameTag (type not modelled), m_nTeamID, m_nParticipantID and m_nPingTimeEnd; names are its.
+        // CD2's cDeathMatchParticipant::IsVisibleToLocalParticipant (0x82851690) reads m_nPingTimeEnd at 0x244, and its
+        // predicate reads m_nTeamID at 0x240.
+        unsigned char m_unknown23C[0x240 - 0x23C];
+        char m_nTeamID;                                         // 0x240
+        unsigned char m_nParticipantID;                         // 0x241
+        unsigned char m_unknown242[0x244 - 0x242];
+        unsigned int m_nPingTimeEnd;                            // 0x244
+
+        CD2_LAYOUT_CHECKS(cGameModeParticipant,
+            CD2_SIZE(cGameModeParticipant, 0x250)
+            CD2_OFFSET(cGameModeParticipant, m_pGameModeSession, 0x238)
+            CD2_OFFSET(cGameModeParticipant, m_nTeamID, 0x240)
+            CD2_OFFSET(cGameModeParticipant, m_nParticipantID, 0x241)
+            CD2_OFFSET(cGameModeParticipant, m_nPingTimeEnd, 0x244))
+    };
+}
+
+#endif

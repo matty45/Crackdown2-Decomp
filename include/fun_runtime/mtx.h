@@ -10,6 +10,7 @@
 #include "cd2/layout.h"
 #include <ppcintrinsics.h>
 #include "fun_runtime/oldvec3.h"
+#include "fun_runtime/vec3.h"
 
 namespace Fun_Runtime
 {
@@ -22,6 +23,10 @@ namespace Fun_Runtime
         OldVec3 m_Pos;
 
         Mtx() : m_Right(1.0f, 0.0f, 0.0f), m_Up(0.0f, 1.0f, 0.0f), m_At(0.0f, 0.0f, 1.0f), m_Pos(0.0f, 0.0f, 0.0f) {}
+
+        // RuffKing/Burn name (their out-of-line body 0x8272D2B8): rotates the translation by the
+        // matrix's basis and adds it to this matrix's position row.
+        Mtx &TranslatePre(Vec3 const &translation);
 
         // CD2 0x8284D870 copies all four rows as vectors, fourth words included.
         Mtx &operator=(const Mtx &other)

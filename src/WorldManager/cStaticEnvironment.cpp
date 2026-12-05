@@ -22,9 +22,15 @@
 #include "cd2/memory.h"
 #include "rws/CResource.h"
 #include "GameRenderer/cLODClump.h"
+#include "Havok/hkAabbPhantom.h"
+#include "PHYSICS/cPhysicsUniverse.h"
+#include "PHYSICS/cPhysicsWorld.h"
 
 namespace WorldManager
 {
+    // CD2 0x83801544 (reference name).
+    cStaticEnvironment *g_pCurrentRendered;
+
     const Fun_Runtime::cClass *cStaticEnvironment::ms_pcStaticEnvironmentClass = &cStaticEnvironment::StaticCreateClass();
 
     const Fun_Runtime::cClass &cStaticEnvironment::RetClass() const
@@ -104,6 +110,49 @@ namespace WorldManager
     void cStaticEnvironment::FindCollisionResource(GOM::cObjectPrototype *)
     {
         m_pCollisionData = (PHYSICS::cColData *)static_cast<RWS::CResource *>(m_apResources[0])->GetResource();
+    }
+
+    // CD2 0x82808EB8: primary slot 7.
+    bool cStaticEnvironment::EnterPhysicalState()
+    {
+        if (m_bBlockIsDisabled)
+            return false;
+        if (g_pCurrentRendered == this && !g_83094F99)
+            return false;
+        FindCollisionResource(0);
+        if (m_pAABBPhantom->getWorld() == 0)
+            PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->addPhantom(m_pAABBPhantom);
+        return Ext_8268B3D8(this);
+    }
+
+    // CD2 0x82808F60: primary slot 27. Address helper Ext_823CF530 is ours.
+    void cStaticEnvironment::LeavePhysicalState()
+    {
+        Ext_823CF530(m_pAABBPhantom);
+        if (m_pAABBPhantom && m_pAABBPhantom->getWorld())
+            PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->removePhantom(m_pAABBPhantom);
+        m_pCollisionData = 0;
+        cBody::LeavePhysicalState();
+    }
+
+    // CD2 0x828090C8: primary slot 32.
+    void cStaticEnvironment::LeaveRenderableState()
+    {
+        unsigned char nState = RetResourceState();
+        if ((nState & 2) != 0 || (nState & 4) != 0 || (nState & 8) != 0)
+        {
+            const void *apResources[4] = { 0, 0, 0, 0 };
+            for (int i = 1; i < 4; ++i)
+                apResources[i - 1] = m_apResources[i] ? static_cast<RWS::CResource *>(m_apResources[i])->GetResource() : 0;
+            Ext_822E3B98(m_pClump, apResources);
+        }
+        else
+        {
+            m_nNGBFlags &= ~2;
+            if (m_pOwner)
+                m_pOwner->Slot33(this);
+            Ext_826629C8(m_pClump);
+        }
     }
 
     void cStaticEnvironment::SetVisibility(bool bVisibility)

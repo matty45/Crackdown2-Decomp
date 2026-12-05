@@ -7,16 +7,17 @@
 #define VFX_CGLOBALLIGHT_H
 
 #include "cd2/layout.h"
+#include "VFX/cAfterlightBase.h"
 
 namespace VFX
 {
-    class cAfterlightBase;
-
     class cGlobalLight
     {
     public:
         // CD2's occlusion helpers in cGlobalLightManager write m_nOcclusionIndex (0x827FC2F0) and read it (0x827FC3B0).
         friend class cGlobalLightManager;
+        // CD2 0x827FC650 reads the afterlight pointer and type; the function is free in CD2 (no manager `this`).
+        friend bool RemoveGlobalLight(cGlobalLight *pLight);
         enum etLightParams
         {
             eLP_On = (1 << 0),
@@ -31,8 +32,12 @@ namespace VFX
         void SetOccluded(bool bOccluded);
         // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state.
         void SetMode(unsigned char nMode);
+        // CD2 0x827FB730: stores 0xFFRRGGBB and forwards the colour to the afterlight.
+        void SetColour(unsigned char r, unsigned char g, unsigned char b);
         // CD2 0x827FB808: starts a fade-in over fFadeDuration seconds.
         void FadeIn(float fFadeDuration);
+        // RuffKing's; CD2 0x827FB3F8 stores m_fAlphaPercent and forwards the scaled alpha to the afterlight.
+        void SetAlphaPercent(float fAlpha);
         // Inline in CD2: SetOccluded materialises this test twice. 512 is the occlusion-slot count
         // (RuffKing's m_aOcclusionData[512]; CD2's search loop in 0x827FC2F0 stops at 512).
         bool IsOccluded() { return m_nOcclusionIndex >= 0 && m_nOcclusionIndex < 512; }

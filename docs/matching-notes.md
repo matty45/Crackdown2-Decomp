@@ -381,7 +381,12 @@ both. History belongs in git, not here.
 - **Zeroing a POD member: memset in the body.** CD2 zeroing a struct member with integer `stw` stores *after* the other
   members are built (a GUID event handler, say) is `memset(&m_Data, 0, sizeof(m_Data))` in the constructor body; for 36
   bytes it becomes a `stwu` loop with `ctr = 9`. Float assignments `= 0.0f` give `stfs`, and `: m_Data()` in the
-  initializer list zeroes it before the other members.
+  initializer list zeroes it before the other members. For 128 bytes `memset(&m_Data, ...)` calls `memset` (32 word
+  stores is too many); CD2's `li 16; addi base-8; stdu; bdnz` (doubleword stores) comes only when the compiler knows the
+  destination is aligned: lab A/B 2026-12-05, plain and LTCG alike, the loop needs a 16-aligned pointee TYPE reached
+  through a pointer variable, parameter or reference (an inline helper taking the struct works); `&m_Data` itself,
+  even in a 16-aligned class, still calls `memset`, and so does an 8-aligned type. Linking the CRT's `memset` (assembly)
+  changes nothing. cAgencyBuggy::MakeNew (0x826E98D0) waits on evidence for which of these its source had.
 - **Destructors.** A scalar deleting destructor with no vptr stores in its body means the class has no user-declared
   destructor: an empty `~X() {}` makes the compiler store the vptr before calling the base destructors. Vector members'
   destructors are inlined into the owner's in reverse declaration order, arrays last to first.
@@ -534,6 +539,12 @@ both. History belongs in git, not here.
 - **Copy a `Vec3` as a whole vector.** CD2's Vec3 storage is a single `__vector4`. The implicit assignment of our
   scalar-view union expands into scalar copies; `Vec3::operator=` assigning `v = other.v` (`include/fun_runtime/vec3.h`)
   keeps CD2's single vector copy and makes cCharacterControllerComplex::SetEffectsVelocity and SetADMOffset EXACT.
+
+- **`cRandGen::Rand` steps before it clears the seed word.** CD2's camera shake generator (0x825371F0) stores the
+  new `m_nNext` (offset 0) and then `m_nSeed = 0` (offset 4). `/fp:fast` also folds `FRand(-1, 1)` into
+  `fmsubs rand, 6.1037e-5, 1.0` where the slope is the folded `2/32767`; use the literal slope and
+  `g_GlobalConstants.CONST_FLOAT_1` as the min, not a runtime `(max - min)`, to keep the global 1.0 load.
+  The 0x825371F0 function is LTCG-exact with this shape.
 
 ## Patterns by kind of function
 - **Header constants (the common initializer sequence).** About a thousand objects open their initializer run with
@@ -760,6 +771,21 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   once they are matched. If a function differs only in its frame size or in which registers survive a call, match the
   callee first. Conversely, declare a template instantiation that another file owns (the `std::vector` reserve at
   0x826104B8) as external, or the single-file model specializes it.
+- **A callee whose visible callers all pass one constant is specialized.** When every caller the per-file model sees
+  passes the same value for an argument, LTCG folds it into the callee: the argument's `mr`/`clrlwi` disappears from
+  the callee and its `li r4, N` from every caller, so a plain-EXACT function falls to a few words (2026-12-05:
+  cAgencySquadChopper's TerminatePintleMounts 2/24 and Term/TermForReuse 13/31 with only `false` callers, TurnOffLights
+  6/43, FreakBase::FaceTargetAndChangeState 3/31 with only `7`). CD2's direct callers (IDA, or a scan of its `bl`
+  instructions) show the one that passes another value; matching it (SetVehicleBlownUp passes `true`, slot 37 `TurnOffLights(true)`, OnDetectedEnemy
+  `4`) made all of them LTCG EXACT without touching their source. Adding a new caller with the same constant is what
+  causes the regression in the first place. `verify_ltcg` now models CD2's other callers itself
+  (`varied_argument_prefixes`): a manifest function whose callers in its own file all pass one constant in a register,
+  while a CD2 caller the model does not compile passes something else there (or, with no call in the file, whose CD2
+  callers pass two different constants), has its address escaped, as a script method's. That made
+  cCharacterInterface::AddEquipment LTCG EXACT (its in-file use is an inline expansion; its out-of-line copy's callers
+  pass 0 and 1). The rule needs the callee in the manifest: cGlobalLight::FadeIn stays folded until SetMode has an
+  entry. Callers in other objects alone do not escape a function: CD2's LTCG saw them, and dropped
+  cCharacterAnimSetManager::RetrieveAnimProfile's unused `this` for all of them.
 - **Registers that survive a call come from the callee's kill set.** c2 compiles callees before callers and records
   every register a function's final code writes, through its own calls (`MscCollectUsedRegs`/
   `MscRecordInterProcRegInfo`, c2 0x10B79228/0x10B792A0). A caller then keeps values in r3..r10 and f-registers across

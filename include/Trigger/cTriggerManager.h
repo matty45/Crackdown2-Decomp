@@ -14,6 +14,10 @@ namespace Trigger
         eTriggerEvent_FailedPickUpObject = 48,
         // CD2 table 0x820E6F58, entry 91, names PlayerApproachedExplosiveObject.
         eTriggerEvent_PlayerApproachedExplosiveObject = 91,
+        // RuffKing's enum index 14 (CD2 cPilotBase::OnAttacked notifies it).
+        eTriggerEvent_AirSupportUnderAttack = 14,
+        // RuffKing's enum index 72 (CD2 cPedestrianBase::OnDied notifies it).
+        eTriggerEvent_NearbyCivilianWasKilledByNPC = 72,
         // CD2 table entry 304 names UseGunTurretReminder.
         eTriggerEvent_UseGunTurretReminder = 304
     };

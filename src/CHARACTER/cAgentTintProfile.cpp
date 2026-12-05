@@ -3,6 +3,9 @@
 
 namespace CHARACTER
 {
+    // CD2 0x830C15C8: the shared nine-entry tint palette; cTagParticipant::CalcTintColour reads entry 5.
+    _XMCOLOR cAgentTintProfile::ms_anPalette[9];
+
     const char *cAgentTintProfile::RetClassName() const
     {
         return "cAgentTintProfile";

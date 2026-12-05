@@ -15,6 +15,7 @@
 #include "AI/cTacticalObjective.h"
 #include "cd2/memory.h"
 #include "Network/SNetGlobalData.h"
+#include "AI/cGameDirectionManager.h"
 
 namespace AI
 {
@@ -29,6 +30,11 @@ namespace AI
     bool cHeliDropPoint::IsA(const Fun_Runtime::cClass &c) const
     {
         return ms_pcHeliDropPointClass->IsA(c);
+    }
+
+    RWS::CAttributeHandler *cHeliDropPoint::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cHeliDropPoint(packet);
     }
 
     const char *cHeliDropPoint::RetClassName() const
@@ -164,6 +170,17 @@ namespace AI
         }
     }
 
+    void cTacticalObjective::OnTransitionMissionState(unsigned char nMissionState)
+    {
+        if (m_eMissionState == eTOS_Complete && nMissionState == eTOS_Inactive)
+        {
+            if (cGameDirectionManager::ms_pGameDirectionManager)
+                cGameDirectionManager::ms_pGameDirectionManager->HandleStateCommand(0xC, 0);
+            SetGlobalMissionState(eGMS_Incomplete, true);
+        }
+        m_eMissionState = nMissionState;
+    }
+
     void cTacticalObjective::NotifyDeliveryStart(int nHeliID)
     {
         if (m_eMissionState != eTOS_DropCameraCut)
@@ -202,6 +219,14 @@ namespace AI
         }
     }
 
+    bool cTacticalObjective::IsPlayerInContainmentZone()
+    {
+        CHARACTER::cCharacter *pCharacter = PLAYER::RetLocalPlayerCharacter();
+        if (pCharacter && m_pContainmentZone)
+            return m_pContainmentZone->IsInTriggerZone(pCharacter) != 0;
+        return false;
+    }
+
     bool squad_respawn_lt(const cSquadRespawnData &pA, const cSquadRespawnData &pB)
     {
         if (pA.m_fNextRespawnTime < pB.m_fNextRespawnTime)
@@ -212,5 +237,10 @@ namespace AI
     bool cTacticalObjective::IsLocalPlayerNearby() const
     {
         return IsLocalPlayerInsideInner();
+    }
+
+    bool cHeliCallZone::CanCall()
+    {
+        return m_eUserControlState == eOn && !m_bHasCalled && CanLocalPlayerCall();
     }
 }

@@ -23,9 +23,14 @@
 #include "rws/classfactory.h"
 #include "unknown/cDebugPlayer.h"
 #include "cd2/memory.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include "GDb/console.h"
 
 namespace unknown
 {
+    float g_fHelicamFOV = 72.0f;
+
     const Fun_Runtime::cClass *cDebugPlayer::ms_pcDebugPlayerClass = &cDebugPlayer::StaticCreateClass();
 
     Fun_Runtime::cClass &cDebugPlayer::StaticCreateClass()
@@ -65,5 +70,50 @@ namespace unknown
     RWS::CAttributeHandler *cDebugPlayer::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cDebugPlayer;
+    }
+
+    void cDebugPlayer::SetHelicamSpinRadius(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cDebugPlayer *pObject = static_cast<cDebugPlayer *>(pObjectUntyped);
+        swscanf(sArgs, L"%f", &pObject->m_fHelicamSpinRadius);
+        GDb::ConsoleOutput(L"Helicam spin radius is now %f metres.", pObject->m_fHelicamSpinRadius);
+    }
+
+    void cDebugPlayer::SetHelicamSpinSpeed(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cDebugPlayer *pObject = static_cast<cDebugPlayer *>(pObjectUntyped);
+        swscanf(sArgs, L"%f", &pObject->m_fHelicamSpinSpeed);
+        GDb::ConsoleOutput(L"Helicam spin speed is now %f degrees per second.", pObject->m_fHelicamSpinSpeed);
+    }
+
+    void cDebugPlayer::ToggleSpinningHelicam(void *pObjectUntyped, wchar_t *sArgs)
+    {
+        cDebugPlayer *pObject = static_cast<cDebugPlayer *>(pObjectUntyped);
+        int value = 0;
+        if (swscanf(sArgs, L"%d", &value) > 0)
+            pObject->m_bSpinningHelicam = value != 0;
+        else
+            pObject->m_bSpinningHelicam = !pObject->m_bSpinningHelicam;
+        GDb::ConsoleOutput(L"Spinning Helicam is %s.",
+            pObject->m_bSpinningHelicam ? L"on" : L"off");
+    }
+
+    void cDebugPlayer::SetHelicamFOV(void *, wchar_t *sArgs)
+    {
+        float fov = static_cast<float>(_wtof(sArgs));
+        if (fov > 0.0001f)
+        {
+            g_fHelicamFOV = fov;
+            GDb::ConsoleOutput(L"HeliCam FOV set to %f degrees", fov);
+        }
+        else
+        {
+            GDb::ConsoleOutput(L"Invalid helicam FOV (usage: helifov <FOVdegrees>)");
+        }
+    }
+
+    Fun_Runtime::OldVec3 cDebugPlayer::RetHelicamPosition() const
+    {
+        return m_HelicamPosition;
     }
 }

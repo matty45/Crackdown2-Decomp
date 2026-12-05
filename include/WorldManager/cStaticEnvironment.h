@@ -13,9 +13,20 @@ namespace GOM
 {
     class cObjectPrototype;
 }
+class hkAabbPhantom;
+namespace GameRenderer { class cLODClump; }
 
 namespace WorldManager
 {
+    // CD2 0x823CF530: the helper LeavePhysicalState passes the collector phantom to (address name is ours).
+    void Ext_823CF530(hkAabbPhantom *pPhantom);
+    // CD2 0x822E3B98: cLODClump's resource-array entry point (the member's name belongs to another file).
+    void Ext_822E3B98(GameRenderer::cLODClump *pClump, const void *const *pResources);
+    // CD2 0x826629C8: cLODClump's teardown entry point (the member's name belongs to another file).
+    void Ext_826629C8(GameRenderer::cLODClump *pClump);
+    // CD2 0x8268B3D8: the static body's physical-state entry helper (address name is ours).
+    bool Ext_8268B3D8(cNonGameBase *pObject);
+
     class cStaticEnvironment : public PHYSICS::cStaticBody, public ResourceManager::cStreamingResourceClient, public cFadeInOutInterface
     {
     public:
@@ -26,7 +37,12 @@ namespace WorldManager
         // ?FindCollisionResource@cStaticEnvironment@WorldManager@@UAAXPAVcObjectPrototype@GOM@@@Z; RuffKing/Burn
         // declare the same virtual on cStaticEnvironment.
         virtual void FindCollisionResource(GOM::cObjectPrototype *pPrototype);
+        // CD2 primary slots 7/27 (0x82808EB8/0x82808F60); reference names.
+        virtual bool EnterPhysicalState();
+        virtual void LeavePhysicalState();
         virtual bool HasLoadedResources(eResourcesType);
+        // CD2 primary slot 32 (0x828090C8); reference name.
+        virtual void LeaveRenderableState();
         virtual unsigned char RetResourceState();
         virtual void TermClump();
         virtual void ReCalculateResourceState();
@@ -40,7 +56,7 @@ namespace WorldManager
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static const Fun_Runtime::cClass *ms_pcStaticEnvironmentClass;
         static Fun_Runtime::cClass &StaticCreateClass();
-    private:
+    public:
         // CD2 constructor installs the streaming/fade bases at +0x260/+0x26C before own fields.
         // Reference flags; CD2 constructor 0x822A3D30 clears all four bytes, and the resource query reads +0x287.
         bool m_bRenderable;
@@ -50,7 +66,11 @@ namespace WorldManager
         // Reference member order, confirmed by CD2 constructor 0x822A3D30 and resource-state callback 0x828093C0.
         const char *m_sEnvBlockName;
         Fun_Runtime::cSafeDeletablePointer<RWS::CResource> m_apResources[4];
-        unsigned char m_unmodelled2CC[0x2E0 - 0x2CC];
+        unsigned char m_unmodelled2CC[0x2D0 - 0x2CC];
+        // CD2 constructor 0x822A3D30 clears it; CreateCollectorPhantom (0x82808FC8) and LeavePhysicalState
+        // (0x82808F60) test/store it, and LeavePhysicalState reads its hkWorldObject::m_world at +8.
+        hkAabbPhantom *m_pAABBPhantom; // 0x2D0
+        unsigned char m_unmodelled2D4[0x2E0 - 0x2D4];
         CD2_LAYOUT_CHECKS(cStaticEnvironment,
             CD2_SIZE(cStaticEnvironment, 0x2E0)
             CD2_OFFSET(cStaticEnvironment, m_bRenderable, 0x284)
@@ -58,8 +78,14 @@ namespace WorldManager
             CD2_OFFSET(cStaticEnvironment, m_bInActiveRenderRegion, 0x286)
             CD2_OFFSET(cStaticEnvironment, m_nResourceState, 0x287)
             CD2_OFFSET(cStaticEnvironment, m_sEnvBlockName, 0x288)
-            CD2_OFFSET(cStaticEnvironment, m_apResources, 0x28C))
+            CD2_OFFSET(cStaticEnvironment, m_apResources, 0x28C)
+            CD2_OFFSET(cStaticEnvironment, m_pAABBPhantom, 0x2D0))
     };
+
+    // Reference names: g_pCurrentRendered is the environment currently rendered (CD2 0x83801544). The byte at
+    // CD2 0x83094F99 gates it; no name was recovered, so the address name stands in.
+    extern cStaticEnvironment *g_pCurrentRendered;
+    extern unsigned char g_83094F99;
 }
 
 #endif // WORLDMANAGER_CSTATICENVIRONMENT_H

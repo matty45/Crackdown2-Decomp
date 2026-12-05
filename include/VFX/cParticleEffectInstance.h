@@ -25,7 +25,11 @@ namespace VFX
         const cParticleEffectResource *m_pResource;     // 0x40
         unsigned char m_unmodelled44[0x58 - 0x44];
         float m_SpawnRateMod;                           // 0x58
-        unsigned char m_unmodelled5C[0x70 - 0x5C];
+        // RuffKing names; CD2's FadeInOut (0x82618F30) expands SetAllAlpha over 0x5C/0x60/0x64.
+        float m_Alpha;                                  // 0x5C
+        float m_MaxAlpha;                               // 0x60
+        float m_LightBrightness;                        // 0x64
+        unsigned char m_unmodelled68[0x70 - 0x68];
         unsigned int m_RefCount;                        // 0x70
         unsigned int m_StatusFlags;                     // 0x74
         unsigned char m_unmodelled78[0x80 - 0x78];
@@ -48,6 +52,8 @@ namespace VFX
             m_pResource->Release();
         }
         void FreeNodes();                               // CD2 0x822BB700
+        // CD2 0x8245C7F0: unlinks the orphan, frees the nodes and the instance. RuffKing names this Terminate.
+        void Terminate();
         void DoSetAsOrphan()
         {
             if (!m_ppPrevOrphan)
@@ -60,10 +66,12 @@ namespace VFX
             }
         }
     public:
+        // RuffKing/Burn name; CD2 0x8245D410 (cProxMine::Unstick passes 0.2f and true).
+        void FadeOut(float fTime, bool fade_lights);
         void Release()
         {
             if (--m_RefCount == 0)
-                delete this;
+                Terminate();
         }
         void StopEmitters()
         {
@@ -102,6 +110,9 @@ namespace VFX
             CD2_SIZE(cParticleEffectInstance, 0x130)
             CD2_OFFSET(cParticleEffectInstance, m_pResource, 0x40)
             CD2_OFFSET(cParticleEffectInstance, m_SpawnRateMod, 0x58)
+            CD2_OFFSET(cParticleEffectInstance, m_Alpha, 0x5C)
+            CD2_OFFSET(cParticleEffectInstance, m_MaxAlpha, 0x60)
+            CD2_OFFSET(cParticleEffectInstance, m_LightBrightness, 0x64)
             CD2_OFFSET(cParticleEffectInstance, m_RefCount, 0x70)
             CD2_OFFSET(cParticleEffectInstance, m_StatusFlags, 0x74)
             CD2_OFFSET(cParticleEffectInstance, m_Parent, 0x80)

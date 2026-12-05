@@ -24,7 +24,7 @@ namespace Equip
         // Slot 411 (CD2 0x8260AAA8) returns m_bDetonated, as RuffKing's inline HasDetonated does.
         virtual bool HasDetonated(); // primary slot 411
         virtual void vf412(); // primary slot 412
-        virtual void vf413(); // primary slot 413
+        virtual bool vf413(); // primary slot 413 (cProxMine override 0x82620EB0 returns false)
         virtual void vf414(); // primary slot 414
         // Slot 415: the script method "RetDamageRadius" is registered (0x8261E148) as this slot's vcall thunk 0x8261F838;
         // cExplosiveGrenade's override (0x8261DAD0) returns a float.

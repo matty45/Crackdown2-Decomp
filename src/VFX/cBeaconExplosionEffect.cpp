@@ -10,10 +10,17 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 
+#include "VFX/cPostProcessEffect.h"
 #include "VFX/cBeaconExplosionPassThroughShader.h"
 
 namespace VFX
 {
+    // CD2 0x828050C8: slot 9 of the beacon-explosion tables (0x82155374/0x8215539C).
+    void cPostProcessEffect::SetRemoveWhenDone(int const bDelete)
+    {
+        m_bRemoveWhenDone = bDelete;
+    }
+
     cBeaconExplosionPassThroughShader *cBeaconExplosionPassThroughShader::ms_pInstance;
 
     bool cBeaconExplosionPassThroughShader::ReloadInstance(bool revert)

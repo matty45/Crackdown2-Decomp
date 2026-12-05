@@ -15,6 +15,10 @@ namespace SaveGame
     {
     public:
         bool ReadBool(bool &value) { return Read(&value, sizeof(value)); }
+        // CD2's LTCG-specialised copies of ReadSimple<unsigned char> with constant ranges (descriptive names ours):
+        // 0x827674A8 accepts 0..3 (a global mission state), 0x82767430 accepts 1..5 (a local mission/node state).
+        bool ReadUInt8InRange0To3(unsigned char &value);
+        bool ReadUInt8InRange1To5(unsigned char &value);
         bool Read(void *data, unsigned int size);
 
     private:

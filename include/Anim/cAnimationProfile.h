@@ -31,6 +31,7 @@ namespace Anim
         static const Fun_Runtime::cClass *ms_pcAnimationProfileClass; // CD2 0x8382130C, RetClass at 0x824DFF70.
         const cSpecificAnimationProfile *RetSpecificAnimationProfile(etAnimHandlers) const;
         cSpecificAnimationProfile *RetSpecificAnimationProfile(etAnimHandlers);
+        const cAnimData *RetAnimDataRaw(eActionType, unsigned int animID) const;
         typedef Fun_Runtime::cMap<int, cAnimData> HAnimDataList;
     protected:
         RWS::CEventId m_Msg_Return_Self;

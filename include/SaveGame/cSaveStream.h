@@ -15,12 +15,41 @@ namespace SaveGame
     public:
         void Write(const void *data, unsigned int size);
         void WriteUInt16(unsigned short value);
+        void WriteUInt8(unsigned char value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(&value, sizeof(value));
+                m_nChunkSize += sizeof(value);
+            }
+        }
         void WriteBool(bool value)
         {
             if (m_bValid)
             {
                 Write_Direct(&value, sizeof(value));
                 m_nChunkSize += sizeof(value);
+            }
+        }
+        // RuffKing's template (its instances WriteSimple<bool>, <float>, <unsigned short> and <unsigned __int64> are
+        // out of line there). CD2 expands it: cAgencyGarage's SavePrototypes (0x8247ABC0) writes its unsigned short
+        // count from the stack and each 16-byte GUID with this validity test and chunk-size update.
+        template <typename T> void WriteSimple(const T &Value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(&Value, sizeof(T));
+                m_nChunkSize += sizeof(T);
+            }
+        }
+        // CD2's mission Save bodies write a four-byte value with this exact validity test and chunk-size update
+        // (cBeaconMission::Save 0x82465088 calls Write_Direct at 0x8231E3C8 five times).
+        void WriteUInt32(const void *value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(value, 4);
+                m_nChunkSize += 4;
             }
         }
 

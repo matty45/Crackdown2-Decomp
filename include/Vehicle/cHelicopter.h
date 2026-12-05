@@ -93,15 +93,17 @@ namespace Vehicle
         virtual void vf323(); // primary slot 323: 0x826BD950
         virtual void vf340(); // primary slot 340: 0x82387798
         virtual void vf341(); // primary slot 341: 0x826F7B10
-        virtual void vf365(); // primary slot 365: 0x826BE4C8
+        virtual void SetVehicleBlownUp(bool bState, cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker,
+            unsigned char nActivationType, bool bSpawningBlownUp); // primary slot 365: 0x826BE4C8
         virtual void HandleDeathDamage(cGameBase *, CHARACTER::cCharacterInterface *, unsigned char); // primary slot 391: 0x826BE460
         virtual void vf414(); // primary slot 414: 0x8288FB78
         virtual void LeavePhysicalState(); // primary slot 27: 0x826BD9C0
         // RuffKing's (inline there, with an out-of-line copy); CD2 0x826B8B28, called out of line: the controller
         // safe pointer's object when it IsA cHelicopterController.
         VEHICLE_CONTROL::cHelicopterController *RetPtrHeliController();
-        // CD2 0x826BE890 (four callers in this file); the name is ours.
-        void ReenterPhysicalState();
+        // CD2 0x826BE890 (four callers in this file); RuffKing's name: it leaves and re-enters the physical state
+        // while m_bCollisionStateChanged is set.
+        void RebuildPhysicsForCollisionChanges();
         virtual bool Slot57(); // primary slot 56: 0x826BDBF0
         virtual bool Slot58(); // primary slot 57: 0x826BDC60
         virtual bool Slot59(); // primary slot 58: 0x826BDC28
@@ -167,8 +169,8 @@ namespace Vehicle
         // RuffKing's name, 0x1A0 above its offset as m_pCarriedObj; CD2's CheckForReplicationActivation (0x826BD668).
         unsigned int m_nAttachedObjectIDField;              // 0x1DFC
         unsigned char m_unmodelled1E00[0x1E45 - 0x1E00];
-        // The name is ours: ReenterPhysicalState (0x826BE890) re-enters physical state while this byte is set.
-        bool m_bReenterPhysicalState;                       // 0x1E45
+        // RuffKing's name, 0x1A0 above its offset as m_pCarriedObj; RebuildPhysicsForCollisionChanges (0x826BE890).
+        bool m_bCollisionStateChanged;                      // 0x1E45
         unsigned char m_unmodelled1E46[0x1E50 - 0x1E46];
         // RuffKing's members, 0x1A0 above its offsets as m_pCarriedObj; the destructor expands each rope's destructor.
         cRappelRope m_RappelRopes[4];                       // 0x1E50
@@ -190,7 +192,7 @@ namespace Vehicle
             CD2_OFFSET(cHelicopter, m_b1D6E, 0x1D6E)
             CD2_OFFSET(cHelicopter, m_b1D6F, 0x1D6F)
             CD2_OFFSET(cHelicopter, m_nAttachedObjectIDField, 0x1DFC)
-            CD2_OFFSET(cHelicopter, m_bReenterPhysicalState, 0x1E45)
+            CD2_OFFSET(cHelicopter, m_bCollisionStateChanged, 0x1E45)
             CD2_OFFSET(cHelicopter, m_ExhaustWwiseGameObject, 0x1740)
             CD2_OFFSET(cHelicopter, m_RappelRopes, 0x1E50)
             CD2_OFFSET(cHelicopter, m_pCarriedObj, 0x2C14))

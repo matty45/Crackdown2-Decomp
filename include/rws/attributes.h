@@ -237,7 +237,9 @@ namespace RWS
         virtual Fun_Runtime::RetVal Term();
         virtual bool EnterPhysicalState();
         virtual bool EnterRenderableState();
-        const RWSGUID *InqInstanceId();
+        // RuffKing has this inline; CD2 inlines the single address calculation (cAgencyGarage's level lookups read
+        // the GUID's last word through it).
+        const RWSGUID *InqInstanceId() { return &m_InstanceId; }
         virtual bool HandleDataInNewDesignBuild();
         virtual bool AllocatedFromFixedPool();
 

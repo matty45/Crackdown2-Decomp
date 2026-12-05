@@ -68,4 +68,11 @@ namespace CHARACTER
     // CD2 0x82FACF38: register the class descriptor and placement factory.
     static GOM::cProtoRegistrar cCwCharacterWrapperSpawningRegistrar(
         cCwCharacterWrapper::StaticCreateClass(), cCwCharacterWrapper::SpawnFromPrototype);
+
+    // CD2 0x825420B8: the nested prototype's slot 5 Init returns Ret_OK.
+    Fun_Runtime::RetVal cCwCharacterWrapper::cCwCharacterWrapperPrototype::Init(
+        const RWS::CAttributePacket &)
+    {
+        return Ret_OK;
+    }
 }

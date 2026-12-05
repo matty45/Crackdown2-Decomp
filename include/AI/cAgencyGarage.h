@@ -1,4 +1,4 @@
-#include "rws/attributes.h"
+﻿#include "rws/attributes.h"
 // AI::cAgencyGarage (Crackdown 2): STAND-IN with only what its matched functions need; its bases are not modelled yet.
 // Its class-factory registrar (0x82F8B1E8) registers "cAgencyGarage" with MakeNew (0x82479B80) and size 0x380.
 #ifndef AI_CAGENCYGARAGE_H
@@ -9,6 +9,9 @@
 #include "rws/dynamicallocationpolicy.h"
 #include "GDb/cDebugPageHandler.h"
 #include "SaveGame/cLoadSaveObject.h"
+#include "fun_runtime/vector.h"
+
+namespace GOM { class cObjectPrototype; }
 
 // Reconstruction update: method-only declaration, not an allocation layout.
 // CD2 constructor 0x82479BD8 and the reference cAgencyGarage header establish
@@ -34,7 +37,40 @@ namespace AI
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual ~cAgencyGarage();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+
+        // CD2 layout, from constructor 0x82479BD8 (vector allocator slots are the words before each cVector's
+        // begin/end/capacity) and the three level lookups at 0x8247AAB8/0x8247AB10/0x8247AB68.
+        char RetLevelVehicleUnlockedAt(unsigned int nPrototypeGUID);
+        char RetLevelFirearmUnlockedAt(unsigned int nPrototypeGUID);
+        char RetLevelExplosiveUnlockedAt(unsigned int nPrototypeGUID);
+        virtual void Save(SaveGame::cSaveStream *pStream);
+
+    private:
+        typedef Fun_Runtime::cVector<GOM::cObjectPrototype *> cPrototypeVector;
+        // CD2 keeps both save helpers out of line (Save at 0x8247ABC0); our stand-in body is smaller than CD2's
+        // because WriteUInt16 is out of line here, so keep LTCG from expanding it into Save.
+        static __declspec(noinline) void SavePrototypes(SaveGame::cSaveStream *pStream,
+            const cPrototypeVector &aPrototypes);
+        unsigned char m_unmodelled25[0x28 - 0x25];
+        cPrototypeVector m_vStoredVehicles;         // 0x28
+        cPrototypeVector m_vStoredFirearms;         // 0x38
+        cPrototypeVector m_vStoredExplosives;       // 0x48
+        cPrototypeVector m_vLevelVehicles[6];       // 0x58
+        cPrototypeVector m_vLevelFirearms[6];       // 0xB8
+        cPrototypeVector m_vLevelExplosives[6];     // 0x118
+        unsigned char m_unmodelled178[0x380 - 0x178];
+
+        CD2_LAYOUT_CHECKS(cAgencyGarage, CD2_SIZE(cAgencyGarage, 0x380)
+            CD2_OFFSET(cAgencyGarage, m_vStoredVehicles, 0x28)
+            CD2_OFFSET(cAgencyGarage, m_vStoredFirearms, 0x38)
+            CD2_OFFSET(cAgencyGarage, m_vStoredExplosives, 0x48)
+            CD2_OFFSET(cAgencyGarage, m_vLevelVehicles, 0x58)
+            CD2_OFFSET(cAgencyGarage, m_vLevelFirearms, 0xB8)
+            CD2_OFFSET(cAgencyGarage, m_vLevelExplosives, 0x118))
+
     };
 }
 
 #endif // AI_CAGENCYGARAGE_H
+
+

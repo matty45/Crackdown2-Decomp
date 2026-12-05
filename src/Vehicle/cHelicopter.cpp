@@ -17,6 +17,7 @@
 #include <new>
 #include "VEHICLE_CONTROL/cHelicopterController.h"
 #include "Sim/cTimeOfDay.h"
+#include "VFX/cGlobalLight.h"
 
 namespace Vehicle
 {
@@ -80,6 +81,16 @@ namespace Vehicle
     {
         UnLinkMsg(iMsgTODDusk);
         UnLinkMsg(iMsgTODDawn);
+    }
+
+    // CD2 0x826BB670: RuffKing's cHelicopter::TurnOnVehicleLights. Switches on each light the vehicle reports active.
+    void cVehicle::TurnOnVehicleLights(VFX::cGlobalLight **paLight, unsigned char nCount, eVehicleLightType eType)
+    {
+        for (int i = 0; i < nCount; ++i)
+        {
+            if (IsLightActive(paLight[i], eType, i) && paLight[i])
+                paLight[i]->SetMode(1);
+        }
     }
 
     void cHelicopter::vf374()
@@ -168,13 +179,13 @@ namespace Vehicle
         return bOk;
     }
 
-    void cHelicopter::ReenterPhysicalState()
+    void cHelicopter::RebuildPhysicsForCollisionChanges()
     {
-        if (m_bReenterPhysicalState)
+        if (m_bCollisionStateChanged)
         {
             LeavePhysicalState();
             EnterPhysicalState();
-            m_bReenterPhysicalState = false;
+            m_bCollisionStateChanged = false;
         }
     }
 }

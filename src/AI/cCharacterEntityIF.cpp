@@ -25,6 +25,7 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "CHARACTER/cCharacterInterface.h"
+#include "Vehicle/cVehicle.h"
 #include "AI/cCharacterEntityIF.h"
 #include "AI/cStoreItemAgent.h"
 #include "AI/cIdleAgent.h"
@@ -32,6 +33,7 @@
 #include "AI/cPrimaryFireAgent.h"
 #include "AI/cSecondaryFireAgent.h"
 #include "AI/cThrowAgent.h"
+#include "AI/cAmbientAnimAgent.h"
 #include "AI/cUpperBodyAnimateAndFaceAgent.h"
 #include "AI/cPickUpItemAgent.h"
 #include "AI/cPickUpAgent.h"
@@ -39,6 +41,7 @@
 #include "AI/cCrouchAgent.h"
 #include "AI/cUncrouchAgent.h"
 #include "AI/cExitVehicleAgent.h"
+#include "AI/cEnterVehicleAgent.h"
 #include "AI/cChaseAndReloadAgent.h"
 #include "AI/cInterceptAgent.h"
 #include "AI/cMoveAgent.h"
@@ -164,12 +167,12 @@ namespace AI
 
     void *cCharacterEntityIF::RetUpperbodyAnimationParams()
     {
-        return m_upperbodyAnimationParams;
+        return &m_upperbodyAnimationParams;
     }
 
     void *cCharacterEntityIF::RetFullbodyAnimationParams()
     {
-        return m_fullbodyAnimationParams;
+        return &m_fullbodyAnimationParams;
     }
 
     unsigned char cCharacterEntityIF::RetMovementType() const
@@ -570,6 +573,18 @@ namespace AI
         SetActiveAgent(pAgent);
     }
 
+    void cCharacterEntityIF::ApplyFullBodyAnimation()
+    {
+        CHARACTER::cCharacter *pCharacter = RetCharacter();
+        pCharacter->RetActionManager().ApplyFullBodyParams(m_fullbodyAnimationParams);
+    }
+
+    void cCharacterEntityIF::ApplyUpperBodyAnimation()
+    {
+        CHARACTER::cCharacter *pCharacter = RetCharacter();
+        pCharacter->RetActionManager().ApplyUpperBodyParams(m_upperbodyAnimationParams);
+    }
+
     void cCharacterEntityIF::UpperBodyAnimateAndFace()
     {
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cUpperBodyAnimateAndFaceAgent>());
@@ -582,6 +597,21 @@ namespace AI
         vecDestination.Set(vecPos.x, vecPos.y, vecPos.z);
         pAgent->SetDestination(vecDestination, true, false);
         SetActiveAgent(pAgent);
+    }
+
+    void cCharacterEntityIF::ActivateAmbientAnimAgent(const Fun_Runtime::cVectorip<cAnimParams *, 10> &aParams)
+    {
+        cAmbientAnimAgent *pAgent = m_pCharacterBrain->CreateAgent<cAmbientAnimAgent>();
+        pAgent->SetAnimParams(aParams);
+        pAgent->SetFlags(0x50);
+        SetActiveAgent(m_pCharacterBrain->CreateAgent<cAmbientAnimAgent>());
+    }
+
+    void cCharacterEntityIF::SetCharacterState(unsigned int nState)
+    {
+        if (RetCharacter()->RetCharacterState() != nState)
+            RetCharacter()->SetCharacterState(nState);
+        SetMovementType(static_cast<unsigned char>(m_nMovementType));
     }
 
     void cCharacterEntityIF::SetCharacterStateProfileFromID(unsigned int profile)
@@ -629,6 +659,13 @@ namespace AI
         pAgent->m_nMaxLookOut = nMaxLookOut;
     }
 
+    void cCharacterEntityIF::EnterVehicle(Vehicle::cVehicle *pVehicle, int nSeatID)
+    {
+        cEnterVehicleAgent *pAgent = m_pCharacterBrain->CreateAgent<cEnterVehicleAgent>();
+        pAgent->SetTargetVehicle(pVehicle, nSeatID);
+        SetActiveAgent(pAgent);
+    }
+
     void cCharacterEntityIF::ExitVehicle()
     {
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cExitVehicleAgent>());
@@ -639,6 +676,66 @@ namespace AI
         cCloseAttackAgent *pAgent = m_pCharacterBrain->CreateAgent<cCloseAttackAgent>();
         pAgent->SetCloseAttackTime(fTime);
         SetActiveAgent(pAgent);
+    }
+
+    void cCharacterEntityIF::SetCloseAttackStandingAttack1Anim(int nAnimID, float fDistance, float fTime)
+    {
+        cCloseAttackAgent *pAgent = m_pCharacterBrain->CreateAgent<cCloseAttackAgent>();
+        pAgent->m_afStandingAttackDistances[0] = fDistance;
+        pAgent->m_standingAttack1.m_nAnimID = nAnimID;
+        pAgent->m_afStandingAttackTimes[0] = fTime;
+        pAgent->m_standingAttack1.SetBit7(false);
+        pAgent->m_standingAttack1.SetHoldAnimEnd(true);
+        pAgent->m_standingAttack1.SetBlockInterrupts(false);
+        pAgent->m_standingAttack1.m_fPlayBackRate = 0.1f;
+        pAgent->m_standingAttack1.m_fBlendInTime = 0.1f;
+        pAgent->m_standingAttack1.SetSync(true);
+        pAgent->m_standingAttack1.SetPlayAfterInteruption(false);
+    }
+
+    void cCharacterEntityIF::SetCloseAttackStandingAttack2Anim(int nAnimID, float fDistance, float fTime)
+    {
+        cCloseAttackAgent *pAgent = m_pCharacterBrain->CreateAgent<cCloseAttackAgent>();
+        pAgent->m_afStandingAttackDistances[1] = fDistance;
+        pAgent->m_standingAttack2.m_nAnimID = nAnimID;
+        pAgent->m_afStandingAttackTimes[1] = fTime;
+        pAgent->m_standingAttack2.SetBit7(false);
+        pAgent->m_standingAttack2.SetHoldAnimEnd(true);
+        pAgent->m_standingAttack2.SetBlockInterrupts(false);
+        pAgent->m_standingAttack2.m_fPlayBackRate = 0.1f;
+        pAgent->m_standingAttack2.m_fBlendInTime = 0.1f;
+        pAgent->m_standingAttack2.SetSync(true);
+        pAgent->m_standingAttack2.SetPlayAfterInteruption(false);
+    }
+
+    void cCharacterEntityIF::SetCloseAttackRunningAnimationIDs(int nAnimID, float fDistance, float fTime)
+    {
+        cCloseAttackAgent *pAgent = m_pCharacterBrain->CreateAgent<cCloseAttackAgent>();
+        pAgent->m_afStandingAttackDistances[2] = fDistance;
+        pAgent->m_runningAnimations.m_nAnimID = nAnimID;
+        pAgent->m_afStandingAttackTimes[2] = fTime;
+        pAgent->m_runningAnimations.SetBit7(false);
+        pAgent->m_runningAnimations.SetHoldAnimEnd(true);
+        pAgent->m_runningAnimations.SetBlockInterrupts(false);
+        pAgent->m_runningAnimations.m_fPlayBackRate = 0.1f;
+        pAgent->m_runningAnimations.m_fBlendInTime = 0.1f;
+        pAgent->m_runningAnimations.SetSync(true);
+        pAgent->m_runningAnimations.SetPlayAfterInteruption(false);
+    }
+
+    void cCharacterEntityIF::SetCloseAttackStompAnimationIDs(int nAnimID, float fDistance, float fTime)
+    {
+        cCloseAttackAgent *pAgent = m_pCharacterBrain->CreateAgent<cCloseAttackAgent>();
+        pAgent->m_afStandingAttackDistances[3] = fDistance;
+        pAgent->m_stompAnimations.m_nAnimID = nAnimID;
+        pAgent->m_afStandingAttackTimes[3] = fTime;
+        pAgent->m_stompAnimations.SetBit7(false);
+        pAgent->m_stompAnimations.SetHoldAnimEnd(true);
+        pAgent->m_stompAnimations.SetBlockInterrupts(false);
+        pAgent->m_stompAnimations.m_fPlayBackRate = 0.1f;
+        pAgent->m_stompAnimations.m_fBlendInTime = 0.1f;
+        pAgent->m_stompAnimations.SetSync(true);
+        pAgent->m_stompAnimations.SetPlayAfterInteruption(false);
     }
 
     void cCharacterEntityIF::ProtectPosition(float fRadius, Fun_Runtime::OldVec3 vPosition, float fSuppressingFireTime)
@@ -715,6 +812,11 @@ namespace AI
     void cCharacterEntityIF::SetBreakTrafficLaws(unsigned char value)
     {
         m_bBreakTrafficLaws = value;
+    }
+
+    unsigned char cCharacterEntityIF::IsVehicleOperable(Vehicle::cVehicle *pVehicle)
+    {
+        return pVehicle && pVehicle->IsAlive() && pVehicle->AllTyresInflated() && !pVehicle->IsUpsideDown();
     }
 
     void cCharacterEntityIF::Chase(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject,

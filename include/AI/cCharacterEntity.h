@@ -35,8 +35,6 @@ namespace AI
 
     class cCharacterEntity : public Kaim::CEntity
     {
-    private:
-        unsigned char m_pad0[0x4];
     public:
         // CD2 0x823238B0 takes the script interface: it queries the registered
         // class at +0x14 and reaches the owning game object through its -0x1C base adjustment.

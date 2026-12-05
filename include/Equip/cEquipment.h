@@ -270,6 +270,7 @@ namespace Equip
         // LeaveRenderableState (0x82605B40) +0x854, as RuffKing's do at 0x810, 0x87D/0x87E and 0x874.
         enum etDeletionType
         {
+            eDT_None = 0,
             eDT_Dropped = 1,
             eDT_Pickup = 2,
         };
@@ -297,6 +298,8 @@ namespace Equip
         // CD2: cEquipment's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
+        // RuffKing's name; CD2 0x82604E78 marks the equipment for deletion (and its deletion timer).
+        void SetMarkedForDeletion(bool bDelete, etDeletionType eDeletionType, cGameBase *pDeletedBy);
         virtual Fun_Runtime::RetVal Term(); // 6: 0x82608200
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822D04B8
         virtual void UpdateRenderMatrix(); // 26: 0x822DD5A0
@@ -329,7 +332,7 @@ namespace Equip
         // retain cDynamicBody's empty body 0x82580578. These former declarations
         // attributed later derived overrides to the equipment base.
         virtual void vf272(); // 272: 0x827454F8
-        virtual void vf280(); // 280: 0x827E56A8
+        virtual bool vf280(const Fun_Runtime::Vec3 &vecPos); // 280: 0x827E56A8
         virtual void vf281(); // 281: 0x8288FB78
         virtual void vf282(); // 282: 0x827E56A8
         // CD2 expands this free-status guard into cGrenade::TriggerEnterWater

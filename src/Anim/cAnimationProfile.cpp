@@ -81,6 +81,35 @@ namespace Anim
         m_AnimSequenceList[eType][animIndex].SetEndBehaviour(behavior);
     }
 
+    const cAnimData *cAnimationProfile::RetAnimDataRaw(eActionType eType, unsigned int animID) const
+    {
+        const cAnimationProfile *pProfile = this;
+        const HAnimDataList *pList = 0;
+        const cAnimData *result = 0;
+        for (;;)
+        {
+            result = 0;
+            pList = &pProfile->m_AnimDataList[eType];
+            HAnimDataList::const_iterator it = pList->find(animID);
+            if (it != pList->end())
+            {
+                result = &it->second;
+                if (result && result->m_pRawData)
+                    return result;
+            }
+            if (!pProfile->m_pParent)
+                break;
+            pProfile = static_cast<const cAnimationProfile *>(pProfile->m_pParent);
+        }
+        for (HAnimDataList::const_iterator it = pList->begin(); it != pList->end(); ++it)
+        {
+            const cAnimData *pData = &it->second;
+            if (pData->m_pRawData)
+                return pData;
+        }
+        return result;
+    }
+
     const cSpecificAnimationProfile *cAnimationProfile::RetSpecificAnimationProfile(etAnimHandlers handler) const
     {
         if (m_pSpecificProfiles[handler])

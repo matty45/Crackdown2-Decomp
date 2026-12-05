@@ -33,6 +33,7 @@
 #include "PHYSICS/cPhysicsWorld.h"
 #include "Havok/hkRigidBody.h"
 #include "GameRenderer/cLODClump.h"
+#include "network/SNetGlobalData.h"
 
 namespace Equip
 {
@@ -273,6 +274,44 @@ int cNonGameBase::RetUniqueID()
 
 namespace Equip
 {
+    // RuffKing's name: marks the equipment for deletion and selects its deletion timer (CD2 0x82604E78).
+    void cEquipment::SetMarkedForDeletion(bool bDelete, etDeletionType eDeletionType, cGameBase *pDeletedBy)
+    {
+        m_bMarkedForDeletion = bDelete;
+        m_eDeletionType = eDeletionType;
+        if (bDelete)
+        {
+            m_bDeleteRequested = true;
+            SetOwner(pDeletedBy);
+        }
+        else
+        {
+            m_bDeleteRequested = false;
+        }
+
+        if (m_eNetRole == eNR_Authority)
+        {
+            float fDeletionTime;
+            switch (static_cast<unsigned int>(m_eDeletionType))
+            {
+            case eDT_Pickup:
+                fDeletionTime = static_cast<cEquipmentPrototype *>(m_pPrototype)->RetPickupDeletionTime();
+                break;
+            case eDT_Dropped:
+                fDeletionTime = static_cast<cEquipmentPrototype *>(m_pPrototype)->RetDroppedDeletionTime();
+                break;
+            case eDT_None:
+                fDeletionTime = 1.0f;
+                break;
+            default:
+                fDeletionTime = 1.0f;
+                break;
+            }
+            m_fDeletionTimer = fDeletionTime;
+            static_cast<cReplicatedClass *>(this)->SetFieldStateForAllNodes(0x12);
+        }
+    }
+
     void cEquipment::vf217()
     {
         PHYSICS::cDynamicBody::vf217();

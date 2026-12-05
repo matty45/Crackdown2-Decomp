@@ -17,6 +17,15 @@ namespace AI
     class cHeliCallZone : public ZoneManager::cPlayerTriggerCylinder
     {
     public:
+        // RuffKing's state enum; CD2 0x82479AB0 compares the state at +0xF0 with eOn.
+        enum eUserControlState
+        {
+            eOn = 0,
+            eOff,
+            eDeactivated,
+            eTerm,
+            eNumStates,
+        };
         static __forceinline Fun_Runtime::cClass &StaticCreateClass()
         {
             // CD2 inlines the local-static guard and descriptor creation into the global initializer (0x82F8EEC0);
@@ -43,6 +52,8 @@ namespace AI
         // CD2 adds virtual TickUpdate at slot 22 (nonvirtual in RuffKing),
         // followed by the reference-named call/reset methods.
         virtual void TickUpdate(); // 22: 0x8248A630
+        // RuffKing's non-virtual CanCall; CD2 0x82479AB0 tests the state and called flag, then this slot.
+        bool CanCall();
         virtual bool CanLocalPlayerCall(); // 23: 0x8288FB78, returns true
         virtual void SetCalled(); // 24: 0x8248AD00
         virtual void RegisterCalled(); // 25: 0x822AC010
@@ -62,7 +73,7 @@ namespace AI
         // called flag at 0xF4, the camera-cut fields at 0x130/0x134). CD2's class is 0x1F0 bytes (registrar, MakeNew
         // 0x8248A430) where RuffKing's is 0x1A0: its destructor (0x8248A598) destroys the audio object at 0x140 and the
         // GUID handler at 0x1D0, so CD2's audio object is 0x90 bytes.
-        int m_eUserControlState;                        // 0xF0 RuffKing: eUserControlState
+        eUserControlState m_eUserControlState;          // 0xF0
         bool m_bHasCalled;                              // 0xF4
         bool m_bOneOff;                                 // 0xF5
         float m_fMaxYScale;                             // 0xF8

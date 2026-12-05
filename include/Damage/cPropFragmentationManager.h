@@ -18,7 +18,9 @@ namespace Damage
 
     class cPropFragmentationManager
     {
-    private:
+    public:
+        // RuffKing declares these public; cPropDamageManager::Init (0x827305B0)
+        // stores the owner into m_pProp directly.
         Prop::cProp *m_pProp;                           // 0x4
         cComponent *m_apComponentInfo[64];              // 0x8
         unsigned char m_nNumComponents;                 // 0x108

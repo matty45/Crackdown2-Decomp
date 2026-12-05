@@ -9,12 +9,22 @@
 #include "fun_runtime/vector.h"
 #include "AI/cHeliCallZone.h"
 #include "AI/cMissionActivationCylinder.h"
+#include "AI/cBreachHole.h"
+#include <list>
 
 namespace Prop { class cProp; }
 
 namespace AI
 {
     class cAgencyTowerSegmentMission;
+    class cBeaconMission;
+
+    // CD2 helpers whose bodies are emitted by other objects (descriptive names ours; the call sites and CD2's bytes at
+    // these addresses are the evidence).
+    // 0x822E2110: ResetMission and NotifyDeliveryDrop call it with the state to replicate before the pending state.
+    void Ext_822E2110(cBeaconMission *pThis, unsigned char nMissionState);
+    // 0x824674D0: distance test from the local player to m_pBeaconTargetSpawnPoint (22500 = 150 squared).
+    bool Ext_824674D0(const cBeaconMission *pThis);
 
     class cBeaconMission : public AI::cMission
     {
@@ -46,6 +56,16 @@ namespace AI
             eBMS_Pending_Ready,
             eBMS_NumStates,
         };
+        // RuffKing's replicated fields after cMission's four; ReplicateInitialFields (0x82464868) and ReplicateFields
+        // (0x824648D0) send the two, and GetMaxReplicatedFields (CD2's shared `return 6`, 0x825CCEB0) counts them.
+        enum etReplicatedFields
+        {
+            eRF_BreachHoleStates = 4,
+            eRF_CurrentStageSharedStart = 5,
+            eRF_NumEvents = 6,
+        };
+        // RuffKing's typedef (a cList there, std::list with the shared allocator slot here: 12 bytes).
+        typedef std::list<cBreachHole *, Fun_Runtime::cAllocator<cBreachHole *> > vBreachHole;
         // CD2's load/save table overrides Save with 0x82465088.
         virtual void Save(SaveGame::cSaveStream *);
         static Fun_Runtime::cClass &StaticCreateClass();
@@ -74,6 +94,10 @@ namespace AI
         virtual void NotifyDeliveryDrop(bool); // cRegisteredClass 26: 0x82467B30
         virtual void NotifyDeliveryFinish(bool); // cRegisteredClass 27: 0x82467B90
         virtual void InitReplication(); // cRegisteredClass 37: 0x82464728
+        virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x82464868
+        virtual void ReplicateFields(); // cReplicatedClass 9: 0x824648D0
+        // RuffKing's inline; CD2 folds it with cTacticalObjective's and Audio::cGameObject::RetType (0x825CCEB0).
+        virtual unsigned int GetMaxReplicatedFields() const { return eRF_NumEvents; } // cReplicatedClass 23
     protected:
         virtual void OnLeaveMissionState(unsigned char); // cRegisteredClass 29: 0x823BFFD8
         virtual void OnEnterMissionState(unsigned char); // cRegisteredClass 31: 0x82465FE8
@@ -107,7 +131,16 @@ namespace AI
         cAgencyTowerSegmentMission *m_pTowerMission;                    // 0x3DC
         cMissionCriticalPropSpawnPoint *m_pBeaconTargetSpawnPoint;      // 0x3E0
         cMissionCriticalPropSpawnPoint *m_pSWGTTargetSpawnPoint;        // 0x3E4
-        unsigned int m_unmodelled3E8[(0x1B30 - 0x3E8) / 4];
+        // RuffKing's names; InitReplication (0x82464728) calls InitReplication (slot 11) on each.
+        cMissionCriticalPropSpawnPoint *m_pWFDRTTargetSpawnPoint;       // 0x3E8
+        cMissionCriticalPropSpawnPoint *m_apShieldPanelSpawnPoints[4];  // 0x3EC
+        unsigned char m_unmodelled3FC[0xB18 - 0x3FC];
+        // RuffKing's m_nMissionStateSharedStartTime (0xAC8 there; CD2 is +0x50): ReplicateInitialFields (0x82464868)
+        // sends it as replicated field 5, next to m_nBreachHoleStates as field 4.
+        unsigned int m_nMissionStateSharedStartTime;                    // 0xB18
+        // RuffKing's, after it (0xACC there): ReplicateFields sets it when the replicated start time changes.
+        bool m_bNeedsStateStartTimeUpdate;                              // 0xB1C
+        unsigned char m_unmodelledB1D[0x1B30 - 0xB1D];
         // RuffKing's names; CD2's OnLeaveGlobalMissionState (0x82464E80) hides the call zone at 0x1B30 and stops the
         // containment zones of the vector at 0x224C.
         cHeliCallZone *m_pActivationZone;                               // 0x1B30
@@ -119,16 +152,28 @@ namespace AI
         int m_nPhase3SpecialCaseExtraDay;                               // 0x1B44
         bool m_validLoadedData;                                         // 0x1B48
         bool m_zonesInitialised;                                        // 0x1B49
-        unsigned char m_unmodelled1B4A[0x224C - 0x1B4A];
+        unsigned char m_unmodelled1B4A[0x1B94 - 0x1B4A];
+        // RuffKing's m_vBreachHoles (0x1B44 there, +0x50 as the fields above); ReplicateFields (0x824648D0) walks it.
+        vBreachHole m_vBreachHoles;                                     // 0x1B94
+        unsigned char m_unmodelled1BA0[0x1CDC - 0x1BA0];
+        // RuffKing's m_bLocalPlayerInMissionArea; IsLocalPlayerNearby (0x82467BC0) reads it at CD2's 0x1CDC.
+        bool m_bLocalPlayerInMissionArea;                               // 0x1CDC
+        unsigned char m_unmodelled1CDD[0x224C - 0x1CDD];
         Fun_Runtime::cVector<cMissionActivationCylinder *> m_vContainmentZones;    // 0x224C
         unsigned int m_unmodelled225C[(0x2300 - 0x225C) / 4];
         CD2_LAYOUT_CHECKS(cBeaconMission,
             CD2_OFFSET(cBeaconMission, m_nNumInitialSquadsDead, 0x3CA)
             CD2_OFFSET(cBeaconMission, m_nHeliID, 0x3D4)
             CD2_OFFSET(cBeaconMission, m_pSWGTTargetSpawnPoint, 0x3E4)
+            CD2_OFFSET(cBeaconMission, m_pWFDRTTargetSpawnPoint, 0x3E8)
+            CD2_OFFSET(cBeaconMission, m_apShieldPanelSpawnPoints, 0x3EC)
+            CD2_OFFSET(cBeaconMission, m_nMissionStateSharedStartTime, 0xB18)
+            CD2_OFFSET(cBeaconMission, m_bNeedsStateStartTimeUpdate, 0xB1C)
+            CD2_OFFSET(cBeaconMission, m_vBreachHoles, 0x1B94)
             CD2_OFFSET(cBeaconMission, m_pActivationZone, 0x1B30)
             CD2_OFFSET(cBeaconMission, m_nNumDaysPassed, 0x1B3C)
             CD2_OFFSET(cBeaconMission, m_zonesInitialised, 0x1B49)
+            CD2_OFFSET(cBeaconMission, m_bLocalPlayerInMissionArea, 0x1CDC)
             CD2_OFFSET(cBeaconMission, m_vContainmentZones, 0x224C)
             CD2_SIZE(cBeaconMission, 0x2300))
     };

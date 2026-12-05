@@ -230,6 +230,157 @@ def script_methods(obj):
     return sorted({n for n, _, _ in coff.functions(obj) if any(symbol_matches(q, n) for q in prefixes)})
 
 
+_CALL_ARGUMENTS = None
+
+
+def _writes_gpr(w, k):
+    """Whether the PowerPC instruction w may write general register k (an over-approximation is safe: it only makes a
+    value unknown). Branches are handled by the caller."""
+    op, rd, ra = w >> 26, (w >> 21) & 31, (w >> 16) & 31
+    if op in (7, 8, 12, 13, 14, 15, 32, 34, 40, 42, 58):  # mulli subfic addic addic. addi addis lwz lbz lhz lha ld/lwa
+        return rd == k or (op == 58 and w & 3 == 1 and ra == k)
+    if op in (33, 35, 41, 43):  # lwzu lbzu lhzu lhau
+        return rd == k or ra == k
+    if op in (37, 39, 45, 49, 51, 53, 55):  # stwu stbu sthu lfsu lfdu stfsu stfdu
+        return ra == k
+    if op == 62:  # std / stdu
+        return w & 3 == 1 and ra == k
+    if op in (20, 21, 23, 24, 25, 26, 27, 28, 29, 30):  # rlwimi rlwinm rlwnm ori oris xori xoris andi. andis. rld*
+        return ra == k
+    if op == 46:  # lmw
+        return k >= rd
+    if op == 31:
+        xo = (w >> 1) & 0x3FF
+        if xo in (0, 32, 4, 68, 144, 467, 54, 86, 246, 278, 1014, 598, 854, 470, 982, 146, 178,  # cmp tw mt* cache sync
+                  151, 215, 407, 149, 662, 918, 150, 214, 663, 727, 983, 231, 487, 135, 167, 199):  # stores
+            return False
+        if xo in (183, 247, 439, 181, 695, 759, 567, 631):  # stores and float loads with update
+            return ra == k
+        if xo in (28, 60, 124, 284, 316, 412, 444, 476, 24, 536, 792, 824, 26, 58, 922, 954, 986, 27, 539, 794, 826, 827):
+            return ra == k  # logical and shift: rA is the destination
+        if xo in (55, 119, 311, 375, 53, 373):  # loads with update
+            return rd == k or ra == k
+        return rd == k
+    return op not in (2, 3, 4, 5, 6, 10, 11, 19, 36, 38, 44, 47, 48, 50, 52, 54, 59, 63)  # traps, VMX, compares, CR, stores, FP
+
+
+def call_arguments():
+    """CD2's direct calls with what each passes: {callee: [(site, args)]}, args the values of r3..r10 at the call, each
+    the constant an `li` loads in the call's block or None (anything else: a register copy, a load, a value from before
+    the block or from another call). Computed once from the game; cached in build/cd2/call_arguments.json (keyed by the
+    executable's size and time)."""
+    global _CALL_ARGUMENTS
+    if _CALL_ARGUMENTS is not None:
+        return _CALL_ARGUMENTS
+    import cd2
+    path = os.path.join(cd2.WORK, 'call_arguments.json')
+    key = '%d:%d:1' % (os.path.getsize(cd2.EXE), int(os.path.getmtime(cd2.EXE)))
+    if os.path.exists(path):
+        cached = json.load(open(path))
+        if cached.get('key') == key:
+            _CALL_ARGUMENTS = {int(c, 16): [(s, tuple(a)) for s, a in v] for c, v in cached['calls'].items()}
+            return _CALL_ARGUMENTS
+    exe = open(cd2.EXE, 'rb').read()
+    pe = struct.unpack_from('<I', exe, 0x3C)[0]
+    nsec = struct.unpack_from('<H', exe, pe + 6)[0]
+    opt = struct.unpack_from('<H', exe, pe + 20)[0]
+    base = struct.unpack_from('<I', exe, pe + 24 + 28)[0]
+    calls = {}
+    for i in range(nsec):
+        name, vs, va, rs, rp = struct.unpack_from('<8sIIII', exe, pe + 24 + opt + 40 * i)
+        if name.rstrip(b'\0') != b'.text':
+            continue
+        va += base
+        ws = struct.unpack('>%dI' % (min(vs, rs) // 4), exe[rp:rp + min(vs, rs) // 4 * 4])
+        targets = set()  # block starts: branch targets (a value set before one may come from another path)
+        for j, w in enumerate(ws):
+            op = w >> 26
+            if op == 18 and not w & 2:
+                off = w & 0x03FFFFFC
+                targets.add((va + 4 * j + (off - 0x04000000 if off & 0x02000000 else off)) & 0xFFFFFFFF)
+            elif op == 16 and not w & 2:
+                off = w & 0xFFFC
+                targets.add((va + 4 * j + (off - 0x10000 if off & 0x8000 else off)) & 0xFFFFFFFF)
+        for j, w in enumerate(ws):
+            if w >> 26 != 18 or w & 3 != 1:  # bl
+                continue
+            site = va + 4 * j
+            off = w & 0x03FFFFFC
+            callee = (site + (off - 0x04000000 if off & 0x02000000 else off)) & 0xFFFFFFFF
+            args = []
+            for k in range(3, 11):
+                val = None
+                for b in range(1, 17):
+                    if j - b < 0:
+                        break
+                    p = ws[j - b]
+                    po = p >> 26
+                    if po in (16, 17, 18) or (po == 19 and (p >> 1) & 0x3FF in (16, 528)):
+                        break  # a branch or call: the value comes from elsewhere
+                    if _writes_gpr(p, k):
+                        if po == 14 and (p >> 16) & 31 == 0 and (p >> 21) & 31 == k:  # li rk, imm
+                            imm = p & 0xFFFF
+                            val = imm - 0x10000 if imm & 0x8000 else imm
+                        break
+                    if site - 4 * b in targets:
+                        break
+                args.append(val)
+            calls.setdefault(callee, []).append((site, tuple(args)))
+    _CALL_ARGUMENTS = calls
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + '.tmp'
+    json.dump(dict(key=key, calls={'%08X' % c: [[s, list(a)] for s, a in v] for c, v in calls.items()}), open(tmp, 'w'))
+    os.replace(tmp, path)
+    return calls
+
+
+_VARIED_ARGUMENT_PREFIXES = None
+
+
+def varied_argument_prefixes():
+    """The manifest symbols (work-in-progress entries included) of the functions whose arguments LTCG could not fold in
+    CD2 although every call in their own file passes a constant: CD2's whole program also calls them from elsewhere
+    (other objects, or functions of the file no manifest entry covers) with another value in that register
+    (call_arguments). The model compiles only the file's own callers, so LTCG would fold the constant into the
+    function and drop it from every caller (cAgencySquadChopper's TerminatePintleMounts while its only modelled
+    callers passed `false`). Also those with no call in the file whose other callers pass two different constants in
+    one register: the file may still use them through an inline expansion that CD2's code does not show as a call
+    (cCharacterInterface::AddEquipment, expanded in AddDefaultEquipmentByName; its out-of-line copy's CD2 callers
+    pass 0 and 1 in r5), and no LTCG could have folded that argument. Their address escapes as a script method's does
+    (script_methods). Callers outside the file alone are not enough: CD2's LTCG saw them too, and dropped an argument
+    none of them needed (cCharacterAnimSetManager::RetrieveAnimProfile's unused `this`)."""
+    global _VARIED_ARGUMENT_PREFIXES
+    if _VARIED_ARGUMENT_PREFIXES is None:
+        import cd2  # the manifest
+        calls = call_arguments()
+        out = set()
+        for es in cd2.manifest()['files'].values():
+            own = [(int(e['address'], 16), int(e['address'], 16) + e['size']) for e in es]
+            for e in es:
+                sites = calls.get(int(e['address'], 16), ())
+                seen = [a for s, a in sites if any(lo <= s < hi for lo, hi in own)]
+                unseen = [a for s, a in sites if not any(lo <= s < hi for lo, hi in own)]
+                if not unseen:
+                    continue
+                for k in range(8):
+                    vals = {a[k] for a in seen}
+                    if (len(vals) == 1 and None not in vals and any(a[k] not in vals for a in unseen) or
+                            not seen and len({a[k] for a in unseen} - {None}) > 1):
+                        out.add(e['symbol'])
+                        break
+        _VARIED_ARGUMENT_PREFIXES = sorted(out)
+    return _VARIED_ARGUMENT_PREFIXES
+
+
+def varied_argument_functions(obj):
+    """Decorated names of the functions the object defines whose arguments CD2's other callers vary
+    (varied_argument_prefixes); the stubs object refers to each of them, as for script_methods."""
+    prefixes = varied_argument_prefixes()
+    if not prefixes:
+        return []
+    return sorted({n for n, _, _ in coff.functions(obj) if any(symbol_matches(q, n) for q in prefixes)})
+
+
 def data_symbols(obj):
     secs, syms = coff.parse(obj)
     names = set()
@@ -986,9 +1137,10 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
     # dependencies come after src.obj, so src.obj keeps the inline and template functions both define.
     names = undefined_symbols(plain_obj) - set().union(*[taken for _, taken in deps])
     # the virtual functions and script methods of the file and its dependencies: CD2's vtables and registration code
-    # take their addresses (a dependency's plain object sits beside its /GL object: dependencies())
-    refs = sorted(set().union(*[set(virtual_functions(o)) | set(script_methods(o)) for o in
-                                [plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps]]))
+    # take their addresses (a dependency's plain object sits beside its /GL object: dependencies()); and the functions
+    # CD2's unmodelled callers pass other arguments (varied_argument_functions)
+    refs = sorted(set().union(*[set(virtual_functions(o)) | set(script_methods(o)) | set(varied_argument_functions(o))
+                                for o in [plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps]]))
     outputs = {ext: os.path.join(d, 't' + ext) for ext in ('.pe', '.map', '.pdb')}
     # a dependency's plain object sits beside its /GL object (dependencies())
     inline = inline_option([plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps])
@@ -1247,7 +1399,8 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
     t1 = time.time()
     defined = set().union(*(defined_symbols(p) for p, _ in built.values()))
     names = set().union(*(undefined_symbols(p) for p, _ in built.values())) - defined
-    refs = sorted(set().union(*(set(virtual_functions(p)) | set(script_methods(p)) for p, _ in built.values())))
+    refs = sorted(set().union(*(set(virtual_functions(p)) | set(script_methods(p)) | set(varied_argument_functions(p))
+                                for p, _ in built.values())))
     outputs = {ext: os.path.join(d, 't' + ext) for ext in ('.pe', '.map', '.pdb')}
     if inline is None:
         inline = inline_option([p for p, _ in built.values()])
@@ -1409,8 +1562,10 @@ def whole_main(read, env, manifest, keep=None, report=None):
 
 def whole_self_test(read, env, manifest):
     """The whole-program gate can fail: with c2's own inlining threshold the model is a program of a larger size
-    bracket than CD2's, and cCharacterEntityIF::AddEquipment (0x823EC070), where CD2 expands the inline by-name
-    cCharacterInterface::AddEquipment, calls it out of line; with the threshold inline_option() gives, it is exact."""
+    bracket than CD2's, and AI::cObjectInstigatorEvent's deleting destructor (0x823EC3A0, in cCharacterEntityIF's
+    object), where CD2 expands the destructor, calls it out of line; with the threshold inline_option() gives, it is
+    exact. (cCharacterEntityIF::AddEquipment, 0x823EC070, was the case until varied_argument_prefixes escaped the
+    by-name cCharacterInterface::AddEquipment it expands: both thresholds now expand it.)"""
     work = work_dir('whole_selftest_')
     consts = whole_constants(read, manifest)
     escapes = whole_escapes(read, env, manifest, work)
@@ -1418,7 +1573,7 @@ def whole_self_test(read, env, manifest):
     for what, inline, want in (('the CD2 inlining threshold', None, True), ("c2's own inlining threshold", '', False)):
         res = check_whole(env, os.path.join(work, 'default' if inline == '' else 'pinned'), manifest, consts,
                           game_judge(read), inline, escapes)
-        exact = any(r['whole'] for r in res['rows'] if r['address'] == '0x823EC070')
+        exact = any(r['whole'] for r in res['rows'] if r['address'] == '0x823EC3A0')
         good = exact == want
         ok &= good
         print('self-test %-30s %s' % (what, ('accepted' if want else 'caught') if good else

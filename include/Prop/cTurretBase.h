@@ -12,8 +12,9 @@ namespace Vehicle { class cVehicle; }
 namespace CHARACTER { class cCharacter; }
 
 // Descriptive name: CD2 0x82887D38 removes the object's entry from both per-type registries,
-// destroys its registration record, and returns whether an entry was found.
-bool RemoveObjectTypeRegistration(int type, cNonGameBase *object);
+// destroys its registration record, and returns whether an entry was found. Most types match by the object pointer;
+// type 12 compares a pointed-to object ID instead, so the chopper's TermForReuse passes a local ID (0x826F28F0).
+bool RemoveObjectTypeRegistration(int type, void *object);
 
 namespace Prop
 {
@@ -59,10 +60,30 @@ namespace Prop
         // RuffKing's name and type (its +0xEC0, 0x70 below as m_pWeapon is): RetCollisionSystemGroup (0x82748990)
         // forwards to it.
         Vehicle::cVehicle *m_pVehicle;                                          // 0xE50
-        unsigned char m_unknownE54[0x1073 - 0xE54];
+        unsigned char m_nVehicleSlot;                                           // 0xE54
+        unsigned char m_unknownE55[0x1040 - 0xE55];
+        // Angle/id state. The offsets are CD2's (SetTurretRotation 0x82748BE0 writes the first three groups, and
+        // ReplicateInitialFields 0x8274B0F0 stores the ids here); the names follow Burn's cTurretBase fields.
+        float m_fPrevBaseAngle;                                                 // 0x1040
+        float m_fPrevHandleAngle;                                               // 0x1044
+        float m_fBaseAngle;                                                     // 0x1048
+        float m_fHandleAngle;                                                   // 0x104C
+        float m_fDesiredBaseAngle;                                              // 0x1050
+        float m_fDesiredHandleAngle;                                            // 0x1054
+        unsigned int m_nUsingCharacterID;                                       // 0x1058
+        unsigned int m_nVehicleID;                                              // 0x105C
+        float m_fTurretMaxAngleLeft;                                            // 0x1060
+        float m_fTurretMaxAngleRight;                                           // 0x1064
+        float m_fTurretSpinAngleLeft;                                           // 0x1068
+        float m_fTurretSpinAngleRight;                                          // 0x106C
+        unsigned char m_unknown1070[0x1073 - 0x1070];
         // RuffKing's name (its +0x10E3): Term (0x827488D0) sets it around SetMountedWeapon.
         bool m_bIsProcessingTerm;                                               // 0x1073
         unsigned char m_unknown1074[0x1080 - 0x1074];
+
+    public:
+        // RuffKing's/Burn's name; CD2's ApplyForce overrides test it through this inline accessor (cmpwi).
+        Vehicle::cVehicle *RetVehicle() const { return m_pVehicle; }
 
         // CD2: cTurretBase's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
@@ -89,8 +110,10 @@ namespace Prop
         virtual unsigned char RetCollisionLayer(); // 196: 0x82748940
         virtual unsigned short RetCollisionSystemGroup(); // 197: 0x82748990
         virtual void vf226(); // 226: 0x8274BB58
-        virtual void vf235(); // 235: 0x8274BC28
-        virtual void vf236(); // 236: 0x8274BBC8
+        // RuffKing/Burn names: the two ApplyForce overloads (reference build's `ApplyForce(float, Vec3 const &)` and
+        // `ApplyForce(float, Vec3 const &, Vec3 const &)`).
+        virtual void vf235(float, Fun_Runtime::Vec3 const &); // 235: 0x8274BC28
+        virtual void vf236(float, Fun_Runtime::Vec3 const &, Fun_Runtime::Vec3 const &); // 236: 0x8274BBC8
         virtual void CalculateLOD(int); // cReplicatedClass 3: 0x8274BAF0
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x8274B0F0
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x8274B2B0
@@ -107,6 +130,19 @@ namespace Prop
             CD2_OFFSET(cTurretBase, m_pWeapon, 0xE30)
             CD2_OFFSET(cTurretBase, m_pUsingCharacter, 0xE40)
             CD2_OFFSET(cTurretBase, m_pVehicle, 0xE50)
+            CD2_OFFSET(cTurretBase, m_nVehicleSlot, 0xE54)
+            CD2_OFFSET(cTurretBase, m_fPrevBaseAngle, 0x1040)
+            CD2_OFFSET(cTurretBase, m_fPrevHandleAngle, 0x1044)
+            CD2_OFFSET(cTurretBase, m_fBaseAngle, 0x1048)
+            CD2_OFFSET(cTurretBase, m_fHandleAngle, 0x104C)
+            CD2_OFFSET(cTurretBase, m_fDesiredBaseAngle, 0x1050)
+            CD2_OFFSET(cTurretBase, m_fDesiredHandleAngle, 0x1054)
+            CD2_OFFSET(cTurretBase, m_nUsingCharacterID, 0x1058)
+            CD2_OFFSET(cTurretBase, m_nVehicleID, 0x105C)
+            CD2_OFFSET(cTurretBase, m_fTurretMaxAngleLeft, 0x1060)
+            CD2_OFFSET(cTurretBase, m_fTurretMaxAngleRight, 0x1064)
+            CD2_OFFSET(cTurretBase, m_fTurretSpinAngleLeft, 0x1068)
+            CD2_OFFSET(cTurretBase, m_fTurretSpinAngleRight, 0x106C)
             CD2_OFFSET(cTurretBase, m_bIsProcessingTerm, 0x1073))
 
     public:

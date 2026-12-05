@@ -18,6 +18,13 @@ namespace VFX
     // "grraysize"; CD2 0x8309641C starts at 350, callback 0x82796548.
     extern float g_fGodRaysSize;
     void SetGodRaysSize(void *context, wchar_t *argument);
+    // "grsurfdiv", described in the registrations as "God Rays Resolution (Surface divisior)";
+    // callback 0x82796578 stores the clamped divisor (CD2 0x83096430) and rebuilds the targets.
+    extern int g_nGodRaysSurfaceDivisor;
+    void SetGodRaysSurfaceDivisor(void *context, wchar_t *argument);
+    // CD2 0x82797bb8 (in this file) rebuilds the god-ray render targets from that divisor.
+    // Its body needs unmodelled D3D resource wrappers; the callback above is its only caller here.
+    void RebuildGodRaysTargets(void *context);
     // "grmode"; CD2 0x83801114 starts at zero, callback 0x827965F0.
     extern int g_nGodRaysMode;
     void SetGodRaysMode(void *context, wchar_t *argument);

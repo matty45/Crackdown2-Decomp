@@ -51,6 +51,9 @@ namespace AI
         // CD2 0x8244DCD8 builds the cClass "cAiTargetInfo"; cAiTargetPositionInfo's inheritance registrar
         // (0x82F82898) calls it for the parent.
         static Fun_Runtime::cClass &StaticCreateClass();
+        // RuffKing's names; CD2 0x8234FD08 applies a flag word and 0x82450738 returns a squared 3-D distance.
+        void SetFlags(unsigned int nFlags);
+        float RetDistanceSq() const;
         bool IsPrimaryFireInRange() const;
         bool IsPrimaryFireBlocked() const;
         bool IsTargetVisible() const;

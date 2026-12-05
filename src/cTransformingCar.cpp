@@ -24,11 +24,14 @@
 #include "unknown/cTransformingCarPrototype.h"
 #include "unknown/cTransforming.h"
 #include "Vehicle/cCar.h"
+#include "GameRenderer/cLODClump.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "Havok/hkEntity.h"
 #include "PHYSICS/cPhysicsUniverse.h"
 #include "PHYSICS/cPhysicsWorld.h"
 #include "VFX/cParticleEffectInstance.h"
+#include "VFX/cGlobalLightManager.h"
+#include "VFX/cGlobalLight.h"
 #include <new>
 
 namespace unknown
@@ -96,6 +99,12 @@ namespace unknown
         VFX::cParticleEffectInstance::ParentDeleted(VFX::ParticleEffectParentPtr(this));
     }
 
+    Fun_Runtime::RetVal cTransformingCar::TermForReuse()
+    {
+        cTransforming::TermForReuse();
+        return cCar::TermForReuse();
+    }
+
     Fun_Runtime::RetVal cTransformingCar::Term()
     {
         cCar::Term();
@@ -145,6 +154,12 @@ namespace unknown
         m_b3631 = nValue;
     }
 
+    bool cTransformingCar::vf412()
+    {
+        bool bResult = vf328() < 4 && (m_VehicleControls.m_bFlag17 & 0x40) != 0;
+        return bResult;
+    }
+
     RWS::CAttributeHandler *cTransformingCar::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)
     {
         if (memory)
@@ -164,12 +179,73 @@ namespace unknown
         return m_pTransformData->m_aFloats[nLevel * 9 + 44];
     }
 
+    int cTransformingCar::vf147()
+    {
+        return m_anField3C[m_b3606];
+    }
+
+    bool cTransformingCar::IsLightActive(VFX::cGlobalLight *pLight, unsigned char nLightType, unsigned char nIndex)
+    {
+        if (pLight && pLight->IsDamaged())
+            return false;
+        if ((m_pTransformData->m_aPartState[(nLightType + 37) * 10 + nIndex]) == -1)
+            return false;
+        return m_b3600 >= (m_pTransformData->m_aPartState[(nLightType + 37) * 10 + nIndex]);
+    }
+
     bool cTransformingCar::IsExhaustActive(unsigned char nIndex)
     {
         signed char nState = m_pTransformData->m_aExhaustActive[nIndex];
         if (nState == -1)
             return false;
         return m_b3600 >= nState;
+    }
+
+
+    void cTransformingCar::AddVehicleLights()
+    {
+        cLandVehicle::AddVehicleLights();
+        if (VFX::cGlobalLightManager::ms_pSingleton)
+        {
+            Vehicle::cLandVehicle::cLandVehiclePrototype *pProto =
+                static_cast<Vehicle::cLandVehicle::cLandVehiclePrototype *>(m_pPrototype);
+            AddVehicleLight(m_apLightSetAVFX, m_aLightSetAInfo, 10, pProto->m_nLightType[0]);
+            AddVehicleLight(m_apLightSetBVFX, m_aLightSetBInfo, 6, pProto->m_nLightType[1]);
+        }
+    }
+
+    void cTransformingCar::RemoveVehicleLights()
+    {
+        cLandVehicle::RemoveVehicleLights();
+        if (VFX::cGlobalLightManager::ms_pSingleton)
+        {
+            for (unsigned char i = 0; i < 10; ++i)
+                VFX::cGlobalLightManager::ReturnLight(&m_apLightSetAVFX[i]);
+            for (unsigned char j = 0; j < 6; ++j)
+                VFX::cGlobalLightManager::ReturnLight(&m_apLightSetBVFX[j]);
+        }
+    }
+
+    void cTransformingCar::ResetDamagedLights()
+    {
+        cLandVehicle::ResetDamagedLights();
+        // CD2 0x826AFA80 expands the two loops into sixteen straight-line light resets.
+        if (m_apLightSetAVFX[0]) m_apLightSetAVFX[0]->ResetDamage();
+        if (m_apLightSetAVFX[1]) m_apLightSetAVFX[1]->ResetDamage();
+        if (m_apLightSetAVFX[2]) m_apLightSetAVFX[2]->ResetDamage();
+        if (m_apLightSetAVFX[3]) m_apLightSetAVFX[3]->ResetDamage();
+        if (m_apLightSetAVFX[4]) m_apLightSetAVFX[4]->ResetDamage();
+        if (m_apLightSetAVFX[5]) m_apLightSetAVFX[5]->ResetDamage();
+        if (m_apLightSetAVFX[6]) m_apLightSetAVFX[6]->ResetDamage();
+        if (m_apLightSetAVFX[7]) m_apLightSetAVFX[7]->ResetDamage();
+        if (m_apLightSetAVFX[8]) m_apLightSetAVFX[8]->ResetDamage();
+        if (m_apLightSetAVFX[9]) m_apLightSetAVFX[9]->ResetDamage();
+        if (m_apLightSetBVFX[0]) m_apLightSetBVFX[0]->ResetDamage();
+        if (m_apLightSetBVFX[1]) m_apLightSetBVFX[1]->ResetDamage();
+        if (m_apLightSetBVFX[2]) m_apLightSetBVFX[2]->ResetDamage();
+        if (m_apLightSetBVFX[3]) m_apLightSetBVFX[3]->ResetDamage();
+        if (m_apLightSetBVFX[4]) m_apLightSetBVFX[4]->ResetDamage();
+        if (m_apLightSetBVFX[5]) m_apLightSetBVFX[5]->ResetDamage();
     }
 
     unsigned char cTransforming::vf328()
@@ -200,5 +276,15 @@ namespace unknown
     Fun_Runtime::RetVal cTransformingCarPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
+    }
+}
+
+namespace Vehicle
+{
+    // CD2 0x826ABE98: this cVehicle body is folded into cTransformingCar's range (it is slot 384 of the vehicle
+    // tables). It is the shared inline cLODClump::SetVisibility(false).
+    void cVehicle::Hide()
+    {
+        m_pClump->SetVisibility(false);
     }
 }

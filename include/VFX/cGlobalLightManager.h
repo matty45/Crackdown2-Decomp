@@ -13,11 +13,18 @@
 #include "gom/non_game_base.h"
 #include "GDb/cDebugPageHandler.h"
 #include "fun_runtime/vectorip.h"
+#include "fun_runtime/vector.h"
+#include "fun_runtime/randgen.h"
 #include "VFX/cGlobalLight.h"
 
 namespace VFX
 {
     class cShader;
+    class cLightData;
+    class cAfterlightBase;
+    // RuffKing declares this a manager member; CD2's body (0x827FC650) takes only the light and reads ms_pSingleton,
+    // so the original is a free function.
+    bool RemoveGlobalLight(cGlobalLight *pLight);
     class cGlobalLightManager : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
@@ -28,8 +35,18 @@ namespace VFX
         // CD2 0x827FBD60 (slot 1 of the table at 0x82155060): forwards to the base's handler; the linker folded
         // the identical overrides of many classes into this copy.
         virtual void HandleAttributes(const RWS::CAttributePacket &packet);
+        // CD2 0x827FBC88: builds the five-entry occlusion vertex declaration (name ours; the constructor calls it).
+        void InitializeOcclusionVertexDecl();
         // CD2 0x827FC4A8: registers a light as occluded, or returns it to the pool when no slot is free.
         void InitOccludedLight(cGlobalLight **pLight, char nType);
+        // CD2 0x827FC270: releases the concrete afterlight selected by the light data's m_Mode.
+        void TermAfterLight(cAfterlightBase **pAfterLight, const cLightData *pData);
+        // CD2 0x827FC500: removes the light's occlusion record, terminates its after-light and returns it to the pool,
+        // clearing the caller's pointer. The CD2 caller passes only the pointer-to-pointer (no `this`), so the
+        // reference build's non-static cGlobalLightManager::ReturnLight is modelled here as a static member.
+        static void ReturnLight(cGlobalLight **pLight);
+        // CD2 0x827FC730: releases every light's after-light, resets the 512 occlusion records and clears both vectors.
+        void RemoveAllLights();
         // Reserves the first free occlusion slot (or -1). Inline in CD2: it expands into AddOccludedLight.
         __forceinline short GetOccludedLightIndex()
         {
@@ -62,9 +79,17 @@ namespace VFX
 
     private:
         friend class cGlobalLight;
+        friend bool RemoveGlobalLight(cGlobalLight *pLight);
         // RuffKing names; CD2 0x827FC2F0/0x827FC3B0 take the light and return whether it was added/removed.
         bool AddOccludedLight(cGlobalLight *pLight);
         bool RemoveOccludedLight(cGlobalLight *pLightToRemove);
+
+        // RuffKing's static cVector<cLightData *>: CD2's light-type table at 0x838FF76C (begin/end), which
+        // RemoveGlobalLight (0x827FC650) indexes by the light's m_nType.
+        static Fun_Runtime::cVector<cLightData *> m_vLightData;
+        // CD2 0x838FF74C: the pulse/flash generator SetMode (0x827FB598) steps and the render pass also uses.
+        // Both users are in this translation unit, so the reference's file-scope object is a static member here.
+        static Fun_Runtime::cRandGen ms_RandGen;
 
         _RTL_CRITICAL_SECTION m_blEntry;                              // 0x80
         Fun_Runtime::cVectorip<cGlobalLight *, 3712> m_vLights;       // 0xA0
@@ -73,7 +98,9 @@ namespace VFX
         unsigned int m_nToDTransitionTime;                            // 0x42C4
         tOcclusionData m_aOcclusionData[512];                         // 0x42C8
         D3DTexture *m_pTexture;                                       // 0x5AC8
-        unsigned int m_unmodelled5ACC;                                // 0x5ACC (set by 0x827FBC88)
+        // Descriptive name ours: CD2 0x827FBC88 builds the occlusion vertex declaration and stores
+        // CreateRopeVertexDecl's D3DVertexDeclaration* here.
+        D3DVertexDeclaration *m_pOcclusionVertexDecl;                 // 0x5ACC
         cShader *m_pShader;                                           // 0x5AD0 (cGlobalLightManagerShader)
         unsigned char m_unmodelled5AD4[0x5AE0 - 0x5AD4];              // 0x5AD4
 
@@ -84,7 +111,8 @@ namespace VFX
             CD2_OFFSET(cGlobalLightManager, m_bNightTime, 0x42C0)
             CD2_OFFSET(cGlobalLightManager, m_nToDTransitionTime, 0x42C4)
             CD2_OFFSET(cGlobalLightManager, m_aOcclusionData, 0x42C8)
-            CD2_OFFSET(cGlobalLightManager, m_pTexture, 0x5AC8))
+            CD2_OFFSET(cGlobalLightManager, m_pTexture, 0x5AC8)
+            CD2_OFFSET(cGlobalLightManager, m_pOcclusionVertexDecl, 0x5ACC))
     };
 }
 

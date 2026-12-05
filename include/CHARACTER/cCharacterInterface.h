@@ -82,6 +82,8 @@ namespace CHARACTER
         static Fun_Runtime::cClass &StaticCreateClass();
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // CD2 0x824ADBF0 reads the byte at 0xAD through the character's controller pointer; accessor name is ours.
+        bool IsInitialState() const { return m_bInitialState; }
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const char *RetClassName() const;
@@ -155,11 +157,12 @@ namespace CHARACTER
         virtual bool ForceDead();
         virtual void vf105();
         virtual void vf106();
-        virtual void vf107();
+        virtual float vf107();
         // RuffKing order: IsEnemy and IsFriend after ForceDead's group; CD2 0x8254F610/0x8254F668 test the expanded
         // RetRelationship against eEnemy and eFriend.
         virtual bool IsEnemy(cCharacterInterface *pCharacterInterface);
         virtual bool IsFriend(cCharacterInterface *pCharacterInterface);
+        bool CanShareVehicle(cCharacterInterface *pCharacterInterface);
         virtual void vf110();
         virtual bool ShouldTriggerVocalEvent();
         virtual bool ShouldTriggerFootStepEvent();
@@ -175,6 +178,8 @@ namespace CHARACTER
 
         unsigned char RetLODLevel() const;
         float RetHealthFraction();
+        // Descriptive accessor (ours) for RuffKing's faction index at 0xAC; Reaper::STATE_Attacked_Idle reads it.
+        unsigned char RetGangIndex() const { return m_nGang; }
         // RuffKing's; CD2 expands it in IsEnemy and IsFriend, and the script method registration keeps a copy (0x8254F6C0).
         int RetRelationship(cCharacterInterface *pCharacterInterface)
         {
@@ -210,3 +215,4 @@ namespace CHARACTER
 }
 
 #endif // CHARACTER_CCHARACTERINTERFACE_H
+

@@ -21,6 +21,14 @@ namespace CHARACTER
         static const Fun_Runtime::cClass *ms_pcCwCharacterWrapperClass;
         static Fun_Runtime::cClass &StaticCreateClass();
         virtual const char *RetClassName() const;
+
+        // The nested prototype (RuffKing's cCwCharacterWrapperPrototype, base cCwCharacterPrototype). CD2's MakeNew
+        // (0x82540AA0) allocates 0x340 bytes; table 0x82112E78 slot 5 (0x825420B8) is its Init override.
+        class cCwCharacterWrapperPrototype : public cCwCharacter::cCwCharacterPrototype
+        {
+        public:
+            virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
+        };
         // CD2 0x82540A30 / 0x82540A40: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;

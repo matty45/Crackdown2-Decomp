@@ -104,6 +104,9 @@ namespace AI
         virtual void OnLeaveGlobalMissionState(AI::cMission::etGlobalMissionState); // cRegisteredClass 32: 0x82480DF8
         virtual void OnMissionUnlocked(); // cRegisteredClass 35: 0x82480DA0
         virtual void GetSaveStateForMissionState(unsigned char &,unsigned char &); // cRegisteredClass 36: 0x82484C20
+        // cLoadSaveObject overrides: CD2 0x82484B60 (Load) and 0x82484BC8 (Save), slots 0 and 1 of table 0x8210491C.
+        virtual void Load(SaveGame::cLoadStream *pStream);
+        virtual void Save(SaveGame::cSaveStream *pStream);
 
     private:
         // Size 0x9D0 from CD2's registrar and MakeNew (0x8247EFE8); the fields after the event handler at 0x3C0 are

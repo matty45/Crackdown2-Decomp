@@ -77,4 +77,11 @@ namespace CHARACTER
     {
         cCwCharacter::cCwCharacterPrototype::HandleAttributes(packet);
     }
+
+    // CD2 0x82542EC0: the prototype's slot 5 Init returns Ret_OK.
+    Fun_Runtime::RetVal cCwGoliathCharacterWrapper::cCwGoliathCharacterWrapperPrototype::Init(
+        const RWS::CAttributePacket &)
+    {
+        return Ret_OK;
+    }
 }

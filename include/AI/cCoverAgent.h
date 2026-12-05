@@ -28,6 +28,17 @@ namespace AI
             static unsigned short s_nAgentClassID = AllocAgentClassID();
             return s_nAgentClassID;
         }
+        // RuffKing's SetAttributes; CD2's EnterEngagingFromCover sets the four ranges in place (inline here).
+        void SetAttributes(unsigned short nMinGrenade, unsigned short nMaxGrenade,
+                           unsigned short nMinLookOut, unsigned short nMaxLookOut)
+        {
+            m_nMinGrenade = nMinGrenade;
+            m_nMaxGrenade = nMaxGrenade;
+            m_nMinLookOut = nMinLookOut;
+            m_nMaxLookOut = nMaxLookOut;
+        }
+        // RuffKing's static; CD2 0x823F3B58 creates the agent, points it at the cover and activates it.
+        static void ActivateAgent(cCharacterEntityIF *pNPC, cCoverPoint *pCoverPoint);
         // RuffKing's static; CD2 0x823F3B08 expands the same CreateAgent + attribute stores. The fields below are
         // RuffKing's, whose +0x10 adjustment after CD2's larger cFaceAndPrimaryFireAgent gives CD2's offsets (the
         // CreateAgent<cCoverAgent> constructor stores words at 0x60..0x7C, the four attributes at 0x80..0x86 and

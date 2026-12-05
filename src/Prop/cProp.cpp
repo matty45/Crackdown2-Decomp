@@ -20,6 +20,8 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "Prop/cProp.h"
+#include "Prop/cTurretBase.h"
+#include "Activity/cSpawnPointBase.h"
 #include "rws/classfactory.h"
 #include "fun_runtime/script_type_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
@@ -29,9 +31,15 @@
 #include "Equip/cCWSatchelCharge.h"
 #include "AI/cDynamicObstacle.h"
 #include "AI/cPropSoundEvent.h"
+#include "ExplosionManager/cExplosive.h"
+#include "ExplosionManager/cExplosionManager.h"
 #include "Trigger/cTriggerManager.h"
 #include "Havok/hkRigidBody.h"
+#include "GameRenderer/cLODClump.h"
 #include "PLAYER/cPlayer.h"
+#include "Vehicle/cVehicle.h"
+#include "VFX/cParticleEffectInstance.h"
+#include "VFX/cGlobalLight.h"
 
 namespace Prop
 {
@@ -131,11 +139,42 @@ namespace Prop
         vf338();
     }
 
+    void cProp::vf338()
+    {
+        if (RetSpawner())
+            RetSpawner()->SetDamaged(true);
+        if (m_pDynamicObstacle)
+            m_pDynamicObstacle->SetDimensions(this);
+        vf326();
+        UnAttachEffects(4);
+        bool bRegistered = m_bRegisteredObjectType;
+        m_nTurnOffVFXFlags |= 4;
+        if (bRegistered)
+        {
+            m_bRegisteredObjectType = false;
+            RemoveObjectTypeRegistration(10, this);
+        }
+    }
+
     void cProp::EnterGhostState()
     {
         if (m_nMotionType == eMT_FIXEDUNTILBROKEN)
             Breakoff(false);
         cDynamicBody::EnterGhostState();
+    }
+
+    void cProp::vf316(Fun_Runtime::OldVec3 v)
+    {
+        Fun_Runtime::OldVec3 local(v.x, v.y, v.z);
+        vf109(local);
+    }
+
+    bool cProp::vf280(const Fun_Runtime::Vec3 &vecPos)
+    {
+        if (m_pExplosive)
+            return ExplosionManager::Ext_823B8418(m_pExplosive, RetPosition(), vecPos);
+        else
+            return false;
     }
 
     void cProp::SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying)
@@ -201,6 +240,52 @@ namespace Prop
         m_nTurnOffVFXFlags &= ~2;
     }
 
+    void cProp::EventTriggerEndFire()
+    {
+        UnAttachEffect(&m_FireVFXHandle);
+        UnAttachEffect(&m_RocketTrailVFXHandle);
+    }
+
+    // CD2 0x822C38D8: RuffKing's out-of-line copy of the inline AttachRocketTrailVFX, placed in the first object that
+    // references it; the body reads this prop's prototype and rocket-trail handle.
+    void Ext_822C38D8(cProp *pProp);
+
+    void cProp::NotifyDetonation(cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker,
+        unsigned char nActivationType)
+    {
+        if (m_pExplosive)
+            Ext_822C38D8(this);
+        if (m_pClump)
+            m_pClump->m_fBurntFraction = 1.0f;
+    }
+
+    void cProp::SetExplosive(bool bSet)
+    {
+        if (bSet && !m_pExplosive)
+        {
+            ExplosionManager::cExplosionManager::RetExplosionManager()->GetExplosive(&m_pExplosive);
+            if (m_pExplosive)
+                m_pExplosive->Init(this, RetPropPrototype()->m_nExplosionLevel, true, this, false);
+        }
+        else if (!bSet && m_pExplosive)
+        {
+            ExplosionManager::cExplosionManager::RetExplosionManager()->ReturnExplosive(&m_pExplosive);
+        }
+    }
+
+    void tAttachedEffect::Release()
+    {
+        if (m_pInstance)
+        {
+            m_pInstance->StopEmitters();
+            m_pInstance->SetAsOrphan();
+            m_pInstance->Release();
+            m_pInstance = 0;
+        }
+        if (pHandle)
+            pHandle->OnReleased();
+    }
+
     void tAttachedVFXPoint::OnReleased()
     {
         m_pAttachedEffect = 0;
@@ -255,5 +340,19 @@ namespace Prop
     void cProp::SetPingedFieldStatesForNode(unsigned char nNodeID)
     {
         SetFieldStateForNode(nNodeID, sReplicatedField::WriteAlwaysOnce, 3);
+    }
+
+    void cProp::vf332(unsigned char nNodeID)
+    {
+        unsigned int nObjectID = RetUniqueID();
+        if (nObjectID != 0 && nNodeID != 0xFF)
+            Vehicle::Ext_82815260(nObjectID, 0x20, 4, nNodeID, 0, 0);
+    }
+
+    void cPropDamageManager::Init(cProp *pProp)
+    {
+        m_pProp = pProp;
+        m_DMManager.Init(pProp);
+        m_FragmentManager.m_pProp = m_pProp;
     }
 }

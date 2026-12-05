@@ -9,6 +9,7 @@
 #include "fun_runtime/class.h"
 #include "rws/attributes.h"
 #include "Activity/cSpawnPointBase.h"
+#include "AI/cMissionCriticalPropSpawnPoint.h"
 #include "editor/guid_event_handler.h"
 #include "fun_runtime/pointer_list.h"
 #include "fun_runtime/vectorip.h"
@@ -31,6 +32,11 @@ namespace Activity
         // CD2 0x823DD910; MakeNew applies the packet afterwards.
         cSquadSpawnPoint();
         virtual cNonGameBase *Spawn();
+        // RuffKing's inline; CD2 inlines it into FreakBase::IsSquadTargetCompulsory (0x824AF4C8).
+        bool IsSquadTargetCompulsory() const
+        {
+            return m_pCurrentTarget && m_pCurrentTarget->HasSpawnedObject() && m_bPropTargetCompulsory;
+        }
 
     protected:
         virtual void HandleAttributes(const RWS::CAttributePacket &attr);
@@ -63,8 +69,10 @@ namespace Activity
             CD2_SIZE(cSquadSpawnPoint, 0x1D0)
             CD2_OFFSET(cSquadSpawnPoint, m_vMembers, 0x50)
             CD2_OFFSET(cSquadSpawnPoint, m_lTargetProps, 0xE0)
+            CD2_OFFSET(cSquadSpawnPoint, m_pCurrentTarget, 0xEC)
             CD2_OFFSET(cSquadSpawnPoint, m_vPrototypes, 0x100)
             CD2_OFFSET(cSquadSpawnPoint, m_EventHandler, 0x194)
+            CD2_OFFSET(cSquadSpawnPoint, m_bPropTargetCompulsory, 0x1CE)
             CD2_OFFSET(cSquadSpawnPoint, m_bBreakUpOnDeath, 0x1CF))
     };
 }

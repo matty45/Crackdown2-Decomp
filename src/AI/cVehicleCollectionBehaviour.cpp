@@ -54,6 +54,12 @@ namespace AI
         return *cVehicleCollectionBehaviourClass;
     }
 
+    void cVehicleCollectionBehaviour::OnEnter()
+    {
+        m_pBody = 0;
+        cPilotBase::OnEnter();
+    }
+
     // CD2 0x82F9CE60: runtime class inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar cVehicleCollectionBehaviourcPilotBaseInheritRegistrar(
         AI::cVehicleCollectionBehaviour::StaticCreateClass(), AI::cPilotBase::StaticCreateClass());

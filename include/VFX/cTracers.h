@@ -5,6 +5,7 @@
 #include "rws/attributes.h"
 #include "fun_runtime/class.h"
 #include "gom/non_game_base.h"
+#include <xtl.h>
 
 namespace VFX
 {
@@ -23,6 +24,8 @@ namespace VFX
     public:
         // Out of line: CD2 0x827B9A20 (MakeNew calls it).
         cTracers();
+        // CD2 0x827B9E30 (called by the constructor): builds the tracer vertex declaration.
+        void InitializeTracerVertexDecl();
 
     private:
         // CD2 0x827BB598 / 0x827BB620: console-command handlers, named after RuffKing's SetTrails/SetTracers.
@@ -32,9 +35,14 @@ namespace VFX
         static bool m_bRenderTrails;
         static bool m_bRenderTracers;
 
-        unsigned char m_unmodelled7C[0x138 - 0x7C];
+        unsigned char m_unmodelled7C[0xE8 - 0x7C];
+        // CD2 0x827B9E30 stores this at +0xE8; RuffKing's later layout differs (its declaration is built inline
+        // in the same initializer run). Name is ours.
+        D3DVertexDeclaration *m_pTracerVertexDecl;
+        unsigned char m_unmodelledEC[0x138 - 0xEC];
 
-        CD2_LAYOUT_CHECKS(cTracers, CD2_SIZE(cTracers, 0x138))
+        CD2_LAYOUT_CHECKS(cTracers, CD2_SIZE(cTracers, 0x138)
+            CD2_OFFSET(cTracers, m_pTracerVertexDecl, 0xE8))
 
     };
 }

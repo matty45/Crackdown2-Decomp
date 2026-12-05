@@ -70,6 +70,9 @@ namespace PHYSICS
         return new cPhysicsUniverse;
     }
 
+    // CD2 0x83800DD4: the world cStaticEnvironment::LeavePhysicalState/EnterPhysicalState add and remove phantoms on.
+    cPhysicsWorld *cPhysicsUniverse::m_pPrimaryWorld;
+
     hkShape *cPhysicsUniverse::m_pWheelShape;
 
     void cPhysicsUniverse::SetWheelShape(hkShape *pShape)

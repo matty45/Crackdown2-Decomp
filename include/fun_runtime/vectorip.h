@@ -42,6 +42,16 @@ namespace Fun_Runtime
         const T *end() const { return last_; }
         unsigned int size() const { return last_ - data_.begin(); }
         T &operator[](unsigned int i) { return begin()[i]; }
+        // RuffKing's object-element push_back: CD2's AddEnvBlockToTeleportList_Callback (0x8280A450) tests size()
+        // against the capacity, constructs the element in place with placement new's null test, and advances last_.
+        void push_back(const T &val)
+        {
+            if (size() < N)
+            {
+                ::new (static_cast<void *>(last_)) T(val);
+                ++last_;
+            }
+        }
     protected:
         __forceinline void destroy(T *first, T *last)
         {
@@ -74,6 +84,15 @@ namespace Fun_Runtime
         {
             ::new (static_cast<void *>(last_)) T *(val);
             ++last_;
+        }
+        // RuffKing's clear(); CD2 expands it in cGlobalLightManager::RemoveAllLights (0x827FC730) as
+        // erase(begin(), end()).
+        void clear() { erase(begin(), end()); }
+        // RuffKing's range erase; CD2's inlined clear computes the element count from the two iterators.
+        T **erase(T **first, T **last)
+        {
+            erase_n(first, last - first);
+            return first;
         }
         // RuffKing's (out of line there: cVectorip<Damage::Response *,64>::erase 0x82993930, erase_n 0x82991F40);
         // CD2 expands both in cLOD4Environment's destructor (0x82807A38), without erase_n's capacity check.

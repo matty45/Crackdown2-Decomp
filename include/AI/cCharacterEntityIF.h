@@ -19,6 +19,7 @@
 #define AI_CCHARACTERENTITYIF_H
 
 #include "CHARACTER/cCharacterInterface.h"
+#include "Anim/cAnimationParams.h"
 #include "AI/cCharacterEntity.h"
 #include "AI/cCharacterBrain.h"
 #include "AI/cAiTargetCache.h"
@@ -36,11 +37,13 @@ namespace AI
         bool IsVisible(cGameBase *, float &visibilityDate);
         // CD2 script name; forwards the reference character's profile-index setter.
         void SetCharacterStateProfileFromID(unsigned int);
+        // CD2 script method "SetCharacterState" (0x823F32E8): forwards to the character's state setter when it differs.
+        void SetCharacterState(unsigned int nState);
     private:
         unsigned char m_padC0[0x480 - 0xC0];
     protected:
-        unsigned char m_upperbodyAnimationParams[0x4B0 - 0x480];
-        unsigned char m_fullbodyAnimationParams[0x4E0 - 0x4B0];
+        Anim::cAnimationParams m_upperbodyAnimationParams; // 0x480
+        Anim::cAnimationParams m_fullbodyAnimationParams;  // 0x4B0
     public:
         // RuffKing's member (its +0xF0, after the interface base): the NPC behaviours test their host's target info at
         // +0x4E4 and pass +0x4E0 to the cache's ClearTarget (0x8244D038) and SetTarget (0x8225CE90).
@@ -104,6 +107,10 @@ namespace AI
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         void *RetUpperbodyAnimationParams();
         void *RetFullbodyAnimationParams();
+        // Copy the prepared parameters into the character's live animation state and set the channel bit.
+        // Names are ours; CD2 0x823F2D50 / 0x823F3080.
+        void ApplyFullBodyAnimation();
+        void ApplyUpperBodyAnimation();
         // CD2's NPCArmedBehaviour::OnDied (0x824A82C8) reads the host's brain at 0x508 and clears its active agent;
         // the accessor name is ours.
         cCharacterBrain *RetCharacterBrain() { return m_pCharacterBrain; }
@@ -175,6 +182,8 @@ namespace AI
             float fTargetTooFarDistance, Fun_Runtime::Vec3 vGuardPoint, float fGuardDistance);
         void Chase(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject, Fun_Runtime::OldVec3 vecDefendedPosition,
             float fRadius);
+        // RuffKing's no-argument chase; CD2 0x823F4560 builds a cChaseAgent with no defended position.
+        void Chase();
         // CD2 script method "IntelliFlee" (0x823F24D8): creates the flee agent and stores the four distances/times it
         // receives before making it active. Parameter names are ours; the CD2 body shows only float moves.
         void IntelliFlee(float fDistance0, float fDistance1, float fValue2, float fTimeout);
@@ -198,6 +207,12 @@ namespace AI
         void ProtectPosition(float fRadius, Fun_Runtime::OldVec3 vPosition, float fSuppressingFireTime);
         void ClearBrainState();
         void CloseAttack(float fTime);
+        // CD2 script methods 0x823F3CB8..0x823F3EC8: one animation record and its two distance/time arrays.
+        // Parameter names are ours; the bodies show only an int ID and two floats.
+        void SetCloseAttackStandingAttack1Anim(int nAnimID, float fDistance, float fTime);
+        void SetCloseAttackStandingAttack2Anim(int nAnimID, float fDistance, float fTime);
+        void SetCloseAttackRunningAnimationIDs(int nAnimID, float fDistance, float fTime);
+        void SetCloseAttackStompAnimationIDs(int nAnimID, float fDistance, float fTime);
         void ProtectObject(float fRadius, cGameBase *pObject, float fSuppressingFireTime);
         void Brake(bool bBrakeFlag, float fStopSpeed);
         // RuffKing's cFaceAgent::ActivateAgent with a point; CD2's copy (0x823F43B8, four callers) is this object's.
@@ -218,6 +233,7 @@ namespace AI
         void Drop();
         void Crouch();
         void Uncrouch();
+        void EnterVehicle(Vehicle::cVehicle *pVehicle, int nSeatID);
         void ExitVehicle();
         void Face(float fTolerance);
         void ChaseAndReload();
@@ -233,6 +249,9 @@ namespace AI
         // RuffKing's cFullBodyAnimateAgent::ActivateAgent(entity, nAnimID, nFlags, ...), as FreakBase::STATE_Enter_Detonate
         // calls it with 0x1B59F and 0x14; CD2's copy (0x823F2F90, four callers) is this object's. The name is ours.
         void ActivateFullBodyAnimateAgent(int nAnimID, unsigned int nFlags);
+        // CD2 0x823F2E98: the same full-body activation with an explicit blend time and rate (the Reaper states'
+        // attack data supplies them). The name is ours.
+        void ActivateFullBodyAnimateAgent(int nAnimID, unsigned int nFlags, float fBlendTime, float fRate);
         // RuffKing's cAmbientAnimAgent::ActivateAgent(entity, aParams, ...), as FreakBase::OnAmbient calls it; CD2's copy
         // (0x823F3290, five callers) is this object's and takes the parameters only. The name is ours.
         void ActivateAmbientAnimAgent(const Fun_Runtime::cVectorip<cAnimParams *, 10> &aParams);
@@ -241,8 +260,11 @@ namespace AI
         virtual void vf115(); virtual void vf116(); virtual void vf117(); virtual void vf118(); virtual void vf119();
         // 120, 122 and 123 are named by the script methods "IsTrafficClear", "RetRadius" and "IsVehicleOperable",
         // whose registered addresses are this class's vcall thunks for those slots (0x823FCBC8, 0x823FCBF0, 0x823FCBB8).
-        virtual bool IsTrafficClear(); virtual void vf121(); virtual float RetRadius(); virtual bool IsVehicleOperable();
-        virtual void vf124();
+        virtual bool IsTrafficClear(); virtual void vf121(); virtual float RetRadius();
+        virtual unsigned char IsVehicleOperable(Vehicle::cVehicle *pVehicle);
+        // CD2 slot 124's cPlayer override (0x82723C80) copies the script host's position into an out parameter.
+        // The parameter types are ours, from that body.
+        virtual bool vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut);
 
         // CD2: cCharacterEntityIF's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.

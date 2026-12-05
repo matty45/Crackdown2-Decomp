@@ -73,9 +73,10 @@ namespace Vehicle
         cVehicle::HandleDeathDamage(instigator, attacker, activationType);
     }
 
-    void cCar::vf365()
+    void cCar::SetVehicleBlownUp(bool bState, cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker,
+        unsigned char nActivationType, bool bSpawningBlownUp)
     {
-        cLandVehicle::vf365();
+        cLandVehicle::SetVehicleBlownUp(bState, pInstigator, pAttacker, nActivationType, bSpawningBlownUp);
         TerminatePintleMounts(false);
     }
 

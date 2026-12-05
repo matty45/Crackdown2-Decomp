@@ -2205,6 +2205,72 @@
         "address": "0x827257B8",
         "size": 156,
         "symbol": "?IsAllowedToActivateCameraCut@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82725AA8",
+        "size": 108,
+        "symbol": "?IsCameraCutActive@cPlayer@PLAYER@@QAA_NXZ"
+      },
+      {
+        "address": "0x82725BE0",
+        "size": 172,
+        "symbol": "?DebounceDefaultActionOverCameraCut@cPlayer@PLAYER@@QAAXXZ"
+      },
+      {
+        "address": "0x82721A98",
+        "size": 64,
+        "symbol": "?HandleEvents@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82723CD0",
+        "size": 128,
+        "symbol": "?UpdateCameraMode@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82725858",
+        "size": 112,
+        "symbol": "?UpdateCameraCut@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82725B18",
+        "size": 196,
+        "symbol": "?ShouldDoDefaultActionOverCameraCut@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82723C80",
+        "size": 76,
+        "symbol": "?vf124@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x827209E0",
+        "size": 224,
+        "symbol": "?vf128@cPlayer@PLAYER@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82724928",
+        "size": 84,
+        "symbol": "?IsPlayingAMiniGame@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82723D50",
+        "size": 4,
+        "symbol": "?Slot22@cPlayer@PLAYER@@UAAXXZ"
+      },
+      {
+        "address": "0x827240B8",
+        "size": 96,
+        "symbol": "?vf69@cPlayer@PLAYER@@UAAXXZ"
+      },
+      {
+        "address": "0x82720AD0",
+        "size": 184,
+        "symbol": "?IsPlayerRecentlyStunnedOrDamagedNotControllable@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x8271F720",
+        "size": 164,
+        "symbol": "?FilterInput_Squared@cPlayer@PLAYER@@"
       }
     ],
     "src/CHARACTER/cCharacterVFXProfile.cpp": [
@@ -2622,6 +2688,51 @@
         "address": "0x8303B750",
         "size": 20,
         "symbol": "??__FcPedestrianBaseSpawningRegistrar@AI@@"
+      },
+      {
+        "address": "0x824A9310",
+        "size": 60,
+        "symbol": "?HandleEvents@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A9588",
+        "size": 204,
+        "symbol": "?OnExit@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A9658",
+        "size": 84,
+        "symbol": "?vf96@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A96B0",
+        "size": 24,
+        "symbol": "?OnTransitionFromCrowd@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A96C8",
+        "size": 96,
+        "symbol": "?OnDied@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A9888",
+        "size": 104,
+        "symbol": "?OnAttacked@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824A9B98",
+        "size": 120,
+        "symbol": "?OnAttachSatchelCharge@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824AA0F0",
+        "size": 120,
+        "symbol": "?ChangeState@cPedestrianBase@AI@@"
+      },
+      {
+        "address": "0x824AA330",
+        "size": 164,
+        "symbol": "?vf98@cPedestrianBase@AI@@"
       }
     ],
     "src/AI/cAiPlayer.cpp": [
@@ -3056,6 +3167,57 @@
         "address": "0x823E7A38",
         "size": 72,
         "symbol": "?IsManagedByActivityManager@cAiPlayer@AI@@"
+      },
+      {
+        "address": "0x823E7AC0",
+        "size": 92,
+        "symbol": "?RetRandomRange@AI@@YAMMM@Z",
+        "ltcg": true
+      },
+      {
+        "address": "0x823E9350",
+        "size": 104,
+        "symbol": "?SetOwnedVehicle@cAiPlayer@AI@@QAAXPAVcVehicle@Vehicle@@@Z"
+      },
+      {
+        "address": "0x823E93B8",
+        "size": 400,
+        "symbol": "?SubscribeOwnedVehicle@cAiPlayer@AI@@QAAXPAVcVehicle@Vehicle@@@Z"
+      },
+      {
+        "address": "0x823E9548",
+        "size": 244,
+        "symbol": "?ClearEventSubscriptions@cAiPlayer@AI@@QAAXXZ"
+      },
+      {
+        "address": "0x823E9640",
+        "size": 244,
+        "symbol": "?SetEnemy@cAiPlayer@AI@@QAAXPAVcCharacter@CHARACTER@@I@Z"
+      },
+      {
+        "address": "0x823E9738",
+        "size": 128,
+        "symbol": "?ClearEnemy@cAiPlayer@AI@@QAAXXZ"
+      },
+      {
+        "address": "0x823E9AE0",
+        "size": 232,
+        "symbol": "?UnsubscribeAll@cAiPlayer@AI@@QAAXXZ"
+      },
+      {
+        "address": "0x823EB058",
+        "size": 160,
+        "symbol": "?IsDamageToVehicleAnAttack@cAiPlayer@AI@@QAA_NPAVcCharacterInterface@CHARACTER@@I@Z"
+      },
+      {
+        "address": "0x823EB0F8",
+        "size": 52,
+        "symbol": "?IsFriendlyFire@cAiPlayer@AI@@QAA_NPAVcCharacterInterface@CHARACTER@@@Z"
+      },
+      {
+        "address": "0x823EB130",
+        "size": 96,
+        "symbol": "?RetFriendlyFireTolerance@cAiPlayer@AI@@"
       }
     ],
     "src/AI/cCharacterEntityIF.cpp": [
@@ -4086,6 +4248,51 @@
         "address": "0x823F3B08",
         "size": 76,
         "symbol": "?SetCoverAttributes@cCoverAgent@AI@@"
+      },
+      {
+        "address": "0x823F2D50",
+        "size": 92,
+        "symbol": "?ApplyFullBodyAnimation@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3080",
+        "size": 92,
+        "symbol": "?ApplyUpperBodyAnimation@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F32E8",
+        "size": 132,
+        "symbol": "?SetCharacterState@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F4458",
+        "size": 140,
+        "symbol": "?IsVehicleOperable@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3290",
+        "size": 88,
+        "symbol": "?ActivateAmbientAnimAgent@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3CB8",
+        "size": 172,
+        "symbol": "?SetCloseAttackStandingAttack1Anim@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3D68",
+        "size": 172,
+        "symbol": "?SetCloseAttackStandingAttack2Anim@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3E18",
+        "size": 172,
+        "symbol": "?SetCloseAttackRunningAnimationIDs@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F3EC8",
+        "size": 172,
+        "symbol": "?SetCloseAttackStompAnimationIDs@cCharacterEntityIF@AI@@"
       }
     ],
     "src/cAgencyGarageDoor.cpp": [
@@ -4349,6 +4556,11 @@
         "size": 212,
         "symbol": "?LeaveRenderableState@cAgencyGarageDoor@unknown@@",
         "ltcg": true
+      },
+      {
+        "address": "0x82735B48",
+        "size": 96,
+        "symbol": "?DestroySafePointers@unknown@@"
       }
     ],
     "src/cATVAssaultGameModePrototype.cpp": [
@@ -5116,6 +5328,11 @@
         "address": "0x82796620",
         "size": 44,
         "symbol": "?SetGodRaysTry@VFX@@"
+      },
+      {
+        "address": "0x82796578",
+        "size": 120,
+        "symbol": "?SetGodRaysSurfaceDivisor@VFX@@YAXPAXPA_W@Z"
       }
     ],
     "src/cHordeBeam.cpp": [
@@ -6148,6 +6365,16 @@
         "address": "0x8279D9F0",
         "size": 96,
         "symbol": "?RetNoiseVolumesManager@unknown@@YAPAUcNoiseVolumesManager@1@XZ"
+      },
+      {
+        "address": "0x8279BBB8",
+        "size": 268,
+        "symbol": "?Ext_8279BBB8@unknown@@"
+      },
+      {
+        "address": "0x8279BCC8",
+        "size": 128,
+        "symbol": "?Ext_8279BCC8@unknown@@"
       }
     ],
     "src/cRenegadesGameModePrototype.cpp": [
@@ -8221,6 +8448,17 @@
         "address": "0x824C1758",
         "size": 152,
         "symbol": "?UnsubscribeNotifications@CellGuard@AI@@"
+      },
+      {
+        "address": "0x824C1BF0",
+        "size": 216,
+        "symbol": "?OnExit@CellGuard@AI@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x824C1F48",
+        "size": 172,
+        "symbol": "?OnAttacked@CellGuard@AI@@"
       }
     ],
     "src/AI/Targeting/cFactionTargetingProfile.cpp": [
@@ -9856,6 +10094,21 @@
         "address": "0x824D8248",
         "size": 92,
         "symbol": "?IsA@Squad@AI@@"
+      },
+      {
+        "address": "0x824D82A8",
+        "size": 20,
+        "symbol": "?IsOwnedLocally@Squad@AI@@"
+      },
+      {
+        "address": "0x824D86A8",
+        "size": 208,
+        "symbol": "?MakeSimulatedProxy@Squad@AI@@"
+      },
+      {
+        "address": "0x824D9C20",
+        "size": 40,
+        "symbol": "?SetPingedFieldStatesForNode@Squad@AI@@"
       }
     ],
     "src/Anim/cBasePoseAnimationProfile.cpp": [
@@ -16930,6 +17183,11 @@
         "address": "0x82542268",
         "size": 20,
         "symbol": "?IsManagedByActivityManager@cCwGoliathCharacterWrapper@CHARACTER@@"
+      },
+      {
+        "address": "0x82542EC0",
+        "size": 16,
+        "symbol": "?Init@cCwGoliathCharacterWrapperPrototype@cCwGoliathCharacterWrapper@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cGameDamageProfile.cpp": [
@@ -19280,6 +19538,11 @@
         "size": 56,
         "symbol": "??__EfTARGET_FACING_ME_MIN_DOT_PRODUCT@AI@@",
         "ltcg": true
+      },
+      {
+        "address": "0x828833B8",
+        "size": 32,
+        "symbol": "?CalculateLOD@cGameModeStartZone@GameManagement@@"
       }
     ],
     "src/GameManagement/cGameModeVFXProfile.cpp": [
@@ -23968,7 +24231,7 @@
       {
         "address": "0x826BE890",
         "size": 96,
-        "symbol": "?ReenterPhysicalState@cHelicopter@Vehicle@@"
+        "symbol": "?RebuildPhysicsForCollisionChanges@cHelicopter@Vehicle@@"
       },
       {
         "address": "0x826C0678",
@@ -24054,6 +24317,11 @@
         "address": "0x826BDC60",
         "size": 52,
         "symbol": "?Slot58@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BB670",
+        "size": 128,
+        "symbol": "?TurnOnVehicleLights@cVehicle@Vehicle@@"
       }
     ],
     "src/Vehicle/cHelicopterDamageProfile.cpp": [
@@ -24425,6 +24693,26 @@
         "address": "0x826C5CF0",
         "size": 172,
         "symbol": "?StopEngine@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C5DA0",
+        "size": 128,
+        "symbol": "?WheelsInTheAir@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C5E20",
+        "size": 128,
+        "symbol": "?AllWheelsOnGround@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C5EA0",
+        "size": 132,
+        "symbol": "?RetNumWheelsOnGround@cLandVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826C83A0",
+        "size": 68,
+        "symbol": "?ReplicateInitialFields@cLandVehicle@Vehicle@@"
       }
     ],
     "src/Vehicle/cLandVehicleProfile.cpp": [
@@ -25004,6 +25292,11 @@
         "address": "0x82791B00",
         "size": 68,
         "symbol": "?MakeNew@cDeityRay@VFX@@"
+      },
+      {
+        "address": "0x827939A0",
+        "size": 248,
+        "symbol": "?TermShaders@cDeityRay@VFX@@"
       }
     ],
     "src/VFX/cDepthOfField.cpp": [
@@ -25743,6 +26036,11 @@
         "size": 136,
         "symbol": "?SetTracers@cTracers@VFX@@",
         "ltcg": true
+      },
+      {
+        "address": "0x827B9E30",
+        "size": 208,
+        "symbol": "?InitializeTracerVertexDecl@cTracers@VFX@@"
       }
     ],
     "src/VFX/cVFXPriorityTable.cpp": [
@@ -25984,6 +26282,21 @@
         "address": "0x8280B650",
         "size": 8,
         "symbol": "??_EcWorldManager@WorldManager@@WHM@"
+      },
+      {
+        "address": "0x82809ED8",
+        "size": 408,
+        "symbol": "?HandleAttributes@cWorldManager@WorldManager@@UAAXABVCAttributePacket@RWS@@@Z"
+      },
+      {
+        "address": "0x8280A390",
+        "size": 40,
+        "symbol": "?TestForCollision_Callback@cWorldManager@WorldManager@@"
+      },
+      {
+        "address": "0x8280A450",
+        "size": 80,
+        "symbol": "?AddEnvBlockToTeleportList_Callback@cWorldManager@WorldManager@@"
       }
     ],
     "src/ZoneManager/cAmbienceZone.cpp": [
@@ -27576,6 +27889,71 @@
         "address": "0x824CB910",
         "size": 40,
         "symbol": "?OnTargetLost@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C96F0",
+        "size": 128,
+        "symbol": "?OnExit@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C9770",
+        "size": 108,
+        "symbol": "?OnDied@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C9A70",
+        "size": 148,
+        "symbol": "?EnterChasing@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C9B08",
+        "size": 96,
+        "symbol": "?EnterGettingOut@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C9BE0",
+        "size": 108,
+        "symbol": "?OnUpdateEngagingCircle@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824C9E88",
+        "size": 120,
+        "symbol": "?OnUpdateEngagingAdvance@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CA0B0",
+        "size": 108,
+        "symbol": "?OnUpdateMoveAdvance@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CA258",
+        "size": 96,
+        "symbol": "?OnUpdateMoveRetreat@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CA848",
+        "size": 148,
+        "symbol": "?OnUpdateIdleInVehicle@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CA8E0",
+        "size": 92,
+        "symbol": "?EnterEngagingFromCover@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CAA10",
+        "size": 80,
+        "symbol": "?ExitMoveRetreat@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CAE28",
+        "size": 52,
+        "symbol": "?OnUpdateIdleOccluded@cAgressiveResponseChaseBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CB938",
+        "size": 224,
+        "symbol": "?OnTargetAcquired@cAgressiveResponseChaseBehaviour@AI@@"
       }
     ],
     "src/AI/cAmbientTrafficBehaviour.cpp": [
@@ -27765,6 +28143,16 @@
         "address": "0x824CDC38",
         "size": 8,
         "symbol": "??_EcAmbientTrafficBehaviour@AI@@WBM@"
+      },
+      {
+        "address": "0x824CCF08",
+        "size": 60,
+        "symbol": "?HandleEvents@cAmbientTrafficBehaviour@AI@@"
+      },
+      {
+        "address": "0x824CD248",
+        "size": 236,
+        "symbol": "?UnregisterEvents@cAmbientTrafficBehaviour@AI@@"
       }
     ],
     "src/AI/cAnimParams.cpp": [
@@ -28113,6 +28501,41 @@
         "address": "0x8245F678",
         "size": 8,
         "symbol": "??_EcAUMission@AI@@WCEI@"
+      },
+      {
+        "address": "0x8245DD60",
+        "size": 124,
+        "symbol": "?HandlePadGUID@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245E368",
+        "size": 328,
+        "symbol": "?OnMissionCriticalPropUsed@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245E4B0",
+        "size": 124,
+        "symbol": "?OnMissionCriticalPropDetached@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245E788",
+        "size": 148,
+        "symbol": "?Load@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245E820",
+        "size": 104,
+        "symbol": "?Save@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245EBC0",
+        "size": 76,
+        "symbol": "?OnEnterGlobalMissionState@cAUMission@AI@@"
+      },
+      {
+        "address": "0x8245F428",
+        "size": 56,
+        "symbol": "?ResetMission@cAUMission@AI@@"
       }
     ],
     "src/AI/Mission/AchievementMissions/cBaseJumperMission.cpp": [
@@ -28543,6 +28966,47 @@
         "address": "0x824685C0",
         "size": 60,
         "symbol": "?OnMissionCriticalPropDestroyed@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82467B30",
+        "size": 96,
+        "symbol": "?NotifyDeliveryDrop@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82467BC0",
+        "size": 24,
+        "symbol": "?IsLocalPlayerNearby@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82468328",
+        "size": 84,
+        "symbol": "?ResetMission@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82464728",
+        "size": 320,
+        "symbol": "?InitReplication@cBeaconMission@AI@@UAAXXZ"
+      },
+      {
+        "address": "0x82465088",
+        "size": 264,
+        "symbol": "?Save@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82464868",
+        "size": 100,
+        "symbol": "?ReplicateInitialFields@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82466B90",
+        "size": 184,
+        "symbol": "?InterpolatePoints@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x824648D0",
+        "size": 284,
+        "symbol": "?ReplicateFields@cBeaconMission@AI@@"
       }
     ],
     "src/AI/cBreachHole.cpp": [
@@ -28712,6 +29176,11 @@
         "address": "0x82470E10",
         "size": 8,
         "symbol": "??_EcBreachHole@AI@@WBI@"
+      },
+      {
+        "address": "0x8246F4D0",
+        "size": 200,
+        "symbol": "?HandleSystemCommands@cBreachHole@AI@@"
       }
     ],
     "src/AI/Mission/BreachHole/cBreachHoleMission.cpp": [
@@ -30098,6 +30567,47 @@
         "address": "0x8246E5F8",
         "size": 76,
         "symbol": "?IsLocalPlayerNearby@cFinalMission@AI@@UBA"
+      },
+      {
+        "address": "0x8246BDD0",
+        "size": 272,
+        "symbol": "?InitReplication@cFinalMission@AI@@UAAXXZ"
+      },
+      {
+        "address": "0x8246BEE0",
+        "size": 212,
+        "symbol": "?TermReplication@cFinalMission@AI@@UAAXXZ"
+      },
+      {
+        "address": "0x8246DD40",
+        "size": 120,
+        "symbol": "?LinkToCore@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246DDB8",
+        "size": 140,
+        "symbol": "?ActivateBreachHoleList@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246DE48",
+        "size": 136,
+        "symbol": "?DeactivateBreachHoleList@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246DED0",
+        "size": 108,
+        "symbol": "?ResetBreachHoleList@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246E538",
+        "size": 172,
+        "symbol": "?HandleGUIDList@cFinalMission@AI@@"
+      },
+      {
+        "address": "0x8246E648",
+        "size": 116,
+        "symbol": "?IsPlayerAtCore@cFinalMission@AI@@",
+        "ltcg": true
       }
     ],
     "src/AI/cFreakSniperEvent.cpp": [
@@ -30695,6 +31205,21 @@
         "address": "0x824D4198",
         "size": 8,
         "symbol": "??_EcPilotBase@AI@@WBM@"
+      },
+      {
+        "address": "0x824D3548",
+        "size": 72,
+        "symbol": "?vf97@cPilotBase@AI@@"
+      },
+      {
+        "address": "0x824D3590",
+        "size": 124,
+        "symbol": "?OnExit@cPilotBase@AI@@"
+      },
+      {
+        "address": "0x824D3610",
+        "size": 76,
+        "symbol": "?OnAttacked@cPilotBase@AI@@"
       }
     ],
     "src/AI/cPilotRespawn.cpp": [
@@ -31697,6 +32222,16 @@
         "address": "0x82485580",
         "size": 8,
         "symbol": "?IsA@cTrainingMission@AI@@WBA@"
+      },
+      {
+        "address": "0x82484B60",
+        "size": 100,
+        "symbol": "?Load@cTrainingMission@AI@@"
+      },
+      {
+        "address": "0x82484BC8",
+        "size": 88,
+        "symbol": "?Save@cTrainingMission@AI@@"
       }
     ],
     "src/AI/Mission/Training/cTrainingRouteEvent.cpp": [
@@ -32328,6 +32863,11 @@
         "address": "0x8303BE68",
         "size": 20,
         "symbol": "??__FcVehicleCollectionBehaviourSpawningRegistrar@AI@@"
+      },
+      {
+        "address": "0x824D6B20",
+        "size": 200,
+        "symbol": "?OnEnter@cVehicleCollectionBehaviour@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Vehicle/EquipmentDropBehaviour.cpp": [
@@ -33512,6 +34052,106 @@
         "address": "0x824B8050",
         "size": 84,
         "symbol": "?RetStringForState@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B2A38",
+        "size": 208,
+        "symbol": "?OnEnter@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B2C30",
+        "size": 164,
+        "symbol": "?OnExit@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B4A90",
+        "size": 256,
+        "symbol": "?STATE_Exit_PropPickup@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B2DB0",
+        "size": 104,
+        "symbol": "?PreUpdateAllStates@Reaper@AI@@UAAXM@Z"
+      },
+      {
+        "address": "0x824B3150",
+        "size": 160,
+        "symbol": "?STATE_Enter_Alerted@Reaper@AI@@UAAXXZ"
+      },
+      {
+        "address": "0x824B3ED0",
+        "size": 112,
+        "symbol": "?STATE_Enter_RushAttack@Reaper@AI@@UAAXXZ"
+      },
+      {
+        "address": "0x824B31F0",
+        "size": 132,
+        "symbol": "?STATE_Enter_Chasing@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6400",
+        "size": 100,
+        "symbol": "?TryAcidLob@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6490",
+        "size": 140,
+        "symbol": "?TryRushAttack@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B69F0",
+        "size": 296,
+        "symbol": "?OnCharacterEvent@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B7488",
+        "size": 208,
+        "symbol": "?OnPickedUpObject@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B7F78",
+        "size": 212,
+        "symbol": "?RetPickupTargetPosition@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B3620",
+        "size": 316,
+        "symbol": "?STATE_Update_Tracking@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B4B90",
+        "size": 228,
+        "symbol": "?STATE_Enter_PropThrow@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B5E68",
+        "size": 212,
+        "symbol": "?UpdateNextAttackTime@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6048",
+        "size": 204,
+        "symbol": "?TryJumpSlash@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6118",
+        "size": 204,
+        "symbol": "?TryJumpBomb@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B6390",
+        "size": 108,
+        "symbol": "?TryBarge@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B7290",
+        "size": 312,
+        "symbol": "?OnFullBodyAnimFinished@Reaper@AI@@"
+      },
+      {
+        "address": "0x824B4178",
+        "size": 104,
+        "symbol": "?STATE_Update_JumpLaunch@Reaper@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Freak/ScroungerKamikaze.cpp": [
@@ -35746,6 +36386,11 @@
         "address": "0x82539DF8",
         "size": 152,
         "symbol": "?ResetReplicatedVariables@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x825390D8",
+        "size": 224,
+        "symbol": "?vf398@cCwTransCharacter@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cCharacterInterface.cpp": [
@@ -36064,9 +36709,17 @@
       {
         "address": "0x8254F290",
         "size": 104,
-        "symbol": "?AddEquipment@cCharacterInterface@CHARACTER@@QAAPAVcEquipment@Equip@@PBD",
-        "matching": false,
-        "note": "plain EXACT; per-file and whole-program LTCG 1/26 words. LTCG specializes the generic by-name body for AddDefaultEquipmentByName, whose bSetAmmo/nAmmoCount/bInfiniteAmmo are constants; 4 of the 5 real CD2 callers pass dynamic values (0x8283BD70/BDD4/BE30, 0x828BCE7C) but live in unscaffolded auto_02 regions. Named caller locals, forceinline/noinline, callee-side copies and a per-TU out-of-line definition were tried: the last gives per-file EXACT but LNK2005 in the whole-program link (the file is also compiled as a dependency object). Needs a dynamic CD2 caller scaffolded or the COMDAT treated as address-escaped; plain bytes must not change."
+        "symbol": "?AddEquipment@cCharacterInterface@CHARACTER@@QAAPAVcEquipment@Equip@@PBD"
+      },
+      {
+        "address": "0x8254EEF8",
+        "size": 176,
+        "symbol": "?vf70@cCharacterInterface@CHARACTER@@UAAXXZ"
+      },
+      {
+        "address": "0x8254F6F0",
+        "size": 384,
+        "symbol": "?CanShareVehicle@cCharacterInterface@CHARACTER@@QAA_NPAV12@@Z"
       }
     ],
     "src/Prop/cProp.cpp": [
@@ -36426,6 +37079,46 @@
         "address": "0x8272C3E0",
         "size": 8,
         "symbol": "?RetName@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272B858",
+        "size": 196,
+        "symbol": "?EventTriggerEndFire@cProp@Prop@@"
+      },
+      {
+        "address": "0x827305B0",
+        "size": 72,
+        "symbol": "?Init@cPropDamageManager@Prop@@"
+      },
+      {
+        "address": "0x82729C58",
+        "size": 80,
+        "symbol": "?vf316@cProp@Prop@@UAAXVOldVec3@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x8272C370",
+        "size": 112,
+        "symbol": "?vf280@cProp@Prop@@UAA_NABVVec3@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x8272B150",
+        "size": 160,
+        "symbol": "?vf338@cProp@Prop@@"
+      },
+      {
+        "address": "0x827303E8",
+        "size": 104,
+        "symbol": "?vf332@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272BE40",
+        "size": 84,
+        "symbol": "?NotifyDetonation@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272BE98",
+        "size": 172,
+        "symbol": "?SetExplosive@cProp@Prop@@"
       }
     ],
     "src/cCwTransCharacterWrapper.cpp": [
@@ -39439,6 +40132,46 @@
         "address": "0x824B0118",
         "size": 288,
         "symbol": "?OnAcidSackHit@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AE548",
+        "size": 116,
+        "symbol": "?STATE_Enter_Circling@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AEF28",
+        "size": 64,
+        "symbol": "?STATE_Exit_PostSpawn@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AF5F8",
+        "size": 104,
+        "symbol": "?ResetStuckTimeout@FreakBase@AI@@QAAXXZ"
+      },
+      {
+        "address": "0x824B00C8",
+        "size": 52,
+        "symbol": "?OnDestinationReachedEvent@FreakBase@AI@@UAAXPAVcReachedDestinationEvent@2@@Z"
+      },
+      {
+        "address": "0x824B0100",
+        "size": 20,
+        "symbol": "?OnReactionFinishedEvent@FreakBase@AI@@UAAXPAVcFinishedReactionEvent@2@@Z"
+      },
+      {
+        "address": "0x824ADBF0",
+        "size": 124,
+        "symbol": "?OnHeardSuspiciousSound@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824B03E0",
+        "size": 224,
+        "symbol": "?EvaluateTargetAvailability@FreakBase@AI@@UAA"
+      },
+      {
+        "address": "0x824ADAA0",
+        "size": 332,
+        "symbol": "?OnDetectedEnemy@FreakBase@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Freak/Goliath.cpp": [
@@ -39633,6 +40366,41 @@
         "address": "0x824B12F8",
         "size": 80,
         "symbol": "?OnExit@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B0FF0",
+        "size": 64,
+        "symbol": "?HasControlsVelocityOverride@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B1190",
+        "size": 116,
+        "symbol": "?OnEnterReplicatedState@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B17B0",
+        "size": 20,
+        "symbol": "?STATE_Enter_PostSpawn@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B1AA8",
+        "size": 48,
+        "symbol": "?STATE_Enter_AnimFromEvent@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B1B08",
+        "size": 20,
+        "symbol": "?STATE_Enter_Flinch@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B1E00",
+        "size": 124,
+        "symbol": "?OnCharacterEvent@Goliath@AI@@"
+      },
+      {
+        "address": "0x824B1E80",
+        "size": 220,
+        "symbol": "?OnRouteEventComplete@Goliath@AI@@"
       }
     ],
     "src/Anim/cCharacterAnimSetManager.cpp": [
@@ -40176,6 +40944,11 @@
         "address": "0x82540A40",
         "size": 92,
         "symbol": "?IsA@cCwCharacterWrapper@CHARACTER@@"
+      },
+      {
+        "address": "0x825420B8",
+        "size": 16,
+        "symbol": "?Init@cCwCharacterWrapperPrototype@cCwCharacterWrapper@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cGenCharProfile.cpp": [
@@ -40985,6 +41758,11 @@
         "address": "0x8263F498",
         "size": 132,
         "symbol": "?ReturnExplosive@cExplosionManager@ExplosionManager@@"
+      },
+      {
+        "address": "0x8263EB50",
+        "size": 72,
+        "symbol": "?MakeNew@cExplosionManager@ExplosionManager@@"
       }
     ],
     "src/PHYSICS/cPhysicsUniverse.cpp": [
@@ -42046,6 +42824,21 @@
         "address": "0x82738E08",
         "size": 16,
         "symbol": "??_9cHingedProp@Prop@@$BFLI@AA"
+      },
+      {
+        "address": "0x82738708",
+        "size": 56,
+        "symbol": "?vf167@cHingedProp@Prop@@"
+      },
+      {
+        "address": "0x82738740",
+        "size": 112,
+        "symbol": "??0cHingedPropPrototype@cHingedProp@Prop@@QAA@ABVCAttributePacket@RWS@@@Z"
+      },
+      {
+        "address": "0x82738CE0",
+        "size": 48,
+        "symbol": "?EnterPhysicalState@STATE_Rotating_Free@cHingedProp@Prop@@"
       }
     ],
     "src/Prop/Constrained/cMovingPlatform.cpp": [
@@ -42623,6 +43416,16 @@
         "address": "0x8273B5E0",
         "size": 12,
         "symbol": "?RetScriptTypeRegistration@cSlidingPropSlidToMaxEvent@AI@@"
+      },
+      {
+        "address": "0x8273CE50",
+        "size": 108,
+        "symbol": "?EnterPhysicalState@STATE_Sliding_To_Min@cPrismaticProp@Prop@@"
+      },
+      {
+        "address": "0x8273CFE8",
+        "size": 104,
+        "symbol": "?EnterPhysicalState@STATE_Sliding_To_Max@cPrismaticProp@Prop@@"
       }
     ],
     "src/Prop/Custom/cBoomBox.cpp": [
@@ -44335,6 +45138,26 @@
         "address": "0x82748BB8",
         "size": 40,
         "symbol": "?TakeDamage@cTurretBase@Prop@@UAA"
+      },
+      {
+        "address": "0x8274B268",
+        "size": 72,
+        "symbol": "?SetPingedFieldStatesForNode@cTurretBase@Prop@@"
+      },
+      {
+        "address": "0x8274BAF0",
+        "size": 104,
+        "symbol": "?CalculateLOD@cTurretBase@Prop@@"
+      },
+      {
+        "address": "0x8274BBC8",
+        "size": 92,
+        "symbol": "?vf236@cTurretBase@Prop@@"
+      },
+      {
+        "address": "0x8274BC28",
+        "size": 108,
+        "symbol": "?vf235@cTurretBase@Prop@@"
       }
     ],
     "src/RPG/cSkillProfile.cpp": [
@@ -44539,6 +45362,26 @@
         "address": "0x827A3F30",
         "size": 44,
         "symbol": "?SetOutlineMode@VFX@@YAXPAXPA_W@Z"
+      },
+      {
+        "address": "0x827A0C90",
+        "size": 12,
+        "symbol": "?GPUTimerStartCallback@VFX@@"
+      },
+      {
+        "address": "0x827A0CA0",
+        "size": 76,
+        "symbol": "?GPUTimerEndCallback@VFX@@"
+      },
+      {
+        "address": "0x827A0CF0",
+        "size": 168,
+        "symbol": "?CheckVertexDecl@VFX@@"
+      },
+      {
+        "address": "0x827A1058",
+        "size": 132,
+        "symbol": "?GetAsColour@cOutlines@VFX@@"
       }
     ],
     "src/VFX/cProjectedDecal.cpp": [
@@ -45087,7 +45930,9 @@
       {
         "address": "0x827FB808",
         "size": 240,
-        "symbol": "?FadeIn@cGlobalLight@VFX@@"
+        "symbol": "?FadeIn@cGlobalLight@VFX@@",
+        "matching": false,
+        "note": "Plain EXACT; per-file LTCG 41/60 words: the model folds SetMode's argument to the 0 FadeIn passes (CD2's other SetMode callers pass 1, several in other objects; its in-file one is the 9.6 KB 0x827FD3D0). verify_ltcg's varied-argument rule escapes SetMode once it has a manifest entry: with SetMode (0x827FB598) listed, FadeIn is LTCG EXACT (A/B 2026-12-05). SetMode itself is 37.7% plain, 51/69 LTCG (register numbering in both cases; RuffKing's RetLightData/FRand shape changes nothing). Match SetMode first."
       },
       {
         "address": "0x827FC4A8",
@@ -45098,6 +45943,21 @@
         "address": "0x827FC2F0",
         "size": 188,
         "symbol": "?AddOccludedLight@cGlobalLightManager@VFX@@"
+      },
+      {
+        "address": "0x827FC270",
+        "size": 128,
+        "symbol": "?TermAfterLight@cGlobalLightManager@VFX@@"
+      },
+      {
+        "address": "0x827FC650",
+        "size": 224,
+        "symbol": "?RemoveGlobalLight@VFX@@"
+      },
+      {
+        "address": "0x827FBC88",
+        "size": 216,
+        "symbol": "?InitializeOcclusionVertexDecl@cGlobalLightManager@VFX@@"
       }
     ],
     "src/Audio/cVOAScheduler.cpp": [
@@ -45822,6 +46682,21 @@
         "size": 56,
         "symbol": "??__EfTARGET_FACING_ME_MIN_DOT_PRODUCT@AI@@",
         "ltcg": true
+      },
+      {
+        "address": "0x8252C5F0",
+        "size": 52,
+        "symbol": "?GetDebugCamera@cCameraManager@Cam@@"
+      },
+      {
+        "address": "0x8252C628",
+        "size": 80,
+        "symbol": "?RetLocalPlayerCamera@cCameraManager@Cam@@"
+      },
+      {
+        "address": "0x8252C678",
+        "size": 84,
+        "symbol": "?Ret1stPlayerCamera@cCameraManager@Cam@@"
       }
     ],
     "src/cVirtualCamera.cpp": [
@@ -46067,6 +46942,45 @@
         "address": "0x82534858",
         "size": 48,
         "symbol": "?ToggleCameraFlag@unknown@@"
+      },
+      {
+        "address": "0x8252E910",
+        "size": 116,
+        "symbol": "?ApplyCameraMode@cVirtualCamera@unknown@@"
+      },
+      {
+        "address": "0x82534300",
+        "size": 164,
+        "symbol": "?ToggleDebugCameraVolume@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x825304D8",
+        "size": 240,
+        "symbol": "?RetTargetFightingSkillIndex@cVirtualCamera@unknown@@"
+      },
+      {
+        "address": "0x82534550",
+        "size": 328,
+        "symbol": "?ToggleSecondControlFlyCamera@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82534698",
+        "size": 352,
+        "symbol": "?SetSecondControlFlyCamera@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x825371F0",
+        "size": 364,
+        "symbol": "?InitCameraBasis@cVirtualCamera@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x825348A0",
+        "size": 140,
+        "symbol": "?SetCameraParams@unknown@@"
       }
     ],
     "src/Equip/cEquipment.cpp": [
@@ -46521,6 +47435,11 @@
         "address": "0x82605F70",
         "size": 92,
         "symbol": "?ClearCampaignPickupStatus@cEquipment@Equip@@"
+      },
+      {
+        "address": "0x82604E78",
+        "size": 196,
+        "symbol": "?SetMarkedForDeletion@cEquipment@Equip@@"
       }
     ],
     "src/Equip/Weapon/cCWWeapon.cpp": [
@@ -49180,6 +50099,33 @@
         "address": "0x8303F740",
         "size": 20,
         "symbol": "??__FcProxMineSpawningRegistrar@Equip@@"
+      },
+      {
+        "address": "0x82620970",
+        "size": 60,
+        "symbol": "?ReplicateInitialFields@cProxMine@Equip@@"
+      },
+      {
+        "address": "0x826209B0",
+        "size": 60,
+        "symbol": "?ReplicateFields@cProxMine@Equip@@"
+      },
+      {
+        "address": "0x82620DE8",
+        "size": 196,
+        "symbol": "?Unstick@cProxMine@Equip@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82620EB0",
+        "size": 140,
+        "symbol": "?vf413@cProxMine@Equip@@"
+      },
+      {
+        "address": "0x82620F40",
+        "size": 228,
+        "symbol": "?Term@cProxMine@Equip@@",
+        "ltcg": true
       }
     ],
     "src/Equip/Weapon/cShrapnelGrenade.cpp": [
@@ -50693,6 +51639,36 @@
         "address": "0x82638810",
         "size": 72,
         "symbol": "?BeginAttack@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82635A00",
+        "size": 128,
+        "symbol": "?RetTargetObjectID@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82635A80",
+        "size": 216,
+        "symbol": "?RetReplicatedStateMask@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638950",
+        "size": 172,
+        "symbol": "?RetWorldPosition@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638FD8",
+        "size": 72,
+        "symbol": "?vf406@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x826369B0",
+        "size": 224,
+        "symbol": "?IsValidTarget@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638860",
+        "size": 236,
+        "symbol": "?UpdateAttackStateEffects@cSucknBlowGun@unknown@@"
       }
     ],
     "src/Equip/Weapon/cFlakCannon.cpp": [
@@ -52162,6 +53138,47 @@
         "address": "0x826B0CE8",
         "size": 4,
         "symbol": "?GetWorldAABB@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826ABE98",
+        "size": 56,
+        "symbol": "?Hide@cVehicle@Vehicle@@UAAXXZ"
+      },
+      {
+        "address": "0x826B19D8",
+        "size": 100,
+        "symbol": "?vf412@cTransformingCar@unknown@@UAA_NXZ"
+      },
+      {
+        "address": "0x826AEF00",
+        "size": 108,
+        "symbol": "?IsLightActive@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AB6C0",
+        "size": 20,
+        "symbol": "?vf147@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826ABB30",
+        "size": 76,
+        "symbol": "?TermForReuse@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AEFB0",
+        "size": 120,
+        "symbol": "?AddVehicleLights@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AF028",
+        "size": 140,
+        "symbol": "?RemoveVehicleLights@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AFA80",
+        "size": 480,
+        "symbol": "?ResetDamagedLights@cTransformingCar@unknown@@",
+        "ltcg": true
       }
     ],
     "src/cTransformingTruck.cpp": [
@@ -52461,6 +53478,42 @@
         "address": "0x826B1CF0",
         "size": 16,
         "symbol": "?vf146@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B2260",
+        "size": 104,
+        "symbol": "?LeavePhysicalState@cTransformingTruck@unknown@@UAAXXZ"
+      },
+      {
+        "address": "0x826B4768",
+        "size": 28,
+        "symbol": "?GetLocalAABB@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B2490",
+        "size": 80,
+        "symbol": "?CreateParts@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B3F28",
+        "size": 120,
+        "symbol": "?AddVehicleLights@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B4750",
+        "size": 20,
+        "symbol": "?vf492@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B37C0",
+        "size": 480,
+        "symbol": "?ResetDamagedLights@cTransformingTruck@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x826B3FA0",
+        "size": 140,
+        "symbol": "?RemoveVehicleLights@cTransformingTruck@unknown@@"
       }
     ],
     "src/cWeaponisedHelicopter.cpp": [
@@ -53005,6 +54058,11 @@
         "address": "0x826E91B8",
         "size": 140,
         "symbol": "?ReplicateFields@cAgencyATV@unknown@@UAAXXZ"
+      },
+      {
+        "address": "0x826E8950",
+        "size": 132,
+        "symbol": "?SetReplicatedBits@cAgencyATV@unknown@@"
       }
     ],
     "src/Vehicle/Agency/cAgencyBuggy.cpp": [
@@ -53220,7 +54278,7 @@
         "size": 144,
         "symbol": "?MakeNew@cAgencyBuggy@Vehicle@@",
         "matching": false,
-        "note": "36.1% plain, 13/36 words LTCG: new 0x550, the base ctor call, vptrs at 0/+0x18, zeroing of the 128-byte suspension block, m_pTurretWeaponPrototype 0x540 and m_bTurretDataChanged 0x544 are reproduced (block currently zeroed by bl memset). CD2 inlines the zero loop (li 0x10, addi +0x4b8, mtctr/stdu/bdnz); the per-file harness links memset/memcpy as stubs, so member init-list/body assignment/value-init/placement-new/for-loop and XMemSet all emit a call or a stack temp+memcpy. A raw 64-bit loop needs a fake union view and was rejected. Needs whole-program LTCG memset inlining."
+        "note": "36.1% plain, 13/36 words LTCG: new 0x550, the base ctor call, vptrs at 0/+0x18, zeroing of the 128-byte suspension block, m_pTurretWeaponPrototype 0x540 and m_bTurretDataChanged 0x544 are reproduced (block currently zeroed by bl memset). CD2 inlines the zero loop (li 0x10, addi +0x4b8, mtctr/stdu/bdnz); the per-file harness links memset/memcpy as stubs, so member init-list/body assignment/value-init/placement-new/for-loop and XMemSet all emit a call or a stack temp+memcpy. A raw 64-bit loop needs a fake union view and was rejected. Needs whole-program LTCG memset inlining. Lab A/B 2026-12-05: the plain and LTCG compilers both emit exactly CD2's loop (li 16, addi base+0x4B8, stdu, bdnz) for memset(p, 0, 128) only when p's pointee TYPE is 16-aligned AND p is a pointer variable, parameter or reference (an inline helper taking the struct works); memset(&member, ...) always calls memset, even in a 16-aligned class, and linking the real CRT memset (memsetp.asm) changes nothing. RuffKing's out-of-line constructor has the same loop, but nothing names a helper or shows the struct's alignment."
       }
     ],
     "src/Vehicle/Agency/cAgencySports.cpp": [
@@ -53718,7 +54776,7 @@
       {
         "address": "0x826F91B0",
         "size": 96,
-        "symbol": "?ReenterPhysicalState@cAgencySquadChopper@unknown@@"
+        "symbol": "?RebuildPhysicsForCollisionChanges@cAgencySquadChopper@unknown@@"
       },
       {
         "address": "0x826FB8F8",
@@ -53826,6 +54884,61 @@
         "address": "0x826F93D8",
         "size": 88,
         "symbol": "?ReleaseBladePhantom@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F2810",
+        "size": 96,
+        "symbol": "?ResetDeployment@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F1248",
+        "size": 120,
+        "symbol": "?TurnOnLights@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F7B88",
+        "size": 184,
+        "symbol": "?IsOkToInteract@cAgencySquadChopper@unknown@@UAA_NXZ"
+      },
+      {
+        "address": "0x826F7EE8",
+        "size": 156,
+        "symbol": "?TerminateChopperLights@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F7F88",
+        "size": 116,
+        "symbol": "?TerminateThrusterEffects@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F9210",
+        "size": 92,
+        "symbol": "?TerminateVFX@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F12C0",
+        "size": 172,
+        "symbol": "?TurnOffLights@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F2870",
+        "size": 124,
+        "symbol": "?Term@cAgencySquadChopper@unknown@@UAA?AVRetVal@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826F28F0",
+        "size": 152,
+        "symbol": "?TermForReuse@cAgencySquadChopper@unknown@@UAA?AVRetVal@Fun_Runtime@@XZ"
+      },
+      {
+        "address": "0x826F8340",
+        "size": 148,
+        "symbol": "?SetVehicleBlownUp@cAgencySquadChopper@unknown@@"
+      },
+      {
+        "address": "0x826F2B48",
+        "size": 232,
+        "symbol": "?Slot37@cAgencySquadChopper@unknown@@"
       }
     ],
     "src/Vehicle/Agency/cAgencySUV.cpp": [
@@ -54777,6 +55890,35 @@
         "address": "0x82715EA0",
         "size": 8,
         "symbol": "??_EcDebugPlayer@unknown@@WBM@"
+      },
+      {
+        "address": "0x82714A10",
+        "size": 84,
+        "symbol": "?SetHelicamSpinRadius@cDebugPlayer@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82714A68",
+        "size": 84,
+        "symbol": "?SetHelicamSpinSpeed@cDebugPlayer@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82714AC0",
+        "size": 152,
+        "symbol": "?ToggleSpinningHelicam@cDebugPlayer@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82714B58",
+        "size": 116,
+        "symbol": "?SetHelicamFOV@cDebugPlayer@unknown@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82715940",
+        "size": 40,
+        "symbol": "?RetHelicamPosition@cDebugPlayer@unknown@@"
       }
     ],
     "src/cAgencyGaragePlatform.cpp": [
@@ -55280,6 +56422,11 @@
         "address": "0x82738F78",
         "size": 12,
         "symbol": "?RetScriptTypeRegistration@cLiftStoppedDownEvent@AI@@"
+      },
+      {
+        "address": "0x82739630",
+        "size": 4,
+        "symbol": "?EnterRenderableState@cLift@unknown@@"
       }
     ],
     "src/cPrismaticTrigger.cpp": [
@@ -56800,6 +57947,21 @@
         "symbol": "??1cScriptManager@unknown@@",
         "matching": false,
         "note": "17.9% plain, 28/65 words per-file LTCG; whole-program LTCG EXACT 65/65. CD2 inlines the compiler-generated array destructor for m_ScriptNames[32] (32-iteration loop); the per-file model calls ??_I@... and uses a 144-byte frame. A scratch threshold sweep gives 28/65 at -inlT104 and EXACT from -inlT105; the model computes 104 (CD2_INLT 136 minus the smallest bracket's 32). cVector vs std::vector, dependency composition and the allocator/tag ABI were ruled out. Needs the model's inline option fixed (maintainer tool); then the unchanged source would be LTCG EXACT with \"ltcg\": true."
+      },
+      {
+        "address": "0x82770AD0",
+        "size": 124,
+        "symbol": "?RunLuaFile@cScriptManager@unknown@@"
+      },
+      {
+        "address": "0x82771360",
+        "size": 12,
+        "symbol": "?RetMissionsEnabled@cScriptManager@unknown@@"
+      },
+      {
+        "address": "0x82771608",
+        "size": 24,
+        "symbol": "?InstructionHook@cScriptManager@unknown@@"
       }
     ],
     "src/CCarController.cpp": [
@@ -57488,6 +58650,21 @@
         "address": "0x82808D38",
         "size": 64,
         "symbol": "?FindCollisionResource@cStaticEnvironment@WorldManager@@UAAXPAVcObjectPrototype@GOM@@@Z"
+      },
+      {
+        "address": "0x82808EB8",
+        "size": 168,
+        "symbol": "?EnterPhysicalState@cStaticEnvironment@WorldManager@@"
+      },
+      {
+        "address": "0x82808F60",
+        "size": 100,
+        "symbol": "?LeavePhysicalState@cStaticEnvironment@WorldManager@@"
+      },
+      {
+        "address": "0x828090C8",
+        "size": 244,
+        "symbol": "?LeaveRenderableState@cStaticEnvironment@WorldManager@@"
       }
     ],
     "src/cZoneManager.cpp": [
@@ -59065,6 +60242,71 @@
         "address": "0x826D94F8",
         "size": 192,
         "symbol": "?IsPlayerInVehicle@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D6B98",
+        "size": 124,
+        "symbol": "?CanSeatDoorBeClosed@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D6ED0",
+        "size": 116,
+        "symbol": "?RemoveSeatDoorMotor@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D2A18",
+        "size": 156,
+        "symbol": "?EnterRenderableState@cVehicle@Vehicle@@UAA_NW4eResourcesType@@@Z"
+      },
+      {
+        "address": "0x826D9308",
+        "size": 196,
+        "symbol": "?vf167@cVehicle@Vehicle@@UAA_NXZ"
+      },
+      {
+        "address": "0x826D9450",
+        "size": 168,
+        "symbol": "?IsPlayerDriver@cVehicle@Vehicle@@QAA_NXZ"
+      },
+      {
+        "address": "0x826DA608",
+        "size": 112,
+        "symbol": "?vf280@cVehicle@Vehicle@@UAA_NABVVec3@Fun_Runtime@@@Z"
+      },
+      {
+        "address": "0x826DD200",
+        "size": 104,
+        "symbol": "?vf381@cVehicle@Vehicle@@UAAXE@Z"
+      },
+      {
+        "address": "0x826DDFB0",
+        "size": 104,
+        "symbol": "?SetVehicleLightAlpha@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826DEAF0",
+        "size": 180,
+        "symbol": "?vf430@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D6E40",
+        "size": 144,
+        "symbol": "?OpenSeatDoor@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826D2AB8",
+        "size": 140,
+        "symbol": "?ReleaseAttachedVFXInstance@cVehicle@Vehicle@@QAAXPAPAVcParticleEffectInstance@VFX@@@Z"
+      },
+      {
+        "address": "0x826D2B48",
+        "size": 224,
+        "symbol": "?Terminate@tAttachedVFX@cVehicle@Vehicle@@QAAXXZ"
+      },
+      {
+        "address": "0x826D2C28",
+        "size": 208,
+        "symbol": "?Release@tAttachedVFX@cVehicle@Vehicle@@QAAXXZ"
       }
     ],
     "src/Vehicle/cVehicleController.cpp": [
@@ -60363,6 +61605,21 @@
         "address": "0x8261CA48",
         "size": 60,
         "symbol": "?CanForceNetTransform@cCWSatchelCharge@Equip@@"
+      },
+      {
+        "address": "0x8261AA20",
+        "size": 144,
+        "symbol": "?SetStatus@cCWSatchelCharge@Equip@@"
+      },
+      {
+        "address": "0x8261B0E8",
+        "size": 148,
+        "symbol": "?Term@cCWSatchelCharge@Equip@@"
+      },
+      {
+        "address": "0x8261C248",
+        "size": 84,
+        "symbol": "?OnAttachedToObject@cCWSatchelCharge@Equip@@"
       }
     ],
     "src/Equip/Weapon/cExplosiveGrenade.cpp": [
@@ -60761,6 +62018,31 @@
         "address": "0x82479B20",
         "size": 92,
         "symbol": "?IsA@cAgencyGarage@AI@@"
+      },
+      {
+        "address": "0x8247AAB8",
+        "size": 88,
+        "symbol": "?RetLevelVehicleUnlockedAt@cAgencyGarage@AI@@"
+      },
+      {
+        "address": "0x8247AB10",
+        "size": 88,
+        "symbol": "?RetLevelFirearmUnlockedAt@cAgencyGarage@AI@@"
+      },
+      {
+        "address": "0x8247AB68",
+        "size": 88,
+        "symbol": "?RetLevelExplosiveUnlockedAt@cAgencyGarage@AI@@"
+      },
+      {
+        "address": "0x8247AC60",
+        "size": 88,
+        "symbol": "?Save@cAgencyGarage@AI@@"
+      },
+      {
+        "address": "0x8247ABC0",
+        "size": 156,
+        "symbol": "?SavePrototypes@cAgencyGarage@AI@@"
       }
     ],
     "src/AI/Mission/cPlayerRejectionZone.cpp": [
@@ -61156,7 +62438,7 @@
       {
         "address": "0x826B6848",
         "size": 56,
-        "symbol": "?vf365@cCar@Vehicle@@"
+        "symbol": "?SetVehicleBlownUp@cCar@Vehicle@@"
       },
       {
         "address": "0x826B6808",
@@ -64633,6 +65915,21 @@
         "address": "0x82477DB0",
         "size": 164,
         "symbol": "?NotifyDeliveryDrop@cTacticalObjective@AI@@"
+      },
+      {
+        "address": "0x824774D8",
+        "size": 116,
+        "symbol": "?IsPlayerInContainmentZone@cTacticalObjective@AI@@"
+      },
+      {
+        "address": "0x82479AB0",
+        "size": 92,
+        "symbol": "?CanCall@cHeliCallZone@AI@@"
+      },
+      {
+        "address": "0x82475698",
+        "size": 240,
+        "symbol": "?MakeNew@cHeliDropPoint@AI@@"
       }
     ],
     "src/AI/Mission/AchievementMissions/cPebbleDashMission.cpp": [
@@ -65265,6 +66562,11 @@
         "address": "0x826196C8",
         "size": 92,
         "symbol": "?IsA@cClusterGrenade@Equip@@"
+      },
+      {
+        "address": "0x82618DD8",
+        "size": 340,
+        "symbol": "?TickUpdate@cAcidBomblet@Equip@@"
       }
     ],
     "src/Activity/SpawnPoint/cCampaignWeaponSpawnPoint.cpp": [
@@ -77859,6 +79161,11 @@
         "address": "0x8262F778",
         "size": 120,
         "symbol": "?AddProjectile@cProjectilePool@Projectile@@QAA"
+      },
+      {
+        "address": "0x8262F858",
+        "size": 216,
+        "symbol": "?Reset@cProjectilePool@Projectile@@"
       }
     ],
     "src/GangManager/cGangManager.cpp": [
@@ -78380,6 +79687,11 @@
         "address": "0x83043108",
         "size": 4,
         "symbol": "??__FgRandGen@CHARACTER@@"
+      },
+      {
+        "address": "0x828050C8",
+        "size": 8,
+        "symbol": "?SetRemoveWhenDone@cPostProcessEffect@VFX@@"
       }
     ],
     "src/Audio/cLightGameObject.cpp": [
@@ -78613,6 +79925,16 @@
         "address": "0x830183E0",
         "size": 24,
         "symbol": "??__EfPOINT_LOCK_RADIUS_SQ@@"
+      },
+      {
+        "address": "0x82851690",
+        "size": 128,
+        "symbol": "?IsVisibleToLocalParticipant@cDeathMatchParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82851798",
+        "size": 248,
+        "symbol": "?ReplicateFields@cDeathMatchParticipant@GameManagement@@"
       }
     ],
     "src/GameManagement/cTeamDeathMatchParticipant.cpp": [
@@ -78841,6 +80163,26 @@
         "address": "0x83019120",
         "size": 24,
         "symbol": "??__EfPOINT_LOCK_RADIUS_SQ@@"
+      },
+      {
+        "address": "0x82853DD8",
+        "size": 72,
+        "symbol": "?OnEndGame@cTagParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82854720",
+        "size": 60,
+        "symbol": "?RetParticipantColour@cTagParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82854760",
+        "size": 44,
+        "symbol": "?IsVisibleToLocalParticipant@cTagParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82854790",
+        "size": 96,
+        "symbol": "?CalcTintColour@cTagParticipant@GameManagement@@"
       }
     ],
     "src/GameManagement/cCampaignParticipant.cpp": [
@@ -80306,6 +81648,11 @@
         "address": "0x8245A1A0",
         "size": 144,
         "symbol": "?RetFirstUncompletedSecondaryObjective@cMission@AI@@"
+      },
+      {
+        "address": "0x824591E8",
+        "size": 104,
+        "symbol": "?HandleSystemCommands@cSecondaryObjectivesInfo@AI@@"
       }
     ],
     "src/Anim/cAnimationProfile.cpp": [

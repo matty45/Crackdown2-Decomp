@@ -10,9 +10,44 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "Projectile/cProjectile.h"
+#include <string.h>
 
 namespace Projectile
 {
+    // Name ours: frees every projectile back into the ring (CD2 0x8262F858).
+    void cProjectilePool::Reset()
+    {
+        if (m_count <= 0)
+            return;
+
+        unsigned char freeFlags[300];
+        memset(freeFlags, 1, sizeof(freeFlags));
+
+        cProjectile **ppFree = m_freeArray;
+        for (int nRemaining = 300; nRemaining != 0; --nRemaining)
+        {
+            cProjectile *pProjectile = *ppFree;
+            if (pProjectile)
+                freeFlags[pProjectile - m_pPoolBase] = 0;
+            ++ppFree;
+        }
+
+        for (unsigned int i = 0; i < 300; ++i)
+        {
+            if (freeFlags[i])
+            {
+                cProjectile *pProjectile = &m_pool[i];
+                InitProjectileNode(&pProjectile->m_node);
+                m_array[m_index] = pProjectile;
+                unsigned int next = m_index + 1;
+                --m_count;
+                m_index = next;
+                if (next >= m_capacity)
+                    m_index = 0;
+            }
+        }
+    }
+
     void cProjectilePool::AddProjectile(cProjectile *pProjectile)
     {
         InitProjectileNode(&pProjectile->m_node);

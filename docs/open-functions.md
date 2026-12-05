@@ -40,6 +40,28 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 
 ## src/AI/cCharacterEntityIF.cpp
 
+- `cCharacterEntityIF::IsTargetBlocked` (0x823F4FD0, 116 bytes, 6 direct callers; reference build's name): the body is
+  `if (!m_bCheckingTargetBlocked) return false; return pWeapon->vf279(RetCharacter(), pTarget, vecPos,
+  vecTargetFocusPoint, vecHitPosition, pBlocker, nCollisionFilterIndex);`. A caller (0x8244F3C0) sets r4=character from
+  the safe pointer and forwards r5..r10 (pTarget, the two const Vec3 refs, two out refs, the byte) unchanged into slot
+  0x45C, so the true slot-279 signature takes `CHARACTER::cCharacter *, cGameBase *, Vec3 const &, Vec3 const &, Vec3 &,
+  cGameBase *&, unsigned char &` and returns bool. Blocked: cDynamicBody.h declares `virtual void vf279()`, and
+  cCWFirearm.h / cCWHeavyWeapon.h override it as `void vf279()`; correcting the base signature re-spells those overrides
+  (and their manifest/alias symbols), so it belongs to the cDynamicBody slot-279 owner. The source was not kept.
+
+- `cCoverAgent::ActivateAgent` (0x823F3B58, 136 bytes) is already declared in include/AI/cCoverAgent.h: it creates the
+  cover agent, and for the old `m_pCoverPoint` at +0x64 whose flag byte +0x31 has 0x10 set, stores 6 at +0x30 and clears
+  bit 0x10, then repoints +0x64 at the argument and stores 1.0f at agent+0x10 before SetActiveAgent. Blocked: cCoverPoint
+  (include/AI/cCoverPoint.h) is a no-layout STAND-IN, so +0x30/+0x31 cannot be named without its base chain (the no-pad
+  rule); it waits for cCoverPoint's layout.
+
+- `RetPosFromDirection` (0x823F1060, 192 bytes, VMX) is a static `Vec3`-returning helper (hidden return in r3, object in
+  r4, OldVec3 in r6/r7, distance in f1): `Vec3 pos = pObject->RetPosition(); return pos + dir * fDistance;`. Its callers
+  are RetPosFromYaw (0x823F0FD8) and RetPosAwayFromObject (0x823F1120), which first build the direction from
+  `AngleToVector` (0x82297EE8) or from `pA->RetPosition() - pB->RetPosition()`. Blocked on adding Vec3 `operator+` /
+  scalar `operator*` (vector multiply/add) to include/fun_runtime/vec3.h; CD2 emits `vmulfp128` + `vaddfp128` on the
+  Vec3 storage.
+
 - Enum registration `RegisterValues` of cMovementTypeScriptRegistration (0x823EECB0), cFaceTargetScriptRegistration
   (0x823EEF80) and cAttackStateScriptRegistration (0x823EF120): keys, values and order are recovered (face target 0, 30,
   90, 181), and direct Lua pushlstring/pushnumber/settable sequences give the right calls (movement type: 58
@@ -62,6 +84,42 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   float stores), and direct outer-class access orders the stores better than an inlined setter. 25.6-46.5%. Needs the
   original flag accessor shape; probes and the tentative cCloseAttackAgent layout additions were removed.
 
+- "Chase" no-argument overload (0x823F4560): the body is
+  `cChaseAgent *p = m_pCharacterBrain->CreateAgent<cChaseAgent>(); p->SetDefendedPosition(false, 0, Fun_Runtime::ZeroVec,
+  1.0f); SetActiveAgent(p);`. CD2 passes 0x8383A850 (Fun_Runtime::ZeroVec) to SetDefendedPosition's `Vec3 const&`
+  parameter directly, which only compiles that way when the global is a Vec3; our repo-wide ZeroVec stand-in is an
+  OldVec3, so the implicit Vec3 conversion materialises a temporary (27.3%, 8 extra instructions). Changing ZeroVec's
+  type would break the exact cPedestrianBase constructor that reads it as OldVec3. Probe removed; the global's type stays
+  open (fun_runtime/oldvec3.h).
+
+- cEjectedFromVehicleEvent constructor (0x823EC468, 176 bytes, type 0x2D) and cDiedEvent constructor (0x823EC790,
+  160 bytes, type 0x0D): `cAIEvent(type, source)` plus `m_pEjector(ejector)` / `m_pKiller(killer)` and
+  `m_eDamageLocationEnum(eDamageLocation)` reproduce CD2's 44/44 and 40/40 words (100% in plain and LTCG). They cannot
+  check EXACT while their new vtables are emitted: the checker sees the shared folded data under several names and the
+  0x8244D960 copy of RetScriptPosition as a second address. Proposed config/symbol_aliases.txt lines (maintainers):
+  `0x820FC01C ??_7cEjectedFromVehicleEvent@AI@@6BcRegisteredClass@Fun_Runtime@@@ ??_7cDiedEvent@AI@@6BcRegisteredClass@Fun_Runtime@@@`,
+  `0x82123D0C ??_7cEjectedFromVehicleEvent@AI@@6B@ ??_7cDiedEvent@AI@@6B@`,
+  `0x826CC7C0 ??_GcEjectedFromVehicleEvent@AI@@UAAPAXI@Z ??_GcDiedEvent@AI@@UAAPAXI@Z`,
+  `0x826DF8B8 ??_EcEjectedFromVehicleEvent@AI@@WBM@AAPAXI@Z ??_EcDiedEvent@AI@@WBM@AAPAXI@Z`, and an alias making
+  0x8244D960 `?RetScriptPosition@cAIEvent@AI@@UBA?AVVec3@Fun_Runtime@@XZ` the same symbol as 0x8243E628. Claiming them
+  without those lines turns cObjectInstigatorEvent's constructor (0x823EC280) WRONG DATA, so the sources were removed.
+
+- `cCharacterEntityIF::SetScaledMovementSpeed` (0x823F3398, 696 bytes): the registration code at 0x823EDA78 binds the
+  name "SetScaledMovementSpeed" to this address (SetMovementType 0x823F3650 and RetMovementType 0x823EC038 follow it),
+  which corrects the guess that 0x823F3808 was that method. The body reads six character virtual speeds (cCharacter
+  slots 0x588..0x59C through the safe pointer at 0x88), interpolates them against the target distance and finally stores
+  a movement type (1..3) at 0x50C before calling the internal helper 0x823F3808 (also SetMovementType's tail call).
+  Blocked: the character subobject behind 0x88, the global at 0x83803398 and the controller behind the brain's +0x1C
+  are unmodelled; 0x823F3808 writes m_pAIEntity's word at 0x6C (inside cCharacterEntity's unmodelled Kaim::CEntity pad)
+  and the controller's floats at +0x14/0x18/0x34.
+
+- `CreateAgent<cFollowAgent>` (0x823F6E48): reaches 100% bytes when cFollowAgent's constructor is `__forceinline` in
+  include/AI/cFollowAgent.h, because it then expands the stores at 0xA0..0xB0 after the out-of-line cMoveAgent
+  constructor (0x8240E728) exactly as CD2. It still reports WRONG TARGET and, worse, emitting cFollowAgent's table turns
+  14 previously EXACT CreateAgent instances (Primary/Secondary/Throw/UpperBody/Store/PickUp/Drop/Crouch/Uncrouch/Face
+  plus the module initializers) WRONG DATA/TARGET, so the header change was reverted. Its table and the other open
+  agents' tables must be fully modelled before this can be claimed.
+
 ## src/AI/Behaviour/NPC/Cell/CellMinigun.cpp
 
 - CellMinigun::OnAmbient (0x824C3C58): the body is `if (m_fInActivityTimer > 0.0f) m_fInActivityTimer -=
@@ -83,6 +141,12 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   assignments give 22/34 words in both builds; scalar initializer lists interleave the matrix stores and give 11/34.
   Explicit vector Set duplicates default stores. Official search found no improvement in 11 compiles; body and claim
   removed. Its typed declaration supports the exact explosion dispatch.
+- `cBeaconMission::IsLocalPlayerInContainmentZone` (0x82467648): RuffKing's name and body shape
+  (`if (!PLAYER::RetLocalPlayerCharacter()) return false; return IsPosInMissionZone(<position>);`) reproduce the
+  triple null guard and the call, 50.8% with a named Vec3 local. CD2 builds the by-value argument as the
+  `Vec3(const OldVec3&)` form (three scalar loads, w=1.0) while the declared slot-3 `RetScriptPosition` returns a
+  16-byte `Vec3`, whose copy constructor does the whole-vector copy with w=0; the third guard also lowers to `bne`
+  where CD2 has `beq`. Body and claim removed; resolving it needs the slot-3 return type settled first.
 
 ## src/AI/Mission/cCellStrongholdMission.cpp
 
@@ -143,6 +207,11 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   inheritance/factory/spawning/atexit registrar sequences but breaks the optimized header initializers and prototype
   Init, so whole-file `/Od` is unsupported and no override was kept. The 80-byte initializer also needs its missing
   class and base declarations.
+- `cGrappler::IsA` (0x82631A48): its body is byte-exact (100%, 23/23 in plain), but CD2 reads the shared, folded
+  `Fun_Runtime::g_GlobalConstants` copy at 0x830ACBD8, which `config/splits.txt` does not list for src/cGrappler.cpp;
+  `check` therefore reports WRONG DATA (and attributes the same problem to the header-constant initializers). Proposed
+  maintainer-owned split line: `folded 0x830ACBD8   # IsA reads the shared header constant table`. With that entry the
+  claim should be EXACT; the probe was removed so the file's 19 exact functions stay clean.
 
 ## src/CHARACTER/cCharacterControllerComplex.cpp
 
@@ -272,6 +341,16 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - Water-zone deleting wrapper (0x827082A0): out-of-line destruction adds an absent derived cleanup call; forceinline
   destruction is not emitted without a visible constructor. Probes removed.
 
+## src/PLAYER/cPlayer.cpp
+
+- cPlayer::IsPlayingAMiniGame (0x82724928): the local-player test, `RetGameModeManager()->RetCurrentGameModeSession()`
+  and the session's start-method test reproduce the 84-byte body except for the last comparison's register: CD2 has
+  `li r3,1; cmpwi; beq; li r3,0`, while an `&&` chain puts the result in r11 and adds `li r11,1/0; clrlwi r3,r11,24`
+  (85.5%, plain and LTCG). An early-return form, a nested `if` with a final `return false`, a bool local and an inline
+  `IsMiniGame()` accessor each gave a different shape (22-72%); `search` found no improvement. Probe removed. The
+  session's start method is at +0x254 (RuffKing's `m_eSessionStartMethod`); `RetCurrentGameModeSession` is 0x822CA300
+  and the manager pointer 0x83801614.
+
 ## src/Prop/Constrained/cSpinningProp.cpp
 
 - `cSpinningProp::Term` (0x8273EE70): inline reconstructed `cStateMachine::GoTo_State(0)` plus `cPivotBasedProp::Term()`
@@ -292,14 +371,69 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 
 ## src/Prop/cProp.cpp
 
+- Shared registry lookup (0x82730510): a foreign body, not cProp's. It takes an object id (`cmpwi r3,-1`), reads the
+  table pointer at the shared registry global 0x83801580+0x10, calls the hash lookup 0x82821108(table, id) and returns
+  its result (or 0). Its five callers are all other classes; it is an out-of-line copy of an inline registry helper that
+  the linker placed in cProp.obj because cProp's object first referenced it. Matching it needs the registry type in a
+  header (R2 forbids an `extern` global in the .cpp); not attempted.
+
+- "SetVelocity" (0x82730590): this is not a hand-written wrapper but a compiler-generated vcall thunk for
+  `&cProp::vf316` (slot 316, RuffKing's ForceSetVelocity): `lwz r12,0(r3); lwz r11,0x4F0(r12); mtctr r11; bctr`,
+  byte-identical to the known vcall thunks at 0x8273FA08/0x8273FA40. Its registrar 0x827294A8 stores a member-pointer
+  pair (thunk, 0) and the string "SetVelocity". A plain `SetVelocity(OldVec3){ vf316(v); }` compiles the same four
+  operations with r11/r10 instead of r12/r11 (95%). Matching it requires implementing the registrar and taking the
+  virtual's address, so it is left open.
+
 - `cProp::UnAttachEffects` (0x8272C5A0): scans six typed 0x70-byte effect records at +0xB00. A short-circuit loop emits
   16 instructions against CD2's 22; a stored boolean with a separate find/release phase gives 9.1% plain, 0/22 LTCG
   words. Defining the scan also changes both water callbacks under local LTCG, even with `noinline`. All scan probes and
   that attribute were removed; the typed records remain.
 - `tAttachedEffect::Release` (0x8272C5F8): natural StopEmitters/SetAsOrphan/Release, pointer clear, then handle
   OnReleased is 53/53 LTCG words. Global verification rejects its header-constant ownership: `g_GlobalConstants` is
-  0x830B7F30 here but 0x832037C0 in this file's initializers. Body and manifest entry were removed; do not split or
+  0x830B7F30 here but 0x832037C0 in this file's initializers. Body and manifest entry   were removed; do not split or
   alias the constant to hide that conflict.
+- `cProp::vf129` (0x8272C2F8, RuffKing's AllowDeath): `bool` in r3, body tests
+  `cPropDamageManager::m_pProp->RetPropPrototype()->m_bCanBreakApart`, then `!m_FragmentManager.m_bHasBrokenApart`
+  and `m_FragmentManager.m_nNumComponents != 0`, then `|| m_pExplosive != 0`. The damage-manager owner +0x19C is read
+  first (`[this+0xA1C]`), then `this+0x880` is kept in a register for the two fragment-manager bytes (+0x19A/+0x198).
+  Best shape so far 77.5% (29 CD2 / 23 ours): the source compiles the third `&&` operand and the combined result with
+  extra `li 1/li 0` bool materialisation that our expression folds away, and our fragment accesses stay `0xA18(r3)`.
+  Overriding the base slot needs `cGameBase::vf129` (and cPlayer's copy) to return bool; all probes were reverted.
+  2026-12-04.
+- A predicate at 0x8272BF48 (descriptive name ours): `m_pExplosive && (m_pExplosive->m_bLive &&
+  m_pExplosive->m_pAttachObject)` with the reference `cExplosive` fields (+0xE7 live, +0xAC attach payload) reproduces
+  every instruction except CD2's final redundant normalisation (`clrlwi r11,r11,24; cmplwi; li 1; bne; li 0`) of the
+  inner `&&` result (13/21 words). `a && b && c`, right-nested parentheses and a materialised bool all fold that test
+  away; the `cExplosive` fields and probe were removed.
+- `GetLocalAABB(Fun_Runtime::tAABB&)`/`GetWorldAABB(Fun_Runtime::tAABB&)` (0x8272CCD8/0x8272D218): the virtual
+  forward to hkAabb slot 174/175 plus the six xyz stores is right (15.8%), but CD2 initialises the local hkAabb with
+  eight scalar `stfs` of the 0x4F800000 uninitialised word, while the shared hkVector4 default constructor emits
+  lvx128/stvx128. Parameter/name changes and probes were reverted.
+- `tAttachedVFXPoint::CalcRandRespawnTime` (0x8272C6E0): 91.4% plain (46/77 words) and 74/77 words under `--ltcg`.
+  Reproduced: the per-function `static Fun_Runtime::cRandGen rand;` guard (CD2 0x83A36414/0x83A3641C, `atexit`
+  0x83041428), `Rand()`'s inline LCG, the `m_pProp->m_pPrototype` load at +0x44 then `tAttachedVFXData[m_nIndex]`
+  at +0x2A0+0x60*i (`m_bRandSpawn` +0x57, min/max +0x40/+0x44), the `1/32767` scale, and
+  `RWS::Time::RetGameTime() - (unsigned int)(fOffset * -1000.0f)` stored at +0x18. CD2's `lbz g_bUseStoredTime`
+  (0x83800FB9) is hoisted to 0x780 during the LCG; ours schedules it near the branch, worth the last three LTCG
+  words. One-expression `rand.FRand(...)` loads min/max before the LCG (67.3%); computing the offset into a local
+  before `RetGameTime()` moves the `fmuls`/`fctidz` ahead of the call (80.8%). Splitting `(float)rand.Rand()` from
+  the range product is the shape that reaches 91.4%. Source and claim removed.
+- `tAttachedVFXPoint::CalcRandLifetime` (0x8272C818): the same body and result as CalcRandRespawnTime (91.4% plain,
+  74/77 LTCG words), with the second per-function `cRandGen` (CD2 0x83A36408/0x83A36410, `atexit` 0x83041430),
+  min/max at +0x48/+0x4C, and the result stored at +0x14. Blocked by the same `g_bUseStoredTime` scheduling.
+  Source and claim removed.
+- `cProp::vf326` (0x8272B0D0, 90.5% plain): the five-light `SetMode(0)` loop and the two-light group loop both
+  reproduce. The group member is `Activity::cGlobalLightPropSpawnPoint *m_pAttachedLightGroup` at +0xAE4, whose
+  `m_pGlobalLight[2]` sits at +0x70 (RuffKing/Burn agree; CD2 cSpawnPoint is 0x70). CD2 materialises the group null
+  test as a byte (`subic r10,r11,1; subfe r10,r10,r11; clrlwi r9,r10,24`) where ours folds it to `cmplwi r11,0`; a bool
+  local, an `unsigned char` local, `!= 0`, and bool/uchar accessors all folded to `cmplwi`. Body, the typed
+  field/layout and the include were reverted.
+- `cProp::SetMotion` (0x8272AFE0) is plain EXACT (100%) with the CD2 0x83099268 `tPropMotionDesc` table and
+  `hkEntity::activate`, but adding it broke the already-matched `Breakoff` under LTCG (29/29 -> 10/29) because the
+  single-file model then inlines/specialises it into Breakoff (whose only modelled argument is eMT_DYNAMIC); the
+  runtime caller `cExplosiveBarrel::EnterPhysicalState` (0x8272A128) is still open. Source and header additions were
+  reverted.
+
 
 ## src/RPG/cPvPSkillset.cpp
 
@@ -347,6 +481,17 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   CD2 keeps the swap seat in r4 across the call to the leaf cVehicleSeat::RetStatus (0x826DFBE8): whole-program LTCG
   knows the callee leaves r4 alone; plain and LTCG models keep it in a saved register (30.6%). Removed. The mechanism is
   the callee's kill set (matching notes, "Registers that survive a call"): RetStatus must be an out-of-line (not class-body) function, matched first.
+- `cVehicle::RetSwapSeat` (0x826D6F48): two inlined `RetVehicleSeat` expansions and the seat side at +0x10 (RuffKing's
+  `m_nSeatSide`, one word after its offset because CD2 has an extra word before m_pOccupant) reproduce 27/31 words. CD2
+  computes `&m_VehicleSeats` (this+0x1180) once and reads `last_` through it, then folds the array's +0x10 into the
+  subtraction; the models load `last_` through the 0x1180 displacement first and materialize the address afterwards
+  (plain and LTCG, 87.1%). Rewriting the inline with `begin()`/`end()` locals gives 0x1190 and 64.2%, so the header is
+  restored. The enum and field remain in cVehicleSeat.h as the layout evidence; claim removed.
+- `cVehicle::UpdateVFXDamage` (0x826D16C8, slot 362): the body is byte-exact (health fraction from `RetHealthFraction`,
+  then the four `{threshold, effect id}` entries at 0x8377AC80 and SpawnEngineVFX), but the inlined RetHealthFraction
+  reads CD2's LTCG constant copy at 0x830B81D8 while the same file's RetTheoreticalMaxMPH and static initializers read
+  0x83200B6C; verify_src rejects one g_GlobalConstants name resolving to two addresses (0x830B81D8 is not in
+  LTCG_SHARED_COPIES). The probe and the table declaration were removed.
 
 ## src/VEHICLE_CONTROL/cHelicopterController.cpp
 
@@ -369,6 +514,15 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   constructors also encode an object-derived integer ID; recovering that interface is separate work under R4. Destructor
   probe reverted; the 38 callback/getter pairs are promoted independently.
 
+## src/VFX/cProjectedDecal.cpp
+
+- cProjectedDecal::HandleEvents (0x827A7458): `if (message.Id == RWS::iMsgRunningPostTick) Update(
+  RWS::Time::RetDeltaTimeSecs());` reproduces the compare (via `RWS::iMsgRunningPostTick`, the global at 0x83A05C5C)
+  and both calls, and is 79.7% objdiff (CD2's 15 instructions against 18). CD2 keeps `this` (the +0x18 CEventHandler
+  subobject) in r3 across the call to RWS::Time::RetDeltaTimeSecs (0x827671D0) and adjusts it with `subi r3,r3,0x18`
+  after the call; our build cannot see that callee's body, so it spills `this` to r31 (`std r31/mr r31,r3/ld r31`).
+  `--ltcg` still leaves 16.7%. Ruled out: local copies of the pointer and computing the adjustment before the call.
+
 ## src/VFX/cGlobalLightManager.cpp
 
 - cGlobalLightManager::RemoveOccludedLight (0x827FC3B0): the pointer-vector search, inline erase, occlusion-record clear
@@ -377,6 +531,19 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   Leave), giving `__savegprlr_26` and a 0x90 frame against our 0x80/`__savegprlr_27`. A result local, `while`/`for`
   shapes and reading the occlusion index before/after the erase were tried; search only traded word matches (34.4%)
   for the wrong load order. Probe removed; AddOccludedLight (0x827FC2F0) is exact with the shared fields.
+- cGlobalLight::Init (0x827FC5C0, CD2 returns bool): builds the afterlight through the free InitAfterLight then appends
+  the light to `m_vLights`. 59.9% objdiff: identical instructions, but the compiler tests `m_pAfterLightBase` before
+  computing the `m_vLightData` index/begin, where CD2 hoists both above the branch. Probes removed.
+- cGlobalLight::SetType (0x827FB6B0): 67.2% with the afterlight-pointer local; CD2 schedules the `m_vLightData` base
+  and index loads before the second null test, our build keeps them inside the branch. Probes removed.
+- cGlobalLightManager::ReturnLight (0x827FC500): source left in the file (WIP): 99.4% (47/47 instructions); only the
+  index/pool-base/zero registers differ (CD2 r10/r6/r5, ours r6/r5/r4). A named `pData` local, explicit reloads and
+  `search` change nothing; it is a register-allocation tie.
+- cGlobalLightManager::RemoveAllLights (0x827FC730): source left in the file (WIP): 98.7% (71/71 instructions). The two
+  `clear()` bodies are `erase(begin(), end())` (added as an inline range-erase to `cVectorip<T*,N>`). Only `this` vs
+  `&m_vLights` is swapped (CD2 r29/r30, ours r30/r29): naming either a reference or a pointer alias flips `this` to r29
+  but then bases `begin()` on the alias (84.5%) instead of r3+0xB0, and `for`/`while`/`do-while` all keep the swap.
+- cGlobalLight::SetColour (0x827FB730) is EXACT in the plain build (212 bytes) but not under `--ltcg` (22/53 words).
 
 ## src/VFX/cLinkedVFXSpawner.cpp
 
@@ -430,3 +597,54 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cLoadStream::Read` (0x82767390): the typed reader with separate chunk/buffer checks gives 39/39 words in plain and
   LTCG, but adding it as a matched dependency changes `cVOAZone::Load` from 32/32 to 2/32 LTCG words; `noinline` on Read
   does not restore the caller. Probe and reader claim removed; the whole-program caller context remains unresolved.
+
+## src/Cam/Camera_Manager/cCameraManager.cpp
+
+- cCameraManager::ActivateLocalPlayerCamera (0x8252C6D0, descriptive name ours): both list walks, the per-camera
+  state clear with SetDebugVolume(false), the local-player match on 0x350/0x370 and the final state 3, SetDebugVolume(true)
+  and store to the manager's +0x90 all reproduce (46.9%). Diff is block placement only: CD2 puts the found-camera
+  assignment (`mr r31,r10`) after the tail `b __restgprlr_29` and branches back to the common 0x8252C76C code; ours keeps
+  it inline before the not-found `mr r31,r29`. for/while/continue and early-guard forms all give the same layout. Probe
+  removed; the +0x90 current-camera field remains declared with its CD2_OFFSET.
+- cCameraManager script method "IsInGodMode" (0x8252C048): it is registered on cCharacterInterface, reads the safe
+  pointer at +0x88 and, when null, loads `MEMORY[0x2815]` (the cCharacter flags byte) with r0 as base and no relocation.
+  The byte cannot be written as a named global without inventing an address, so the function was left open.
+
+## src/ExplosionManager/cExplosionManager.cpp
+
+- cExplosionManager::GetExplosive (0x8263F3E0): the pool's capacity/used/get-index/available fields (+4/+8/+0xC/+0x14),
+  the slot clear, index advance/wrap and count are reproduced by an inline `GetOne`, and the make-new call at 0x823B86E0
+  plus cPointerList::push_back at 0x827FAF00 agree (97.1% objdiff). One instruction remains: CD2 copies the constructor's
+  r3 result to r11 (`mr r11,r3`) before the count update, because its outer result variable is r11, while ours coalesces
+  it with the constructor result in r3. `if/else`, ternary, `p ? new(p) : 0`, explicit zero initialisation and three
+  outer store/condition forms all keep the same one-instruction difference. Probe and cExplosivePool field model removed;
+  the pool stays an opaque stand-in.
+
+## src/cVirtualCamera.cpp
+
+- `CalcCameraPoint` (0x8252CDE0): `out = Pos + Right * m_f874 + Up * m_f878` reproduces the vector
+  multiply-adds, but CD2 also copies the two matrix rows into one reused stack slot with `ld`/`std` pairs
+  before `lvx` (16 of 37 instructions). Typed `OldVec3` locals or by-value parameters copy as four
+  `lwz`/`stw`, and loading the rows directly with `__lvx` omits the copies; no source shape reproduced the
+  8-byte-wide row copies, so the probe was removed. The fields it reads at 0x874/0x878 stay declared.
+- `cVirtualCamera` fly-camera toggle `ToggleFlyCameraMode` (0x82534458): the list walk over
+  `manager->RetCameras()`, the 0x370 target test through `RetTargetPlayer()` (CD2's `cmpwi`), `m_byte124 = 0`,
+  the 0x82388AC0 / 0x8252C6D0 reset calls, `SetCameraFromMatrix(fly, &active->m_Transform, false)`,
+  `ApplyCameraMode`, and both 0x83800A7E stores now reproduce 89.3% (only registers and the return-constant
+  placement differ). The first difference is unreachable in a plain compile: CD2 keeps the manager in r7 across
+  `Ret1stPlayerCamera` because its whole-program LTCG knows that callee never writes r7, while a per-file build
+  must use a nonvolatile register (r31). CD2 also materializes `li r3,1`/`li r3,0` once and reuses it for the
+  flag store, where this compiler stores through r10 and rematerializes the return constant in the epilogue
+  (`return true/false`, an `enabled` local, and `return g_bFlyCameraActive` all give the same rematerialization).
+  Probe removed; the declaration stays for 0x82534400, which calls it.
+- `ProjectPoint` (0x82537360, descriptive name): the matrix transform (rows at 0x280) matches with
+  `__vmaddfp`/`__vspltw` on a `Mtx` at 0x280 and the 1280.0/720.0 screen projection matches, but the point
+  copy does not: CD2 copies 16 bytes to the stack, then reloads x/y/z from that copy and re-stores them while
+  setting w = 1.0 (8 instructions), where our `Vec3` copy constructor reads x/y/z from the source argument.
+  `Vec3 p(point); p.w = 1.0f` reached only 22.4%; `p = point` was worse, and no copy shape reproduced the
+  reload. The probe and the 0x280 `Mtx` declaration were removed.
+- Matrix direction helper (0x8252E160, descriptive name): yaw/pitch of `(0,0,1)` transformed by a `Mtx`, with
+  `fmod` by 180, reproduces 95.5% plain (55/55 instructions); the only remaining words are the two constants.
+  CD2 loads both `57.29578f` (`lfs pool+0x2E4`) and `180.0` (`lfd pool+0x650`) from one program-wide pool
+  anchor, while the per-file LTCG model places the double separately and emits a second `lis`, so it never
+  reaches EXACT (76.4% under `--ltcg`, same as `CalcDirectionAngles`). Probe removed.

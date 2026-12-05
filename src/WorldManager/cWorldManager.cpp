@@ -15,6 +15,8 @@
 #include "fun_runtime/script_type_registrar.h"
 #include "GMan/cGameManager.h"
 #include "rws/logic.h"
+#include "WorldManager/cStaticEnvironment.h"
+#include "rws/CResource.h"
 
 namespace WorldManager
 {
@@ -75,5 +77,63 @@ namespace WorldManager
         UnLinkMsg(RWS::iMsgRunningPreTick);
         UnLinkMsg(iMsgBeginPlay);
         g_pWorldManager = NULL;
+    }
+
+    // CD2 0x82809ED8: cWorldManager's attribute handler; the fade times are stored in milliseconds.
+    void cWorldManager::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        RWS::CAttributeHandler::HandleAttributes(packet);
+        for (RWS::CAttributeCommandIterator it(packet, "cWorldManager"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case 0:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    unsigned int ms = (unsigned int)(value * 1000.0f);
+                    if (ms <= 1)
+                        ms = 1;
+                    m_nFadeInTime_ms = ms;
+                }
+                break;
+            case 1:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    unsigned int ms = (unsigned int)(value * 1000.0f);
+                    if (ms <= 1)
+                        ms = 1;
+                    m_nFadeOutTime_ms = ms;
+                }
+                break;
+            case 2:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_fOffScreenPriorityPenalty = value;
+                }
+                break;
+            }
+        }
+    }
+
+    // CD2 0x8280A390: clear the range walk's "collision loaded" flag when a nearby block lacks it.
+    void cWorldManager::TestForCollision_Callback(cStaticEnvironment *pEnvBlock, void *pData)
+    {
+        bool *pbCollisionLoaded = static_cast<bool *>(pData);
+        if (*pbCollisionLoaded && !pEnvBlock->HasNGBFlags(1))
+            *pbCollisionLoaded = false;
+    }
+
+    // CD2 0x8280A450: append the block and its physical resource to a teleport resource list.
+    void cWorldManager::AddEnvBlockToTeleportList_Callback(cStaticEnvironment *pEnvBlock, void *pData)
+    {
+        cTPResList *pList = static_cast<cTPResList *>(pData);
+        tTeleportResource Resource;
+        Resource.pEnvBlock = pEnvBlock;
+        Resource.pResource = pEnvBlock->m_apResources[0];
+        Resource.bMandatory = true;
+        pList->push_back(Resource);
     }
 }

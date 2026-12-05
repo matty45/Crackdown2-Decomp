@@ -21,17 +21,39 @@ namespace CHARACTER
         // CD2 0x82464F08 clears bit 0x80 of this byte on the local player's character; the bytes show the store
         // through an inlined cActionManager method (the caller keeps the dead `addi rX, this, 0x1530`). Name ours.
         void ClearMissionFlag() { m_nFlags5F0 &= ~0x80; }
-    private:
+        // CD2's two channel-apply bodies (expanded at 0x823F2D50 / 0x823F3080).
+        void ApplyFullBodyParams(const Anim::cAnimationParams &params)
+        {
+            m_CharacterStateInfo.m_MainGenericParams = params;
+            m_nFlags5EF = (m_nFlags5EF & 0xAF) | 0x40;
+        }
+        void ApplyUpperBodyParams(const Anim::cAnimationParams &params)
+        {
+            m_CharacterStateInfo.m_UpperGenericParams = params;
+            m_nFlags5EF = (m_nFlags5EF & ~0x0C) | 0x08;
+        }
         unsigned char m_unmodelled0[0x150];
         cActionManagerCharacterStateInfo m_CharacterStateInfo;
-        unsigned char m_unmodelled5D0[0x5F0 - 0x5D0];
+        unsigned char m_unmodelled5D0[0x5E5 - 0x5D0];
+        // CD2 cPlayer::IsPlayerRecentlyStunnedOrDamagedNotControllable (0x82720AD0) reads these packed flag bytes
+        // through the character's action manager. Individual bit names are not recovered; storage is explicit.
+        unsigned char m_nFlags5E5;              // 0x5E5
+        unsigned char m_nFlags5E6;              // 0x5E6
+        unsigned char m_unmodelled5E7[0x5E8 - 0x5E7];
+        unsigned char m_nFlags5E8;              // 0x5E8
+        unsigned char m_unmodelled5E9[0x5EF - 0x5E9];
+        unsigned char m_nFlags5EF;              // 0x5EF: animation-channel option bits; name ours
         // CD2 0x82464F08 (cBeaconMission::Deactivate) clears this byte's high bit on the local player's character.
         // The name is ours; the action manager's own field order past the state record is not recovered.
         unsigned char m_nFlags5F0;
         unsigned char m_unmodelled5F1[0x600 - 0x5F1];
         CD2_LAYOUT_CHECKS(cActionManager,
             CD2_SIZE(cActionManager, 0x600)
-            CD2_OFFSET(cActionManager, m_CharacterStateInfo, 0x150))
+            CD2_OFFSET(cActionManager, m_CharacterStateInfo, 0x150)
+            CD2_OFFSET(cActionManager, m_nFlags5E5, 0x5E5)
+            CD2_OFFSET(cActionManager, m_nFlags5E6, 0x5E6)
+            CD2_OFFSET(cActionManager, m_nFlags5E8, 0x5E8)
+            CD2_OFFSET(cActionManager, m_nFlags5EF, 0x5EF))
     };
 }
 #endif

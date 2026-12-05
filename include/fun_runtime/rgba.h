@@ -44,6 +44,20 @@ namespace Fun_Runtime
             CD2_OFFSET(RGBA, blue, 0x2)
             CD2_OFFSET(RGBA, alpha, 0x3))
     };
+
+    // Fun_Runtime::RGBAReal, from RuffKing's PDB: four floats, 16 bytes. CD2's cGlobalLight::SetColour
+    // (0x827FB730) builds one at 1/255 scale and passes it twice, each in two registers, to the afterlight's
+    // virtual SetColour.
+    struct RGBAReal
+    {
+        float red;
+        float green;
+        float blue;
+        float alpha;
+
+        CD2_LAYOUT_CHECKS(RGBAReal,
+            CD2_SIZE(RGBAReal, 0x10))
+    };
 }
 
 #endif

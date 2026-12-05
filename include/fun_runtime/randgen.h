@@ -8,6 +8,8 @@
 #ifndef FUN_RUNTIME_RANDGEN_H
 #define FUN_RUNTIME_RANDGEN_H
 
+#include "fun_runtime/class.h"
+
 namespace Fun_Runtime
 {
     class cRandGen
@@ -22,13 +24,18 @@ namespace Fun_Runtime
         ~cRandGen() {}
         unsigned int Rand()
         {
-            m_nSeed = 0;
+            // CD2 stores the stepped word before it clears m_nSeed (0x825371F0: stw m_nNext, then stw 0, m_nSeed).
             m_nNext = m_nNext * 1103515245 + 12345;
+            m_nSeed = 0;
             return (m_nNext >> 16) & 0x7FFF;
         }
         unsigned int Rand(unsigned int max) { return Rand() % max; }
         // RuffKing's (out of line there); CD2 expands it, as in cVehicleAttackedRockingBehaviour::Update (0x824CF9C0).
         float FRand(float fInMin, float fInMax) { return (float)Rand() * (fInMax - fInMin) * (1.0f / 32767.0f) + fInMin; }
+        // RuffKing's (out of line there, 0x82337FC0): a value in [-1, 1], subtracting g_GlobalConstants.CONST_FLOAT_1.
+        // CD2 expands it in about 25 functions of different objects (cVirtualCamera::InitCameraBasis 0x825371F0,
+        // cFlocket::Launch), each reading the constant from the copy of the object that kept its body (0x830B1B30).
+        float FRandx() { return (float)Rand() * (2.0f / 32767.0f) - g_GlobalConstants.CONST_FLOAT_1; }
     };
 
     // RuffKing's shared generator; CD2's is at 0x83803398 (the rocking behaviour's interval draw steps it).

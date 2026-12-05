@@ -10,9 +10,12 @@
 #include "fun_runtime/vectorip.h"
 #include <algorithm>
 
+namespace RWS { class CResource; }
+
 namespace WorldManager
 {
     class cLOD4Environment;
+    class cStaticEnvironment;
 
     // CD2 constructor 0x82278B80 calls cNonGameBase and constructs the debug
     // interface at +0x7C; the release build differs from Burn's base hierarchy.
@@ -50,16 +53,50 @@ namespace WorldManager
         virtual void HandleEvents(RWS::CMsg &pMsg);
 
     private:
+        // RuffKing/Burn's teleport resource record: {block, resource, mandatory}, 12 bytes.
+        struct tTeleportResource
+        {
+            cStaticEnvironment *pEnvBlock; // 0x0
+            RWS::CResource *pResource;     // 0x4
+            bool bMandatory;               // 0x8
+        };
+        typedef Fun_Runtime::cVectorip<tTeleportResource, 100> cTPResList;
+
+        // CD2 0x8280A4A0 iterates m_TeleportResourceLists at +0x11A0 (RuffKing's +0x1200 less the 0x60-byte base shift).
+        static void AddEnvBlockToTeleportList_Callback(cStaticEnvironment *pEnvBlock, void *pData);
+        // CD2 0x82809B40 (IsCollisionLoadedAt) passes this to the world-map range walk.
+        static void TestForCollision_Callback(cStaticEnvironment *pEnvBlock, void *pData);
+
         unsigned char m_unmodelled80[0x860 - 0x80];
         // RuffKing's members (+0x8C0 and +0x9D0 there): cLOD4Environment's destructor searches the blocks from +0x870
         // to the end pointer at +0x860; CD2's destructor destroys the map at +0x970.
         Fun_Runtime::cVectorip<cLOD4Environment *, 64> m_vpLOD4Blocks;
         cEnvironmentWorldMap m_WorldMap;
-        unsigned char m_unmodelled9A0[0x5DA0 - 0x9A0];
+        // CD2 0x8280A5D8 (IsWaitingOnGraphics) walks this list from +0x9A0; it fills the gap before +0x1180 exactly.
+        Fun_Runtime::cVectorip<cStaticEnvironment *, 500> m_vpLOD1Blocks;
+        // RuffKing's members at -0x60 (the base shift): CD2 HandleAttributes 0x82809ED8 stores 0x118C..0x1194.
+        unsigned int m_nMaxLOD1Blocks;      // 0x1180
+        unsigned int m_nMaxLOD3Blocks;      // 0x1184
+        unsigned int m_nMaxPhysBlocks;      // 0x1188
+        unsigned int m_nFadeInTime_ms;      // 0x118C
+        unsigned int m_nFadeOutTime_ms;     // 0x1190
+        float m_fOffScreenPriorityPenalty;  // 0x1194
+        unsigned int m_nLoadedLOD3Groups;   // 0x1198
+        bool m_bImmediateLoad;              // 0x119C
+        bool m_bBossDead;                   // 0x119D
+        bool m_bPhysicsLocked;              // 0x119E
+        unsigned char m_unmodelled119F[0x11A0 - 0x119F];
+        // CD2 0x8280A4A0 selects one of these with a 0x4C0-byte stride; they end the class at 0x5DA0.
+        Fun_Runtime::cVectorip<tTeleportResource, 100> m_TeleportResourceLists[16]; // 0x11A0
 
         CD2_LAYOUT_CHECKS(cWorldManager, CD2_SIZE(cWorldManager, 0x5DA0)
             CD2_OFFSET(cWorldManager, m_vpLOD4Blocks, 0x860)
-            CD2_OFFSET(cWorldManager, m_WorldMap, 0x970))
+            CD2_OFFSET(cWorldManager, m_WorldMap, 0x970)
+            CD2_OFFSET(cWorldManager, m_vpLOD1Blocks, 0x9A0)
+            CD2_OFFSET(cWorldManager, m_nMaxLOD1Blocks, 0x1180)
+            CD2_OFFSET(cWorldManager, m_nFadeInTime_ms, 0x118C)
+            CD2_OFFSET(cWorldManager, m_fOffScreenPriorityPenalty, 0x1194)
+            CD2_OFFSET(cWorldManager, m_TeleportResourceLists, 0x11A0))
 
     };
 

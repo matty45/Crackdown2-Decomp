@@ -25,7 +25,11 @@
 #include "cd2/memory.h"
 #include "unknown/cTransformingTruckPrototype.h"
 #include "unknown/cTransforming.h"
+#include "Havok/hkRigidBody.h"
+#include "PHYSICS/cPhysicsUniverse.h"
+#include "PHYSICS/cPhysicsWorld.h"
 #include "VFX/cParticleEffectInstance.h"
+#include "VFX/cGlobalLightManager.h"
 #include <new>
 
 namespace unknown
@@ -96,12 +100,83 @@ namespace unknown
         VFX::cParticleEffectInstance::ParentDeleted(VFX::ParticleEffectParentPtr(this));
     }
 
+    void cTransformingTruck::LeavePhysicalState()
+    {
+        cTruck::LeavePhysicalState();
+        if (m_pWedgeRigidBody)
+        {
+            m_pWedgeRigidBody->removeReference();
+            if (m_pWedgeRigidBody->m_world)
+                PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->removeEntity(m_pWedgeRigidBody);
+            m_pWedgeRigidBody = 0;
+        }
+    }
+
     Fun_Runtime::RetVal cTransformingTruck::Term()
     {
         cCar::Term();
         UnLinkMsg(m_eventId);
         UnRegisterMsg(m_eventId);
         return Ret_OK;
+    }
+
+    void cTransformingTruck::ResetDamagedLights()
+    {
+        cLandVehicle::ResetDamagedLights();
+        // CD2 0x826B37C0 expands the two loops into sixteen straight-line light resets.
+        if (m_apLightSetAVFX[0]) m_apLightSetAVFX[0]->ResetDamage();
+        if (m_apLightSetAVFX[1]) m_apLightSetAVFX[1]->ResetDamage();
+        if (m_apLightSetAVFX[2]) m_apLightSetAVFX[2]->ResetDamage();
+        if (m_apLightSetAVFX[3]) m_apLightSetAVFX[3]->ResetDamage();
+        if (m_apLightSetAVFX[4]) m_apLightSetAVFX[4]->ResetDamage();
+        if (m_apLightSetAVFX[5]) m_apLightSetAVFX[5]->ResetDamage();
+        if (m_apLightSetAVFX[6]) m_apLightSetAVFX[6]->ResetDamage();
+        if (m_apLightSetAVFX[7]) m_apLightSetAVFX[7]->ResetDamage();
+        if (m_apLightSetAVFX[8]) m_apLightSetAVFX[8]->ResetDamage();
+        if (m_apLightSetAVFX[9]) m_apLightSetAVFX[9]->ResetDamage();
+        if (m_apLightSetBVFX[0]) m_apLightSetBVFX[0]->ResetDamage();
+        if (m_apLightSetBVFX[1]) m_apLightSetBVFX[1]->ResetDamage();
+        if (m_apLightSetBVFX[2]) m_apLightSetBVFX[2]->ResetDamage();
+        if (m_apLightSetBVFX[3]) m_apLightSetBVFX[3]->ResetDamage();
+        if (m_apLightSetBVFX[4]) m_apLightSetBVFX[4]->ResetDamage();
+        if (m_apLightSetBVFX[5]) m_apLightSetBVFX[5]->ResetDamage();
+    }
+
+    void cTransformingTruck::AddVehicleLights()
+    {
+        cLandVehicle::AddVehicleLights();
+        if (VFX::cGlobalLightManager::ms_pSingleton)
+        {
+            Vehicle::cLandVehicle::cLandVehiclePrototype *pProto =
+                static_cast<Vehicle::cLandVehicle::cLandVehiclePrototype *>(m_pPrototype);
+            AddVehicleLight(m_apLightSetAVFX, m_aLightSetAInfo, 10, pProto->m_nLightType[0]);
+            AddVehicleLight(m_apLightSetBVFX, m_aLightSetBInfo, 6, pProto->m_nLightType[1]);
+        }
+    }
+
+    void cTransformingTruck::RemoveVehicleLights()
+    {
+        cLandVehicle::RemoveVehicleLights();
+        if (VFX::cGlobalLightManager::ms_pSingleton)
+        {
+            for (unsigned char i = 0; i < 10; ++i)
+                VFX::cGlobalLightManager::ReturnLight(&m_apLightSetAVFX[i]);
+            for (unsigned char j = 0; j < 6; ++j)
+                VFX::cGlobalLightManager::ReturnLight(&m_apLightSetBVFX[j]);
+        }
+    }
+
+    bool cTransformingTruck::CreateParts(const char **ppNames, unsigned short nCount)
+    {
+        return vf348(m_pClump, vf147(), ppNames, nCount);
+    }
+
+    Vehicle::cVehicle::tRenderableInfo cTransformingTruck::vf492()
+    {
+        Vehicle::cVehicle::tRenderableInfo info;
+        info.m_pClump = m_pClump;
+        info.m_nState = 0x28;
+        return info;
     }
 
     void cTransformingTruck::vf340()
@@ -112,6 +187,11 @@ namespace unknown
     void cTransformingTruck::Slot13()
     {
         Vehicle::cTruck::Slot13();
+    }
+
+    void cTransformingTruck::GetLocalAABB(hkAabb *pAabb) const
+    {
+        *pAabb = m_localAABB;
     }
 
     short cTransforming::vf332()

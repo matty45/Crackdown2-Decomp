@@ -223,6 +223,13 @@ namespace CHARACTER
         cCharacter::TermClump();
     }
 
+    bool cCwTransCharacter::vf398()
+    {
+        if (!vf384(0) || !vf384(2) || !vf384(3) || !vf384(1) || !vf384(4))
+            return false;
+        return true;
+    }
+
     char cCwTransCharacter::RetActualSkill(unsigned int skill) const
     {
         return m_SkillSet.RetActualSkill(skill);

@@ -245,6 +245,37 @@ namespace Vehicle
         }
     }
 
+    bool cLandVehicle::WheelsInTheAir()
+    {
+        for (int i = 0; i < RetNumWheels(); i++)
+        {
+            if (m_WheelInfo[i].bOnGround)
+                return false;
+        }
+        return true;
+    }
+
+    bool cLandVehicle::AllWheelsOnGround()
+    {
+        for (int i = 0; i < RetNumWheels(); i++)
+        {
+            if (!m_WheelInfo[i].bOnGround)
+                return false;
+        }
+        return true;
+    }
+
+    unsigned char cLandVehicle::RetNumWheelsOnGround()
+    {
+        unsigned char nNumWheelsOnGround = 0;
+        for (int i = 0; i < RetNumWheels(); i++)
+        {
+            if (m_WheelInfo[i].bOnGround)
+                nNumWheelsOnGround++;
+        }
+        return nNumWheelsOnGround;
+    }
+
     void cLandVehicle::SetMustStop(bool mustStop)
     {
         m_bMustStop = mustStop;
@@ -263,5 +294,11 @@ namespace Vehicle
     void cLandVehicle::CustomiseShapeReferenceFix(hkShape *pCollisionShape)
     {
         pCollisionShape->removeReference();
+    }
+
+    void cLandVehicle::ReplicateInitialFields()
+    {
+        cVehicle::ReplicateInitialFields();
+        g_pActiveReplicationClass->_AllocateBool(m_bPoliceLightsActivated, 0x12, sReplicatedField::Normal);
     }
 }

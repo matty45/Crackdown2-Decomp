@@ -33,7 +33,7 @@ namespace Fun_Runtime
             }
         }
 
-        cSafeDeletablePointer &operator=(const cSafeDeletablePointer &other)
+        __forceinline cSafeDeletablePointer &operator=(const cSafeDeletablePointer &other)
         {
             if (m_pPtr)
             {

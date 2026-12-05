@@ -170,4 +170,40 @@ namespace AI
             m_pSubscribe2C = 0;
         }
     }
+
+    void CellGuard::OnExit()
+    {
+        UnsubscribeNotifications();
+        m_bReactResupplyPointSet = false;
+        if (m_pEffectInstance)
+        {
+            m_pEffectInstance->StopEmitters();
+            m_pEffectInstance->SetAsOrphan();
+            m_pEffectInstance->Release();
+            m_pEffectInstance = 0;
+        }
+        m_pLastNode = 0;
+        m_CurrentState = eDEAD;
+        m_NextState = eDEAD;
+    }
+
+    void CellGuard::OnAttacked(CHARACTER::cCharacter *pAttacker, const Fun_Runtime::Vec3 &vPosition, cAIEvent *)
+    {
+        const bool bDead = m_NextState == eDEAD || m_CurrentState == eDEAD;
+        if (bDead)
+            return;
+
+        SetTargetAndEnemy(pAttacker, vPosition, true);
+        if (CanReact())
+        {
+            if (m_CurrentState != eDEAD
+                && (m_NextState != eInvestigate
+                    || (m_CurrentState != eInvestigate_StandDown_Animate
+                        && m_CurrentState != eInvestigate_StandDown_Timer))
+                && m_CurrentState != eMoveToCover)
+            {
+                m_NextState = eMoveToCover;
+            }
+        }
+    }
 }

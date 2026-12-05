@@ -12,6 +12,7 @@
 #include "unknown/cNoiseVolumesControl.h"
 #include "unknown/NoiseVolume.h"
 #include "unknown/noise_volume_io.h"
+#include <stdlib.h>
 
 namespace unknown
 {
@@ -282,6 +283,48 @@ namespace unknown
         ReadSwapped(stream, &volume->m_n50, 4);
 
         ReadSwapped(stream, &volume->m_n54, 4);
+    }
+}
+
+namespace unknown
+{
+    void Ext_8279BBB8(cNoiseVolumesManager *manager)
+    {
+        SaveGame::cLoadStream *stream = Ext_82765B88(2, 1, "d:\\VFX\\fog01.dat");
+        if (!stream)
+            return;
+
+        Ext_82765818(stream, &manager->m_nNoiseSeed, 4);
+        Swap32(&manager->m_nNoiseSeed);
+
+        unsigned char noise[0x10000];
+        Ext_82765818(stream, noise, 0x10000);
+
+        Ext_82765818(stream, &manager->m_nVolumeCount, 4);
+        Swap32(&manager->m_nVolumeCount);
+
+        for (int i = 0; i < manager->m_nVolumeCount; ++i)
+            ReadNoiseVolume(stream, &manager->m_Volumes[i]);
+
+        // CD2 consumes one more swapped word before closing the stream; its value is unused.
+        int trailer;
+        Ext_82765818(stream, &trailer, 4);
+        Swap32(&trailer);
+
+        Ext_82765A68(stream, 0);
+
+        Ext_8279BD48(manager, noise);
+    }
+
+    void Ext_8279BCC8(cNoiseVolumesManager *manager)
+    {
+        srand(manager->m_nNoiseSeed);
+
+        unsigned char noise[0x10000];
+        for (int i = 0; i < 0x10000; ++i)
+            noise[i] = rand() % 255;
+
+        Ext_8279BD48(manager, noise);
     }
 }
 

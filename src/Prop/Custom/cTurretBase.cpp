@@ -103,6 +103,35 @@ namespace Prop
         return TakeDamage(Damage, false);
     }
 
+    void cTurretBase::SetPingedFieldStatesForNode(unsigned char nNodeID)
+    {
+        SetFieldStateForNode(nNodeID, sReplicatedField::WriteAlwaysOnce, 16);
+        SetFieldStateForNode(nNodeID, sReplicatedField::WriteAlwaysOnce, 17);
+    }
+
+    void cTurretBase::CalculateLOD(int nNodeID)
+    {
+        cProp::CalculateLOD(nNodeID);
+        if (m_LOD[nNodeID] != -1)
+            m_LOD[nNodeID] = m_LOD[nNodeID] + 1;
+        if (m_LOD[nNodeID] > 7)
+            m_LOD[nNodeID] = 7;
+    }
+
+    void cTurretBase::vf236(float fDeltaTime, Fun_Runtime::Vec3 const &force, Fun_Runtime::Vec3 const &vector)
+    {
+        if (RetVehicle())
+            RetVehicle()->vf236(fDeltaTime, force, vector);
+        cProp::vf236(fDeltaTime, force, vector);
+    }
+
+    void cTurretBase::vf235(float fDeltaTime, Fun_Runtime::Vec3 const &force)
+    {
+        if (RetVehicle())
+            RetVehicle()->vf235(fDeltaTime, force);
+        cProp::vf235(fDeltaTime, force);
+    }
+
     void cTurretBase::vf226()
     {
         if (!static_cast<CHARACTER::cCharacter *>(m_pUsingCharacter))

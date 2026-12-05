@@ -4,8 +4,10 @@
 
 #include "gom/non_game_base.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/safedeletablepointer.h"
 #include "rws/attributes.h"
 #include "AI/cPilotBase.h"
+#include "PHYSICS/cBody.h"
 
 namespace AI
 {
@@ -42,9 +44,19 @@ namespace AI
         virtual void vf104(); // slot 104: 0x824D6DC0
         virtual void vf106(); // slot 106: 0x824D6DC8
         virtual void vf108(); // slot 108: 0x824D6F18
-        virtual void vf109(); // slot 109: 0x824D70A8
+        virtual void vf109(Fun_Runtime::OldVec3 const &); // slot 109: 0x824D70A8
         virtual void vf110(); // slot 110: 0x824D7260
         virtual void vf113(); // slot 113: 0x824D6BF0
+
+    private:
+        // CD2 constructor 0x824D68B8 initializes 0x140..0x148 and installs the typed safe pointer at 0x150; OnEnter
+        // (0x824D6B20) unlinks it and clears its payload.
+        unsigned char m_unmodelled140[0x150 - 0x140];
+        Fun_Runtime::cSafeDeletablePointer<PHYSICS::cBody> m_pBody; // 0x150
+
+        CD2_LAYOUT_CHECKS(cVehicleCollectionBehaviour,
+            CD2_SIZE(cVehicleCollectionBehaviour, 0x160)
+            CD2_OFFSET(cVehicleCollectionBehaviour, m_pBody, 0x150))
     };
 }
 

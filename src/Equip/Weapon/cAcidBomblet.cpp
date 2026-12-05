@@ -1,4 +1,4 @@
-// Equip/Weapon/cAcidBomblet.cpp: RuffKing's Libraries/Shared/Equipment/Weapon/cAcidBomblet.cpp.
+﻿// Equip/Weapon/cAcidBomblet.cpp: RuffKing's Libraries/Shared/Equipment/Weapon/cAcidBomblet.cpp.
 // Its text range and the evidence for it are in config/splits.txt; its own functions are not written yet.
 
 // Header constants: CD2's initializer run for this object shows these headers' constants in this order. RuffKing's
@@ -13,10 +13,40 @@
 #include "rws/classfactory.h"
 #include "Equip/cAcidBomblet.h"
 #include "Equip/cClusterGrenade.h"
+#include "Activity/cActivityManager.h"
+#include "rws/time.h"
 #include "cd2/memory.h"
 
 namespace Equip
 {
+    void cAcidBomblet::TickUpdate(float fDeltaTime)
+    {
+        cCWSatchelCharge::TickUpdate(fDeltaTime);
+        if (!m_bStuck)
+            return;
+        unsigned int nNow = RWS::Time::RetGameTime();
+        if (m_nCleanupTime < nNow)
+        {
+            Activity::cActivityManager::RetActivityManager().RequestDelete(this);
+        }
+        else if (m_nFadeInCompleteTime > nNow)
+        {
+            float fFraction = 1.0f - (float)(m_nFadeInCompleteTime - nNow) /
+                                        (float)(m_nFadeInCompleteTime - m_nFadeInStartTime);
+            FadeInOut(fFraction, false, true);
+            ProximityCheck();
+        }
+        else if (m_nFadeOutTime < nNow)
+        {
+            FadeInOut((float)(m_nCleanupTime - nNow) / (float)(m_nCleanupTime - m_nFadeOutTime),
+                true, false);
+        }
+        else
+        {
+            ProximityCheck();
+        }
+    }
+
     const Fun_Runtime::cScriptTypeRegistration *cExplosiveGrenade::RetScriptTypeRegistration() const
     {
         return &cExplosiveGrenadeScriptRegistrar;
@@ -49,3 +79,5 @@ namespace Equip
     static GOM::cProtoRegistrar cAcidBombletSpawningRegistrar(
         cAcidBomblet::StaticCreateClass(), cAcidBomblet::SpawnFromPrototype);
 }
+
+

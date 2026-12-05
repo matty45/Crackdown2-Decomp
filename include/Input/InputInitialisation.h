@@ -7,5 +7,9 @@
 
 extern int GA_CHARACTER_OBJECTINTERACT;
 extern int GA_CHARACTER_OBJECTDROP;
+// 0x8377AB24 / 0x8377AB28: registered by the same initialiser (0x8267E7F8) as
+// "character_activatecamcut" / "character_entervehicle"; names ours, from those strings.
+extern int GA_CHARACTER_ACTIVATECAMCUT;
+extern int GA_CHARACTER_ENTERVEHICLE;
 
 #endif // INPUT_INPUTINITIALISATION_H

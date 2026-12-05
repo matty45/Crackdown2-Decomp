@@ -102,6 +102,9 @@ public:
     bool ReplicateBool(bool *pVal, int field);
     // Reference name (NetReplicationCD2.h); CD2 0x8282C328 drops the reference build's debug-name parameter.
     bool ReplicateXMVECTOR3(__vector4 *pVal, int field);
+    // Reference name (NetReplicationCD2.h, minus its debug field-name parameter as for ReplicateUInt32). CD2 0x8282BDF0
+    // is the signed form; cDeathMatchParticipant::ReplicateFields passes its `int` points field.
+    bool ReplicateInt(int *pVal, int field);
     // CD2 0x8282BFA8 reads/writes a 32-bit field and returns whether it was processed.
     // Reference name; CD2 omits the reference build's debug field-name parameter.
     bool ReplicateUInt32(unsigned int *value, int field);
@@ -158,6 +161,8 @@ public:
         SetFieldStateForNode(static_cast<unsigned char>(m_CurrentRecentBufferNode),
             static_cast<sReplicatedField::etReplicatedFieldState>(state), field);
     }
+    // Descriptive name ours: CD2 0x8282DB78 sets one field's state (WriteAlways) for every node.
+    void SetFieldStateForAllNodes(int field);
     // RuffKing's names, types and offsets from here to m_bRegisteredWithReplicationManager (the same in CD2: the
     // equipment's CalculateLOD, 0x826066B0, stores its node's LOD at +0x154 + 4 * node).
     unsigned char m_iReadWrite;                         // 0x88

@@ -8,6 +8,8 @@
 #include "AI/aiconstants.h"
 #include "AI/cTrainingMission.h"
 #include "rws/classfactory.h"
+#include "SaveGame/cLoadStream.h"
+#include "SaveGame/cSaveStream.h"
 
 namespace AI
 {
@@ -62,6 +64,18 @@ namespace AI
     {
         if (nState == eGMS_Incomplete)
             StopMission();
+    }
+
+    void cTrainingMission::Load(SaveGame::cLoadStream *pStream)
+    {
+        unsigned char nGlobalMissionState = eGMS_Invalid;
+        if (pStream->ReadUInt8InRange0To3(nGlobalMissionState) && IsAuthority())
+            SetGlobalMissionState((etGlobalMissionState)nGlobalMissionState, false);
+    }
+
+    void cTrainingMission::Save(SaveGame::cSaveStream *pStream)
+    {
+        pStream->WriteUInt8((unsigned char)m_eGlobalMissionState);
     }
 
     void cTrainingMission::GetSaveStateForMissionState(unsigned char &, unsigned char &saveState)

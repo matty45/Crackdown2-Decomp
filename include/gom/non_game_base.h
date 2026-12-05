@@ -98,9 +98,13 @@ private:
     void ConstructCommon();
 
 public:
+        // RuffKing/Burn's accessor (Burn cNonGameBase.h: 0x824722D0); tests the game-object flag byte at +0x79.
+        bool HasNGBFlags(unsigned char nFlags) const { return (m_nNGBFlags & nFlags) != 0; }
         cNonGameBase *RetOwner() const { return m_pOwner; }
         // RuffKing's accessor; CD2 mission-prop callbacks read the spawn point at +0x5C.
         Activity::cSpawnPointBase *RetSpawner() const { return m_pSpawner; }
+        // Descriptive accessor (ours) for RuffKing's m_pSquad at +0x58; CD2 reads it in FreakBase::IsSquadTargetCompulsory.
+        AI::Squad *RetSquad() const { return m_pSquad; }
         // RuffKing's; CD2 0x8227F388 (cVehicle's OnAttachSatchelCharge, 0x826CE5C8, tail-calls it on the satchel).
         void SetOwner(cNonGameBase *pOwner);
         // CD2 0x82652EA0, registered as the script method "RetProtoTypeName"; RuffKing's body.
@@ -175,7 +179,9 @@ public:
     // cTransVehicleDamageProp's holds the function that override tail-calls (0x822DC0B0).
     virtual bool EnterRenderableState(eResourcesType eResources);
     virtual void LeaveRenderableState();
-    virtual void Slot33();
+    // CD2 0x828090C8 (cStaticEnvironment::LeaveRenderableState) calls slot 33 on the owner with the child as an
+    // argument, so the placeholder slot takes a cNonGameBase pointer.
+    virtual void Slot33(cNonGameBase *pChild);
     virtual void Slot34();
     virtual void Slot35();
     // Reference name; CD2 static-environment slot 36 (0x82808980) returns its resource-state byte.

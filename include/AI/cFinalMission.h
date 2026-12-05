@@ -11,6 +11,7 @@
 
 namespace GameManagement { class cFinalMissionBarrier; }
 namespace unknown { class cLaunchPadLocation; }
+namespace CHARACTER { class cCharacter; }
 
 namespace AI
 {
@@ -79,8 +80,19 @@ namespace AI
         // cLoadSaveObject table 0x8210418C: RuffKing's overrides, which call cMission's.
         virtual void Load(SaveGame::cLoadStream *pStream); // cLoadSaveObject 0: 0x8246C420
         virtual void Save(SaveGame::cSaveStream *pStream); // cLoadSaveObject 1: 0x8246C428
+        // CD2 0x8246DD40: links the GUID to its mission-critical prop spawn point and assigns this mission.
+        cMissionCriticalPropSpawnPoint *LinkToCore(RWS::RWSGUID guid);
+        // CD2 0x8246DDB8 / 0x8246DE48 / 0x8246DED0: state changes over a breach-hole pointer list.
+        void ActivateBreachHoleList(Fun_Runtime::cPointerList<cBreachHole *> *pBreachList);
+        void DeactivateBreachHoleList(Fun_Runtime::cPointerList<cBreachHole *> *pBreachList);
+        static void ResetBreachHoleList(Fun_Runtime::cPointerList<cBreachHole *> *pBreachList);
+        // CD2 0x8246E538: resolves each GUID and appends the entity that exists in the map.
+        static void HandleGUIDList(const RWS::RWSGUIDList *pSourceList,
+            Fun_Runtime::cPointerList<cBreachHole *> *pDestList);
         // RuffKing's private helper; CD2 0x8246E410 iterates the jump-pad list and calls cLaunchPad::Deactivate.
         void DeactivateJumpPads(Fun_Runtime::cPointerList<unknown::cLaunchPadLocation *> *pJumpPadList);
+        // CD2 0x8246E648: the local player only (a character argument is rejected) must be inside the cylinder.
+        bool IsPlayerAtCore(cMissionActivationCylinder *pTestCylinder, CHARACTER::cCharacter *pCharacter);
         // RuffKing's cFinalMission fields (cFinalMission.h) at CD2's offsets up to its path lists: OnChildMissionCompleted
         // (0x8246C238) counts 0x3C5, TermReplication (0x8246BEE0) reads the three core spawn points at 0x408..0x410.
         // Size 0xC50 from CD2's registrar; RuffKing's class is 0x990, so CD2's later fields sit elsewhere: the barrier

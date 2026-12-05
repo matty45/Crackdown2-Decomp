@@ -20,6 +20,8 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cCharacterEntityIF.h"
 #include "AI/cAiPlayer.h"
+#include "AI/cAIEventManager.h"
+#include "Vehicle/cVehicle.h"
 #include "AI/cMapStatusScriptRegistration.h"
 #include "AI/cEnemyStatusScriptRegistration.h"
 #include "AI/cTriggerEventFlagsScriptRegistration.h"
@@ -50,12 +52,12 @@ namespace AI
     }
 
     cAiPlayer::cAiPlayer()
-        : m_nUnknown5A0(0), m_nUnknown5A4(0), m_nUnknown5A8(0), m_nUnknown5AC(0), m_nUnknown5B0(0), m_nUnknown5B4(0),
-          m_nUnknown5B8(0), m_nUnknown5BC(0), m_nUnknown5C0(0), m_nUnknown5C4(0), m_nUnknown5C8(0), m_nUnknown5CC(0),
-          m_nUnknown5D0(0), m_nUnknown5D4(0), m_fFriendlyFireTolerance(0.3f), m_fCombatFriendlyFireTolerance(1.0f),
+        : m_pUnknown5A0(0), m_pUnknown5A4(0), m_pUnknown5A8(0), m_pUnknown5AC(0), m_pUnknown5B0(0), m_pUnknown5B4(0),
+          m_pUnknown5B8(0), m_pUnknown5BC(0), m_pUnknown5C0(0), m_pUnknown5C4(0), m_pUnknown5C8(0), m_pUnknown5CC(0),
+          m_pUnknown5D0(0), m_nUnknown5D4(0), m_fFriendlyFireTolerance(0.3f), m_fCombatFriendlyFireTolerance(1.0f),
           m_fUnknown600(20.0f), m_fUnknown604(20.0f), m_fUnknown608(0.0f), m_nMapStatus(kMS_Passive), m_nUnknown610(0),
           m_nShotsRemaining(0), m_bInterestingObjectReactionEnabled(true), m_nInterestingObjectPriority(2),
-          m_bUnknown618(false), m_bUnknown619(false), m_bUnknown61A(false), m_bUnknown61B(false)
+          m_bUnknown618(false), m_bUnknown619(false), m_bUnknown61A(false), m_nEnemyStatus(0)
     {
         if (!Ext_82223708(0x18, this))
             Ext_82887CB8(0x18, new cUnknown828891A0(this));
@@ -186,6 +188,11 @@ namespace AI
         return &g_cAttackedEvent;
     }
 
+    float RetRandomRange(float fMin, float fMax)
+    {
+        return CHARACTER::gRandGen.FRand(fMin, fMax);
+    }
+
     const Fun_Runtime::cScriptTypeRegistration *cVocalEvent::RetScriptTypeRegistration() const
     {
         return &g_cVocalEvent;
@@ -257,9 +264,95 @@ namespace AI
     // CD2 0x823E9BC8 is a four-byte branch to the out-of-line body at 0x8221B138 (order-list region); the linker left
     // the stub at the member's original address and moved the body. Forwarding reproduces the branch without inventing
     // a base override: the body uses cAiPlayer's own fields and RecallDamageCaused, so it is this member, not a base's.
+    void cAiPlayer::SubscribeOwnedVehicle(Vehicle::cVehicle *pVehicle)
+    {
+        m_pOwnedVehicle = pVehicle;
+        m_pUnknown5C8 = SubscribeImmediate(0xC, m_pOwnedVehicle, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5CC = SubscribeImmediate(0x65, m_pOwnedVehicle, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5D0 = SubscribeImmediate(0x91, m_pOwnedVehicle, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+    }
+
+    void cAiPlayer::SetOwnedVehicle(Vehicle::cVehicle *pVehicle)
+    {
+        if (m_pOwnedVehicle != pVehicle)
+        {
+            ClearEventSubscriptions();
+            if (pVehicle)
+                SubscribeOwnedVehicle(pVehicle);
+        }
+    }
+
+    void cAiPlayer::ClearEventSubscriptions()
+    {
+        if (m_pUnknown5C8)
+            m_pUnknown5C8 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5C8);
+        if (m_pUnknown5CC)
+            m_pUnknown5CC = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5CC);
+        if (m_pUnknown5D0)
+            m_pUnknown5D0 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5D0);
+        m_pOwnedVehicle = 0;
+    }
+
+    void cAiPlayer::SetEnemy(CHARACTER::cCharacter *pEnemy, unsigned int nEnemyFlags)
+    {
+        m_pUnknown5E8 = pEnemy;
+        if (m_nEnemyStatus == nEnemyFlags)
+            return;
+        m_nEnemyStatus = nEnemyFlags;
+        if (m_nEnemyStatus == 5)
+            m_fUnknown608 = RetGameTime();
+    }
+
+    void cAiPlayer::ClearEnemy()
+    {
+        m_pUnknown5E8 = 0;
+        m_nEnemyStatus = 0;
+    }
+
+    void cAiPlayer::UnsubscribeAll()
+    {
+        if (m_bUnknown61A)
+        {
+            m_pUnknown5A0 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5A0);
+            m_pUnknown5A4 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5A4);
+            m_pUnknown5A8 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5A8);
+            m_pUnknown5AC = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5AC);
+            m_pUnknown5B0 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5B0);
+            m_pUnknown5B4 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5B4);
+            m_pUnknown5BC = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5BC);
+            m_pUnknown5B8 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5B8);
+            m_pUnknown5C0 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5C0);
+            m_pUnknown5C4 = cAIEventManager::ms_pEventManager->Unsubscribe(m_pUnknown5C4);
+            m_bUnknown61A = false;
+        }
+    }
+
     bool cAiPlayer::CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy)
     {
         return Ext_8221B138(this, pNewEnemy);
+    }
+
+    bool cAiPlayer::IsDamageToVehicleAnAttack(CHARACTER::cCharacterInterface *pCharacter, unsigned int nDamageType)
+    {
+        if (!pCharacter || !pCharacter->IsAlive())
+            return false;
+        if (nDamageType >= 3 && nDamageType <= 4)
+            return IsEnemy(pCharacter);
+        return !IsFriendlyFire(pCharacter, RetFriendlyFireTolerance(pCharacter));
+    }
+
+    bool cAiPlayer::IsFriendlyFire(CHARACTER::cCharacterInterface *pAttacker)
+    {
+        return IsFriendlyFire(pAttacker, RetFriendlyFireTolerance(pAttacker));
+    }
+
+    float cAiPlayer::RetFriendlyFireTolerance(CHARACTER::cCharacterInterface *pEntity)
+    {
+        if (m_nEnemyStatus == 0 || m_nEnemyStatus == 1)
+            return m_fFriendlyFireTolerance;
+        if (m_pUnknown5E8 == static_cast<cNonGameBase *>(pEntity->RetCharacter()))
+            return 0.0f;
+        return m_fCombatFriendlyFireTolerance;
     }
 
     Fun_Runtime::RetVal cAiPlayer::cAiPlayerPrototype::Init(const RWS::CAttributePacket &)

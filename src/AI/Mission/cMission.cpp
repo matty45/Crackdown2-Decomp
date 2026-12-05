@@ -16,6 +16,12 @@
 
 namespace AI
 {
+    // Out-of-line helpers with no recovered name; named by their CD2 address.
+    void Ext_82F032D8(cSystemCommandIterator *pIter, const RWS::CAttributePacket *pPacket, unsigned int nCommands);
+    cSystemCommandNode *Ext_82F03018(cSystemCommandIterator *pIter);
+    unsigned int Ext_82B2B700(cSystemCommandNode *pCommand);
+    void Ext_82F02FD8(cSystemCommandIterator *pIter);
+
     RWS::CAttributeHandler *cSecondaryObjectivesInfo::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cSecondaryObjectivesInfo;
@@ -44,6 +50,21 @@ namespace AI
     const char *cMission::RetClassName() const
     {
         return "cMission";
+    }
+
+    // CD2 0x824591E8: scans the packet's system commands for the global command list.
+    void cSecondaryObjectivesInfo::HandleSystemCommands(const RWS::CAttributePacket &packet)
+    {
+        cSystemCommandIterator iter;
+        Ext_82F032D8(&iter, &packet, g_8308C548);
+        if (!iter.m_pNode->m_nCommand)
+            return;
+        do
+        {
+            if (Ext_82B2B700(Ext_82F03018(&iter)) == 1)
+                break;
+            Ext_82F02FD8(&iter);
+        } while (iter.m_pNode->m_nCommand);
     }
 
     Fun_Runtime::cClass &cMission::StaticCreateClass()

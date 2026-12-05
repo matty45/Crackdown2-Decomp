@@ -22,12 +22,18 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cChaseBehaviour.h"
+#include "AI/cCircleAgent.h"
 #include "rws/classfactory.h"
+#include "rws/time.h"
 #include "AI/FreakBase.h"
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
+#include "AI/Squad.h"
+#include "Activity/cSquadSpawnPoint.h"
 #include "AI/cAiTargetInfo.h"
 #include "AI/cAIEventManager.h"
+#include "AI/cReachedDestinationEvent.h"
+#include "AI/cFinishedReactionEvent.h"
 #include "AI/cBasePatrolRouteEvent.h"
 #include "CHARACTER/controllerevents.h"
 #include <new>
@@ -36,6 +42,9 @@ namespace AI
 {
     // RuffKing's: the facing (dot product) from which a freak turning to its target starts chasing.
     static const float fSTART_CHASING_DP = 0.866f;
+
+    // CD2 0x824A8AB8 (outside the scaffolded range): copies the stored react-resupply point into pOut when it is set.
+    bool Ext_824A8AB8(FreakBase *pThis, Fun_Runtime::Vec3 *pOut);
 
     RWS::CAttributeHandler *FreakBase::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
@@ -198,11 +207,61 @@ namespace AI
         }
     }
 
-    void FreakBase::OnDied(CHARACTER::cCharacter *, cAIEvent *)
+    // CD2 0x824ADAA0: RuffKing's OnDetectedEnemy. An ambient freak only reacts once its ambient timer has run out; any
+    // other takes the enemy as its target and chases at once if it already had a target or was moving to a point.
+    void FreakBase::OnDetectedEnemy(CHARACTER::cCharacter *pEnemy, const Fun_Runtime::Vec3 &, cAIEvent *)
     {
+        if (pEnemy && !IsSquadTargetCompulsory() && HasFlagsSetCurrentState(1))
+        {
+            if (m_nState == eState_Ambient)
+            {
+                if (m_fInActivityTimer < 0.0f)
+                {
+                    SetHostileTarget(pEnemy);
+                    FaceTargetAndChangeState(eState_Alerted);
+                }
+            }
+            else
+            {
+                bool bHadTarget = m_pHost->RetCharacter()->RetTarget() != 0;
+                SetHostileTarget(pEnemy);
+                if (bHadTarget || m_nState == eState_MoveTo)
+                    ChangeState(eState_Chasing);
+                else
+                    FaceTargetAndChangeState(eState_Alerted);
+            }
+        }
+    }
+
+    // CD2 0x824ADBF0: a suspicious sound from the controller of a character this freak considers an enemy is promoted to
+    // an enemy detection, provided the controller is not in its initial state.
+    void FreakBase::OnHeardSuspiciousSound(CHARACTER::cCharacter *pSource, const Fun_Runtime::Vec3 &vPosition, cAIEvent *pEvent)
+    {
+        if (!pSource)
+            return;
+        // CD2 re-reads the controller after IsEnemy: the virtual call may change it, so the member is named twice.
+        if (m_pHost->IsEnemy(pSource->m_pController) && !pSource->m_pController->IsInitialState())
+            OnDetectedEnemy(pSource, vPosition, 0);
+    }
+
+    void FreakBase::OnDied(CHARACTER::cCharacter *, cAIEvent *)    {
         m_pHost->SetTriggerEventFlags(0);
         m_pHost->m_nPerceptionOptions = 0;
         ChangeState(eState_Null);
+    }
+
+    // CD2 0x824ADED8: move to the stored react-resupply point, raised a unit, or give up to Idle.
+    void FreakBase::STATE_Enter_MoveTo()
+    {
+        Fun_Runtime::Vec3 vTarget;
+        if (Ext_824A8AB8(this, &vTarget))
+        {
+            float fY = vTarget.y + 1.0f;
+            m_pHost->SetMovementType(2);
+            m_pHost->MoveTo(Fun_Runtime::OldVec3(vTarget.x, fY, vTarget.z), false, 2.0f, -1.0f);
+        }
+        else
+            ChangeState(eState_Idle);
     }
 
     void FreakBase::STATE_Update_FollowRoute(float)
@@ -222,6 +281,19 @@ namespace AI
         }
         else
             ChangeState(eState_MoveTo);
+    }
+
+    // CD2 0x824AE548: circling runs at walking speed with a 5-unit radius and a 2-second stuck timeout.
+    void FreakBase::STATE_Enter_Circling()
+    {
+        m_pHost->SetMovementType(1);
+        cAiPlayer *pHost = m_pHost;
+        cCircleAgent *pAgent = pHost->RetCharacterBrain()->CreateAgent<cCircleAgent>();
+        pAgent->SetDistance(5.0f);
+        pAgent->SetAdjustMovement(false);
+        pAgent->SetStuckTimeout(2.0f);
+        pAgent->SetDirectionLocked(false);
+        pHost->SetActiveAgent(pAgent);
     }
 
     void FreakBase::STATE_Enter_FacingUp()
@@ -260,6 +332,13 @@ namespace AI
         RecoverFromInterruption();
     }
 
+    // CD2 0x824AEF28: leaving PostSpawn unlocks the character's ownership.
+    void FreakBase::STATE_Exit_PostSpawn()
+    {
+        if (m_pHost->RetCharacter())
+            m_pHost->RetCharacter()->SetOwnerShipLocked(false);
+    }
+
     void FreakBase::STATE_Enter_FollowRoute()
     {
         m_pHost->SetMovementType(2);
@@ -279,6 +358,52 @@ namespace AI
             ChangeState(eState_Chasing);
         else
             ChangeState(eState_Idle);
+    }
+
+    // CD2 0x824AF3F8: resume a route or return to a target/idle when the interruption ends.
+    void FreakBase::RecoverFromInterruption()
+    {
+        if (m_nNextRouteNode != 0xFFFF)
+        {
+            MoveToNextRouteNode();
+            return;
+        }
+        if (m_bReactResupplyPointSet)
+        {
+            ChangeState(eState_MoveTo);
+        }
+        else if (m_pHost->RetCharacter()->RetTarget())
+        {
+            FaceTargetAndChangeState(eState_Chasing);
+        }
+        else
+        {
+            ChangeState(eState_Idle);
+        }
+    }
+
+    // CD2 0x824AF4C8: true when this freak's squad spawn point holds a compulsory target that has spawned.
+    bool FreakBase::IsSquadTargetCompulsory() const
+    {
+        CHARACTER::cCharacter *pCharacter = m_pHost->RetCharacter();
+        AI::Squad *pSquad = pCharacter ? pCharacter->RetSquad() : 0;
+        if (!pSquad)
+            return false;
+        const Activity::cSquadSpawnPoint *pSpawnPoint = static_cast<const Activity::cSquadSpawnPoint *>(pSquad->RetSpawner());
+        return pSpawnPoint->IsSquadTargetCompulsory();
+    }
+
+    // CD2 0x824B00C8: the active state's destination-reached callback gets the event's success byte.
+    void FreakBase::OnDestinationReachedEvent(cReachedDestinationEvent *pEvent)
+    {
+        if (m_pCurrentState)
+            m_pCurrentState->OnReachedDestination(*this, pEvent->m_bSuccess);
+    }
+
+    // CD2 0x824B0100: the reaction-finished virtual forwards the event's success byte.
+    void FreakBase::OnReactionFinishedEvent(cFinishedReactionEvent *pEvent)
+    {
+        OnFinishedReaction(pEvent->m_bSuccess);
     }
 
     // CD2 0x824B0118: spawn the acid-sack effect, remember the attacker and arm the detonation.
@@ -309,6 +434,23 @@ namespace AI
             ChangeState(eState_Detonate);
     }
 
+    // CD2 0x824B03E0: chase a near-side target, circle it otherwise.
+    void FreakBase::EvaluateTargetAvailability()
+    {
+        cGameBase *pTarget = m_pHost->RetCharacter()->RetTarget();
+        if (!pTarget)
+            return;
+        eTargetAvailability availability = CheckTargetAvailability(*pTarget);
+        if (availability == eTarget_NearSideAvailable)
+        {
+            ChangeState(eState_Chasing);
+            return;
+        }
+        if ((availability != eTarget_FarSideAvailable || !TryMoveToFarSideOfTarget(*pTarget))
+            && m_nState != eState_Circling)
+            ChangeState(eState_Circling);
+    }
+
     const char *FreakBase::RetStringForState(unsigned char nState)
     {
         // CD2's table 0x832B6A98; the state names are the game's own strings (state 0's is ":X" in CD2's data).
@@ -334,6 +476,12 @@ namespace AI
         if (nState < eState_FreakStateTotal)
             return s_StateNames[nState];
         return "INVALID STATE";
+    }
+
+    // CD2 0x824AF5F8: restart the stuck timer 1 second ahead.
+    void FreakBase::ResetStuckTimeout()
+    {
+        m_nStuckTimeout = RWS::Time::RetGameTime() + 1000;
     }
 
     // CD2 0x824AF750: true when the cached target is already facing this freak; otherwise starts the turn.

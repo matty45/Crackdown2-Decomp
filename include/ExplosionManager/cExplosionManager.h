@@ -22,6 +22,8 @@ namespace ExplosionManager
     class cExplosionManager : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
+        // CD2's constructor (0x823B8488, in the order-list region) takes only `this`.
+        cExplosionManager();
         // RuffKing's (out of line there); CD2 inlines both: cExplosiveGrenade::RetDamageRadius (0x8261DAD0) reads the
         // singleton at 0x83800C30 and the level's entry of the vector whose storage starts at +0xA0.
         static cExplosionManager *RetExplosionManager() { return ms_pSingleton; }
@@ -35,6 +37,8 @@ namespace ExplosionManager
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // Reference signatures; CD2 dispatch is 0x8263F228.
         void InitiateExplosion(tExplosionData &Data);
+        // CD2 0x8263F3E0: takes an explosive from the pool into the caller's pointer.
+        void GetExplosive(cExplosive **pExplosive);
         // CD2 0x8263F498: returns an explosive to the pool and clears its list entry.
         void ReturnExplosive(cExplosive **pExplosive);
 

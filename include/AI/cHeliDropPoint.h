@@ -23,7 +23,9 @@ namespace AI
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
         virtual void Destruct();
-        cHeliDropPoint(const RWS::CAttributePacket &);
+        // CD2's MakeNew (0x82475698) expands the constructor: CAttributeHandler's inline base, the identity matrix
+        // and the GUID handler's null sentinel. The packet is unused.
+        __forceinline cHeliDropPoint(const RWS::CAttributePacket &) {}
         // CD2's deleting destructor 0x824758A0 stores the primary vptr first: a user-declared destructor.
         virtual ~cHeliDropPoint() {}
         virtual void HandleAttributes(const RWS::CAttributePacket &);
