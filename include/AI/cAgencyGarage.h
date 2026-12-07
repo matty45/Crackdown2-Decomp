@@ -43,6 +43,8 @@ namespace AI
         char RetLevelVehicleUnlockedAt(unsigned int nPrototypeGUID);
         char RetLevelFirearmUnlockedAt(unsigned int nPrototypeGUID);
         char RetLevelExplosiveUnlockedAt(unsigned int nPrototypeGUID);
+        // RuffKing's override; CD2 0x8247AD68, slot 0 of the cLoadSaveObject table 0x8210463C the constructor installs.
+        virtual void Load(SaveGame::cLoadStream *pStream);
         virtual void Save(SaveGame::cSaveStream *pStream);
 
     private:

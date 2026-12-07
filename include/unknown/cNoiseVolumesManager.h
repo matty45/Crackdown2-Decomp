@@ -12,13 +12,22 @@
 
 namespace unknown
 {
+    struct NoiseTexture;
+
     struct cNoiseVolumesManager
     {
         virtual ~cNoiseVolumesManager();
 
+        // CD2 0x8279AF78 frees these in reverse order; 0x8279B080 creates them.
+        void TermNoiseTextures();
+
         NoiseVolume m_Volumes[16];
         int m_nVolumeCount;
-        unsigned char m_unmodelled[0xA8C - 0x588];
+        unsigned char m_unmodelled[0x5D4 - 0x588];
+        NoiseTexture *m_pTexture0;                  // 0x5D4
+        NoiseTexture *m_pTexture1;                  // 0x5D8
+        NoiseTexture *m_pTexture2;                  // 0x5DC
+        unsigned char m_unmodelled2[0xA8C - 0x5E0];
         int m_nNoiseSeed;
         unsigned char m_unmodelledTail[0xAA0 - 0xA90];
 
@@ -26,6 +35,9 @@ namespace unknown
             CD2_SIZE(cNoiseVolumesManager, 0xAA0)
             CD2_OFFSET(cNoiseVolumesManager, m_Volumes, 0x4)
             CD2_OFFSET(cNoiseVolumesManager, m_nVolumeCount, 0x584)
+            CD2_OFFSET(cNoiseVolumesManager, m_pTexture0, 0x5D4)
+            CD2_OFFSET(cNoiseVolumesManager, m_pTexture1, 0x5D8)
+            CD2_OFFSET(cNoiseVolumesManager, m_pTexture2, 0x5DC)
             CD2_OFFSET(cNoiseVolumesManager, m_nNoiseSeed, 0xA8C))
     };
 }

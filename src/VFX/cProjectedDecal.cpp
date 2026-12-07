@@ -34,6 +34,28 @@
 
 namespace VFX
 {
+    // CD2 0x827A5698. The tile tables are RuffKing's c_NumTiles (CD2 0x820E692C) and g_TilingRects
+    // (CD2 0x83096184, 2 rects for tile type 0); s_nDecalTileType is this object's copy at 0x83801168
+    // (the name is ours).
+    static unsigned int s_nDecalTileType;
+    static unsigned int const c_NumTiles[1] = { 2 };
+    static _D3DRECT g_TilingRects[1][2] =
+    {
+        { { 0, 0, 0x500, 0x1E4 }, { 0, 0x1E0, 0x500, 0x2D0 } }
+    };
+
+    unsigned int GetMaxDecalTileExtent()
+    {
+        unsigned int maxExtent = 0;
+        for (unsigned int i = 0; i < c_NumTiles[s_nDecalTileType]; ++i)
+        {
+            unsigned int extent = g_TilingRects[s_nDecalTileType][i].y2 - g_TilingRects[s_nDecalTileType][i].y1;
+            if (maxExtent <= extent)
+                maxExtent = extent;
+        }
+        return maxExtent;
+    }
+
     const Fun_Runtime::cClass &cProjectedDecal::RetClass() const
     {
         return *ms_pcProjectedDecalClass;
@@ -239,6 +261,35 @@ namespace VFX
     RWS::CAttributeHandler *cProjectedDecal::MakeNew(const RWS::CAttributePacket &, bool)
     {
         return new cProjectedDecal;
+    }
+
+    // CD2 0x827A7280: virtual slot 1 of the table at 0x820099E0.
+    void cProjectedDecal::HandleAttributes(const RWS::CAttributePacket &attributes)
+    {
+        cNonGameBase::HandleAttributes(attributes);
+
+        for (RWS::CAttributeCommandIterator it(attributes, "cProjectedDecal"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case CMD_MaxDecals:
+                m_MaxDecals = rwSwap32(it->GetAs_UInt32());
+                InitBuffers();
+                break;
+            case CMD_DecalFadeNear:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_FadeNear = mem; }
+                break;
+            case CMD_DecalFadeFar:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_FadeFar = mem; }
+                break;
+            case CMD_DecalFadeTime:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_FadeTime = mem; }
+                break;
+            case CMD_FalloffPower:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_FalloffPower = mem; }
+                break;
+            }
+        }
     }
 
     // CD2 0x827A9418: console command "decalfalloff" (registered by the constructor).

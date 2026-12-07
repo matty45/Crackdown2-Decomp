@@ -21,7 +21,10 @@
 #include "fun_runtime/script_type_registrar.h"
 #include "GDb/console.h"
 #include "AI/cCameraAnimationEvent.h"
+#include "AI/cAIEventManager.h"
 #include "Cam/cCameraManager.h"
+#include "GameManagement/cGameModeManager.h"
+#include "GameManagement/cGameModeSession.h"
 #include "PLAYER/cPlayer.h"
 #include "fun_runtime/pointer_list.h"
 #include "fun_runtime/randgen.h"
@@ -29,6 +32,7 @@
 #include "RPG/cSkillSet.h"
 #include <math.h>
 #include <stdio.h>
+#include <new>
 
 namespace AI
 {
@@ -93,6 +97,31 @@ namespace unknown
     {
         m_byte124 = 0;
         m_word7C4 = 2;
+    }
+
+    // CD2 0x8252DB88: changes the camera mode. Mode 0x18 first detaches the debug-camera body unless a
+    // mini-game session owns the camera, then the base mode change runs and the mode-derived flags are reset.
+    void cVirtualCamera::ChangeMode(eCameraMode mode)
+    {
+        if (mode == static_cast<eCameraMode>(0x18))
+        {
+            GameManagement::cGameModeSession *session =
+                GameManagement::g_pGameModeManager->RetCurrentGameModeSession();
+            if (session && session->m_word2D0 == 3)
+                return;
+            m_BodyPointer = 0;
+            m_f340 = 0.0f;
+        }
+        Ext_823632D0(this, mode);
+        const int current = m_word7BC;
+        if (current == 0 || current == 1 || current == 4 || current == 5 || current == 6
+            || current == 7 || current == 12 || current == 8 || current == 9 || current == 10
+            || current == 11)
+            m_byte4E6 = 0;
+        if (current == 13 || current == 14)
+            m_byte4E6 = 1;
+        if (current != 10)
+            m_byte4E5 = 0;
     }
 
     // CD2 0x8252E088: converts the direction from `from` to `to` to pitch and yaw in degrees.
@@ -406,6 +435,32 @@ namespace unknown
             camera->InitCameraBasis();
     }
 
+    // CD2 0x82536AD0: looks the "BoxSpin_anim.anm" entry up in the camera's animation map.
+    // The function and field names are ours (the class is not in either reference build).
+    void *cVirtualCamera::RetBoxSpinAnimation() const
+    {
+        Fun_Runtime::cMap<Fun_Runtime::cString, void *>::const_iterator it =
+            m_BoxSpinAnimations.find("BoxSpin_anim.anm");
+        return it->second;
+    }
+
+    // CD2 0x82536C50: leaves the debug volume, applies the stored mode and posts a camera animation
+    // event when the AI event queue has room. The function name is ours.
+    void cVirtualCamera::PostCameraAnimationEvent()
+    {
+        SetDebugVolume(false);
+        ChangeMode(static_cast<eCameraMode>(m_word784));
+        AI::cAIEventManager *manager = AI::cAIEventManager::ms_pEventManager;
+        if (manager->RetNumEvents() < 0x5DC)
+        {
+            AI::cCameraAnimationEvent *pEvent =
+                static_cast<AI::cCameraAnimationEvent *>(manager->AllocEventBlock(0x44));
+            if (pEvent)
+                new (pEvent) AI::cCameraAnimationEvent(static_cast<Fun_Runtime::cScriptHost *>(this));
+            manager->AddEvent(pEvent);
+        }
+    }
+
     // CD2 0x825370B8: bounding-sphere versus the six frustum planes at 0x130.
     // Returns 2 when the sphere is inside every plane, 1 when it crosses one and 0 when it is outside.
     // The function and type names are ours (the class is not in either reference build).
@@ -443,13 +498,9 @@ namespace unknown
         if (distance >= range * range)
             return;
         const float root = sqrtf(distance);
-        if (root < m_f890)
-        {
-            m_f824 = m_f888 * amount;
-            return;
-        }
-        const float t = (root - m_f890) / (range - m_f890);
-        m_f824 = (m_f888 - t * (m_f888 - m_f88C)) * amount;
+        m_f824 = root < m_f890
+            ? m_f888 * amount
+            : (m_f888 - (root - m_f890) / (range - m_f890) * (m_f888 - m_f88C)) * amount;
     }
 
     // CD2 0x825371F0: copies one camera vector and draws three random shake offsets. Name ours.
@@ -462,3 +513,5 @@ namespace unknown
         m_f868 = rand.FRandx() * m_f834;
     }
 }
+
+

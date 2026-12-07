@@ -13,9 +13,53 @@
 #include "GameManagement/cGameMode.h"
 #include "GameManagement/cTagGameModePrototype.h"
 #include "CHARACTER/cAgentTintProfile.h"
+#include "CHARACTER/cCharacter.h"
+#include "GameManagement/cTagGameMode.h"
+#include "VFX/cParticleEffectInstance.h"
+#include "VFX/cParticleEffectManager.h"
 
 namespace GameManagement
 {
+    void cTagParticipant::Term()
+    {
+        cGameModeParticipant::Term();
+        if (m_bCarryingOrb)
+        {
+            m_bCarryingOrb = false;
+            CHARACTER::cCharacter *pCharacter = RetCharacter();
+            PLAYER::cPlayer *pPlayer = pCharacter ? pCharacter->RetPlayer() : 0;
+            static_cast<cTagGameMode *>(RetGameMode())->RemoveOrbCarrier(this, pPlayer);
+        }
+        DestroyOrbVFX();
+    }
+
+    void cTagParticipant::DestroyOrbVFX()
+    {
+        CHARACTER::cCharacter *pCharacter = RetCharacter();
+        if (pCharacter)
+        {
+            pCharacter->TerminateEffect(&m_pOrbTrailCarrierVFX);
+            pCharacter->TerminateEffect(&m_pOrbCarrierVFX);
+        }
+        if (m_pOrbCarrierVFX)
+        {
+            m_pOrbCarrierVFX->StopEmitters();
+            m_pOrbCarrierVFX->SetAsOrphan();
+            VFX::g_pParticleEffectManager->TerminateParticleEffect(m_pOrbCarrierVFX);
+            m_pOrbCarrierVFX->Release();
+            m_pOrbCarrierVFX = 0;
+        }
+        if (m_pOrbTrailCarrierVFX)
+        {
+            m_pOrbTrailCarrierVFX->StopEmitters();
+            m_pOrbTrailCarrierVFX->SetAsOrphan();
+            VFX::g_pParticleEffectManager->TerminateParticleEffect(m_pOrbTrailCarrierVFX);
+            m_pOrbTrailCarrierVFX->Release();
+            m_pOrbTrailCarrierVFX = 0;
+        }
+        m_WwiseGameObject.Update(false, Fun_Runtime::ZeroVec, 0, false, true);
+    }
+
     void cTagParticipant::OnEndGame()
     {
         if (m_bCarryingOrb)

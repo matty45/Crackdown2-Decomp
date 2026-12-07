@@ -15,6 +15,7 @@
 #include "PHYSICS/cDynamicBodyInteractionData.h"
 
 namespace VEHICLE_CONTROL { class cHelicopterController; }
+namespace VFX { class cAfterlightRounded; }
 
 namespace Vehicle
 {
@@ -86,6 +87,8 @@ namespace Vehicle
         virtual Fun_Runtime::RetVal TermForReuse(); // primary slot 39: 0x826BBAB0
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // primary slot 122: 0x826BDCC8
         virtual unsigned char RetNumPointsOfInterest(); // primary slot 123: 0x826BDCC0
+        // RuffKing's name and signature (non-virtual); CD2 0x826BDCF8.
+        bool CanUseSeat(short nSeatID);
         virtual void vf127(); // primary slot 127: 0x823938C8
         virtual void vf140(); // primary slot 140: 0x826BB3A8
         virtual void vf143(); // primary slot 143: 0x826BE8F0
@@ -101,6 +104,9 @@ namespace Vehicle
         // RuffKing's (inline there, with an out-of-line copy); CD2 0x826B8B28, called out of line: the controller
         // safe pointer's object when it IsA cHelicopterController.
         VEHICLE_CONTROL::cHelicopterController *RetPtrHeliController();
+        // RuffKing's name; CD2's signature takes no bForce (both callers, HandleEvents 0x822454EC and 0x82243090,
+        // pass only `this`) and its body tests m_bLightsEnabled alone.
+        void TurnOnLights();
         // CD2 0x826BE890 (four callers in this file); RuffKing's name: it leaves and re-enters the physical state
         // while m_bCollisionStateChanged is set.
         void RebuildPhysicsForCollisionChanges();
@@ -165,7 +171,16 @@ namespace Vehicle
         // The names are ours: the slot-56..58 getters (0x826BDBF0/0x826BDC60/0x826BDC28) read these adjacent bytes.
         bool m_b1D6E;                                       // 0x1D6E
         bool m_b1D6F;                                       // 0x1D6F
-        unsigned char m_unmodelled1D70[0x1DFC - 0x1D70];
+        unsigned char m_unmodelled1D70[0x1DD4 - 0x1D70];
+        // RuffKing's light-array names, order and kinds (its offsets, 0x1A0 lower). CD2's TurnOnLights (0x826BB548) fills
+        // them, TurnOffLights (0x826BB5C0) clears them and TerminateSpotLight releases the first two.
+        VFX::cAfterlightRounded *m_apSpotLightAfterLightVFX[1];  // 0x1DD4
+        VFX::cGlobalLight *m_apSpotLightVFX[1];                  // 0x1DD8
+        VFX::cGlobalLight *m_apWarningLightVFX[2];               // 0x1DDC
+        VFX::cGlobalLight *m_apTailLightVFX[1];                  // 0x1DE4
+        cVehicle::tMarkerInfo m_aTailLightInfo[1];               // 0x1DE8
+        bool m_bLightsEnabled;                                   // 0x1DEC (RuffKing's bLightsEnabled)
+        unsigned char m_unmodelled1DED[0x1DFC - 0x1DED];
         // RuffKing's name, 0x1A0 above its offset as m_pCarriedObj; CD2's CheckForReplicationActivation (0x826BD668).
         unsigned int m_nAttachedObjectIDField;              // 0x1DFC
         unsigned char m_unmodelled1E00[0x1E45 - 0x1E00];
@@ -183,6 +198,12 @@ namespace Vehicle
             CD2_SIZE(cHelicopter, 0x2DB0)
             CD2_OFFSET(cHelicopter, m_pHeliPrototype, 0x1948)
             CD2_OFFSET(cHelicopter, m_aTurrets, 0x1AC0)
+            CD2_OFFSET(cHelicopter, m_apSpotLightAfterLightVFX, 0x1DD4)
+            CD2_OFFSET(cHelicopter, m_apSpotLightVFX, 0x1DD8)
+            CD2_OFFSET(cHelicopter, m_apWarningLightVFX, 0x1DDC)
+            CD2_OFFSET(cHelicopter, m_apTailLightVFX, 0x1DE4)
+            CD2_OFFSET(cHelicopter, m_aTailLightInfo, 0x1DE8)
+            CD2_OFFSET(cHelicopter, m_bLightsEnabled, 0x1DEC)
             CD2_OFFSET(cHelicopter, m_nPoiCount, 0x17EA)
             CD2_OFFSET(cHelicopter, m_POI, 0x17F0)
             CD2_OFFSET(cHelicopter, m_fMinArmRot, 0x1AA0)

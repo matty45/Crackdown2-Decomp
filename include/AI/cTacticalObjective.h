@@ -85,6 +85,11 @@ namespace AI
         virtual void OnTransitionMissionState(unsigned char nState);
         virtual void OnLeaveGlobalMissionState(etGlobalMissionState nState);
         virtual void GetSaveStateForMissionState(unsigned char &nGlobalMissionState, unsigned char &nMissionState);
+        // RuffKing's names; CD2 0x82478E18 and 0x82478F20 test the parent mission (cDocksMission or
+        // cCellStrongholdMission) and count its objectives.
+        bool HasParentMission() const { return m_pParentMission != 0; }
+        bool IsParentMissionComplete() const;
+        unsigned int RetNumTotalParentMissionObjectives() const;
     public:
         enum eDrivingLevel
         {

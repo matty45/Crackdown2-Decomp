@@ -244,6 +244,15 @@ namespace Sim
 
 namespace AI
 {
+    void cAiPlayer::vf69()
+    {
+        cCharacterEntityIF::vf69();
+        m_pAIEntity->vf5();
+        RetCharacter()->m_flags2815 |= 0x10;
+        RetCharacter()->m_flags2815 &= ~0x40;
+        m_nGang = static_cast<cAiPlayerPrototype *>(m_pPrototype)->m_nUnknown78;
+    }
+
     float cAiPlayer::RecallDamageCaused(CHARACTER::cCharacter *pCharacter)
     {
         return m_DamageCache.Read(pCharacter);
@@ -309,6 +318,23 @@ namespace AI
         m_nEnemyStatus = 0;
     }
 
+    void cAiPlayer::SubscribeAll()
+    {
+        if (m_bUnknown61A)
+            return;
+        m_pUnknown5A0 = SubscribeImmediate(0xD, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5A4 = SubscribeImmediate(0xC, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5A8 = SubscribeImmediate(0x8, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5AC = SubscribeImmediate(0xA, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5B0 = SubscribeImmediate(0xB, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5B4 = SubscribeImmediate(0x15, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5BC = SubscribeImmediate(0x69, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5B8 = SubscribeImmediate(0x68, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5C0 = SubscribeImmediate(0x6B, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pUnknown5C4 = SubscribeImmediate(0xF, this, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_bUnknown61A = true;
+    }
+
     void cAiPlayer::UnsubscribeAll()
     {
         if (m_bUnknown61A)
@@ -353,6 +379,13 @@ namespace AI
         if (m_pUnknown5E8 == static_cast<cNonGameBase *>(pEntity->RetCharacter()))
             return 0.0f;
         return m_fCombatFriendlyFireTolerance;
+    }
+
+    bool cAiPlayer::IsCorpseSuspicious(cCharacterEntityIF *pEntity)
+    {
+        bool bSuspicious = pEntity && IsFriend(pEntity) && pEntity->m_pLinkedEntity
+            && pEntity->m_pLinkedEntity->IsAlive() && IsEnemy(pEntity->m_pLinkedEntity);
+        return bSuspicious;
     }
 
     Fun_Runtime::RetVal cAiPlayer::cAiPlayerPrototype::Init(const RWS::CAttributePacket &)

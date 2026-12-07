@@ -14,5 +14,20 @@ namespace Fun_Runtime
             return min;
         return val;
     }
+
+    // RuffKing's Min/Max (out-of-line copies such as Min<unsigned char> 0x82475FA8 and Max<int> 0x822F9310 return
+    // InB when InA is the greater, respectively the smaller, else InA). CD2's AI::Squad::RetFreeAISlotCount
+    // (0x824DA6A8) expands both.
+    template <class T>
+    inline T Min(const T InA, const T InB)
+    {
+        return InA > InB ? InB : InA;
+    }
+
+    template <class T>
+    inline T Max(const T InA, const T InB)
+    {
+        return InA < InB ? InB : InA;
+    }
 }
 #endif

@@ -53,6 +53,10 @@ namespace AI
         virtual bool IsLocalPlayerNearby() const; // cRegisteredClass 24: 0x82475508
         virtual void InitReplication(); // cRegisteredClass 37: 0x82326A78
         virtual void TermReplication(); // cRegisteredClass 38: 0x823BA938
+        // RuffKing's names; CD2's cTacticalObjective parent-objective checks call these on a parent stronghold
+        // mission. RetTotalNumTO is inline in CD2 (its size is expanded at 0x82478F20).
+        unsigned int RetNumCompletedTO();       // CD2 0x82326510
+        unsigned int RetTotalNumTO() const { return m_vMissions.size(); }
     protected:
         // RuffKing's name; CD2 0x82475148 (TickUpdate calls it on the authority).
         void Update();

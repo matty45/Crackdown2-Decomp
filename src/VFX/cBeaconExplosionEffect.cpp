@@ -11,7 +11,12 @@
 #include "AI/aiconstants.h"
 
 #include "VFX/cPostProcessEffect.h"
+#include "VFX/cBeaconExplosionEffect.h"
+#include "VFX/cBeaconExplosionState.h"
 #include "VFX/cBeaconExplosionPassThroughShader.h"
+
+// CD2 0x827DB630: returns the beacon-explosion singleton (0x838012E0); its name is ours.
+VFX::cBeaconExplosionState *Ext_827DB630();
 
 namespace VFX
 {
@@ -38,5 +43,27 @@ namespace VFX
     cShader::ReloadCallback cBeaconExplosionPassThroughShader::GetReloadCallback() const
     {
         return ReloadInstance;
+    }
+
+    // CD2 0x828052B8: slot 1 of table 0x8215539C.
+    int cBeaconExplosionEffect::Initialize()
+    {
+        SetRemoveWhenDone(1);
+        m_dwSavedSlot = Ext_827DB630()->m_nSavedSlotIndex;
+        SetEnabled(1);
+        return 1;
+    }
+
+    // CD2 0x82805320: slot 3 of table 0x8215539C.
+    void cBeaconExplosionEffect::OnRemove()
+    {
+        SetEnabled(0);
+        unsigned long savedSlot = m_dwSavedSlot;
+        cBeaconExplosionState *pState = Ext_827DB630();
+        if (savedSlot <= 4)
+        {
+            pState->m_nSavedSlotIndex = savedSlot;
+            pState->m_nSavedSlotMode = 1;
+        }
     }
 }

@@ -174,6 +174,8 @@ namespace CHARACTER
         // The other primary slots where CD2's table (0x82018BE8, 453 slots) holds an address cCharacter's (0x821130C8)
         // does not; names and signatures are the bases'.
         virtual bool EnterPhysicalState();                      // 7: 0x8253BA58
+        // CD2 0x8253B9D8: non-virtual (three direct callers, no table slot); the other two state overrides call it.
+        bool CanEnterPhysicalAndRenderableState();
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x823710A0
         virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *);// 18: 0x825383A0
         virtual void Slot22();                                  // 22: 0x8230E470

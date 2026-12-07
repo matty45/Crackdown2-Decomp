@@ -4,12 +4,11 @@
 #ifndef SAVEGAME_CSAVEGAMEMANAGER_H
 #define SAVEGAME_CSAVEGAMEMANAGER_H
 #include "cd2/layout.h"
+#include "SaveGame/save_types.h"
 namespace SaveGame
 {
     class cLoadSaveObject;
-    // RuffKing's enums (values as RuffKing's); cTimeOfDay's destructor (0x82774280) clears type 2, chunk 2.
-    enum eSaveType { eSaveType_Options = 0, eSaveType_Agent, eSaveType_City };
-    enum eSaveChunk { eSaveChunk_TimeOfDay = 2, eSaveChunk_Options = 16 };
+    // RuffKing's enums live in save_types.h (shared with the stream headers).
     class cSaveGameManager
     {
         cLoadSaveObject *m_apChunkHandlers[3][24];

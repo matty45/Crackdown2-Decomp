@@ -11785,3 +11785,7 @@ src/AI/Event/DamageEvents.cpp
   atexit 0x8303A708   # enum cleanup restores common table 0x82147468
   init 0x82F7AD60   # eDamageSubType object 0x83818CD4, table 0x82100480
   atexit 0x8303A720   # enum cleanup restores common table 0x82147468
+
+# RuffKing NetReplicationCD2.obj (Libraries/Shared/Network/NetReplicationCD2.cpp): cReplicatedClass's replication code.
+src/Network/NetReplicationCD2.cpp
+  text 0x82829E20 0x8282C458   # from cReplicatedClass::InitReplicatedClass (0x82829E20; RuffKing NetReplicationCD2.obj 0x829D19C8) to the end of ReplicateBool (0x8282C3C0), the members network/cReplicatedClass.h already places in CD2 (_AllocateUInt8 0x8282AF40, _AllocateUInt32Bits 0x8282B490, _AllocateFloat 0x8282B588, _AllocateBool 0x8282BBE8, ReplicateUInt8 0x8282BCC8, ReplicateUInt32 0x8282BFA8, ReplicateFloat 0x8282C0D0, ReplicateGlobalPosition 0x8282C328 ...) in RuffKing's order; outside the order-list region an object's functions are contiguous, so everything between them is this object's. Functions on either side stay unassigned

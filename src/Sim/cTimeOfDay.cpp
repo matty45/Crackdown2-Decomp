@@ -21,6 +21,8 @@
 #include "GMan/cGameManager.h"
 #include "rws/logic.h"
 #include "SaveGame/cSaveGameManager.h"
+#include "SaveGame/cSaveStream.h"
+#include <math.h>
 
 namespace Sim
 {
@@ -97,6 +99,12 @@ namespace Sim
         TermReplicatedClass();
     }
 
+    // CD2 0x82774748: the E3 console command advances the debug phase by one quarter.
+    void TODE3Advance(void *, wchar_t *)
+    {
+        DoTODSetE3Phase((int)(gs_fPhase * 4.0f + 1.5f) & 3);
+    }
+
     void TODForceUpdatePhase(void *, wchar_t *)
     {
         cTimeOfDay *timeOfDay = cTimeOfDay::ms_pInstance;
@@ -107,6 +115,22 @@ namespace Sim
     void cTimeOfDay::SetPeriod(float fPeriod)
     {
         m_fPeriod = Fun_Runtime::Clamp(fPeriod, 0.05f, 1440.0f);
+    }
+
+    // CD2 0x82774DF0: script method "SetPhase"; the daylight test is inline in both uses.
+    void cTimeOfDay::SetPhase(float fPhase)
+    {
+        m_fOldPhase = m_fPhase;
+        m_fPhase = (float)fmod((double)fPhase, (double)Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1);
+        if (IsPhaseDayTime(m_fOldPhase) || !IsPhaseDayTime(m_fPhase))
+        {
+            if (IsPhaseDayTime(m_fOldPhase) && !IsPhaseDayTime(m_fPhase))
+                TriggerDusk();
+        }
+        else
+        {
+            TriggerDawn();
+        }
     }
 
     bool cTimeOfDay::RemoveTimeOfDayEvent(unsigned int in_ID)
@@ -134,6 +158,77 @@ namespace Sim
     void cTimeOfDay::UnPause()
     {
         m_bActive = true;
+    }
+
+    void cTimeOfDay::Save(SaveGame::cSaveStream *pStream)
+    {
+        pStream->WriteReal(m_fPhase);
+        pStream->WriteUInt32(cTODNotification::ms_NextFreeID);
+        pStream->WriteSimple<unsigned short>(static_cast<unsigned short>(m_TODs.size()));
+        tTODs::iterator it = m_TODs.begin();
+        tTODs::iterator itEnd = m_TODs.end();
+        for (; it != itEnd; ++it)
+            it->Save(pStream);
+    }
+
+    // CD2 0x82775730: RuffKing's field order and by-value writers.
+    void cTODNotification::Save(SaveGame::cSaveStream *pStream)
+    {
+        pStream->WriteReal(m_fTime);
+        pStream->WriteUInt32(m_ID);
+        pStream->WriteInt8(m_bRepeat);
+        pStream->WriteUInt32(m_NumDaysPassed);
+    }
+
+    // CD2 0x82775828: RuffKing's field IDs (forcing-to-day, phase, period, active, force phase).
+    void cTimeOfDay::ReplicateInitialFields()
+    {
+        cReplicatedClass *pReplication = g_pActiveReplicationClass;
+        pReplication->_AllocateBool(true, 0, sReplicatedField::WriteReliable);
+        _AllocateFloat(m_fPhase, 1, sReplicatedField::WriteReliable);
+        _AllocateFloat(m_fPeriod, 2, sReplicatedField::WriteReliable);
+        pReplication->_AllocateBool(m_bActive, 3, sReplicatedField::WriteReliable);
+        pReplication->_AllocateBool(m_bForceUpdatePhaseStep, 4, sReplicatedField::WriteReliable);
+        m_ForceReliableThisFrame = 1;
+    }
+
+    // CD2 0x827759B8: replicates the same five fields, then applies the received phase and keeps the
+    // frame's wrapped phase delta in m_fOldPhase (RuffKing's field names and IDs).
+    void cTimeOfDay::ReplicateFieldsWrite()
+    {
+        bool bForce = false;
+        ReplicateBool(&bForce, 0);
+        float fPhase = m_fPhase;
+        bool bPhase = ReplicateFloat(&fPhase, 1);
+        ReplicateFloat(&m_fPeriod, 2);
+        ReplicateBool(&m_bActive, 3);
+        ReplicateBool(&m_bForceUpdatePhaseStep, 4);
+
+        if (bPhase)
+        {
+            if (bForce)
+            {
+                SetPhase(fPhase);
+                return;
+            }
+
+            float fCurrent = m_fPhase;
+            float fOld = m_fOldPhase;
+            if (!m_bActive)
+                fCurrent = 0.0f;
+            else if (fCurrent >= fOld)
+                fCurrent = fCurrent - fOld;
+            else
+                fCurrent = (1.0f - fOld) + fCurrent;
+
+            m_fOldPhase = fPhase - fCurrent;
+            if (m_fOldPhase < 0.0f)
+                m_fOldPhase += 1.0f;
+
+            float fSavedOldPhase = m_fOldPhase;
+            SetPhase(fPhase);
+            m_fOldPhase = fSavedOldPhase;
+        }
     }
 
     const Fun_Runtime::cClass *cTODNotification::ms_pcTODNotificationClass = &cTODNotification::StaticCreateClass();

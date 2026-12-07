@@ -252,6 +252,9 @@ namespace Vehicle
         unsigned char m_unmodelled26E4[0x2730 - 0x26E4];
         VFX::cGlobalLight *m_apHeadLightLargeVFX[6];                    // 0x2730
         VFX::cGlobalLight *m_apHeadLightSmallVFX[4];                    // 0x2748
+    protected:
+        // cTransformingCar's and cTransformingTruck's UpdateLightVFX (0x826AF600, 0x826B4578) reach the tail,
+        // reverse and brake sets from the derived class, so these light members are protected.
         VFX::cGlobalLight *m_apBreakLightVFX[4];                        // 0x2758
         VFX::cGlobalLight *m_apTailLightVFX[4];                         // 0x2768
         VFX::cGlobalLight *m_apReverseLightVFX[4];                      // 0x2778
@@ -265,6 +268,7 @@ namespace Vehicle
         tMarkerInfo m_aBreakLightInfo[4];                               // 0x27EC
         tMarkerInfo m_aTailLightInfo[4];                                // 0x27FC
         tMarkerInfo m_aReverseLightInfo[4];                             // 0x280C
+    private:
         tMarkerInfo m_aPoliceLightRedInfo[4];                           // 0x281C
         tMarkerInfo m_PoliceHoodLightFrontInfo[3];                      // 0x282C
         tMarkerInfo m_PoliceHoodLightBackInfo[3];                       // 0x2838

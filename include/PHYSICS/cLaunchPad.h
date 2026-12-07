@@ -17,6 +17,8 @@ namespace PHYSICS
     public:
         cLaunchPad();
         virtual ~cLaunchPad();
+        // RuffKing's name; CD2's TickJumpPadActivation (0x82468210) calls it with 0.0f (0x82713460).
+        void Activate(float fDelay = 0.0f);
         // RuffKing's name; cLaunchPadLocation's jump-pad list deactivation calls it (CD2 0x8225C508).
         void Deactivate();
         // RuffKing overrides the event handler; CD2 body not identified.

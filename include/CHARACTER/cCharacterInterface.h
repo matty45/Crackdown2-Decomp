@@ -34,6 +34,9 @@ namespace Prop { class cTurretBase; }
 
 namespace CHARACTER
 {
+    // CD2 0x82297EE8 (AngleToVector, outside the scaffolded files): builds a direction from a heading angle.
+    Fun_Runtime::Vec3 Ext_82297EE8(float fAngle);
+
     class cCharacterInterface : public cNonGameBase
     {
     protected:
@@ -45,8 +48,9 @@ namespace CHARACTER
         float m_fLastFootStepSoundTime;                     // 0xA0
         float m_fLastVocalSoundTime;                        // 0xA4
         float m_fLastBulletSoundTime;                       // 0xA8
-    private:
+    protected:
         // Name ours: the faction index RetRelationship reads (RuffKing reads it from the character).
+        // cAiPlayer::vf69 (0x823E8AB8) stores it, so it is protected in CD2.
         unsigned char m_nGang;
         bool m_bInitialState;                               // 0xAD: name ours; initialized false by the constructor
     protected:
@@ -178,6 +182,9 @@ namespace CHARACTER
 
         unsigned char RetLODLevel() const;
         float RetHealthFraction();
+        // RuffKing's cCharacterInterface::RetHeadingDirection (CD2's body 0x823F0360 is folded into
+        // src/AI/cCharacterEntityIF.cpp): the character's heading as a direction vector.
+        Fun_Runtime::Vec3 RetHeadingDirection();
         // Descriptive accessor (ours) for RuffKing's faction index at 0xAC; Reaper::STATE_Attacked_Idle reads it.
         unsigned char RetGangIndex() const { return m_nGang; }
         // RuffKing's; CD2 expands it in IsEnemy and IsFriend, and the script method registration keeps a copy (0x8254F6C0).

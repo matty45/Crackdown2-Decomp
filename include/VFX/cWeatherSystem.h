@@ -35,6 +35,10 @@ namespace VFX
         virtual void SetPingedFieldStatesForNode(unsigned char);
         virtual SNetworkHeader::etNetworkDataType GetReplicatedObjectType() const;
         virtual unsigned int GetMaxReplicatedFields() const;
+        // RuffKing's overrides (cWeather.h); CD2 0x827D8A40 and 0x827D8B00, the cLoadSaveObject table 0x82151740 the
+        // constructor installs.
+        virtual void Load(SaveGame::cLoadStream *pStream);
+        virtual void Save(SaveGame::cSaveStream *pStream);
 
     private:
         unsigned char m_unmodelled25C[0x3B0 - 0x25C];

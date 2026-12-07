@@ -42,6 +42,10 @@ STORES = {36, 37, 38, 39, 44, 45, 47, 52, 53, 54, 55, 62}
 NO_GPR_WRITE = STORES | {16, 18, 19, 10, 11}  # stores, branches, compares
 FLOAT_LOADS = {48: 4, 50: 8}  # lfs, lfd
 LOGICAL_RA_DEST = {20, 21, 23, 24, 25, 26, 27, 28, 29, 30}  # rotates and logical immediates write rA, not rS
+# Extended opcodes of primary opcode 31 that write no GPR: compares and traps, mtcrf, mtspr (whose rA field is half of
+# the SPR number: mtctr's reads as r9), cache and sync operations, and the indexed stores without update.
+X31_NO_GPR_WRITE = {0, 4, 32, 68, 144, 467, 54, 86, 246, 278, 982, 1014, 598, 854,
+                    149, 151, 215, 231, 407, 487, 662, 663, 727, 918, 983}
 
 
 STACK_STORE_SIZES = {36: 4, 37: 4, 38: 1, 39: 1, 44: 2, 45: 2, 52: 4, 53: 4, 54: 8, 55: 8, 62: 8}
@@ -108,8 +112,9 @@ def masked(ws, start, absolute_offsets=()):
         elif op in LOGICAL_RA_DEST:
             hi.discard(ra)
         elif op == 31:
-            hi.discard(rt)
-            hi.discard(ra)
+            if (w >> 1) & 0x3FF not in X31_NO_GPR_WRITE:
+                hi.discard(rt)
+                hi.discard(ra)
         elif op not in NO_GPR_WRITE and op not in LOADS:
             hi.discard(rt)
         elif op in LOADS and op not in (48, 49, 50, 51):
@@ -123,27 +128,63 @@ def words(b):
 
 
 def direct_constants(read, funcs):
-    """float/double constants CD2 loads directly from .rdata (outside the pool) in the given functions.
+    """The float/double constants the model registers for the given functions, as (op, value, kind, address) with kind
+    'laid' or 'extern' and address CD2's.
+    CD2's registered constants are `const` globals outside the pool: in .rdata, or in the initialized part of .data
+    (CD2_DATA), where some literals live (cAgencySquadChopper::ReplicateInitialFields reads -180.0f at 0x832B6D70, which
+    eight objects share; a zero in .data is a variable, not a literal). c2 loads a literal from a registered global of
+    its value, and addresses one internal-linkage const global from another when both lie within 32K (lab 2026-12-06:
+    `static const` neighbours share one base, the last one referenced; `extern const` ones each get their own lis). So
+    CD2 reaches some through a base built from a neighbour (lis rA; addi rB, rA, lo; lfs f, d(rB)): CellTurret's -1.0f,
+    2.5f and 5.0f, cGasCanister::MakeNew's 5.0f, 50.0f, 40.0f and 15.0f. A float CD2 reaches through such a base in
+    any of the given functions is 'laid': env_source defines it as an internal const at CD2's distance from the others.
+    The rest are 'extern', as before. One global per value (c2 maps a literal to one): the copy CD2 bases most often,
+    then the most used, then the lowest address.
     funcs: iterable of dicts with 'address' (hex string or int) and 'size'."""
-    vals = set()
+    loads, based, hi = {}, collections.Counter(), collections.Counter()
+
+    def rdata(a):
+        return RDATA[0] <= a < RDATA[1] and not POOL_START <= a < POOL_START + POOL_SIZE
     for f in funcs:
         va = f['address'] if isinstance(f['address'], int) else int(f['address'], 16)
-        lis = {}
-        for i, w in enumerate(words(read(va, f['size']))):
+        lis, base_of = {}, {}
+        for w in words(read(va, f['size'])):
             op, rt, ra, imm = w >> 26, (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
             sx = imm - 0x10000 if imm & 0x8000 else imm
             if op == 15 and ra == 0:
                 lis[rt] = imm << 16
-            elif op in FLOAT_LOADS and ra in lis:
-                a = (lis[ra] + sx) & 0xFFFFFFFF
-                if RDATA[0] <= a < RDATA[1] and not POOL_START <= a < POOL_START + POOL_SIZE:
-                    raw = read(a, FLOAT_LOADS[op])
-                    v = struct.unpack('>f' if op == 48 else '>d', raw)[0]
-                    if not (math.isinf(v) or math.isnan(v)):
-                        vals.add((op, v))
-            elif op not in NO_GPR_WRITE and op not in FLOAT_LOADS:
+                base_of.pop(rt, None)
+            elif op == 14 and ra in lis and ra != 0:
+                b = (lis[ra] + sx) & 0xFFFFFFFF
+                if rdata(b):
+                    base_of[rt] = b
+                    based[b] += 1
                 lis.pop(rt, None)
-    return sorted(vals)
+            elif op in FLOAT_LOADS:
+                if ra in base_of:
+                    a = (base_of[ra] + sx) & 0xFFFFFFFF
+                    if rdata(a):
+                        loads[a] = op
+                        based[a] += 1
+                elif ra in lis:
+                    a = (lis[ra] + sx) & 0xFFFFFFFF
+                    if rdata(a) or CD2_DATA[1][0] <= a < CD2_DATA[1][1]:
+                        loads[a] = op
+                        hi[a] += 1
+            elif op not in NO_GPR_WRITE:
+                lis.pop(rt, None)
+                base_of.pop(rt, None)
+    out, seen = [], set()
+    for a in sorted(loads, key=lambda a: (-based[a], -(based[a] + hi[a]), a)):
+        op = loads[a]
+        raw = read(a, FLOAT_LOADS[op])
+        v = struct.unpack('>f' if op == 48 else '>d', raw)[0]
+        data = CD2_DATA[1][0] <= a < CD2_DATA[1][1]
+        if math.isinf(v) or math.isnan(v) or data and not any(raw) or (op, v) in seen:
+            continue
+        seen.add((op, v))
+        out.append((op, v, 'laid' if op == 48 and not data and based[a] else 'extern', a))
+    return out
 
 
 def qualified(mangled):
@@ -701,8 +742,9 @@ def _walk_references(ws, start):
         elif op in LOGICAL_RA_DEST:
             drop(ra)
         elif op == 31:
-            drop(rt)
-            drop(ra)
+            if (w >> 1) & 0x3FF not in X31_NO_GPR_WRITE:
+                drop(rt)
+                drop(ra)
         elif op not in NO_GPR_WRITE and op not in LOADS:
             drop(rt)
         elif op in LOADS and op not in (48, 49, 50, 51):
@@ -1019,7 +1061,9 @@ def check_references(ours, cd2, symbols, our_read, cd2_read, src, fname, cd2_byt
             else:
                 entries.append((src, fname, name, caddr, kind, 4 * i, obj))
             continue
-        if op in FLOAT_LOADS:  # a float constant: the values must agree
+        # a float constant: the values must agree. A load from CD2's .bss (no initialized bytes: CellTurret's copy of
+        # ZeroVec at 0x8383A850) reads a variable, not a constant, and is checked by name below
+        if op in FLOAT_LOADS and any(lo <= caddr < hi for lo, hi in CD2_DATA):
             n = FLOAT_LOADS[op]
             theirs_v = cd2_bytes(caddr, n)
             # an external global the model stubs holds a `blr`, not its value: it is checked by name below (the
@@ -1058,19 +1102,38 @@ def escape_copy(text, globs, name='g_verify_ltcg_escapes'):
 LINK_ORDER = 'sources, dependencies, env, stubs'
 
 
+LAID_GAP_CAP = 0x8004  # a gap of 32K or more between laid constants gives c2 the same decision as any larger one
+
+
 def env_source(what, consts):
-    """The model's env.cpp: the entry stub, the pool seed, and a `const` global for each of consts (op, value), read by a
-    function compiled first so that the compiler loads those literals from a global instead of pooling them"""
+    """The model's env.cpp: the entry stub, the pool seed, and a `const` global for each of consts (direct_constants'
+    (op, value, kind, address); a recorded (op, value) is 'extern'), read by a function compiled first so that the
+    compiler loads those literals from a global instead of pooling them. 'laid' floats are internal consts in CD2's
+    address order, with int pads that reproduce CD2's distances between them (c2 keeps scalar consts in definition
+    order; arrays are placed after them), so that c2 bases them off one another where CD2's did."""
     lines = ['// generated by tools/verify_ltcg.py for %s' % what,
              'extern "C" void VerifyLtcgStub(void) {}',
              'float VerifyLtcgPoolSeed(float x) { return x * 12345.678f; }']
-    terms = []
-    for k, (op, v) in enumerate(consts):
+    consts = [c if len(c) == 4 else (c[0], c[1], 'extern', None) for c in consts]
+    terms, keep = [], []
+    for k, (op, v, kind, a) in enumerate(c for c in consts if c[2] == 'extern'):
         if op == 48:
             lines.append('extern const float g_vl_c%d = %sf;' % (k, repr(float(struct.unpack('>f', struct.pack('>f', v))[0]))))
         else:
             lines.append('extern const double g_vl_c%d = %s;' % (k, repr(v)))
         terms.append('(double)g_vl_c%d' % k)
+    prev = None
+    for k, (op, v, kind, a) in enumerate(sorted((c for c in consts if c[2] == 'laid'), key=lambda c: c[3])):
+        if prev is not None:
+            for i in range(min(a - prev, LAID_GAP_CAP) // 4 - 1):
+                lines.append('static const int g_vl_p%d = %d;' % (len(keep), len(keep)))
+                keep.append('&g_vl_p%d' % len(keep))
+        lines.append('static const float g_vl_s%d = %sf;   // CD2 0x%08X' % (
+            k, repr(float(struct.unpack('>f', struct.pack('>f', v))[0])), a))
+        terms.append('(double)g_vl_s%d' % k)
+        prev = a
+    if keep:
+        lines.append('extern const int *const g_vl_keep[] = {%s};' % ', '.join(keep))
     lines.append('double VerifyLtcgConstRegs(void) { return %s; }' % (' + '.join(terms) or '0.0'))
     return '\n'.join(lines) + '\n'
 
@@ -1080,10 +1143,13 @@ def env_source(what, consts):
 # so whether a function is inlined depends on the size of the link. CD2's inline decisions fit only thresholds 136..147
 # (a sweep over the whole-program model, 2026-11-23: below 136 the vector _Insert of cRopes and cCWWeapon's
 # RetReloadDuration differ, from 148 cPlayer's SpawnFromPrototype), and 136, the smallest bracket's value, is the only
-# bracket value among them. A model link passes the -inlT that brings its own bracket back to 136. c2 sizes the IL of
+# bracket value among them; cScriptManager's destructor, which CD2 expands its m_ScriptNames[32] array destructor into,
+# needs 137 in its per-file model, and both models stay exact there (2026-12-06; why CD2 sits in this range at all:
+# tools/research/compiler_re/README.md, "CD2 was linked with /OPT:REF"). A model link passes the -inlT that brings its own
+# bracket back to CD2_INLT. c2 sizes the IL of
 # the reachable functions, which no tool output reports, so the size is estimated from the plain objects' code (0.238
 # IL per byte, measured against c2's value for the whole-program model, 556,430).
-CD2_INLT = 136
+CD2_INLT = 137
 INLT_BRACKETS = ((50000, 32), (100000, 24), (500000, 16), (1500000, -8), (2500000, -16))
 IL_PER_CODE_BYTE = 0.238
 

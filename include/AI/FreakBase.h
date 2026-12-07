@@ -40,6 +40,19 @@ namespace AI
             CD2_OFFSET(tFreakAttackAnimData, m_nAttackBone, 0x10))
     };
 
+    // RuffKing's (eNo_VOA..eGoliath); FreakBase::PlayFreakVOA (0x824ABF20) switches on m_VOAType and notifies the
+    // trigger event 298 + (type - 1).
+    enum eFreak_VOA_Type
+    {
+        eNo_VOA = 0,
+        eRambler,
+        eSlinger,
+        eVolatile,
+        eScrounger,
+        eCreeper,
+        eGoliath
+    };
+
     // RuffKing: AI::FreakPrototype : NPCBehaviourPrototype, 176 bytes. CD2's FreakBase::MakeNew (0x824ABC10) allocates
     // 0xB0 and calls this constructor (0x824B0B78), which calls NPCBehaviourPrototype's (0x824A8608).
     class FreakPrototype : public NPCBehaviourPrototype
@@ -50,10 +63,13 @@ namespace AI
         static const tFreakAttackAnimData &RetRandomAttack(const tFreakAttackAnimData *options, unsigned char numOptions);
 
     private:
-        unsigned char m_unmodelled90[0xB0 - 0x90];
+        unsigned char m_unmodelled90[0xAC - 0x90];
+    public:
+        eFreak_VOA_Type m_VOAType; // 0xAC (RuffKing)
 
         CD2_LAYOUT_CHECKS(FreakPrototype,
-            CD2_SIZE(FreakPrototype, 0xB0))
+            CD2_SIZE(FreakPrototype, 0xB0)
+            CD2_OFFSET(FreakPrototype, m_VOAType, 0xAC))
     };
 
     // RuffKing's; CD2's freak behaviours change to these states (OnFullBodyAnimFinished 0x824AD9B0 leaves Detonate, 13;
@@ -97,10 +113,14 @@ namespace AI
         void RecoverFromInterruption();
         // RuffKing's; CD2 0x824AF4C8 reads the squad spawn point's compulsory target state.
         bool IsSquadTargetCompulsory() const;
+        // RuffKing's (reference order: after IsSquadTargetCompulsory); CD2 0x824AF538.
+        bool SetTargetFromSquad();
         // RuffKing's; CD2 0x824AF5F8 sets the stuck timeout 1000ms ahead.
         void ResetStuckTimeout();
         // Burn's non-virtual sound reaction helper; CD2 0x824AD568.
         void TrySoundReaction(CHARACTER::cCharacter *pSource, cAIEvent *pEvent, const Fun_Runtime::Vec3 &vPosition);
+        // Descriptive name ours: CD2 0x824AD648 starts TrySoundReaction's reaction agent at the heard position.
+        void StartSoundReaction(const Fun_Runtime::Vec3 &vPosition, char nReaction, float fChance);
         // RuffKing's; CD2 0x824AF750 (STATE_Enter_FacingUp tests it first, as RuffKing's does).
         bool FaceTarget();
         // Burn's FaceTargetAndChangeState; CD2 0x824AF7B0 (every Reaper state helper calls it).

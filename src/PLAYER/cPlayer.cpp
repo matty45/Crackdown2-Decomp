@@ -47,10 +47,25 @@
 #include "AI/cPlayerAIBreakoutAttemptEvent.h"
 #include "AI/cDeadPlayerEvent.h"
 #include "AI/cReincarnatedEvent.h"
+#include "Vehicle/cVehicle.h"
 
 // CD2 0x82839420 (outside the scaffolded files): applies an AI action-state id to the local player. The name is ours;
 // vf128 calls it with 0xB, 0xC or 0xD.
 void AI_ApplyPlayerActionState(int nState);
+
+
+// CD2 helpers outside the scaffolded files: the inherited tick body and the skill-pickup manager's per-frame work.
+// The manager methods and the no-argument statics are not named yet; the addresses are the evidence for these
+// declarations.
+void Ext_82360580(PLAYER::cPlayer *pPlayer, float fDeltaTime);
+void Ext_82756918(ORB::cSkillPickupManager *pManager, float fDeltaTime);
+void Ext_82203190(ORB::cSkillPickupManager *pManager, float fDeltaTime);
+void Ext_82756590(ORB::cSkillPickupManager *pManager);
+// Same declaration cAUMission.cpp uses for this address (its return value is ignored here).
+namespace GameManagement { struct cEntityManager; }
+GameManagement::cEntityManager *Ext_82760628();
+void Ext_8275B990();
+void Ext_82767258();
 
 namespace PLAYER
 {
@@ -173,6 +188,37 @@ namespace PLAYER
         lua_settable(state, -3);
     }
 
+    // CD2 0x82723828: the pickup gate. The player must allow it, its character must be off the ground, the
+    // controller must not be near the ground, and the character's strength level must reach the threshold.
+    // Descriptive name is ours; the fields and helpers it uses are already modelled.
+    bool cPlayer::IsAllowedToPickUpObject()
+    {
+        if (m_byteDA2 && !RetCharacter()->IsOnGround() && !RetCharacter()->m_pPhantom->IsNearGround())
+        {
+            CHARACTER::cCharacter *pCharacter = RetCharacter();
+            unsigned char nRequiredStrength = g_nRequiredStrengthToPickUp;
+            if (pCharacter->RetStrengthLevel() >= nRequiredStrength)
+                return true;
+        }
+        return false;
+    }
+
+    // CD2 0x827238F8: the targeting interface's focus point. CD2 re-derives the character and its targeting object
+    // for every call, so the source repeats RetCharacter() rather than caching the pointer.
+    Fun_Runtime::Vec3 cPlayer::RetTargetFocusPoint()
+    {
+        if (RetCharacter()->RetTargeting()->vf38())
+        {
+            if (RetCharacter()->RetTargeting()->vf39())
+            {
+                unsigned char nSubTarget = RetCharacter()->RetTargeting()->vf29();
+                return RetCharacter()->RetTargeting()->vf7(nSubTarget);
+            }
+            return Fun_Runtime::Vec3(m_vTargetFocus);
+        }
+        return RetCharacter()->RetTargeting()->vf8();
+    }
+
     // CD2 0x82723C80: cPlayer's slot-124 override copies a script host's position into the caller's vector.
     bool cPlayer::vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut)
     {
@@ -215,6 +261,32 @@ namespace PLAYER
         MainUpdate();
     }
 
+    // CD2 0x82723E80 (primary slot 23): the inherited tick, then the local player's skill-pickup manager. The
+    // 10-iteration empty loop is CD2's own spin; the pickup-manager gate re-reads g_pLocalPlayer after the calls
+    // because those calls may change it.
+    void cPlayer::TickUpdate(float fDeltaTime)
+    {
+        Ext_82360580(this, fDeltaTime);
+        if (g_pLocalPlayer != this)
+            return;
+        ORB::cSkillPickupManager &manager = m_SkillPickupManager;
+        if (g_83097AE6)
+        {
+            Ext_82756918(&manager, fDeltaTime);
+            Ext_82203190(&manager, fDeltaTime);
+            if (manager.m_pPlayer == g_pLocalPlayer)
+                Ext_82756590(&manager);
+        }
+        Ext_82760628();
+        Ext_8275B990();
+        if (this == g_pLocalPlayer)
+        {
+            Ext_82767258();
+            for (unsigned char i = 0; i < 10; ++i)
+                ;
+        }
+    }
+
     // CD2 0x827240B8 (slot 69): the base observer update, then the AI entity's slot-5 update, then the character's
     // bit 0x80.
     void cPlayer::vf69()
@@ -222,6 +294,28 @@ namespace PLAYER
         CHARACTER::cCharacterInterface::vf69();
         m_pAIEntity->vf5();
         RetCharacter()->m_flags2815 |= 0x80;
+    }
+
+    // CD2 0x82724448: the character is in a vehicle (its state-info bit 0x40) while the vehicle pointer is live, so
+    // the camera takes the vehicle's transform. Otherwise a ragdolling character (or one that wants to) reports the
+    // character transform, and a standing one reports its head transform. RuffKing's name; field names from there.
+    void cPlayer::GetBodyMatrix(Fun_Runtime::Mtx *pMatrix)
+    {
+        CHARACTER::cCharacter *pCharacter = RetCharacter();
+        CHARACTER::cActionManagerCharacterStateInfo &state =
+            pCharacter->RetActionManager().RetCharacterStateInfo();
+        if (state.m_flags[1] & 0x40)
+        {
+            *pMatrix = state.RetVehicle()->RetTransform();
+        }
+        else if (pCharacter->IsUsingRagdoll() || pCharacter->m_bWouldLikeRagdoll)
+        {
+            *pMatrix = pCharacter->RetTransform();
+        }
+        else
+        {
+            *pMatrix = pCharacter->m_HeadTransform;
+        }
     }
 
     // CD2 0x82721A98: the player's event-handler override. It ignores the script manager's begin/end-play

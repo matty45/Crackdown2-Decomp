@@ -13,6 +13,7 @@
 #include "Damage/cVehicleDoor.h"
 
 namespace Vehicle { class cVehicle; }
+namespace Fun_Runtime { class cStringc; }
 
 namespace Damage
 {
@@ -20,6 +21,11 @@ namespace Damage
     {
     public:
         virtual void Init(Vehicle::cVehicle *pVehicle);
+        // RuffKing's remaining virtuals, in its declaration order (CD2's manager table uses exactly these slots).
+        virtual void NotifyCreatedPhysics();
+        virtual void NotifyDestroyingPhysics();
+        virtual void TickUpdate();
+        virtual const Fun_Runtime::cStringc &RetPrototypeName();
         // RuffKing's (out of line there); CD2 has no copy: cVehicle::CalcHitMaterial (0x826D1748) tests the address.
         cDamageMorphManager *RetDamageMorphManager() { return &m_DMManager; }
         // RuffKing's name and signature; CD2 0x825FEAC0 scans m_apDoor for the door whose seat ID is nSeatID.

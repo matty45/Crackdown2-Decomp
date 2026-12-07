@@ -40,6 +40,8 @@
 #include "Vehicle/cVehicle.h"
 #include "VFX/cParticleEffectInstance.h"
 #include "VFX/cGlobalLight.h"
+#include "rws/time.h"
+#include "fun_runtime/randgen.h"
 
 namespace Prop
 {
@@ -128,6 +130,26 @@ namespace Prop
         if (RetPropPrototype()->m_bHasPathPhantom)
             return PHYSICS::cDynamicBody::ShouldHaveObjectPathPhantom();
         return false;
+    }
+
+    // CD2 0x8236AB10: removes the prop's HUD registration; OnSpawnedAsFragment calls it when m_bRegisteredWithHUD.
+    void Ext_8236AB10(cGameBase *pObject);
+
+    void cProp::OnSpawnedAsFragment(cGameBase *pParent)
+    {
+        Breakoff(true);
+        SetExplosive(false);
+        m_bHudExplosive = false;
+        m_bHudDestructible = false;
+        m_bMissionCritical = false;
+        if (m_bRegisteredObjectType)
+        {
+            m_bRegisteredObjectType = false;
+            RemoveObjectTypeRegistration(10, this);
+        }
+        if (m_bRegisteredWithHUD)
+            Ext_8236AB10(this);
+        m_pTargetFrame = cFrame();
     }
 
     void cProp::Breakoff(bool bForce)
@@ -273,6 +295,11 @@ namespace Prop
         }
     }
 
+    bool cProp::CanExplode()
+    {
+        return m_pExplosive && m_pExplosive->IsLive();
+    }
+
     void tAttachedEffect::Release()
     {
         if (m_pInstance)
@@ -290,6 +317,53 @@ namespace Prop
     {
         m_pAttachedEffect = 0;
         CalcRandRespawnTime();
+    }
+
+    void tAttachedVFXPoint::CalcRandRespawnTime()
+    {
+        static Fun_Runtime::cRandGen rand;
+        cProp::cPropPrototype *proto = m_pProp->RetPropPrototype();
+        cProp::cPropPrototype::tAttachedVFXData *data = &proto->m_AttachedVFXData[m_nIndex];
+        if (data->m_bRandSpawn)
+        {
+            float r = (float)rand.Rand();
+            float f = r * (data->m_fRandRespawnTimeMax - data->m_fRandRespawnTimeMin) * 0.000030518509f
+                + data->m_fRandRespawnTimeMin;
+            m_nRespawnTime = RWS::Time::RetGameTime() - (unsigned int)(f * -1000.0f);
+        }
+    }
+
+    void tAttachedVFXPoint::CalcRandLifetime()
+    {
+        static Fun_Runtime::cRandGen rand;
+        cProp::cPropPrototype *proto = m_pProp->RetPropPrototype();
+        cProp::cPropPrototype::tAttachedVFXData *data = &proto->m_AttachedVFXData[m_nIndex];
+        if (data->m_bRandSpawn)
+        {
+            float r = (float)rand.Rand();
+            float f = r * (data->m_fRandLifetimeMax - data->m_fRandLifetimeMin) * 0.000030518509f
+                + data->m_fRandLifetimeMin;
+            m_nExpireTime = RWS::Time::RetGameTime() - (unsigned int)(f * -1000.0f);
+        }
+    }
+
+    void tAttachedVFXPoint::Update()
+    {
+        cProp::cPropPrototype::tAttachedVFXData &data = m_pProp->RetPropPrototype()->m_AttachedVFXData[m_nIndex];
+        if (data.m_nAttachedVFXId == -1)
+            return;
+        unsigned int nGameTime = RWS::Time::RetGameTime();
+        if (m_nRespawnTime < nGameTime)
+        {
+            if (!m_pAttachedEffect)
+            {
+                if (data.m_fRandLifetimeMax > 0.0f)
+                    CalcRandLifetime();
+            }
+            AttachVFX();
+        }
+        if (nGameTime > m_nExpireTime)
+            m_pProp->UnAttachEffect(this);
     }
 
     float cProp::vf132()
@@ -334,6 +408,26 @@ namespace Prop
                 else
                     m_aVFXPointHandle[i].AttachVFX();
             }
+        }
+    }
+
+    void cProp::ReleaseAttachedVFX(bool bReleaseNonCullable)
+    {
+        for (int i = 0; i < 6; ++i)
+            m_vAttachedEffects[i].Release();
+        if (m_pBreakOffVFX)
+        {
+            m_pBreakOffVFX->StopEmitters();
+            m_pBreakOffVFX->SetAsOrphan();
+            m_pBreakOffVFX->Release();
+            m_pBreakOffVFX = 0;
+        }
+        if (m_pDestroyedVFX)
+        {
+            m_pDestroyedVFX->StopEmitters();
+            m_pDestroyedVFX->SetAsOrphan();
+            m_pDestroyedVFX->Release();
+            m_pDestroyedVFX = 0;
         }
     }
 

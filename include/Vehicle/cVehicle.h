@@ -60,8 +60,31 @@ namespace Vehicle
     void Ext_82815260(int nObjectID, int nA, int nB, unsigned char nNodeID, int nC, int nD);
     // CD2 0x822F0668: the network-mode predicate vf430 tests; unscaffolded, address name ours.
     bool Ext_822F0668();
+    // CD2 0x82296A48: the shared component-frame setup every class's slot-14 body calls (cDynamicBody's
+    // slot 14 at 0x82685850 is a one-line call to it); unscaffolded, address name ours.
+    void Ext_82296A48(cGameBase *pObject, GameRenderer::cLODClump *pClump);
+    // CD2 0x8264EC40: the bounded formatted-string helper FindFirePoints uses. Address name ours.
+    int Ext_8264EC40(char *pcBuffer, unsigned int nSize, const char *pcFormat, ...);
+    // CD2 0x82BD1588: Havok helper linking a rigid body to a collision listener; cTransformingCar::vf16 calls it.
+    void Ext_82BD1588(hkRigidBody *pBody, Damage::cCollisionDamageListener *pListener);
+
+    // CD2's per-type object-registry table begins at 0x83801580: the vehicle registry is its word at +0xC (CD2 loads
+    // it as `addi base, ...; lwz 0xC(base)`), so the table is modelled as an array of registry pointers. Its by-id hash
+    // lookup is 0x82821108. Address-derived names, ours; RetObjectFromID (0x826DD928) is this file's accessor.
+    extern void *g_83801580[];
+    void *Ext_82821108(void *pRegistry, unsigned int nUniqueID);
+    void *RetObjectFromID(unsigned int nUniqueID);
 
     extern float g_8373BB18;
+
+    // CD2 0x8377AC80: the four {health threshold, effect id} entries SetupInitiallyDamaged scans (UpdateVFXDamage
+    // reads the same table). Unscaffolded global; the address-derived name and the entry layout are ours.
+    struct tVehicleDamageThreshold
+    {
+        float m_fHealth;
+        int m_nEffectId;
+    };
+    extern tVehicleDamageThreshold g_8377AC80[4];
 
     // RuffKing's vehicle kinds (its PDB values); cLandVehicle's FullySubmergedEvent (0x826C30B0) keeps the engine of
     // eVT_SUV running.
@@ -164,6 +187,10 @@ namespace Vehicle
         virtual const char *RetClassName() const;
         // CD2 0x826D2AB8: detach an instance from the ten-record attached-VFX list and release it. Name ours.
         void ReleaseAttachedVFXInstance(VFX::cParticleEffectInstance **ppInstance);
+        // CD2 0x826D2FE8: find the record holding ppInstance, set its value and flags, and optionally release it.
+        // CD2's body never reads the third argument (it arrives in r5); its twelve callers pass a per-call value there,
+        // so it is left unnamed. The descriptive name is ours.
+        void SetAttachedVFXInstance(VFX::cParticleEffectInstance **ppInstance, float fValue, bool, bool bRelease);
         // CD2 spawning initializer 0x82FE9A28 names placement factory 0x826cc770.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         // CD2 0x826CC860 creates the named runtime descriptor.
@@ -240,7 +267,11 @@ namespace Vehicle
         virtual void OnDetachSatchelCharge(Equip::cCWSatchelCharge *);
 
         // Primary slots 314..441: cVehicle's own virtuals (see above).
-        virtual void UpdateNetworkInterpolation(float dT); virtual void UpdateCollisionLayer(); virtual void vf316(); virtual void vf317(); virtual void vf318(); virtual void vf319();
+        virtual void UpdateNetworkInterpolation(float dT); virtual void UpdateCollisionLayer(); virtual void vf316();
+        // RuffKing's SetupInitiallyDamaged(float) is a virtual override (its table offset 1128); CD2's slot-317 body
+        // takes the fraction in f1 and scans the four damage thresholds.
+        virtual void SetupInitiallyDamaged(float fDamagedFraction);
+        virtual void vf318(); virtual void vf319();
         virtual void vf320(); virtual void vf321(); virtual bool vf322(); virtual void vf323(); virtual void vf324(); virtual void vf325();
         virtual bool IsReversing(); virtual bool IsHandbrakeOn();
         // 328..338: cTransforming declares these too (its slots 5..14); cTransformingCar's and cTransformingTruck's
@@ -322,6 +353,7 @@ private:
         Fun_Runtime::cSafeDeletablePointer<cGameBase> m_pExplosionInstigator;           // 0x10E0
         Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacterInterface> m_pExplosionAttacker;  // 0x10F0
         unsigned char m_unmodelled1100[0x1108 - 0x1100];
+    protected:
         Damage::cCollisionDamageListener m_ColDamageListener;                           // 0x1108
     protected:
         // RuffKing's name; cLandVehicle's IsFunctionallyDamaged (0x826C25D8) tests it between the engine state and the
@@ -366,8 +398,13 @@ private:
         // Not in RuffKing; CD2's RetName override (0x826CE500, cScriptHost slot 4) returns its c_str(). Name ours.
         Fun_Runtime::cStringc m_strName;                // 0x15C4
         unsigned char m_unmodelled15E0[0x15E6 - 0x15E0];
-        unsigned short m_nSystemGroup;
-        unsigned char m_unmodelled15E8[0x15F7 - 0x15E8];
+        unsigned short m_nSystemGroup;                  // 0x15E6
+        // RuffKing's m_fInitialDamageFraction (its 0x1608); CD2's constructor stores 0.0 here, Init clears the flag
+        // after it, and SetupInitiallyDamaged stores its argument and sets the flag before breaking the engine.
+        float m_fInitialDamageFraction;                 // 0x15E8
+        unsigned char m_unmodelled15EC[0x15F5 - 0x15EC];
+        bool m_bInitiallyBroken;                        // 0x15F5
+        unsigned char m_unmodelled15F6[0x15F7 - 0x15F6];
         bool m_bIsBeingHiJackedByAI;                    // 0x15F7
         unsigned char m_unmodelled15F8[0x15F9 - 0x15F8];
         // RuffKing's name; IsSeatDoorLocked returns it whatever the seat (inlined by CD2's IsOkToInteract).
@@ -532,6 +569,9 @@ private:
         void AddVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount, char nType); // CD2 0x826DDE40
         void TurnOnVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount, eVehicleLightType eType);
         void TurnOffVehicleLights(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount);
+        // Burn's name; CD2 0x826DE038. The transforming car's and truck's UpdateLightVFX (0x826AF600,
+        // 0x826B4578) call it for their two light sets and the tail, reverse and brake sets.
+        void UpdateVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount);
         // RuffKing's cHelicopter helper; CD2 0x826BB670 holds one copy that cHelicopter's and cAgencySquadChopper's
         // TurnOnLights both call with their own `this`, so it takes no marker array and lives on cVehicle here.
         void TurnOnVehicleLights(VFX::cGlobalLight **paLight, unsigned char nCount, eVehicleLightType eType);
@@ -570,6 +610,8 @@ private:
             CD2_OFFSET(cVehicle, m_aFirePointFrames, 0x1144)
             CD2_OFFSET(cVehicle, m_fEngineHazeTimer, 0x115C)
             CD2_OFFSET(cVehicle, m_nSystemGroup, 0x15E6)
+            CD2_OFFSET(cVehicle, m_fInitialDamageFraction, 0x15E8)
+            CD2_OFFSET(cVehicle, m_bInitiallyBroken, 0x15F5)
             CD2_OFFSET(cVehicle, m_fNetSquadTimer, 0x1608)
             CD2_OFFSET(cVehicle, m_nNetSquadState, 0x160C)
             CD2_OFFSET(cVehicle, m_bNetSquadActive, 0x1610)

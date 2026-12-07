@@ -5,6 +5,9 @@
 #include "rws/attributes.h"
 #include "fun_runtime/oldvec3.h"
 #include "fun_runtime/safedeletablepointer.h"
+#include "fun_runtime/vectorip.h"
+#include "Havok/hkPhantom.h"
+#include "PHYSICS/cPhysicsUniverse.h"
 #include "PHYSICS/cNetDynamicBody.h"
 #include "PHYSICS/cBody.h"
 #include "VFX/cParticleEffectInstance.h"
@@ -14,6 +17,8 @@
 #define UNKNOWN_CSUCKNBLOWGUN_H
 
 #include "fun_runtime/class.h"
+
+namespace CHARACTER { class cCharacter; }
 
 namespace unknown
 {
@@ -33,6 +38,12 @@ namespace unknown
         virtual float RetAttackDuration() const;
         // CD2 slot 18 (0x82635B58): cCWWeapon::Init, then the infinite-ammo fallback when it fails.
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        // CD2 slot 6 (0x82635BC0): cCWWeapon::Term, clears the target slots and releases the attack effects.
+        virtual Fun_Runtime::RetVal Term();
+        // CD2 0x82639528: clears all 32 target slots; when told to, also releases each slot's effect. Name ours.
+        void ClearTargets(bool bReleaseEffects);
+        // CD2 0x82636588: assigns the tracked body (and its owner character) or clears it. Name ours.
+        void SetTarget(PHYSICS::cBody *pBody, CHARACTER::cCharacter *pOwner);
         // CD2 slot 378 (0x82638810): arms the attack state while the weapon is idle in range.
         virtual bool BeginAttack();
         // Name ours; CD2 helper 0x82638230 that BeginAttack calls with the attack-mode value.
@@ -50,9 +61,15 @@ namespace unknown
         // CD2 0x82638860: per-state target update, then the pulse subobject's Update. Name ours.
         void UpdateAttackStateEffects();
         // CD2 0x82638D80 / 0x82639020 / 0x82638EA0: per-state helpers the update calls. Names are ours.
-        void UpdateTargetState(PHYSICS::cBody *pBody, VFX::cParticleEffectInstance **pEffect);
+        bool UpdateTargetState(PHYSICS::cBody *pBody, VFX::cParticleEffectInstance **pEffect);
         void UpdatePulseAim();
         void UpdatePulseTarget();
+        // CD2 0x82638A00: applies a pulse position to the tracked effect. Name ours.
+        bool UpdateTargetEffect(const Fun_Runtime::Vec3 &position, VFX::cParticleEffectInstance **pEffect);
+        // CD2 0x82638BD8: the body's pulse-target position. Name ours.
+        Fun_Runtime::Vec3 RetPulseTargetPosition(PHYSICS::cBody *pBody);
+        // CD2 0x82639180: feeds a pulse position to the pulse subobject. Name ours.
+        void UpdatePulseTargetPosition(const Fun_Runtime::Vec3 &position);
         // CD2 0x82639400: clears one target slot - its body pointer and its particle effect. Name ours.
         void RemoveTarget(int index);
         // CD2 0x82635A00: returns the tracked net body's replicated object ID, or zero. Name ours.
@@ -91,11 +108,18 @@ namespace unknown
                 CD2_OFFSET(cTargetSlot, m_pEffect, 0x00)
                 CD2_OFFSET(cTargetSlot, m_Target, 0x04))
         };
-        unsigned char m_unmodelledAA0[0xB50 - 0xAA0];
+        // CD2 0x82638288 (state 1) removes the phantom from the primary world and releases it. Names ours.
+        hkPhantom *m_pPhantom; // 0xAA0
+        // CD2's constructor (0x82635628) initializes this 32-pointer inline container with last_ = data_ (0xAC0);
+        // 0x82638288 clears it. Name ours.
+        Fun_Runtime::cVectorip<PHYSICS::cBody *, 32> m_TargetBodies; // 0xAB0
+        unsigned char m_unmodelledB40[0xB50 - 0xB40];
         cTargetSlot m_aTargets[32]; // 0xB50
         // CD2 0x82635BC0/0x826383C0 release these four attack effects, highest offset first.
         VFX::cParticleEffectInstance *m_apAttackEffects[4]; // 0xDD0 (name ours)
-        unsigned char m_unmodelledDE0[0xDF0 - 0xDE0];
+        // CD2 0x82638D80 selects the pulse-target route from this mode (0 or 1). Name ours.
+        int m_nTargetUpdateMode; // 0xDE0
+        unsigned char m_unmodelledDE4[0xDF0 - 0xDE4];
 
         CD2_LAYOUT_CHECKS(cSucknBlowGun,
             CD2_OFFSET(cSucknBlowGun, m_nAttackState, 0xA10)
@@ -104,6 +128,7 @@ namespace unknown
             CD2_OFFSET(cSucknBlowGun, m_pTarget, 0xA90)
             CD2_OFFSET(cSucknBlowGun, m_aTargets, 0xB50)
             CD2_OFFSET(cSucknBlowGun, m_apAttackEffects, 0xDD0)
+            CD2_OFFSET(cSucknBlowGun, m_nTargetUpdateMode, 0xDE0)
             CD2_SIZE(cSucknBlowGun, 0xDF0))
     };
 }

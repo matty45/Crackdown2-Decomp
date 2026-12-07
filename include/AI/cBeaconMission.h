@@ -13,6 +13,7 @@
 #include <list>
 
 namespace Prop { class cProp; }
+namespace unknown { class cLaunchPadLocation; }
 
 namespace AI
 {
@@ -113,6 +114,8 @@ namespace AI
         // RuffKing's names; CD2 0x82467D80 and 0x823BD500 (Load calls both).
         void SetBeaconZones(int numDaysPassed);
         void LinkToTrafficZones();
+        // RuffKing's name; CD2 0x82468210 switches every jump-pad location's pad on or off.
+        void TickJumpPadActivation();
         // CD2 0x824675D8: loops the containment zones and tests each one's IsWithin.
         bool IsPosInMissionZone(Fun_Runtime::Vec3 vTestPos);
     protected:
@@ -152,10 +155,20 @@ namespace AI
         int m_nPhase3SpecialCaseExtraDay;                               // 0x1B44
         bool m_validLoadedData;                                         // 0x1B48
         bool m_zonesInitialised;                                        // 0x1B49
-        unsigned char m_unmodelled1B4A[0x1B94 - 0x1B4A];
+        // RuffKing's m_nDaysToReset and m_vAffectedZones; CD2's SetBeaconZones (0x82467D80) reads 0x1B4C for the
+        // second density argument and walks the GUID vector at 0x1B54..0x1B58.
+        int m_nDaysToReset;                                             // 0x1B4C
+        Fun_Runtime::cVector<RWS::RWSGUID> m_vAffectedZones;            // 0x1B50
+        unsigned char m_unmodelled1B60[0x1B94 - 0x1B60];
         // RuffKing's m_vBreachHoles (0x1B44 there, +0x50 as the fields above); ReplicateFields (0x824648D0) walks it.
         vBreachHole m_vBreachHoles;                                     // 0x1B94
-        unsigned char m_unmodelled1BA0[0x1CDC - 0x1BA0];
+        // RuffKing's m_vJumpPads and m_bJumpPadsActive (0x1B50/0x1B5C there); CD2's TickJumpPadActivation
+        // (0x82468210) walks the list at 0x1BA0 and toggles the flag at 0x1BAC.
+        typedef std::list<unknown::cLaunchPadLocation *, Fun_Runtime::cAllocator<unknown::cLaunchPadLocation *> > tJumpPadList;
+        tJumpPadList m_vJumpPads;                                       // 0x1BA0
+        bool m_bJumpPadsActive;                                         // 0x1BAC
+        bool m_bIsInside;                                               // 0x1BAD
+        unsigned char m_unmodelled1BAE[0x1CDC - 0x1BAE];
         // RuffKing's m_bLocalPlayerInMissionArea; IsLocalPlayerNearby (0x82467BC0) reads it at CD2's 0x1CDC.
         bool m_bLocalPlayerInMissionArea;                               // 0x1CDC
         unsigned char m_unmodelled1CDD[0x224C - 0x1CDD];
@@ -169,6 +182,8 @@ namespace AI
             CD2_OFFSET(cBeaconMission, m_apShieldPanelSpawnPoints, 0x3EC)
             CD2_OFFSET(cBeaconMission, m_nMissionStateSharedStartTime, 0xB18)
             CD2_OFFSET(cBeaconMission, m_bNeedsStateStartTimeUpdate, 0xB1C)
+            CD2_OFFSET(cBeaconMission, m_nDaysToReset, 0x1B4C)
+            CD2_OFFSET(cBeaconMission, m_vAffectedZones, 0x1B50)
             CD2_OFFSET(cBeaconMission, m_vBreachHoles, 0x1B94)
             CD2_OFFSET(cBeaconMission, m_pActivationZone, 0x1B30)
             CD2_OFFSET(cBeaconMission, m_nNumDaysPassed, 0x1B3C)

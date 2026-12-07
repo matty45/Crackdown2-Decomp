@@ -17,6 +17,7 @@
 #include "CHARACTER/cCharacter.h"
 #include "gom/game_base.h"
 #include "AI/cMissionCriticalPropSpawnPoint.h"
+#include "unknown/cLaunchPadLocation.h"
 #include "Network/SNetGlobalData.h"
 #include "fun_runtime/maths.h"
 
@@ -285,6 +286,38 @@ namespace AI
                 return true;
         }
         return false;
+    }
+
+    void cBeaconMission::TickJumpPadActivation()
+    {
+        if (PLAYER::cPlayer::g_pLocalPlayer)
+        {
+            // CD2 materialises the final term as a bool value (cntlzw/extrwi); the ternary reproduces that,
+            // where the plain `||` chain compiles the compare as a branch instead.
+            bool bMissionStateActive = (m_eGlobalMissionState == eGMS_Uncompletable
+                || m_eGlobalMissionState == eGMS_Complete) ? true : m_eMissionState == eBMS_Blocked;
+            if (bMissionStateActive)
+            {
+                if (IsLocalPlayerNearby())
+                {
+                    if (!m_bJumpPadsActive)
+                    {
+                        tJumpPadList::iterator end = m_vJumpPads.end();
+                        for (tJumpPadList::iterator it = m_vJumpPads.begin(); it != end; ++it)
+                            (*it)->RetLaunchPad()->Activate();
+                        m_bJumpPadsActive = true;
+                    }
+                    return;
+                }
+            }
+        }
+        if (m_bJumpPadsActive)
+        {
+            tJumpPadList::iterator end = m_vJumpPads.end();
+            for (tJumpPadList::iterator it = m_vJumpPads.begin(); it != end; ++it)
+                (*it)->RetLaunchPad()->Deactivate();
+            m_bJumpPadsActive = false;
+        }
     }
 
     void cBeaconMission::ResetMission()

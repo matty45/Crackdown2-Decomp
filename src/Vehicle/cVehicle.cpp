@@ -38,6 +38,14 @@
 #include "VFX/cParticleEffectInstance.h"
 #include <new>
 
+// CD2 0x82456188 (narrow basic_string(const char *)) and 0x82438A70 (its three-argument assign) are the shared
+// out-of-line instantiations; declaring them external keeps CreateDynamicObstacle's calls out of line.
+extern template std::basic_string<char, std::char_traits<char>, Fun_Runtime::cAllocator<char> >::basic_string(
+    const char *);
+extern template std::basic_string<char, std::char_traits<char>, Fun_Runtime::cAllocator<char> > &
+    std::basic_string<char, std::char_traits<char>, Fun_Runtime::cAllocator<char> >::assign(
+        const std::basic_string<char, std::char_traits<char>, Fun_Runtime::cAllocator<char> > &, size_t, size_t);
+
 namespace AI
 {
     const Fun_Runtime::cScriptTypeRegistration *cVehiclePickedUpEvent::RetScriptTypeRegistration() const
@@ -129,6 +137,23 @@ namespace Vehicle
         UnRegisterMsg(m_Msg_Vehicle_Controls);
     }
 
+    // CD2 0x826CE338 (slot 317, RuffKing's SetupInitiallyDamaged): health from the damaged fraction, then every
+    // threshold the health is at or below breaks the engine and blows the vehicle up.
+    void cVehicle::SetupInitiallyDamaged(float fDamagedFraction)
+    {
+        SetHealth((1.0f - fDamagedFraction) * m_fFullHealthMultiplier * m_fFullHealth);
+        m_fInitialDamageFraction = fDamagedFraction;
+        for (int i = 3; i >= 0; i--)
+        {
+            if (m_fHealth <= g_8377AC80[i].m_fHealth)
+            {
+                m_bInitiallyBroken = true;
+                SetEngineState(eENG_BROKEN);
+                SetVehicleBlownUp(true, 0, 0, 0, true);
+            }
+        }
+    }
+
     void cVehicle::HandleEvents(RWS::CMsg &pMsg)
     {
         if (pMsg.Id == m_Msg_Vehicle_Controls)
@@ -138,6 +163,16 @@ namespace Vehicle
     const char *cVehicle::RetName() const
     {
         return m_strName.c_str();
+    }
+
+    // CD2 0x826CE520 (cDynamicObstacleOwner slot 0, so `this` is that +0x7A4 subobject): make the obstacle, size it
+    // from the owning vehicle, and copy the obstacle's Kynapse name into the vehicle's name.
+    void cVehicle::CreateDynamicObstacle()
+    {
+        cDynamicObstacleOwner::CreateDynamicObstacle();
+        m_pDynamicObstacle->SetDimensions(this);
+        Fun_Runtime::cStringc str(m_pDynamicObstacle->m_pcName);
+        m_strName.assign(str, 0, -1);
     }
 
     unsigned char cVehicle::GetDynamicObstacleInput()
@@ -207,6 +242,19 @@ namespace Vehicle
     float cVehicle::RetFireRadius() const
     {
         return 1.5f;
+    }
+
+    // CD2 0x826D1DB0 (RuffKing's FindFirePoints; CD2 slot 14): set the clump's component frame, then resolve the
+    // two "FIREPOINT_%d" frames into m_aFirePointFrames.
+    void cVehicle::Slot14()
+    {
+        Ext_82296A48(this, m_pClump);
+        for (int i = 0; i < 2; i++)
+        {
+            char acName[0x20];
+            Ext_8264EC40(acName, 0x20, "FIREPOINT_%d", i);
+            m_aFirePointFrames[i] = FindPartialNamedFrame(acName, m_pClump);
+        }
     }
 
     void cVehicle::StartEngine()
@@ -296,6 +344,29 @@ namespace Vehicle
         else
         {
             UpdateVFXDamage();
+        }
+    }
+
+    // CD2 0x826D2FE8. Search the ten attached-VFX records for ppInstance's record, set its value/flag there, then
+    // optionally release it and clear the caller's pointer.
+    void cVehicle::SetAttachedVFXInstance(VFX::cParticleEffectInstance **ppInstance, float fValue, bool, bool bRelease)
+    {
+        if (*ppInstance)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                if (*ppInstance == m_aAttachedVFX[i].m_pInstance)
+                {
+                    m_aAttachedVFX[i].m_fValue = fValue;
+                    m_aAttachedVFX[i].m_nFlags = (m_aAttachedVFX[i].m_nFlags & ~0x20) | 0x40 | (bRelease << 5);
+                    break;
+                }
+            }
+            if (bRelease)
+            {
+                (*ppInstance)->Release();
+                *ppInstance = 0;
+            }
         }
     }
 
@@ -628,6 +699,20 @@ namespace Vehicle
     {
         if (m_VehicleAudio.IsRegistered())
             m_VehicleAudio.PostWaterExitEvent(fImpulseValue);
+    }
+
+    // CD2 0x826DD928: registry accessor shared by several classes; the descriptive name is ours. The explicit null
+    // branch after the call is CD2's own (it returns the lookup's pointer only when non-null).
+    void *RetObjectFromID(unsigned int nUniqueID)
+    {
+        if (nUniqueID == 0xFFFFFFFF)
+            return 0;
+        void *pObject = 0;
+        if (g_83801580[3])
+            pObject = (void *)Ext_82821108(g_83801580[3], nUniqueID);
+        if (pObject)
+            return pObject;
+        return 0;
     }
 
     void cVehicle::vf430()

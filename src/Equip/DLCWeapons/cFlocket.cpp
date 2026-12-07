@@ -26,13 +26,6 @@ namespace VFX
 }
 
 namespace Equip { class cRegClassC; }
-namespace Net
-{
-    // Replication packet builder/reader (sub_8282B698 / B588 / C160 / C0D0); names are ours.
-    class cFieldWriter;
-    cFieldWriter *BeginVec3(int id, int bits, __vector4 v);
-    cFieldWriter *AddFloat(cFieldWriter *w, int id, int flags, float f);
-}
 
 namespace Equip
 {
@@ -151,9 +144,10 @@ namespace Equip
     void cFlocket::ReplicateInitialFields()
     {
         cHWProjectile::ReplicateInitialFields();
-        Net::cFieldWriter *w = Net::BeginVec3(24, 96, Fun_Runtime::Vec3(m_vMovementHint).v);
-        w = Net::AddFloat(w, 25, 1, m_fVertAcc);
-        Net::AddFloat(w, 26, 1, m_fHorizAcc);
+        _Allocate16BitVector3(Fun_Runtime::Vec3(m_vMovementHint).v, 24, (sReplicatedField::etReplicatedFieldState)(
+            sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
+        _AllocateFloat(m_fVertAcc, 25, sReplicatedField::Normal);
+        _AllocateFloat(m_fHorizAcc, 26, sReplicatedField::Normal);
     }
 
     void cFlocket::ReplicateFields()

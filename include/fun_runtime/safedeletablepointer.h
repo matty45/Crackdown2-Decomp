@@ -57,6 +57,12 @@ namespace Fun_Runtime
             return static_cast<T *>(m_pPtr);
         }
 
+        // RuffKing's specialization declares operator-> alongside the conversion (csafedeletablepointer.h).
+        T *operator->() const
+        {
+            return static_cast<T *>(m_pPtr);
+        }
+
         // Pointer comparisons are declared in Burn's cSafeDeletablePointer specializations.
         // Comparing in the stored base type also lets a null test avoid a derived-pointer adjustment.
         bool operator==(T *pointer) { return m_pPtr == pointer; }

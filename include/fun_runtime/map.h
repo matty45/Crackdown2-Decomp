@@ -16,5 +16,10 @@ namespace Fun_Runtime
         // CD2 keeps map construction out of line in the profile's array initializer.
         cMap();
     };
+
+    template <class Key, class T, class Compare, class Allocator>
+    cMap<Key, T, Compare, Allocator>::cMap() : MyBase()
+    {
+    }
 }
 #endif

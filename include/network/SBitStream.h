@@ -12,6 +12,11 @@ struct SBitStream
     unsigned int m_TotalBits;                           // 0x8
     unsigned int m_BitStreamWriteSize;                  // 0xC
 
+    // Reference name (NetBitstreamCD2.h, where it returns a __vector4). CD2 0x82818A58 returns its result through a
+    // hidden pointer (cReplicatedClass::ReplicateGlobalPosition, 0x8282C328, passes a stack slot in r3), so a class: the
+    // Vec3.
+    Fun_Runtime::Vec3 ReadGlobalPosition();
+
     void WriteUInt32(unsigned int val)
     {
         unsigned int nBit = m_BitOffset & 31;

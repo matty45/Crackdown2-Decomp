@@ -22,6 +22,21 @@ namespace VFX
         // CD2 0x827A55D0 / 0x827A55E0: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
+        // CD2 0x827A7280: virtual slot 1 of the table at 0x820099E0. Names from RuffKing's header.
+        virtual void HandleAttributes(const RWS::CAttributePacket &attributes);
+        // CD2 0x827A6F38: rebuilds the decal buffers; HandleAttributes calls it after CMD_MaxDecals.
+        void InitBuffers();
+        // RuffKing's attribute command ids (CD2's switch uses 0..4).
+        enum LoadParameterTypes
+        {
+            CMD_MaxDecals = 0,
+            CMD_DecalFadeNear = 1,
+            CMD_DecalFadeFar = 2,
+            CMD_DecalFadeTime = 3,
+            CMD_FalloffPower = 4,
+            SIZE_ATTRIBUTE = 5,
+            LAST_ATTRIBUTE = 0x7FFFFFFF,
+        };
     public:
         // Out of line: CD2 0x827A6678 (MakeNew calls it).
         cProjectedDecal();
@@ -58,6 +73,9 @@ namespace VFX
             CD2_OFFSET(cProjectedDecal, m_Paused, 0x168))
 
     };
+
+    // CD2 0x827A5698: the largest vertical extent among the current decal type's tiling rects.
+    unsigned int GetMaxDecalTileExtent();
 }
 
 #endif // VFX_CPROJECTEDDECAL_H

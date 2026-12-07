@@ -29,6 +29,31 @@ namespace AI
 {
     class cAnimParams;
 
+    // CD2's point-lock query. 0x83800958 holds a pointer to this manager; its +0x78 is the spatial query tree the
+    // two out-of-line helpers search. Names and layout are ours except the address evidence.
+    struct cPointLockQueryManager
+    {
+        unsigned char m_pad00[0x78];
+        void *m_pQueryTree;                    // 0x78
+        // CD2 0x824AE038/0x824AE5C0 pass these words as the point-lock query slot; names are ours.
+        unsigned char m_pad7C[0xE8 - 0x7C];
+        int m_nIdleQuerySlot;                  // 0xE8
+        unsigned char m_padEC[0xF0 - 0xEC];
+        int m_nCirclingQuerySlot;              // 0xF0
+        CD2_LAYOUT_CHECKS(cPointLockQueryManager,
+            CD2_OFFSET(cPointLockQueryManager, m_pQueryTree, 0x78)
+            CD2_OFFSET(cPointLockQueryManager, m_nIdleQuerySlot, 0xE8)
+            CD2_OFFSET(cPointLockQueryManager, m_nCirclingQuerySlot, 0xF0))
+    };
+    extern cPointLockQueryManager *g_83800958;
+    extern float g_830AF730;
+    // CD2 helpers outside the scaffolded files: first cell within fRadiusSq of pPos, then the next cell.
+    Kaim::CEntity **Ext_82C63D38(void *pTree, Fun_Runtime::Vec3 *pPos, float fRadiusSq);
+    Kaim::CEntity **Ext_82C632E8(void *pTree);
+    // CD2 0x823F4CA0: the point test CanLeanOverWall forwards to (still open; the name is ours). Called by character
+    // code with two positions; the script wrapper passes the queried point and the candidate position.
+    bool Ext_823F4CA0(Fun_Runtime::Vec3 const &vPoint, Fun_Runtime::Vec3 const &vCandidate);
+
     class cCharacterEntityIF : public CHARACTER::cCharacterInterface
     {
     public:
@@ -48,8 +73,10 @@ namespace AI
         // RuffKing's member (its +0xF0, after the interface base): the NPC behaviours test their host's target info at
         // +0x4E4 and pass +0x4E0 to the cache's ClearTarget (0x8244D038) and SetTarget (0x8225CE90).
         cAiTargetCache m_TargetCache;           // 0x4E0
-    private:
-        unsigned char m_pad4E8[0x4F8 - 0x4E8];
+    public:
+        // CD2-only field (absent from RuffKing and Burn): the constructor 0x823EF240 installs a safe-pointer
+        // vtable at 0x4E8 and clears its payload at 0x4F4. The name is ours; IsCorpseSuspicious reads it.
+        Fun_Runtime::cSafeDeletablePointer<cCharacterEntityIF> m_pLinkedEntity; // 0x4E8
     protected:
         int m_n4F8;                             // 0x4F8..0x500: written by cAiPlayer's slot 125 (0x823E92B8);
         int m_n4FC;                             // nothing names them
@@ -114,8 +141,17 @@ namespace AI
         // CD2's NPCArmedBehaviour::OnDied (0x824A82C8) reads the host's brain at 0x508 and clears its active agent;
         // the accessor name is ours.
         cCharacterBrain *RetCharacterBrain() { return m_pCharacterBrain; }
+        // RuffKing's accessor; CD2 inlines it (FreakBase's STATE updates read the entity at +0x504 directly).
+        cCharacterEntity *RetAIEntity() { return m_pAIEntity; }
         void *RetRooftopPoint();
         void ClearRooftopPoint(bool bClear);
+        // CD2 script method "IsPointLocked" (0x823F4E80): whether another AI entity owns this point.
+        bool IsPointLocked(Fun_Runtime::OldVec3 vPosition);
+        // CD2 script method "CanLeanOverWall" (0x823EC170): forwards the queried point and the candidate position to
+        // the shared point test at 0x823F4CA0. It does not read the script object, and CD2 keeps its incoming r3, so it
+        // is a static method whose first parameter is the script object. Parameter names are ours.
+        static bool CanLeanOverWall(cCharacterEntityIF *pSelf, Fun_Runtime::Vec3 const &vWallPoint,
+            Fun_Runtime::OldVec3 vPosition);
         // CD2 0x823EC030 forwards to the owning AI entity's cone test.
         bool IsInViewCone(Fun_Runtime::cScriptHost *object);
         unsigned char RetMovementType() const;
@@ -289,6 +325,7 @@ namespace AI
             CD2_OFFSET(cCharacterEntityIF, m_upperbodyAnimationParams, 0x480)
             CD2_OFFSET(cCharacterEntityIF, m_fullbodyAnimationParams, 0x4B0)
             CD2_OFFSET(cCharacterEntityIF, m_TargetCache, 0x4E0)
+            CD2_OFFSET(cCharacterEntityIF, m_pLinkedEntity, 0x4E8)
             CD2_OFFSET(cCharacterEntityIF, m_n4F8, 0x4F8)
             CD2_OFFSET(cCharacterEntityIF, m_pAIEntity, 0x504)
             CD2_OFFSET(cCharacterEntityIF, m_pCharacterBrain, 0x508)

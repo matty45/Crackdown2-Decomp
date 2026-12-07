@@ -37,6 +37,10 @@ namespace Activity
         {
             return m_pCurrentTarget && m_pCurrentTarget->HasSpawnedObject() && m_bPropTargetCompulsory;
         }
+        // Descriptive accessors (ours): CD2's SetTargetFromSquad (0x824AF538) reads the current target at +0xEC.
+        AI::cMissionCriticalPropSpawnPoint *RetCurrentTarget() const { return m_pCurrentTarget; }
+        // Burn's name; CD2 0x824DA6A8 clamps the AI respawn count with the low byte of the word at +0x1C8.
+        unsigned int RetMaxRespawn() const { return m_nMaxNumRespawn; }
 
     protected:
         virtual void HandleAttributes(const RWS::CAttributePacket &attr);
@@ -72,6 +76,7 @@ namespace Activity
             CD2_OFFSET(cSquadSpawnPoint, m_pCurrentTarget, 0xEC)
             CD2_OFFSET(cSquadSpawnPoint, m_vPrototypes, 0x100)
             CD2_OFFSET(cSquadSpawnPoint, m_EventHandler, 0x194)
+            CD2_OFFSET(cSquadSpawnPoint, m_nMaxNumRespawn, 0x1C8)
             CD2_OFFSET(cSquadSpawnPoint, m_bPropTargetCompulsory, 0x1CE)
             CD2_OFFSET(cSquadSpawnPoint, m_bBreakUpOnDeath, 0x1CF))
     };

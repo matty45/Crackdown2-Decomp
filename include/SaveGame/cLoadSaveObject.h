@@ -9,9 +9,11 @@ namespace SaveGame
     class cLoadSaveObject
     {
     public:
-        // RuffKing's interface vtable contains Load and Save only; no virtual destructor.
-        virtual void Load(cLoadStream *pStream) {}
-        virtual void Save(cSaveStream *pStream) {}
+        // RuffKing's interface vtable contains Load and Save only; no virtual destructor. Both are pure: CD2's own table
+        // 0x820FF0CC, which the constructors of cUIControl (0x82897EC0), cWeatherSystem and cAgencyGarage store before
+        // their own, holds _purecall (0x82F17DF0) in both slots.
+        virtual void Load(cLoadStream *pStream) = 0;
+        virtual void Save(cSaveStream *pStream) = 0;
     };
 }
 #endif

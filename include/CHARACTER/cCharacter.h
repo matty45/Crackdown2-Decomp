@@ -42,6 +42,8 @@ namespace CHARACTER
     public:
         // RuffKing's m_pController: FreakBase::OnHeardSuspiciousSound (0x824ADBF0) passes it to IsEnemy and reads +0xAD.
         cCharacterInterface *m_pController;     // 0x1520
+        // RuffKing's name; CD2 0x82295DC0 returns m_pController when it is a player.
+        PLAYER::cPlayer *RetPlayer() const;
     protected:
         TGT::cTargeting *m_pTargeting;          // 0x1524
     private:
@@ -89,6 +91,10 @@ namespace CHARACTER
         virtual const char *RetClassName() const;
         // Reference override; CD2 primary slot 70 uses 0x825442F8.
         virtual void TermClump();
+        // CD2's cCharacter table 0x821130C8 holds 0x823A0738 in slot 7 and 0x823B4150 in slot 31; both override the
+        // inherited cDynamicBody slots, so declaring them adds no slot.
+        virtual bool EnterPhysicalState();
+        virtual bool EnterRenderableState(eResourcesType);
         // Reference overrides; CD2 primary slots 284/285 use these character-specific implementations.
         virtual void TriggerEnterWater(float fWaterLevel); // 0x825473F0
         virtual void TriggerExitWater(float fWaterLevel); // 0x822E36E0
@@ -144,6 +150,7 @@ namespace CHARACTER
         virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x82543C60
         virtual void UpdateRenderMatrix();                      // 26: 0x82233248
         virtual void Slot30();                                  // 30: 0x82545CA0
+        virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x8226BDE8
         virtual void Slot41();                                  // 41: 0x8239FD98
         virtual void Slot61();                                  // 60: 0x82291510
         virtual bool IsAIEntityOwner(Kaim::CEntity *pEntity);   // 61: 0x82294E88

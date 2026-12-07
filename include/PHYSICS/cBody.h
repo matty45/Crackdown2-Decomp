@@ -15,6 +15,7 @@
 
 class hkShape;
 class hkAabb;
+class hkVector4;
 
 namespace PHYSICS
 {
@@ -75,7 +76,7 @@ namespace PHYSICS
         // hkReferencedObject::removeReference on the shape.
         // CD2's body returns an int (cTransformingCar/cTransformingTruck slot 147, 0x826AB6C0 returns
         // m_anField3C[m_b3606]); the base slot had no recovered signature.
-        virtual int vf147(); virtual void vf148(); virtual void vf149(); virtual void vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
+        virtual int vf147(); virtual void vf148(); virtual void vf149(); virtual bool vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
         // 153/154 are RuffKing's CreateHavokPhysics/DeleteHavokPhysics: cEquipment's (0x82604F98, 0x82604FA0) create
         // the body physics, and delete it only when there is a rigid body, as RuffKing's do; its ResetHavokPhysics
         // (0x82604FB8) calls 154 then 153. Slot 155: CD2 cStaticEnvironment override 0x82808D38 is named
@@ -89,7 +90,7 @@ namespace PHYSICS
         virtual bool NeedsEnvironmentCollision(); virtual hkRigidBody *Ret_pRB(); virtual void vf173(); virtual void GetLocalAABB(hkAabb *) const; virtual void GetWorldAABB(hkAabb *) const; virtual void vf176();
         // Reference names; CD2 0x82683F50 forwards AI world bounds to primary slot 175.
         virtual void GetAIWorldAABB(hkAabb *); virtual void vf178(); virtual void vf179(); virtual void vf180(); virtual void vf181(); virtual void vf182();
-        virtual void vf183(); virtual void vf184(); virtual void vf185(); virtual void vf186(); virtual void vf187(); virtual void vf188();
+        virtual void vf183(); virtual void vf184(); virtual void vf185(); virtual void ForcePosition(hkVector4 &); virtual void vf187(); virtual void vf188();
         // 189/190 are RuffKing's RetSpeed/RetLastSpeed (inline there): CD2's cBody table holds 0x82562A78 and the
         // next function, which return m_fSpeed and m_fLastSpeed; cGrenade::PickUpRequested (0x8261EE50) calls 189 where
         // RuffKing's calls RetSpeed.

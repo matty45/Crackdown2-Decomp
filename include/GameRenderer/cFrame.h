@@ -12,7 +12,9 @@ class cFrame
 {
 public:
     cFrame(GameRenderer::cLODClump *, unsigned char);
-    cFrame();
+    // CD2 inlines the null frame {0, 0xFF}: OnSpawnedAsFragment (0x8272AA20) builds it in a temporary with
+    // stw/stb and copies the pair with ld/std.
+    cFrame() : m_pLODClump(0), m_nIndex(0xFF) {}
 
 private:
     GameRenderer::cLODClump *m_pLODClump;

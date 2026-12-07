@@ -7,6 +7,7 @@
 #define AUDIO_CPICKUPGAMEOBJECT_H
 
 #include "Audio/cGameObject.h"
+#include "fun_runtime/oldvec3.h"
 
 namespace Audio
 {
@@ -15,6 +16,8 @@ namespace Audio
     public:
         virtual ~cPickupGameObject() {}
         virtual eGameObjectType RetType() const;
+        // RuffKing's name. CD2's 0x822C0F08 takes the position as the 12-byte ZeroVec at 0x8383A850.
+        void Update(bool bAudible, const Fun_Runtime::OldVec3 &rPosition, int nType, bool bRenegade, bool bMoving);
 
     private:
         int m_eLoop;    // RuffKing's eLoopingEvent

@@ -25,6 +25,7 @@
 
 namespace VFX
 {
+    cGlobalLightManager::cLightDataMap cGlobalLightManager::m_LightDataMap;
     Fun_Runtime::cVector<cLightData *> cGlobalLightManager::m_vLightData;
     Fun_Runtime::cRandGen cGlobalLightManager::ms_RandGen;
 
@@ -81,6 +82,20 @@ namespace VFX
                 &m_pAfterLightBase, cGlobalLightManager::m_vLightData[m_nType]);
             break;
         }
+    }
+
+    // CD2 0x827FB6B0: releases the old afterlight and builds the new type's one when the type changes.
+    void cGlobalLight::SetType_ReInit(char nType)
+    {
+        if (m_nType == nType)
+            return;
+        const cLightData *pOldData = cGlobalLightManager::m_vLightData[m_nType];
+        cGlobalLightManager *pManager = cGlobalLightManager::ms_pSingleton;
+        pManager->TermAfterLight(&m_pAfterLightBase, pOldData);
+        m_nType = nType;
+        const cLightData *pNewData = cGlobalLightManager::m_vLightData[m_nType];
+        if (!m_pAfterLightBase)
+            InitAfterLight(&m_pAfterLightBase, pNewData, this);
     }
 
     void cGlobalLight::SetColour(unsigned char r, unsigned char g, unsigned char b)
@@ -146,6 +161,25 @@ namespace VFX
     {
         cNonGameBase::HandleAttributes(packet);
     }
+}
+
+namespace Equip
+{
+    // CD2 0x827FBF30: returns the light-type index registered under name, or -1 when the name is unknown.
+    // Plain EXACT; the per-file LTCG model expands std::_Tree::find into this function, where CD2 calls its
+    // out-of-line copy (0x827FFB40), so it is not exact under check --ltcg.
+    char LookupLightID(const char *name)
+    {
+        VFX::cGlobalLightManager::cLightDataMap::const_iterator it =
+            VFX::cGlobalLightManager::m_LightDataMap.find(name);
+        if (it != VFX::cGlobalLightManager::m_LightDataMap.end())
+            return it->second;
+        return -1;
+    }
+}
+
+namespace VFX
+{
 
     void cGlobalLightManager::TermAfterLight(cAfterlightBase **ppAfterLight, const cLightData *pData)
     {
@@ -189,6 +223,17 @@ namespace VFX
             g_GlobalLightPool.Free(*pLight);
             *pLight = 0;
         }
+    }
+
+    // CD2 0x827FC5C0: builds the light's afterlight and appends it to the manager's list.
+    bool cGlobalLight::Init()
+    {
+        const cLightData *pData = cGlobalLightManager::m_vLightData[m_nType];
+        cGlobalLightManager *pManager = cGlobalLightManager::ms_pSingleton;
+        if (!m_pAfterLightBase)
+            InitAfterLight(&m_pAfterLightBase, pData, this);
+        pManager->m_vLights.push_back(this);
+        return true;
     }
 
     // CD2 0x827FC500: frees the light's occlusion slot, releases its afterlight and returns it to the pool.

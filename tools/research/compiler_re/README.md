@@ -99,6 +99,84 @@ an inline decision:
 
 Result: 13,613 of 13,613 in both models, and `verify` gates both.
 
+## CD2 was linked with /OPT:REF: the once-referenced inline bonus (2026-12-06)
+Why 136 fits is now known, and it is a stand-in. Read in IDA on c2.dll and confirmed by lab links:
+- **The bonus.** The tail of the inline test `sub_10B58209` lowers a callee's cost by its reference count (callee
+  +136): with one reference by `-inlocsa1` and, as the call site's count passes 25M/50M/100M, also `-inlocsa2..4`
+  (all four at a function's entry, 1e8); with 1 < refs < a limit by `(cost + k) / refs`. It applies only when
+  `!LTCG || dword_10C3DE74`. That flag is c2's `-optref`, which the linker passes under `/OPT:REF`. Both models link
+  `/OPT:NOREF`, so they never apply it.
+- **CD2 applied it.** All 31 RegisterMethods in CD2 expand an inline script-method factory (`new cXScriptMethod<C, R>`)
+  wherever that instance has one use in the function (155 sites), and call the out-of-line copy wherever it has two or
+  more (74 sites, none with one use). A lab link with `/OPT:REF` and the repository's factory reproduces exactly that
+  split at an effective threshold of 80..86: a 3-use and a 2-use registrar call the factory, a 1-use one expands it.
+  From 88 the 2-use one expands too. With `/OPT:NOREF` no threshold splits them. RegisterMethods must call the factory
+  directly (`m_lMethods.push_back(CreateScriptMethod(name, &C::M))`): through the `RegisterMethod` member template
+  every factory instance has one caller and always gets the bonus.
+- **The threshold.** With `/OPT:REF` the per-file model needs at least 82 (CreateAgent<T> expands
+  `StaticAgentClassID()` at both of its sites) and the factory split needs at most 86. 81..87 is the natural
+  bracket range for CD2's size (104 − 24 = 80, or − 16 = 88), not 136.
+- **What fits better.** A per-file model with `/OPT:REF` at 82 (scratch experiment, not in the tools) makes
+  `??_GPedestrian`, `cTimeOfDay::RemoveTimeOfDayEvent`, `cGlobalLight::FadeIn` and `cVehicle::CreateDynamicObstacle`
+  LTCG exact. All four are open functions that NOREF/136 cannot match. It needed: roots for the functions a model would
+  otherwise drop (c2's `-optref` itself discards unreferenced functions; `/INCLUDE` names must use the
+  `/Dprivate=public` mangling), env.cpp's two functions rooted, and `??1` left out of `virtual_functions()` (vtables
+  hold `??_G`, and a stub reference to `??1` cancels the bonus that expands it into `??_G`).
+- **Why it is not in the tools.** The bonus depends on CD2's reference counts, which a model sees only in part. Any
+  `/INCLUDE` root, native data reference or address taken in `/GL` code cancels the bonus outright (lab), so no escape
+  can stand for "two more callers in other objects". 7..10 matched functions stay different in the per-file model:
+  base destructors and constructors that CD2 references from several objects but still expands
+  (cCrowdZoneDataHolder::MakeNew), `RetrieveAnimProfile`, `LockLOD`, `~cPlayerTriggerBase`, a few `??_G`. Modelling
+  that needs phantom IL callers (generated `/GL` calls with CD2's counts), and the whole-program model has the same gap
+  for every unmodelled file.
+- **Phantom callers tried (2026-12-07, scratch harness, tools untouched).** Per-file model with `/OPT:REF`, every
+  manifest function kept by a generated `/GL` caller under `#pragma inline_depth(0)`; A/B against all 14,873
+  LTCG-matched functions. What it took to get close:
+  - A phantom must *forward its own parameters* (it is an `/INCLUDE` root nothing calls). Passing `*(T *)0` lets c2
+    propagate a null argument into the kept function (Reaper's TryJumpSlash read `0x1681(r0)`).
+  - CD2's reference counts must count tail branches (`b`) as well as `bl`: cDynamicBody's constructor has one `bl` and
+    SpawnFromPrototype's own `b`.
+  - Callees CD2 keeps out of line get phantom calls up to CD2's count; an `/INCLUDE` root instead also stops LTCG
+    dropping the callee's unused parameters, which CD2 did (`_Destroy_range` 0x82828FE0 takes 2 arguments in CD2).
+    Template instances can be called from their undecorated names with explicit template arguments.
+  - Callee symbols pair with CD2 addresses through plain-exact callers' relocations; pairing calls in order in other
+    functions needs a guard (reject a pair whose CD2 address is a manifest function of another name: MakeNew calls
+    the base constructor where CD2 expanded the derived one).
+  - The escape array's "address of every static/free function" cancels the bonus outright (`Audio::SetVoiceVolume`
+    in ApplyVoiceVolume): under `/OPT:REF` only functions whose CD2 address is taken may escape.
+  - Keep-alive phantoms inflate counts; a second link that adds one only for kept functions the first discarded
+    fits better.
+- **Result: no threshold loses nothing.** Best configuration gains ??_GPedestrian, RemoveTimeOfDayEvent and
+  cSucknBlowGun::OnExitAttackState, but ??_GPedestrian needs an effective threshold <= 104 while ~cTimeOfDay (CD2 calls
+  its set's `erase(first, last)`, 0x82776460, one call site, out of line) and ??_GcObjectInstigatorEvent need >= 120,
+  and RetBoxSpinAnimation (CD2's map `find` 0x827FFB40 has `_Lbound` expanded inside, so it is too big to expand
+  into callers; the model's `find` still calls `_Lbound`) and ~cPlayerTriggerBase fail at every threshold. c2 decides
+  bottom-up: what it expanded inside a callee changes that callee's cost, and a per-file model cannot see the other
+  objects' references that drove those inner decisions. Not applied.
+
+## Registered constants are internal const globals laid out by c2 (2026-12-06)
+Lab links (`/GL` objects, env-style object linked last so that it is compiled first), then CD2's code:
+- **The pool.** c2 appends literals to `__pool@_0` until it holds 0x8000 bytes, then starts `__pool@_1`, ...; the
+  chunks are laid out at descending addresses (CD2's `__pool@_0` is the highest, 0x820F8C80). A function's base is its
+  chunk's pool symbol, and a constant at offset 0 is loaded through the high half. One pool serves every object: c2
+  does not start one per object.
+- **Registered globals.** `extern const float` globals that c2 registered (their initializers read first) each get
+  their own `lis`. Internal ones (`static const float`, or a namespace-scope `const float`) are addressed from one
+  another: one base, built from the last one referenced, reaches the others within 32K at positive or negative
+  displacements, and a neighbour beyond 32K gets its own `lis`. Struct members are registered too, but the base is
+  then always the struct, and a member beyond 32K is reached with `lis`/`ori`/`lfsx`, a form CD2 never shows. c2 keeps
+  scalar consts in definition order (int pads reproduce distances exactly) and places arrays after them.
+- **CD2.** Its anchors are exactly such internal consts: below the pool, common values (0.5f at 0x820EAA48, -1.0f at
+  0x820E3404, 2.0f at 0x820E1A28, 0.0f at 0x820F7680, ...), each the base of tens to hundreds of functions all over
+  the program, with neighbours at both signs. Whether a function bases two nearby ones is its own decision (the same
+  pair is based in some functions and loaded separately, around calls, in others; no compile-order cut-off), so the
+  model lays out only the constants CD2 reaches through a base in the modelled functions, at CD2's distances (gaps of
+  32K or more capped just above), and keeps the rest `extern` (`verify_ltcg.direct_constants`, `env_source`). A/B over
+  all 14835 functions in both models: six functions became exact (CellTurret's EnterSubStateInvestigating,
+  cGasCanister::MakeNew, cHunterGathererGameModePrototype's constructor, ApplyGamma, cUIControl's constructor,
+  cChaseBehaviour::EnterDriveFleeing), none changed otherwise. Laying out every registered constant instead regressed
+  script-registration functions whose loads CD2 keeps separate around calls; grouping without distances regressed nine.
+
 ## Kill sets: which registers survive a call (2026-11-29)
 Read in IDA on c2.dll (names now in the XDK's `c2.dll.i64`) and confirmed by lab links:
 - **Recording.** `dop2_EncodeAndRelated` (0x10B751EC) calls `MscRecordInterProcRegInfo` (0x10B792A0) when

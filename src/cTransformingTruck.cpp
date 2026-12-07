@@ -166,6 +166,19 @@ namespace unknown
         }
     }
 
+    void cTransformingTruck::UpdateLightVFX()
+    {
+        cLandVehicle::UpdateLightVFX();
+        if (IsEngineActive() && vf337())
+        {
+            UpdateVehicleLight(m_apLightSetAVFX, m_aLightSetAInfo, 10);
+            UpdateVehicleLight(m_apLightSetBVFX, m_aLightSetBInfo, 6);
+            UpdateVehicleLight(m_apTailLightVFX, m_aTailLightInfo, 4);
+            UpdateVehicleLight(m_apReverseLightVFX, m_aReverseLightInfo, 4);
+            UpdateVehicleLight(m_apBreakLightVFX, m_aBreakLightInfo, 4);
+        }
+    }
+
     bool cTransformingTruck::CreateParts(const char **ppNames, unsigned short nCount)
     {
         return vf348(m_pClump, vf147(), ppNames, nCount);

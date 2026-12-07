@@ -29,9 +29,12 @@
 #include "CHARACTER/cCwTransCharacterWrapper.h"
 #include "fun_runtime/vector.h"
 #include "fun_runtime/vec3.h"
+#include "fun_runtime/mtx.h"
+#include "ORB/cSkillPickupManager.h"
 #include "rws/eventid.h"
 #include "Input/cGameController.h"
 #include "Input/cGameControlManager.h"
+#include "Havok/hkQuaternion.h"
 #include "cd2/layout.h"
 
 namespace unknown
@@ -45,6 +48,14 @@ namespace unknown
 // CD2 0x83823800: the message registered as "iMsgVirtualCameraModeChanged" (string 0x820F0C74); cPlayer's
 // HandleEvents reacts to it. The declaration scope here is ours.
 extern RWS::CEventId iMsgVirtualCameraModeChanged;
+
+// CD2 0x8373BB10: the first of five strength thresholds cleared by CHARACTER::cGenCharProfile's constructor
+// (0x82243D88). 0x82723828 compares a character's strength level with this byte. Name ours (no reference name).
+extern unsigned char g_nRequiredStrengthToPickUp;
+
+// CD2 0x83097AE6: gating byte in cPlayer::TickUpdate (0x82723E80), read just before the skill-pickup updates.
+// Purpose not recovered; the address is the evidence for the declaration.
+extern unsigned char g_83097AE6;
 
 namespace PLAYER
 {
@@ -73,7 +84,13 @@ namespace PLAYER
         // CD2 ForceCharacterH2HContact/HasRecentlyHadH2HContact (0x82720FC0/0x82720FD0);
         // RuffKing names the saved game-tick count m_nH2HContactFrame.
         unsigned int m_nH2HContactFrame;
-        unsigned char m_pad7E8[0x858 - 0x7E8];
+        unsigned char m_pad7E8[0x7EC - 0x7E8];
+        // CD2 0x827247A8 stores its angle here and the matching world-up rotation at 0x810; 0x827229F0 accumulates the
+        // angle. Names are ours (no reference counterpart in RuffKing's differently-laid-out cPlayer).
+        float m_fYaw;             // 0x7EC
+        unsigned char m_pad7F0[0x810 - 0x7F0];
+        hkQuaternion m_qYaw;      // 0x810
+        unsigned char m_pad820[0x858 - 0x820];
         unsigned int m_nAutomaticAIBreakoutFlags; // 0x858
         int m_nCameraMode; // 0x85C; CD2 0x82723CD0 caches the active virtual camera's mode here; name ours
         unsigned char m_pad860[0xD90 - 0x860];
@@ -84,7 +101,10 @@ namespace PLAYER
     private:
         unsigned char m_padD93[0xD99 - 0xD93];
         bool m_byteD99; // 0xD99: a flag (slot 97 returns it as bool)
-        unsigned char m_padD9A[0xDC0 - 0xD9A];
+        unsigned char m_padD9A[0xDA2 - 0xD9A];
+        // CD2 0x82723828 gates its pickup predicate on this byte. Name ours (no reference counterpart).
+        bool m_byteDA2; // 0xDA2
+        unsigned char m_padDA3[0xDC0 - 0xDA3];
     protected:
         char m_strName[255]; // 0xDC0; RuffKing name and size, CD2 RetName address adjusted from cScriptHost
     private:
@@ -110,7 +130,15 @@ namespace PLAYER
         // CD2 0x82724EA8 (script method "RetGatheredNearestObject") indexes this vector; name ours.
         Fun_Runtime::cVector<void *> m_vGatheredObjects; // 0xF34
         bool m_bGatheredObjectsValid; // 0xF44; name ours
-        unsigned char m_padF45[0x1160 - 0xF45];
+        unsigned char m_padF45[0xF4C - 0xF45];
+        // CD2 0x82723E80 calls the skill-pickup manager's update methods on this subobject; its size (0x9C) ends at
+        // 0xFE8, where the class's next state begins.
+        ORB::cSkillPickupManager m_SkillPickupManager; // 0xF4C
+        unsigned char m_padFE8[0xFF0 - 0xFE8];
+        // CD2 0x827238F8 reads three floats here (0xFF0..0xFF8, never 0xFFC) and returns them as a Vec3 through the
+        // OldVec3 conversion, which sets w = 1.0. Name ours.
+        Fun_Runtime::OldVec3 m_vTargetFocus; // 0xFF0
+        unsigned char m_pad1000[0x1160 - 0x1000];
 
     public:
         // CD2 primary slot 18 overrides the character-interface initializer.
@@ -189,7 +217,16 @@ namespace PLAYER
         void UpdateCameraMode();
         // CD2 0x82724EA8: script method "RetGatheredNearestObject" (1-based index).
         void *RetGatheredNearestObject(float fIndex);
+        // CD2 0x827238F8: the focus point the targeting interface reports for this player. RuffKing's name.
+        Fun_Runtime::Vec3 RetTargetFocusPoint();
+        // CD2 0x82723828: the object-interaction pickup gate (grounded, controller near ground, strength level).
+        // Descriptive name ours (RuffKing's same test is inlined in its pick-up code).
+        bool IsAllowedToPickUpObject();
         void SetAITargeting(bool bAITargeting);
+        // CD2 0x82724448: fills the output matrix from the vehicle's transform while the character is in a vehicle,
+        // otherwise from the character's transform when it ragdolls (or would like to), else from its head transform.
+        // RuffKing's name for the reference's same-purpose accessor.
+        void GetBodyMatrix(Fun_Runtime::Mtx *pMatrix);
 
         // Primary-table overrides (table 0x8200C0E0): slots 92, 94, 112 and 113.
         virtual void ForceCharacterH2HContact();
@@ -259,6 +296,8 @@ namespace PLAYER
             CD2_OFFSET(cPlayer, m_bCameraModeDirty, 0x54D)
             CD2_OFFSET(cPlayer, m_cachedPositionState, 0x560)
             CD2_OFFSET(cPlayer, m_nH2HContactFrame, 0x7E4)
+            CD2_OFFSET(cPlayer, m_fYaw, 0x7EC)
+            CD2_OFFSET(cPlayer, m_qYaw, 0x810)
             CD2_OFFSET(cPlayer, m_bIsAIActive, 0xD90)
             CD2_OFFSET(cPlayer, m_bIsAITargeting, 0xD91)
             CD2_OFFSET(cPlayer, m_bAutomaticAIBreakout, 0xD92)
@@ -273,7 +312,9 @@ namespace PLAYER
             CD2_OFFSET(cPlayer, m_fCameraCutRadSq, 0xF10)
             CD2_OFFSET(cPlayer, m_pCamera, 0xF18)
             CD2_OFFSET(cPlayer, m_vGatheredObjects, 0xF34)
-            CD2_OFFSET(cPlayer, m_bGatheredObjectsValid, 0xF44))
+            CD2_OFFSET(cPlayer, m_bGatheredObjectsValid, 0xF44)
+            CD2_OFFSET(cPlayer, m_SkillPickupManager, 0xF4C)
+            CD2_OFFSET(cPlayer, m_vTargetFocus, 0xFF0))
 
     public:
         // CD2 table 0x8200C0E0 differs from cCharacterEntityIF at these inherited slots.

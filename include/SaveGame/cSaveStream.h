@@ -52,6 +52,32 @@ namespace SaveGame
                 m_nChunkSize += 4;
             }
         }
+        // RuffKing's by-value writers (cTODNotification::Save 0x82775730 inlines each: the argument is copied to a
+        // stack slot before Write_Direct).
+        void WriteReal(float value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(&value, sizeof(value));
+                m_nChunkSize += sizeof(value);
+            }
+        }
+        void WriteUInt32(unsigned int value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(&value, sizeof(value));
+                m_nChunkSize += sizeof(value);
+            }
+        }
+        void WriteInt8(char value)
+        {
+            if (m_bValid)
+            {
+                Write_Direct(&value, sizeof(value));
+                m_nChunkSize += sizeof(value);
+            }
+        }
 
     private:
         unsigned int m_nVersion;

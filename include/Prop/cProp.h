@@ -164,6 +164,8 @@ namespace Prop
         // Descriptive name ours; CD2 0x8272BE98 creates the prop's explosive from the prototype level,
         // or returns it to the explosion manager when false.
         void SetExplosive(bool bSet);
+        // RuffKing's name; CD2 0x8272BF48 returns whether the prop holds a live, attached explosive.
+        bool CanExplode();
         // Descriptive name ours: CD2's cAUMission::OnMissionCriticalPropDetached (0x8245E4B0) reads the member directly
         // at +0xA2C; this inline accessor compiles to the same load.
         eMotionType RetMotionType() const { return m_nMotionType; }
@@ -194,18 +196,26 @@ namespace Prop
         unsigned char m_unknownA34[0xA95 - 0xA34];
         // CD2 RetName (0x8272C3E0) returns this+0xA79 through the +0x1C cScriptHost subobject (complete
         // offset 0xA95). RuffKing's cProp has no name field there; the extent is unknown, only the start.
-        // The attached-light array at 0xAD0 (below) bounds it.
-        char m_szName[0xAD0 - 0xA95];
+        // RuffKing's 8-byte m_pTargetFrame follows the name; OnSpawnedAsFragment (0x8272AA20) stores the null frame
+        // {0, 0xFF} to 0xAC8, which bounds the name.
+        char m_szName[0xAC8 - 0xA95];
+        cFrame m_pTargetFrame;                          // 0xAC8 (RuffKing's name and 8-byte type)
         // CD2 vf140 (0x82729F20) and vf326 (0x8272B0D0) iterate five lights here and call SetAlphaPercent/SetMode.
         VFX::cGlobalLight *m_apAttachedLights[5];        // 0xAD0
         // Only null-tested by vf140/vf326, and zeroed by Init (0x827296C0); the pointee is not reached here.
         void *m_pAttachedLightGroup;                    // 0xAE4
-        unsigned char m_unknownAE8[0xAF1 - 0xAE8];
+        unsigned char m_unknownAE8[0xAEF - 0xAE8];
+        // RuffKing's HUD flags and order; OnSpawnedAsFragment (0x8272AA20) clears the first three.
+        bool m_bHudExplosive;                           // 0xAEF
+        bool m_bHudDestructible;                        // 0xAF0
         // Descriptive name ours: CD2's Slot13 (0x82729CA8) sets it when it registers the prop as AI object type 10;
         // LeavePhysicalState (0x8272A370), OnSpawnedAsFragment (0x8272AA20) and vf338 (0x8272B150) clear it before
         // RemoveObjectTypeRegistration(10, this).
         bool m_bRegisteredObjectType;                   // 0xAF1
-        unsigned char m_unknownAF2[0xB00 - 0xAF2];
+        bool m_bMissionCritical;                        // 0xAF2
+        // RuffKing's name; OnSpawnedAsFragment (0x8272AA20) calls Ext_8236AB10 when set.
+        bool m_bRegisteredWithHUD;                      // 0xAF3
+        unsigned char m_unknownAF4[0xB00 - 0xAF4];
         // Reference array, 0x70 bytes below RuffKing's +0xB70 in CD2.
         tAttachedEffect m_vAttachedEffects[6];
         // Reference order; CD2 constructor 0x82337808 initializes these pointer,
@@ -351,9 +361,14 @@ namespace Prop
             CD2_OFFSET(cProp, m_ColDamageListener, 0xA24)
             CD2_OFFSET(cProp, m_nMotionType, 0xA2C)
             CD2_OFFSET(cProp, m_pExplosive, 0xA30)
+            CD2_OFFSET(cProp, m_pTargetFrame, 0xAC8)
             CD2_OFFSET(cProp, m_apAttachedLights, 0xAD0)
             CD2_OFFSET(cProp, m_pAttachedLightGroup, 0xAE4)
+            CD2_OFFSET(cProp, m_bHudExplosive, 0xAEF)
+            CD2_OFFSET(cProp, m_bHudDestructible, 0xAF0)
             CD2_OFFSET(cProp, m_bRegisteredObjectType, 0xAF1)
+            CD2_OFFSET(cProp, m_bMissionCritical, 0xAF2)
+            CD2_OFFSET(cProp, m_bRegisteredWithHUD, 0xAF3)
             CD2_OFFSET(cProp, m_vAttachedEffects, 0xB00)
             CD2_OFFSET(cProp, m_pBreakOffVFX, 0xDA0)
             CD2_OFFSET(cProp, m_pDestroyedVFX, 0xDA4)

@@ -13,6 +13,8 @@
 #include "GameManagement/cGameModeSession.h"
 #include "cd2/layout.h"
 
+namespace CHARACTER { class cCharacter; }
+
 namespace GameManagement
 {
     class cGameMode;
@@ -47,6 +49,8 @@ namespace GameManagement
     public:
         // Reference name; CD2 inlines it into cTagParticipant::RetParticipantColour (0x82854720).
         cGameMode *RetGameMode() const { return m_pGameModeSession ? m_pGameModeSession->m_pGameMode : 0; }
+        // RuffKing's name; CD2 0x821E9848 maps this participant's id to its character.
+        CHARACTER::cCharacter *RetCharacter() const;
 
     protected:
         cGameModeSession *m_pGameModeSession;                   // 0x238

@@ -26,6 +26,8 @@
 #include "rws/classfactory.h"
 #include "PHYSICS/cBody.h"
 #include "PHYSICS/cColData.h"
+#include "Havok/hkRigidBody.h"
+#include "Havok/hkVector4.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 
@@ -136,6 +138,44 @@ namespace PHYSICS
     void cBody::GetAIWorldAABB(hkAabb *bounds)
     {
         GetWorldAABB(bounds);
+    }
+
+    // RuffKing's ForcePositionHK converts the vector to a Vec3 (hkVector4ToVec3) before setting the position; CD2
+    // likewise reads all three components before storing any.
+    void cBody::ForcePosition(hkVector4 &Pos)
+    {
+        if (m_pRigidBody)
+        {
+            m_pRigidBody->setPosition(Pos);
+        }
+        else
+        {
+            m_Transform.SetPos(Fun_Runtime::Vec3(Pos.getQuad().x, Pos.getQuad().y, Pos.getQuad().z));
+        }
+    }
+
+    bool cBody::EnterPhysicalState()
+    {
+        if (m_nNGBFlags & 1)
+            return true;
+        if (cNonGameBase::EnterPhysicalState())
+        {
+            if (vf150())
+            {
+                CreateHavokPhysics();
+                return true;
+            }
+        }
+        m_nNGBFlags |= 1;
+        return false;
+    }
+
+    bool cBody::IsUpsideDown()
+    {
+        Fun_Runtime::OldVec3 up = RetTransform().GetUp();
+        if (up.y < 0.5f)
+            return true;
+        return false;
     }
 
     hkCollidableQualityType cBody::RetCollidableQuality(hkMotion::MotionType motionType)

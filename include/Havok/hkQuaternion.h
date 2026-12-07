@@ -11,6 +11,9 @@ public:
     hkQuaternion() {}
     hkQuaternion(hkReal x, hkReal y, hkReal z, hkReal w) : m_vec(x, y, z, w) {}
 
+    // CD2 0x82BE2008 (Havok library). Declared only: the implementation is linked from the pinned SDK.
+    void setAxisAngle(const hkVector4 &axis, hkReal angle);
+
     hkVector4 m_vec;
 
     CD2_LAYOUT_CHECKS(hkQuaternion,

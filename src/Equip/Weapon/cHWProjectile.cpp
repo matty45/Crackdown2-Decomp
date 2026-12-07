@@ -29,6 +29,7 @@
 #include "Equip/cFlocket.h"
 #include "Equip/cWeaponProjectile.h"
 #include "rws/classfactory.h"
+#include "Prop/cTurretBase.h"
 
 namespace Equip
 {
@@ -85,16 +86,56 @@ namespace Equip
         ReleaseEffect();
     }
 
+    Fun_Runtime::RetVal cHWProjectile::Init(const GOM::cSpawner *pSpawner)
+    {
+        Fun_Runtime::RetVal result = cEquipment::Init(pSpawner);
+        m_nGameImportance = eGI_Critical;
+        ExplosionManager::cExplosionManager::RetExplosionManager()->GetExplosive(&m_pExplosive);
+        if (m_pExplosive)
+            m_pExplosive->Init(this, 1, false, this, true);
+        return result;
+    }
+
+    Fun_Runtime::RetVal cHWProjectile::Term()
+    {
+        RemoveObjectTypeRegistration(35, this);
+        ReleaseEffect();
+        ExplosionManager::cExplosionManager::RetExplosionManager()->ReturnExplosive(&m_pExplosive);
+        cEquipment::LeavePhysicalState();
+        if (!m_bMultiplayerPickup)
+        {
+            cGameBase::LeaveRenderableState();
+            ReleaseAttachedVFX(false);
+        }
+        return cEquipment::Term();
+    }
+
     void cHWProjectile::SetStatus(Equip::cEquipment::EQUIP_STATUS eStatus)
     {
         cWeaponProjectile::SetStatus(eStatus);
         m_nGameImportance = eGI_Critical;
     }
 
+    void cHWProjectile::NotifyDetonation(cGameBase *, CHARACTER::cCharacterInterface *, unsigned char)
+    {
+        m_nGameImportance = eGI_Default;
+    }
+
     void cHWProjectile::SetExplosiveSkillLevel(unsigned char nLevel)
     {
         if (m_pExplosive)
             m_pExplosive->SetLevel(nLevel);
+    }
+
+    void cHWProjectile::ReleaseEffect()
+    {
+        if (m_pEffectInstance)
+        {
+            m_pEffectInstance->StopEmitters();
+            m_pEffectInstance->SetAsOrphan();
+            m_pEffectInstance->Release();
+            m_pEffectInstance = 0;
+        }
     }
 
     float cHWProjectile::RetDamageRadius() const

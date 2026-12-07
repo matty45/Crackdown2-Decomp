@@ -6,6 +6,7 @@
 #include "PHYSICS/cIgnitable.h"
 #include "Havok/hkEntityActivationListener.h"
 #include "fun_runtime/stringc.h"
+#include "fun_runtime/safedeletablepointer.h"
 namespace CHARACTER { class cCharacter; }
 namespace PHYSICS
 {
@@ -117,7 +118,13 @@ namespace PHYSICS
         // RuffKing's name and type; cVehicle's CreateObjectPathPhantom (0x826D9408) stores it here.
         cUsePathPhantom *m_pObjectPathPhantom;  // 0x380
     private:
-        unsigned char m_unknown384[0x420 - 0x384];
+        unsigned char m_unknown384[0x3A0 - 0x384];
+    protected:
+        // RuffKing's name and type; CD2's cDynamicBody::SetCarriedByCharacter (0x82296004) links the pointer at +0x3A0,
+        // and cVehicle/cHelicopter's HandleTryToExitInteractPermisiionQuery reads its carrier's state flag.
+        Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacter> m_pCarryingCharacter; // 0x3A0
+    private:
+        unsigned char m_unknown3B0[0x420 - 0x3B0];
         // CD2: cDynamicBody's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
@@ -184,7 +191,8 @@ namespace PHYSICS
             CD2_OFFSET(cDynamicBody, m_pBuoyancyAction, 0x2DC)
             CD2_OFFSET(cDynamicBody, m_bInWater, 0x2F4)
             CD2_OFFSET(cDynamicBody, m_bGhostState, 0x2FE)
-            CD2_OFFSET(cDynamicBody, m_pObjectPathPhantom, 0x380))
+            CD2_OFFSET(cDynamicBody, m_pObjectPathPhantom, 0x380)
+            CD2_OFFSET(cDynamicBody, m_pCarryingCharacter, 0x3A0))
     };
 }
 #endif

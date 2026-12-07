@@ -28,6 +28,9 @@ namespace ExplosionManager
         // RuffKing's (out of line there); CD2 expands it into its callers.
         void SetLevel(unsigned int nLevel) { m_nLevel = nLevel; }
         unsigned int RetLevel() const { return m_nLevel; }
+        // RuffKing's out-of-line IsLive, inlined by CD2's cProp::CanExplode (0x8272BF48): the live byte at +0xE7 and
+        // the attach payload's null-checked cBody conversion (payload at +0xAC, cBody at -0x1C).
+        bool IsLive() const { return m_bLive && m_pAttachObject != 0; }
 
     private:
         Fun_Runtime::Mtx m_mtxTransform;                                            // 0x10
@@ -38,10 +41,23 @@ namespace ExplosionManager
         Fun_Runtime::cSafeDeletablePointer<CHARACTER::cCharacterInterface> m_pAttacker; // 0xC0
         cExplosionCallback *m_pCallback;                                            // 0xD0
         unsigned int m_nLevel;                                                      // 0xD4
+        // RuffKing's tail; CD2's cProp::CanExplode (0x8272BF48) reads m_bLive at +0xE7.
+        unsigned int m_nDetonationTime_msec;                                        // 0xD8
+        unsigned int m_nEquipmentID;                                                // 0xDC
+        int m_eDetType;                                                             // 0xE0
+        unsigned short m_nMaterialID;                                               // 0xE4
+        bool m_bDeleteOnDetonation;                                                 // 0xE6
+        bool m_bLive;                                                               // 0xE7
+        bool m_bVisible;                                                            // 0xE8
+        bool m_bApplyDecal;                                                         // 0xE9
+        unsigned char m_nActivationType;                                            // 0xEA
+        bool m_bDebugFlag;                                                          // 0xEB
+        unsigned int m_ChainLength;                                                 // 0xEC
 
         CD2_LAYOUT_CHECKS(cExplosive,
             CD2_OFFSET(cExplosive, m_pCallback, 0xD0)
-            CD2_OFFSET(cExplosive, m_nLevel, 0xD4))
+            CD2_OFFSET(cExplosive, m_nLevel, 0xD4)
+            CD2_OFFSET(cExplosive, m_bLive, 0xE7))
     };
 
     // CD2 0x823B8418: RuffKing's cExplosive::IsInDangerZone, out of line in an unscaffolded object. Address name ours.

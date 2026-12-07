@@ -8,6 +8,7 @@
 #include <xtl.h>
 #include <xnamath.h>
 #include "GameManagement/cGameModeParticipant.h"
+#include "Audio/cPickupGameObject.h"
 #include "cd2/layout.h"
 
 namespace VFX { class cParticleEffectInstance; }
@@ -25,9 +26,8 @@ namespace GameManagement
         bool m_bHasStartedMinimapPing;                          // 0x261
         VFX::cParticleEffectInstance *m_pOrbCarrierVFX;         // 0x264
         VFX::cParticleEffectInstance *m_pOrbTrailCarrierVFX;    // 0x268
-        // RuffKing's Audio::cPickupGameObject begins at +0x270 and the word at +0x300 follows it; its size is not
-        // modelled yet, so the remainder stays opaque.
-        unsigned char m_unknown270[0x310 - 0x270];
+        Audio::cPickupGameObject m_WwiseGameObject;             // 0x270 (its m_eLoop is the word at +0x300)
+        unsigned char m_unknown308[0x310 - 0x308];
 
     public:
         virtual bool IsVisibleToLocalParticipant(cGameModeParticipant *pLocalParticipant) const override; // 24
@@ -44,7 +44,8 @@ namespace GameManagement
             CD2_OFFSET(cTagParticipant, m_fOrbScoreDuration, 0x258)
             CD2_OFFSET(cTagParticipant, m_fOrbScoreTimer, 0x25C)
             CD2_OFFSET(cTagParticipant, m_pOrbCarrierVFX, 0x264)
-            CD2_OFFSET(cTagParticipant, m_pOrbTrailCarrierVFX, 0x268))
+            CD2_OFFSET(cTagParticipant, m_pOrbTrailCarrierVFX, 0x268)
+            CD2_OFFSET(cTagParticipant, m_WwiseGameObject, 0x270))
     };
 }
 

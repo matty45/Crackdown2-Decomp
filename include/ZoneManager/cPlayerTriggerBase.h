@@ -53,6 +53,10 @@ namespace ZoneManager
         unsigned int RetNumContainedPlayers() const { return m_vContainedPlayers.size(); }
         virtual void OnPlayerEnter(CHARACTER::cCharacter *) = 0;
         virtual void OnPlayerLeave(CHARACTER::cCharacter *) = 0;
+        // cLoadSaveObject's pure slots: CD2's trigger tables hold the shared empty function 0x82580578 in both
+        // (cAmbienceZone's 0x82155B70 inherits them; cVOAZone overrides).
+        virtual void Load(SaveGame::cLoadStream *) {}
+        virtual void Save(SaveGame::cSaveStream *) {}
 
     protected:
         void AddPlayer(CHARACTER::cCharacter *);

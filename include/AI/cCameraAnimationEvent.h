@@ -11,6 +11,8 @@ namespace AI
     class cCameraAnimationEvent : public cAIEvent
     {
     public:
+        // CD2 0x82536C50 constructs it with cAIEvent type 0x12 and the source's script host; it adds no payload.
+        __forceinline cCameraAnimationEvent(Fun_Runtime::cScriptHost *pSource) : cAIEvent(0x12, pSource) {}
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         CD2_LAYOUT_CHECKS(cCameraAnimationEvent, CD2_SIZE(cCameraAnimationEvent, 0x44))
     };

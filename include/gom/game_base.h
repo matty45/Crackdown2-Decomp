@@ -48,6 +48,9 @@ public:
     const CHARACTER::cCharacter *RetOwnerCharacter() const;
     // CD2 script registration names the setter at 0x824C83F8; RuffKing names the member.
     void SetFullHealth(float);
+    // CD2 0x82651688 (registered as the script method "SetHealth"): stores the value at m_fHealth (+0x110) and
+    // refreshes the health state. RuffKing's cVehicle::SetupInitiallyDamaged calls it.
+    void SetHealth(float);
     // RuffKing's three health members; CD2's script wrapper 0x8254E8E8 reads 0x110/0x114/0x118.
     // Inline: CD2 expands it in cCharacterInterface::RetHealthFraction (RuffKing's body).
     float RetHealthFraction() const
@@ -132,9 +135,13 @@ private:
     // Descriptive name ours: CD2 TickUpdate (0x82808DC8) increments this word when m_nNGBFlags bit 0 is set.
     unsigned int m_nTickCount;
     unsigned char m_unknown10C[4];
+protected:
+    // RuffKing's three health members (see RetHealthFraction); cVehicle::SetupInitiallyDamaged and cProp's copy
+    // read them from their subclasses.
     float m_fHealth;
     float m_fFullHealth;
     float m_fFullHealthMultiplier;
+private:
     unsigned char m_unknown11C[0x120 - 0x11C];
     // CD2: cGameBase's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
     // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.

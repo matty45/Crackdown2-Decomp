@@ -196,9 +196,8 @@ namespace VEHICLE_CONTROL
             }
             else
             {
-                float one = 1.0f;
                 float s = sqrtf(x * x + z * z);
-                float inv = one / s;
+                float inv = 1.0f / s;
                 out[0] = x * inv;
                 out[1] = inv * z;
             }

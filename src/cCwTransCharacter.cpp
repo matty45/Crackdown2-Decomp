@@ -175,6 +175,12 @@ namespace CHARACTER
         cCharacter::InitVariables();
     }
 
+    Fun_Runtime::RetVal cCwTransCharacter::TermForReuse()
+    {
+        vf417();
+        return cCharacter::TermForReuse();
+    }
+
     void cCwTransCharacter::ReleaseAttachedVFX(bool bReleaseNonCullable)
     {
         RemoveEffect(&m_pSkinGlowVFX);
@@ -330,6 +336,20 @@ namespace CHARACTER
     float cCwTransCharacter::cCwTransCharacterPrototype::RetInitMaxScale(unsigned char nLevel) const
     {
         return m_fInitMaxScales[nLevel];
+    }
+
+    bool cCwTransCharacter::EnterPhysicalState()
+    {
+        if (CanEnterPhysicalAndRenderableState())
+            return cCharacter::EnterPhysicalState();
+        return false;
+    }
+
+    bool cCwTransCharacter::EnterRenderableState(eResourcesType eResources)
+    {
+        if (CanEnterPhysicalAndRenderableState())
+            return cCharacter::EnterRenderableState(eResources);
+        return false;
     }
 
     float cCwTransCharacter::vf132()

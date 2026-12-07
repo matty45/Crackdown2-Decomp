@@ -28,6 +28,7 @@
 #include "PHYSICS/cStaticBody.h"
 #include "CHARACTER/cCwGoliathCharacterWrapper.h"
 #include "Prop/cProp.h"
+#include "PHYSICS/cPhysicsWorld.h"
 
 namespace unknown
 {
@@ -63,6 +64,162 @@ namespace unknown
             SetInfiniteClip(true);
         }
         return result;
+    }
+
+    Fun_Runtime::RetVal cSucknBlowGun::Term()
+    {
+        cCWWeapon::Term();
+        ClearTargets(true);
+        if (m_apAttackEffects[3])
+        {
+            m_apAttackEffects[3]->FadeOut(0.1f, true);
+            m_apAttackEffects[3]->SetAsOrphan();
+            m_apAttackEffects[3]->Release();
+            m_apAttackEffects[3] = 0;
+        }
+        if (m_apAttackEffects[2])
+        {
+            m_apAttackEffects[2]->FadeOut(0.1f, true);
+            m_apAttackEffects[2]->SetAsOrphan();
+            m_apAttackEffects[2]->Release();
+            m_apAttackEffects[2] = 0;
+        }
+        if (m_apAttackEffects[1])
+        {
+            m_apAttackEffects[1]->FadeOut(0.1f, true);
+            m_apAttackEffects[1]->SetAsOrphan();
+            m_apAttackEffects[1]->Release();
+            m_apAttackEffects[1] = 0;
+        }
+        if (m_apAttackEffects[0])
+        {
+            m_apAttackEffects[0]->FadeOut(0.1f, true);
+            m_apAttackEffects[0]->SetAsOrphan();
+            m_apAttackEffects[0]->Release();
+            m_apAttackEffects[0] = 0;
+        }
+        return Ret_OK;
+    }
+
+    void cSucknBlowGun::OnEnterAttackState(int state)
+    {
+        switch (static_cast<unsigned char>(state))
+        {
+        case 3:
+            if (m_nAttackState == 2)
+            {
+                if (m_apAttackEffects[0])
+                {
+                    m_apAttackEffects[0]->FadeOut(0.1f, true);
+                    m_apAttackEffects[0]->SetAsOrphan();
+                    m_apAttackEffects[0]->Release();
+                    m_apAttackEffects[0] = 0;
+                }
+                if (m_apAttackEffects[3])
+                {
+                    m_apAttackEffects[3]->FadeOut(0.1f, true);
+                    m_apAttackEffects[3]->SetAsOrphan();
+                    m_apAttackEffects[3]->Release();
+                    m_apAttackEffects[3] = 0;
+                }
+                if (m_apAttackEffects[1])
+                {
+                    m_apAttackEffects[1]->FadeOut(0.1f, true);
+                    m_apAttackEffects[1]->SetAsOrphan();
+                    m_apAttackEffects[1]->Release();
+                    m_apAttackEffects[1] = 0;
+                }
+            }
+            else if (m_nAttackState == 1)
+            {
+                if (m_apAttackEffects[3])
+                {
+                    m_apAttackEffects[3]->FadeOut(0.1f, true);
+                    m_apAttackEffects[3]->SetAsOrphan();
+                    m_apAttackEffects[3]->Release();
+                    m_apAttackEffects[3] = 0;
+                }
+            }
+            break;
+        case 0:
+            if (m_apAttackEffects[3])
+            {
+                m_apAttackEffects[3]->FadeOut(0.1f, true);
+                m_apAttackEffects[3]->SetAsOrphan();
+                m_apAttackEffects[3]->Release();
+                m_apAttackEffects[3] = 0;
+            }
+            if (m_apAttackEffects[2])
+            {
+                m_apAttackEffects[2]->FadeOut(0.1f, true);
+                m_apAttackEffects[2]->SetAsOrphan();
+                m_apAttackEffects[2]->Release();
+                m_apAttackEffects[2] = 0;
+            }
+            if (m_apAttackEffects[1])
+            {
+                m_apAttackEffects[1]->FadeOut(0.1f, true);
+                m_apAttackEffects[1]->SetAsOrphan();
+                m_apAttackEffects[1]->Release();
+                m_apAttackEffects[1] = 0;
+            }
+            if (m_apAttackEffects[0])
+            {
+                m_apAttackEffects[0]->FadeOut(0.1f, true);
+                m_apAttackEffects[0]->SetAsOrphan();
+                m_apAttackEffects[0]->Release();
+                m_apAttackEffects[0] = 0;
+            }
+            SetTarget(0, 0);
+            break;
+        }
+        m_nAttackState = state;
+    }
+
+    // CD2 0x82638288: teardown for the state being left. Bodies are in CD2's order (3, 2, 1).
+    void cSucknBlowGun::OnExitAttackState(unsigned char state)
+    {
+        switch (state)
+        {
+        case 3:
+            if (m_apAttackEffects[2])
+            {
+                m_apAttackEffects[2]->FadeOut(static_cast<cSucknBlowGunPrototype *>(m_pPrototype)->m_fUnknown470, true);
+                m_apAttackEffects[2]->SetAsOrphan();
+                m_apAttackEffects[2]->Release();
+                m_apAttackEffects[2] = 0;
+            }
+            SetTarget(0, 0);
+            break;
+        case 2:
+            if (m_apAttackEffects[1])
+            {
+                m_apAttackEffects[1]->FadeOut(0.1f, true);
+                m_apAttackEffects[1]->SetAsOrphan();
+                m_apAttackEffects[1]->Release();
+                m_apAttackEffects[1] = 0;
+            }
+            ClearTargets(true);
+            break;
+        case 1:
+            if (m_pPhantom && PHYSICS::cPhysicsUniverse::m_pPrimaryWorld)
+            {
+                PHYSICS::cPhysicsUniverse::m_pPrimaryWorld->removePhantom(m_pPhantom);
+                m_pPhantom->removeReference();
+                m_pPhantom = 0;
+            }
+            m_TargetBodies.clear();
+            ClearTargets(true);
+            break;
+        }
+    }
+
+    // CD2 0x82638230: leave the old state, then enter and update the new one.
+    void cSucknBlowGun::EnterAttackState(int state)
+    {
+        OnExitAttackState(m_nAttackState);
+        OnEnterAttackState(state);
+        OnUpdateAttackState(state);
     }
 
     bool cSucknBlowGun::BeginAttack()
@@ -127,8 +284,8 @@ namespace unknown
         return 0;
     }
 
-    // WIP: 99.9% instruction match; only the last three words of the inlined cSafeDeletablePointer
-    // temporary destructor differ in register numbering. Kept in source; no manifest entry was added.
+    // WIP: 96.7% (87/90 words); only the last three words of the inlined cSafeDeletablePointer temporary
+    // destructor (m_pNext/m_pPrev reload order) differ in both builds. Recorded in config/matched_functions.json.
     int cSucknBlowGun::FindOrAddTarget(PHYSICS::cBody *pBody)
     {
         int index = -1;
@@ -214,6 +371,32 @@ namespace unknown
         return matrix.m_Pos;
     }
 
+    // CD2 0x82638D80: routes the tracked body's position to the pulse effect by mode. Name ours.
+    bool cSucknBlowGun::UpdateTargetState(PHYSICS::cBody *pBody, VFX::cParticleEffectInstance **pEffect)
+    {
+        if (pBody)
+        {
+            if (m_nTargetUpdateMode == 0)
+                return UpdateTargetEffect(pBody->RetPosition(), pEffect);
+            if (m_nTargetUpdateMode == 1)
+            {
+                Fun_Runtime::Vec3 position = RetPulseTargetPosition(pBody);
+                Fun_Runtime::Vec3 target(position.x, position.y, position.z);
+                UpdatePulseTargetPosition(target);
+                return UpdateTargetEffect(position, pEffect);
+            }
+            return false;
+        }
+        if (*pEffect)
+        {
+            (*pEffect)->StopEmitters();
+            (*pEffect)->SetAsOrphan();
+            (*pEffect)->Release();
+            *pEffect = 0;
+        }
+        return false;
+    }
+
     void cSucknBlowGun::vf406(Fun_Runtime::Mtx *pMtx)
     {
         cCWWeapon::vf406(pMtx);
@@ -234,6 +417,32 @@ namespace unknown
             m_aTargets[index].m_pEffect->Release();
             m_aTargets[index].m_pEffect = 0;
         }
+    }
+
+    // CD2 0x82639528: clears every target slot; with the flag, also releases each slot's effect and the first
+    // attack effect.
+    void cSucknBlowGun::ClearTargets(bool bReleaseEffects)
+    {
+        for (unsigned short i = 0; i < 32; ++i)
+        {
+            m_aTargets[i].m_Target = 0;
+            if (bReleaseEffects && m_aTargets[i].m_pEffect)
+            {
+                m_aTargets[i].m_pEffect->StopEmitters();
+                m_aTargets[i].m_pEffect->SetAsOrphan();
+                m_aTargets[i].m_pEffect->Release();
+                m_aTargets[i].m_pEffect = 0;
+            }
+            m_aTargets[i].m_pEffect = 0;
+        }
+        if (bReleaseEffects && m_apAttackEffects[0])
+        {
+            m_apAttackEffects[0]->StopEmitters();
+            m_apAttackEffects[0]->SetAsOrphan();
+            m_apAttackEffects[0]->Release();
+            m_apAttackEffects[0] = 0;
+        }
+        m_apAttackEffects[0] = 0;
     }
 
     const char *cSucknBlowGun::RetClassName() const

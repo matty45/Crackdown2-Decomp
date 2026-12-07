@@ -16,6 +16,7 @@
 #include "cd2/memory.h"
 #include <new>
 #include "VEHICLE_CONTROL/cHelicopterController.h"
+#include "CHARACTER/cCharacter.h"
 #include "Sim/cTimeOfDay.h"
 #include "VFX/cGlobalLight.h"
 
@@ -71,6 +72,16 @@ namespace Vehicle
         return &m_aTurrets[nIdx];
     }
 
+    // CD2 0x826B8B28: RuffKing's inline accessor (its out-of-line copy here); the vehicle's controller when it is a
+    // helicopter controller.
+    VEHICLE_CONTROL::cHelicopterController *cHelicopter::RetPtrHeliController()
+    {
+        if (RetPtrVehicleController() &&
+            RetPtrVehicleController()->IsA(*VEHICLE_CONTROL::cHelicopterController::ms_pcHelicopterControllerClass))
+            return static_cast<VEHICLE_CONTROL::cHelicopterController *>(RetPtrVehicleController());
+        return 0;
+    }
+
     Fun_Runtime::cClass &cHelicopter::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cHelicopterClass = new Fun_Runtime::cClass(0x675, "cHelicopter", 0x2DB0);
@@ -81,6 +92,18 @@ namespace Vehicle
     {
         UnLinkMsg(iMsgTODDusk);
         UnLinkMsg(iMsgTODDawn);
+    }
+
+    // CD2 0x826BB548: RuffKing's TurnOnLights, without its reference-only bForce argument. Switches on each of the
+    // helicopter's three light arrays once and records that they are on.
+    void cHelicopter::TurnOnLights()
+    {
+        if (m_bLightsEnabled)
+            return;
+        TurnOnVehicleLights(&m_apSpotLightVFX[0], 1, eVLT_SpotLight);
+        TurnOnVehicleLights(&m_apWarningLightVFX[0], 2, eVLT_WarningLight);
+        TurnOnVehicleLight(&m_apTailLightVFX[0], &m_aTailLightInfo[0], 1, eVLT_TailLight);
+        m_bLightsEnabled = true;
     }
 
     // CD2 0x826BB670: RuffKing's cHelicopter::TurnOnVehicleLights. Switches on each light the vehicle reports active.
@@ -162,6 +185,22 @@ namespace Vehicle
         return 0;
     }
 
+    bool cHelicopter::CanUseSeat(short nSeatID)
+    {
+        if (nSeatID != 0)
+        {
+            if (m_fCurrentArmRot != m_fMinArmRot || !m_bDeployArms)
+                return false;
+            if (m_VehicleSeats.empty())
+                return false;
+            if (m_VehicleSeats[0]->RetOccupant() == 0)
+                return false;
+            if ((int)m_VehicleSeats.size() > nSeatID && m_VehicleSeats[nSeatID]->RetOccupant())
+                return false;
+        }
+        return true;
+    }
+
     void cHelicopter::HandleTryToEnterInteractPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData,
         cNonGameBase *pNonGameBase, bool &bInteractionResult)
     {
@@ -169,6 +208,30 @@ namespace Vehicle
             cVehicle::HandleTryToEnterInteractPermissionQuery(pInteractionData, pNonGameBase, bInteractionResult);
         else
             bInteractionResult = false;
+    }
+
+    void cHelicopter::HandleTryToExitInteractPermisiionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData,
+        cNonGameBase *pNonGameBase, bool &bInteractionResult)
+    {
+        if (pInteractionData->m_nSubItem > 0)
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_EXIT_FAIL;
+        pInteractionData->m_eInteraction = PHYSICS::eDBIT_NONE;
+        bInteractionResult = true;
+
+        CHARACTER::cCharacter *pCarryingCharacter = m_pCarryingCharacter;
+        if (pCarryingCharacter && (pCarryingCharacter->RetActionManager().m_nFlags5E0 & 0x8))
+        {
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_EXIT_FAIL;
+        }
+        else if (vf337())
+        {
+            vf339(1);
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_EXIT_RETRY;
+        }
+        else
+        {
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_EXIT_BAIL;
+        }
     }
 
     bool cHelicopter::IsOkToInteract()

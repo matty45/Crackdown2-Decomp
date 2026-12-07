@@ -10,6 +10,8 @@
 
 namespace Fun_Runtime
 {
+    // NOTE: an 8-byte alignment reproduces cBody::IsUpsideDown's ld/std row copy but moves cCameraSphere's radius
+    // and breaks 9 matched functions (verify, 2026-12-07). Kept 4-aligned.
     class OldVec3
     {
     public:

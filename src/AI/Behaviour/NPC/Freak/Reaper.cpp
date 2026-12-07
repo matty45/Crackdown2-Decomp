@@ -78,6 +78,39 @@ namespace AI
         }
     }
 
+    // CD2 0x824B2B08: subscribe the three jump character events, copy the prototype's jump flag to the brain, take
+    // the acid cluster bomb, stagger the attack times, then reset the jump/alert flags and the landing matrix.
+    void Reaper::InitBehaviour()
+    {
+        // The source filter is the host's script host; each argument list re-derives it, as CD2 reloads it per call.
+        m_aJumpEventSubs[0] = SubscribeImmediate(0x8F,
+            m_pHost ? static_cast<Fun_Runtime::cScriptHost *>(m_pHost) : 0, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_aJumpEventSubs[1] = SubscribeImmediate(0x29,
+            m_pHost ? static_cast<Fun_Runtime::cScriptHost *>(m_pHost) : 0, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_aJumpEventSubs[2] = SubscribeImmediate(0x32,
+            m_pHost ? static_cast<Fun_Runtime::cScriptHost *>(m_pHost) : 0, Fun_Runtime::g_GlobalConstants.CONST_INT_0);
+        m_pHost->RetCharacterBrain()->SetCanJump(m_pReaperPrototype->m_bCanJump);
+        m_pHost->AddEquipmentDontEquip("WEPFRK10_AcidClusterBomb");
+        RandomiseNextAttackTimes();
+        FreakBase::InitBehaviour();
+        m_bDoingPropAttackJump = false;
+        m_bDoingSpawnJump = false;
+        m_bSniper = false;
+        m_bPlayAlertedLookUp = false;
+        m_mtxForceTransformOnLanding.m_Right.x = 1.0f;
+        m_mtxForceTransformOnLanding.m_Right.y = 0.0f;
+        m_mtxForceTransformOnLanding.m_Right.z = 0.0f;
+        m_mtxForceTransformOnLanding.m_Up.x = 0.0f;
+        m_mtxForceTransformOnLanding.m_Up.y = 1.0f;
+        m_mtxForceTransformOnLanding.m_Up.z = 0.0f;
+        m_mtxForceTransformOnLanding.m_At.x = 0.0f;
+        m_mtxForceTransformOnLanding.m_At.y = 0.0f;
+        m_mtxForceTransformOnLanding.m_At.z = 1.0f;
+        m_mtxForceTransformOnLanding.m_Pos.x = 0.0f;
+        m_mtxForceTransformOnLanding.m_Pos.y = 0.0f;
+        m_mtxForceTransformOnLanding.m_Pos.z = 0.0f;
+    }
+
     // CD2 0x824B2C30: the base's exit, then Reaper's own subscriptions, enemy and target.
     void Reaper::OnExit()
     {

@@ -179,6 +179,13 @@ namespace unknown
         return m_pTransformData->m_aFloats[nLevel * 9 + 44];
     }
 
+    bool cTransformingCar::CanHaveAttachedSatchelCharge(const Fun_Runtime::Vec3 &position) const
+    {
+        // CD2 calls cTransforming slot 13 through the complete object; const_cast keeps the base's const signature.
+        return !const_cast<cTransformingCar *>(this)->vf337() &&
+            cLandVehicle::CanHaveAttachedSatchelCharge(position);
+    }
+
     int cTransformingCar::vf147()
     {
         return m_anField3C[m_b3606];
@@ -246,6 +253,38 @@ namespace unknown
         if (m_apLightSetBVFX[3]) m_apLightSetBVFX[3]->ResetDamage();
         if (m_apLightSetBVFX[4]) m_apLightSetBVFX[4]->ResetDamage();
         if (m_apLightSetBVFX[5]) m_apLightSetBVFX[5]->ResetDamage();
+    }
+
+    void cTransformingCar::vf16()
+    {
+        RetVehicleDamageManager()->NotifyDestroyingPhysics();
+        if (m_pRigidBody)
+            Vehicle::Ext_82BD1588(m_pRigidBody, &m_ColDamageListener);
+    }
+
+    Vehicle::cVehicle::tRenderableInfo cTransformingCar::vf492()
+    {
+        unsigned char nLevel = vf328();
+        Vehicle::cVehicle::tRenderableInfo info;
+        info.m_pClump = m_pClump;
+        if (m_pTransformData->m_aLevelParts[nLevel * 9 + 46].m_bFlag)
+            info.m_nState = 0x38;
+        else
+            info.m_nState = 0x72;
+        return info;
+    }
+
+    void cTransformingCar::UpdateLightVFX()
+    {
+        cLandVehicle::UpdateLightVFX();
+        if (IsEngineActive() && vf337())
+        {
+            UpdateVehicleLight(m_apLightSetAVFX, m_aLightSetAInfo, 10);
+            UpdateVehicleLight(m_apLightSetBVFX, m_aLightSetBInfo, 6);
+            UpdateVehicleLight(m_apTailLightVFX, m_aTailLightInfo, 4);
+            UpdateVehicleLight(m_apReverseLightVFX, m_aReverseLightInfo, 4);
+            UpdateVehicleLight(m_apBreakLightVFX, m_aBreakLightInfo, 4);
+        }
     }
 
     unsigned char cTransforming::vf328()

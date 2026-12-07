@@ -32,6 +32,10 @@ namespace VFX
         void SetOccluded(bool bOccluded);
         // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state.
         void SetMode(unsigned char nMode);
+        // CD2 0x827FB6B0: re-terminates and rebuilds the afterlight when the light type changes.
+        void SetType_ReInit(char nType);
+        // CD2 0x827FC5C0: builds the afterlight and appends the light to the manager's list.
+        bool Init();
         // CD2 0x827FB730: stores 0xFFRRGGBB and forwards the colour to the afterlight.
         void SetColour(unsigned char r, unsigned char g, unsigned char b);
         // CD2 0x827FB808: starts a fade-in over fFadeDuration seconds.

@@ -1103,8 +1103,7 @@
         "address": "0x824CEB38",
         "size": 224,
         "symbol": "?EnterDriveFleeing@cChaseBehaviour@AI@@",
-        "matching": false,
-        "note": "3.6% plain, 18/56 words LTCG: every call, branch, store, the vehicle/controller downcasts and the single SetSpeedLimit site are reproduced. CD2 shares one float base in r30 (0.0f and -60.0f through lis/addi anchor 0x820F7E44) across ActivateFleeingDangerAgent; the per-file model rematerializes the second lis after the call even when both constants are registered. The explicit if/else form changes the post-branch SetSpeedLimit scheduling (89.2% objdiff). Blocked by the per-file LTCG constant base."
+        "ltcg": true
       },
       {
         "address": "0x824CEC18",
@@ -1480,7 +1479,7 @@
         "size": 116,
         "symbol": "?Flatten2D@VEHICLE_CONTROL@@",
         "matching": false,
-        "note": "55.2% plain, 16/29 words LTCG: the loads/stores, normalise guard, 0.01f threshold/zero arm, 1/sqrtf and final multiplies are reproduced. CD2 recomputes z*z and uses fmadds x*x+z*z (4 extra instructions); the front end value-numbers our two identical sums into one. Swapped terms, copies, refs, Length2D variants, named squares (avoids fmadds) and the natural `&&`/else-if form were tried; the last reproduces the second sum exactly but keeps a second cmplwi/beqlr CD2 lacks. Needs the whole-program LTCG optimizer; blocked."
+        "note": "55.2% plain, 16/29 words LTCG: the loads/stores, normalise guard, 0.01f threshold/zero arm, 1/sqrtf and final multiplies are reproduced. CD2 recomputes z*z and uses fmadds x*x+z*z (4 extra instructions); the front end value-numbers our two identical sums into one. Swapped terms, copies, refs, Length2D variants, named squares (avoids fmadds) and the natural `&&`/else-if form were tried; the last reproduces the second sum exactly but keeps a second cmplwi/beqlr CD2 lacks. Needs the whole-program LTCG optimizer; blocked. 2026-12-06: the 1.0f temporary was dropped (no effect); reading out[0]/out[1] back for the second sum or the scaling (every operand order) is still value-numbered into the first sum (16/29)."
       },
       {
         "address": "0x830056E0",
@@ -2263,6 +2262,11 @@
         "symbol": "?vf69@cPlayer@PLAYER@@UAAXXZ"
       },
       {
+        "address": "0x82724448",
+        "size": 352,
+        "symbol": "?GetBodyMatrix@cPlayer@PLAYER@@QAAXPAVMtx@Fun_Runtime@@@Z"
+      },
+      {
         "address": "0x82720AD0",
         "size": 184,
         "symbol": "?IsPlayerRecentlyStunnedOrDamagedNotControllable@cPlayer@PLAYER@@"
@@ -2271,6 +2275,21 @@
         "address": "0x8271F720",
         "size": 164,
         "symbol": "?FilterInput_Squared@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82723828",
+        "size": 208,
+        "symbol": "?IsAllowedToPickUpObject@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x827238F8",
+        "size": 332,
+        "symbol": "?RetTargetFocusPoint@cPlayer@PLAYER@@"
+      },
+      {
+        "address": "0x82723E80",
+        "size": 168,
+        "symbol": "?TickUpdate@cPlayer@PLAYER@@"
       }
     ],
     "src/CHARACTER/cCharacterVFXProfile.cpp": [
@@ -2957,6 +2976,11 @@
         "symbol": "?Slot54@cAiPlayer@AI@@"
       },
       {
+        "address": "0x823E8AB8",
+        "size": 148,
+        "symbol": "?vf69@cAiPlayer@AI@@"
+      },
+      {
         "address": "0x823EB5A8",
         "size": 44,
         "symbol": "?SetSpawner@cAiPlayer@AI@@"
@@ -3200,6 +3224,11 @@
         "symbol": "?ClearEnemy@cAiPlayer@AI@@QAAXXZ"
       },
       {
+        "address": "0x823E99B8",
+        "size": 292,
+        "symbol": "?SubscribeAll@cAiPlayer@AI@@QAAXXZ"
+      },
+      {
         "address": "0x823E9AE0",
         "size": 232,
         "symbol": "?UnsubscribeAll@cAiPlayer@AI@@QAAXXZ"
@@ -3218,6 +3247,11 @@
         "address": "0x823EB130",
         "size": 96,
         "symbol": "?RetFriendlyFireTolerance@cAiPlayer@AI@@"
+      },
+      {
+        "address": "0x823EB190",
+        "size": 228,
+        "symbol": "?IsCorpseSuspicious@cAiPlayer@AI@@"
       }
     ],
     "src/AI/cCharacterEntityIF.cpp": [
@@ -3800,6 +3834,11 @@
         "symbol": "?ClearRooftopPoint@cCharacterEntityIF@AI@@"
       },
       {
+        "address": "0x823F4E80",
+        "size": 164,
+        "symbol": "?IsPointLocked@cCharacterEntityIF@AI@@"
+      },
+      {
         "address": "0x823F0638",
         "size": 36,
         "symbol": "?IsVisible@cCharacterEntityIF@AI@@"
@@ -4293,6 +4332,16 @@
         "address": "0x823F3EC8",
         "size": 172,
         "symbol": "?SetCloseAttackStompAnimationIDs@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823EC170",
+        "size": 72,
+        "symbol": "?CanLeanOverWall@cCharacterEntityIF@AI@@"
+      },
+      {
+        "address": "0x823F0360",
+        "size": 132,
+        "symbol": "?RetHeadingDirection@cCharacterInterface@CHARACTER@@"
       }
     ],
     "src/cAgencyGarageDoor.cpp": [
@@ -5666,8 +5715,7 @@
         "address": "0x8287E2B0",
         "size": 156,
         "symbol": "??0cHunterGathererGameModePrototype@unknown@@",
-        "matching": false,
-        "note": "37.5% plain, 12/39 words LTCG: the prologue, out-of-line base call, nine field stores with the right offsets/values and both vptrs are reproduced. CD2 pools 0.5f/15.0f/3.0f through anchor 0x820EAA48 (offsets 0/0x1194/0x79FC); the per-file model registers 0.5/0.8/10.0 as direct globals and pools 15.0/3.0 under another symbol, costing one extra lis and a second base and shifting vptr/flag scheduling. Flag in init-list/body, all members in the list, empty/single-float bodies and search all stay 12/39; the source already reads as CD2 does. Blocked by the per-file constant layout."
+        "ltcg": true
       },
       {
         "address": "0x8287E280",
@@ -6242,6 +6290,12 @@
         "symbol": "?RetClassName@cNoiseVolumesControl@unknown@@"
       },
       {
+        "address": "0x827993A0",
+        "size": 148,
+        "symbol": "?Ext_827993A0@unknown@@",
+        "ltcg": true
+      },
+      {
         "address": "0x830077A8",
         "size": 76,
         "symbol": "??__EcNoiseVolumesControlRegistrar@unknown@@"
@@ -6375,6 +6429,11 @@
         "address": "0x8279BCC8",
         "size": 128,
         "symbol": "?Ext_8279BCC8@unknown@@"
+      },
+      {
+        "address": "0x8279AF78",
+        "size": 264,
+        "symbol": "?TermNoiseTextures@cNoiseVolumesManager@unknown@@QAAXXZ"
       }
     ],
     "src/cRenegadesGameModePrototype.cpp": [
@@ -10109,6 +10168,28 @@
         "address": "0x824D9C20",
         "size": 40,
         "symbol": "?SetPingedFieldStatesForNode@Squad@AI@@"
+      },
+      {
+        "address": "0x824DA540",
+        "size": 112,
+        "symbol": "?IsATransitioningSquad@AI@@"
+      },
+      {
+        "address": "0x824D96B8",
+        "size": 160,
+        "symbol": "?UpdateSquadStatus@Squad@AI@@"
+      },
+      {
+        "address": "0x824DA6A8",
+        "size": 216,
+        "symbol": "?RetFreeAISlotCount@Squad@AI@@",
+        "matching": false,
+        "note": "83.3% plain, 45/54 LTCG (was ~75%): rewritten after RuffKing's body (0x82479C78): AI::CountSetBits (RuffKing's Squad.cpp free function, expanded three times), RetSquadSpawner inline, the result initialised to 0 (CD2's li r3,0 before the bnelr), the clamp as if (count <= max) max = count with the spawner's max truncated at load, and Fun_Runtime::Max<int>(max - used, 0), which gives CD2's branchless srwi/subi/and tail. Remaining: in the second count CD2 keeps the respawn mask in r9 and the counter in r10, ours the reverse (9 register words). Tried 2026-12-07: int/unsigned/unsigned char counters (uchar 3/54), while, for and parameter loops, a mask local, both operand orders of the masks, a spawner reference, Min<unsigned char> (42/54), Max(0, x) (36/54), accumulating into the result; cd2 search (4 rounds) finds nothing."
+      },
+      {
+        "address": "0x824D9A38",
+        "size": 120,
+        "symbol": "?ForceDelete@Squad@AI@@"
       }
     ],
     "src/Anim/cBasePoseAnimationProfile.cpp": [
@@ -23640,15 +23721,13 @@
         "address": "0x82897B38",
         "size": 96,
         "symbol": "?ApplyGamma@UI@@",
-        "matching": false,
-        "note": "45.8% plain, 10/24 words LTCG: the whole body is reproduced, including the required two separate multiplies (gamma *= 2.0f; gamma *= 0.03125f;). CD2 uses two constant pages (2.0 at 0x820E1A28, 32.0 at 0x820E2E4C, 0.03125 at 0x820F914C+0x4CC); the per-file model treats 2.0 as a direct const and pools 32.0/0.03125 adjacent in one page, so ours lacks CD2's second base-build addi. Folding the multipliers, literal reordering and search do not create the split. Blocked by the per-file LTCG constant pool layout."
+        "ltcg": true
       },
       {
         "address": "0x82897EC0",
         "size": 312,
         "symbol": "??0cUIControl@UI@@QAA@XZ",
-        "matching": false,
-        "note": "20.0% plain, 7/78 words LTCG: the complete store sequence is reproduced (five zero stores at +4..+0x14, both vptrs, all 12 mApplyFunc stores, eight float defaults, m_GammaLogoAlpha, singleton and the SaveGame::Register manager slot), using the evidenced cOptionItem initializer-list form. The per-file model clusters vtables, constants and data in 0x8200xxxx where CD2 spreads them over 0x820E/0x820F/0x8216/0x837C/0x8380; that changes address materialization, pushes the singleton into r31 (extra save) and reorders the callback/float block. Moving defaults to the init list or the singleton later regresses; blocked by the per-file LTCG layout."
+        "ltcg": true
       },
       {
         "address": "0x82897FF8",
@@ -24322,6 +24401,26 @@
         "address": "0x826BB670",
         "size": 128,
         "symbol": "?TurnOnVehicleLights@cVehicle@Vehicle@@"
+      },
+      {
+        "address": "0x826B8B28",
+        "size": 144,
+        "symbol": "?RetPtrHeliController@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BB548",
+        "size": 120,
+        "symbol": "?TurnOnLights@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BDCF8",
+        "size": 164,
+        "symbol": "?CanUseSeat@cHelicopter@Vehicle@@"
+      },
+      {
+        "address": "0x826BDDD8",
+        "size": 212,
+        "symbol": "?HandleTryToExitInteractPermisiionQuery@cHelicopter@Vehicle@@"
       }
     ],
     "src/Vehicle/cHelicopterDamageProfile.cpp": [
@@ -29007,6 +29106,11 @@
         "address": "0x824648D0",
         "size": 284,
         "symbol": "?ReplicateFields@cBeaconMission@AI@@"
+      },
+      {
+        "address": "0x82468210",
+        "size": 276,
+        "symbol": "?TickJumpPadActivation@cBeaconMission@AI@@"
       }
     ],
     "src/AI/cBreachHole.cpp": [
@@ -30331,8 +30435,7 @@
         "address": "0x824C54B8",
         "size": 140,
         "symbol": "?EnterSubStateInvestigating@CellTurret@AI@@",
-        "matching": false,
-        "note": "47.2% plain and per-file LTCG (15/35 words): SetMovementType(1), the ChaseAndPrimaryFire call, every argument and the ZeroVec copy are reproduced. CD2 builds a -1.0f anchor at 0x820E3404 and loads 2.5/5.0 at its +0x4B30/+0x7598; the per-file constant model registers -1.0f as a direct const (0x820E3404 is outside its pool) and pools 2.5/5.0 elsewhere, so one extra lis remains. Double literals, named const locals and g_GlobalConstants were identical; a fake file-scope constants array reaches 35/35 and is not allowed. Blocked by the per-file LTCG constant layout, not source."
+        "ltcg": true
       }
     ],
     "src/AI/Mission/AU/cFinalMission.cpp": [
@@ -36391,6 +36494,21 @@
         "address": "0x825390D8",
         "size": 224,
         "symbol": "?vf398@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x82538428",
+        "size": 88,
+        "symbol": "?TermForReuse@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x8253BA58",
+        "size": 88,
+        "symbol": "?EnterPhysicalState@cCwTransCharacter@CHARACTER@@"
+      },
+      {
+        "address": "0x8253BAB0",
+        "size": 88,
+        "symbol": "?EnterRenderableState@cCwTransCharacter@CHARACTER@@"
       }
     ],
     "src/CHARACTER/cCharacterInterface.cpp": [
@@ -37036,6 +37154,11 @@
         "symbol": "?OnReleased@tAttachedVFXPoint@Prop@@"
       },
       {
+        "address": "0x8272C950",
+        "size": 256,
+        "symbol": "?Update@tAttachedVFXPoint@Prop@@"
+      },
+      {
         "address": "0x82730450",
         "size": 32,
         "symbol": "?vf226@cProp@Prop@@"
@@ -37119,6 +37242,26 @@
         "address": "0x8272BE98",
         "size": 172,
         "symbol": "?SetExplosive@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272AA20",
+        "size": 164,
+        "symbol": "?OnSpawnedAsFragment@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272C5F8",
+        "size": 212,
+        "symbol": "?Release@tAttachedEffect@Prop@@"
+      },
+      {
+        "address": "0x82729DE0",
+        "size": 320,
+        "symbol": "?ReleaseAttachedVFX@cProp@Prop@@"
+      },
+      {
+        "address": "0x8272BF48",
+        "size": 84,
+        "symbol": "?CanExplode@cProp@Prop@@"
       }
     ],
     "src/cCwTransCharacterWrapper.cpp": [
@@ -37884,6 +38027,21 @@
         "address": "0x82776BB0",
         "size": 8,
         "symbol": "??_EcTimeOfDay@Sim@@WCHA@"
+      },
+      {
+        "address": "0x82774748",
+        "size": 76,
+        "symbol": "?TODE3Advance@Sim@@"
+      },
+      {
+        "address": "0x82774DF0",
+        "size": 276,
+        "symbol": "?SetPhase@cTimeOfDay@Sim@@"
+      },
+      {
+        "address": "0x82775730",
+        "size": 244,
+        "symbol": "?Save@cTODNotification@Sim@@"
       }
     ],
     "src/Activity/LongDistanceProps/cLongDistancePropManager.cpp": [
@@ -40172,6 +40330,36 @@
         "address": "0x824ADAA0",
         "size": 332,
         "symbol": "?OnDetectedEnemy@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AE038",
+        "size": 124,
+        "symbol": "?STATE_Update_Idle@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AE5C0",
+        "size": 100,
+        "symbol": "?STATE_Update_Circling@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AF3F8",
+        "size": 204,
+        "symbol": "?RecoverFromInterruption@FreakBase@AI@@QAA"
+      },
+      {
+        "address": "0x824AE628",
+        "size": 200,
+        "symbol": "?UpdateStuck@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AD6C0",
+        "size": 180,
+        "symbol": "?AcquireNewTarget@FreakBase@AI@@"
+      },
+      {
+        "address": "0x824AD820",
+        "size": 240,
+        "symbol": "?SetHostileTarget@FreakBase@AI@@"
       }
     ],
     "src/AI/Behaviour/NPC/Freak/Goliath.cpp": [
@@ -43983,8 +44171,7 @@
         "address": "0x82743708",
         "size": 240,
         "symbol": "?MakeNew@cGasCanister@Prop@@",
-        "matching": false,
-        "note": "24.2% plain, 58/60 words LTCG: the complete shape is reproduced (new 0x560, cPropPrototype call, both vptrs, -1 at 0x4F0, twelve identity-matrix stores, five scalar stores). Only two constant loads differ: CD2 places 5.0f at anchor 0x820EA99C offset 0 and 0.04f in a separate .data literal 0x832B6B2C; the per-file model registers 5.0f as a direct const (0x82000444) and pools 50/40/15/0.04 together, forcing r10 for 0.04 and r8 for 5.0 instead of CD2's r8/r7. inline vs __forceinline, body scalars, init-list order and literal spellings stay 58/60; blocked by the per-file LTCG constant model."
+        "ltcg": true
       }
     ],
     "src/Prop/Custom/cHingedSpawnDoor.cpp": [
@@ -44239,7 +44426,7 @@
         "size": 140,
         "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedSpawnDoor@Prop@@@Fun_Runtime@@",
         "matching": false,
-        "note": "5.7%: CD2 inlines the single-use CreateScriptMethod factory; the shared out-of-line stub cannot reproduce it. Real compiling source retained."
+        "note": "5.7%: CD2 expands the single-use script-method factory (new 0x10, name, member pointer, table) where the repository's RegisterMethod calls the out-of-line CreateScriptMethod. Lab 2026-12-07: including member_script_method.h with an inline factory gives 68.6% plain (only CD2's shared 0x50 stack slot for the member-pointer temporary and the pushed pointer, frame 0x70, differ), but /Ob1 then also expands the factory in cHWGrenadeProjectile, cHingedProp, cPrismaticProp and cSpinningProp, whose CD2 registrars call it (2..4%). CD2's split is c2's /OPT:REF once-referenced inline bonus (tools/research/compiler_re/README.md), which neither LTCG model applies."
       }
     ],
     "src/Prop/Custom/cSearchLight.cpp": [
@@ -45572,6 +45759,11 @@
         "symbol": "?IsA@cProjectedDecal@VFX@@"
       },
       {
+        "address": "0x827A7280",
+        "size": 472,
+        "symbol": "?HandleAttributes@cProjectedDecal@VFX@@"
+      },
+      {
         "address": "0x827A9418",
         "size": 56,
         "symbol": "?SetDecalFalloff@cProjectedDecal@VFX@@"
@@ -45590,6 +45782,11 @@
         "address": "0x827A94D8",
         "size": 60,
         "symbol": "?Pause@cProjectedDecal@VFX@@"
+      },
+      {
+        "address": "0x827A5698",
+        "size": 96,
+        "symbol": "?GetMaxDecalTileExtent@VFX@@"
       }
     ],
     "src/VFX/cSkidMarks.cpp": [
@@ -45930,9 +46127,7 @@
       {
         "address": "0x827FB808",
         "size": 240,
-        "symbol": "?FadeIn@cGlobalLight@VFX@@",
-        "matching": false,
-        "note": "Plain EXACT; per-file LTCG 41/60 words: the model folds SetMode's argument to the 0 FadeIn passes (CD2's other SetMode callers pass 1, several in other objects; its in-file one is the 9.6 KB 0x827FD3D0). verify_ltcg's varied-argument rule escapes SetMode once it has a manifest entry: with SetMode (0x827FB598) listed, FadeIn is LTCG EXACT (A/B 2026-12-05). SetMode itself is 37.7% plain, 51/69 LTCG (register numbering in both cases; RuffKing's RetLightData/FRand shape changes nothing). Match SetMode first."
+        "symbol": "?FadeIn@cGlobalLight@VFX@@"
       },
       {
         "address": "0x827FC4A8",
@@ -45958,6 +46153,13 @@
         "address": "0x827FBC88",
         "size": 216,
         "symbol": "?InitializeOcclusionVertexDecl@cGlobalLightManager@VFX@@"
+      },
+      {
+        "address": "0x827FB598",
+        "size": 276,
+        "symbol": "?SetMode@cGlobalLight@VFX@@",
+        "matching": false,
+        "note": "37.7% plain, 51/69 LTCG: every instruction is reproduced; this entry also lets verify_ltcg's varied-argument rule escape SetMode, which makes FadeIn (0x827FB808) LTCG exact. Differences: case 1 colours the scaled index into r4 (CD2 r10); case 0 the extsb of m_nType into r6 (CD2 r4, the dead nMode register) and the address halves one register higher; CD2 loads the 1/32767 pool constant before the lhz of the seed, ours after fcfid. pData before the flag store (45/69), no pData local (20/69), a non-const pData, an int switch, flag assignments, a case-0 data local and a Rand temporary all stay 51/69 or drop. Register allocation and scheduling."
       }
     ],
     "src/Audio/cVOAScheduler.cpp": [
@@ -46981,6 +47183,16 @@
         "address": "0x825348A0",
         "size": 140,
         "symbol": "?SetCameraParams@unknown@@"
+      },
+      {
+        "address": "0x82536C50",
+        "size": 216,
+        "symbol": "?PostCameraAnimationEvent@cVirtualCamera@unknown@@QAAXXZ"
+      },
+      {
+        "address": "0x82536AD0",
+        "size": 120,
+        "symbol": "?RetBoxSpinAnimation@cVirtualCamera@unknown@@"
       }
     ],
     "src/Equip/cEquipment.cpp": [
@@ -51669,6 +51881,35 @@
         "address": "0x82638860",
         "size": 236,
         "symbol": "?UpdateAttackStateEffects@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82635BC0",
+        "size": 556,
+        "symbol": "?Term@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638230",
+        "size": 84,
+        "symbol": "?EnterAttackState@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82638288",
+        "size": 312,
+        "symbol": "?OnExitAttackState@cSucknBlowGun@unknown@@",
+        "matching": false,
+        "note": "Plain EXACT only; per-file LTCG is 2/78 (SetAsOrphan inlining). WIP."
+      },
+      {
+        "address": "0x82639528",
+        "size": 524,
+        "symbol": "?ClearTargets@cSucknBlowGun@unknown@@"
+      },
+      {
+        "address": "0x82639298",
+        "size": 360,
+        "symbol": "?FindOrAddTarget@cSucknBlowGun@unknown@@",
+        "matching": false,
+        "note": "96.7% plain (87/90 words), 96.7% LTCG: the find/allocate loops and the cSafeDeletablePointer link/unlink are reproduced; in the inlined temporary's destructor CD2 reloads m_pNext before m_pPrev for the second store, ours the reverse. CD2 has both orders of this unlink on stack temporaries (205 sites like here, 222 the other way); matched setters such as cAiPlayer::SubscribeOwnedVehicle and SetEnemy reproduce CD2's order with the same header. Tried 2026-12-07: explicit and named temporaries, an if (index >= 0) store, a slot reference (33%). Scheduling, context-dependent."
       }
     ],
     "src/Equip/Weapon/cFlakCannon.cpp": [
@@ -52619,6 +52860,23 @@
         "address": "0x826846A0",
         "size": 36,
         "symbol": "?IsValidCollisionData@cBodyPrototype@cBody@PHYSICS@@"
+      },
+      {
+        "address": "0x82684338",
+        "size": 96,
+        "symbol": "?IsUpsideDown@cBody@PHYSICS@@",
+        "matching": false,
+        "note": "Plain/LTCG 25% (7/24 words): CD2 copies the up row to the stack with ld/ld/std/std and reads y at +4; ours copies four words. Lab 2026-12-07: the compiler uses ld/std only for an implicit copy of an 8+-aligned type (any 16-aligned four-float struct, also a union with __vector4); a 4-aligned OldVec3 is copied by words from a member of the align(16) Mtx, through GetUp by reference or by value, and through an inlined by-value parameter. An 8-aligned OldVec3 makes it exact but breaks 9 matched functions and cCameraSphere (verify 2026-12-07), so CD2's local is a 16-aligned vector type read from the row. CD2's own Mtx(const Mtx &) (0x823CDD98) copies rows 1..3 through such a temporary too, and CD2 has 1257 such copies, none matched yet. Blocked on how CD2's Mtx rows convert to that type."
+      },
+      {
+        "address": "0x82683A48",
+        "size": 164,
+        "symbol": "?EnterPhysicalState@cBody@PHYSICS@@"
+      },
+      {
+        "address": "0x82684238",
+        "size": 48,
+        "symbol": "?ForcePosition@cBody@PHYSICS@@"
       }
     ],
     "src/cPhantomBody.cpp": [
@@ -53179,6 +53437,53 @@
         "size": 480,
         "symbol": "?ResetDamagedLights@cTransformingCar@unknown@@",
         "ltcg": true
+      },
+      {
+        "address": "0x826AB640",
+        "size": 120,
+        "symbol": "?CanHaveAttachedSatchelCharge@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826AF600",
+        "size": 216,
+        "symbol": "?UpdateLightVFX@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B1A48",
+        "size": 8,
+        "symbol": "?vf329@cTransformingCar@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B1A88",
+        "size": 8,
+        "symbol": "?vf328@cTransformingCar@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B1A90",
+        "size": 8,
+        "symbol": "?vf335@cTransformingCar@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B1AB0",
+        "size": 8,
+        "symbol": "?RetClass@cTransformingCar@unknown@@WDGHA@"
+      },
+      {
+        "address": "0x826B1AC0",
+        "size": 8,
+        "symbol": "?Term@cTransformingCar@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826AD7C8",
+        "size": 96,
+        "symbol": "?vf16@cTransformingCar@unknown@@"
+      },
+      {
+        "address": "0x826B0108",
+        "size": 132,
+        "symbol": "?vf492@cTransformingCar@unknown@@",
+        "matching": false,
+        "note": "86.8% plain (23/33 words): the vf328 level call, the m_aLevelParts[nLevel*9+46] flag read, both state constants (0x38/0x72) and the m_pClump store are reproduced. CD2 loads m_pClump after the index arithmetic and stores it after the lbz; our compiler hoists the load and store three words earlier. Ternary, if/else, aggregate init, bool/nState/pClump locals and search were tried; 2026-12-07 also a level-part reference first (no change), a state local filled after the test (69.7% objdiff but the clump store moves after the branch), part pointer/ternary-first forms (32..43%). Scheduling."
       }
     ],
     "src/cTransformingTruck.cpp": [
@@ -53514,6 +53819,61 @@
         "address": "0x826B3FA0",
         "size": 140,
         "symbol": "?RemoveVehicleLights@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B4578",
+        "size": 216,
+        "symbol": "?UpdateLightVFX@cTransformingTruck@unknown@@"
+      },
+      {
+        "address": "0x826B5BE8",
+        "size": 8,
+        "symbol": "?vf338@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5BF0",
+        "size": 8,
+        "symbol": "?vf336@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C18",
+        "size": 8,
+        "symbol": "?vf491@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C28",
+        "size": 8,
+        "symbol": "?Term@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C30",
+        "size": 8,
+        "symbol": "?vf337@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C38",
+        "size": 8,
+        "symbol": "?vf332@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C40",
+        "size": 8,
+        "symbol": "?vf331@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C48",
+        "size": 8,
+        "symbol": "?LeavePhysicalState@cTransformingTruck@unknown@@WDGEA@"
+      },
+      {
+        "address": "0x826B5C58",
+        "size": 8,
+        "symbol": "?IsA@cTransformingTruck@unknown@@WDGHA@"
+      },
+      {
+        "address": "0x826B5C60",
+        "size": 8,
+        "symbol": "?vf330@cTransformingTruck@unknown@@WDGEA@"
       }
     ],
     "src/cWeaponisedHelicopter.cpp": [
@@ -54846,9 +55206,7 @@
       {
         "address": "0x826F5AE8",
         "size": 360,
-        "symbol": "?ReplicateInitialFields@cAgencySquadChopper@unknown@@UAAXXZ",
-        "matching": false,
-        "note": "plain EXACT; per-file LTCG 40/90 words. The whole body is reproduced: UpdateTurretWeaponState(1.0f), the vehicle base, the three pintle mounts (parent/host, then ReplicateInitialFields 0x12/0x14/0x16), the five fixed turrets' replication spelled out in the loop (CD2's cFixedVehicleTurret::ReplicateInitialFields 0x826B7E18 is out of line in the turret's own object, so not inline), and fields 0x22..0x25. The only difference is the -180.0f load: CD2 reads it directly from .data 0x832B6D70 (unowned, shared by 8 objects); the per-file model pools it at __pool+0x20 behind an anchor addi. With the turret's body inline in its header the model happens to put -180.0f at pool offset 0 (LTCG EXACT) but then inlines it into cAgencyTank/cAgencyATV::ReplicateInitialFields, which CD2 calls out of line. Blocked by the per-file constant layout (as cGasCanister)."
+        "symbol": "?ReplicateInitialFields@cAgencySquadChopper@unknown@@UAAXXZ"
       },
       {
         "address": "0x826F5C58",
@@ -57028,7 +57386,7 @@
         "size": 324,
         "symbol": "?HandleAttributes@cSupplyEntryPointPrototype@cSupplyEntryPoint@unknown@@UAAXABVCAttributePacket@RWS@@@Z",
         "matching": false,
-        "note": "98.8% (80/81 words): one instruction differs, CD2 addi r10,r11,0xff where ours is subi r10,r11,1. A/B 2026-12-04: an unsigned char m_bE2 gives addi 0xff but in place (addi r11,r11,0xff, 79/81); the char member gives the new register with -1. Decrement forms, +0xFF/(unsigned char) spellings, an inline GetAs_UInt8, tail-duplicated case 2/3 and cd2 search do not combine the two. c2scope IL (2026-12-04): with the char member the sign extension survives to global allocation as its own value (r11), so the add gets a new register, and the signed byte store turns +255 into -1; with an unsigned member the narrowing drops the extension first and the add reuses r11. A signed operand into the unsigned member, +255/255u spellings and an inline setter parameter all keep one of the two."
+        "note": "98.8% (80/81 words): one instruction differs, CD2 addi r10,r11,0xff where ours is subi r10,r11,1. A/B 2026-12-04: an unsigned char m_bE2 gives addi 0xff but in place (addi r11,r11,0xff, 79/81); the char member gives the new register with -1. Decrement forms, +0xFF/(unsigned char) spellings, an inline GetAs_UInt8, tail-duplicated case 2/3 and cd2 search do not combine the two. c2scope IL (2026-12-04): with the char member the sign extension survives to global allocation as its own value (r11), so the add gets a new register, and the signed byte store turns +255 into -1; with an unsigned member the narrowing drops the extension first and the add reuses r11. A signed operand into the unsigned member, +255/255u spellings and an inline setter parameter all keep one of the two. 2026-12-06: CD2's other addi 0xff-into-a-new-register sites are in-place unsigned-byte decrements (cVehicle::LeavePhysicalState 0x826D2958, cProp vf323 0x822053D0), but an unsigned member assigned then decremented (m_bE2--, --m_bE2, -= 1) stays in place (79/81), and signed byte reads (*GetAs_char_ptr(), an inline GetAs_char or GetAs_Int8, rwSwap32 low byte) into either member type stay 79-80/81."
       }
     ],
     "src/cTeleporterDoor.cpp": [
@@ -57945,8 +58303,7 @@
         "address": "0x827705D8",
         "size": 260,
         "symbol": "??1cScriptManager@unknown@@",
-        "matching": false,
-        "note": "17.9% plain, 28/65 words per-file LTCG; whole-program LTCG EXACT 65/65. CD2 inlines the compiler-generated array destructor for m_ScriptNames[32] (32-iteration loop); the per-file model calls ??_I@... and uses a 144-byte frame. A scratch threshold sweep gives 28/65 at -inlT104 and EXACT from -inlT105; the model computes 104 (CD2_INLT 136 minus the smallest bracket's 32). cVector vs std::vector, dependency composition and the allocator/tag ABI were ruled out. Needs the model's inline option fixed (maintainer tool); then the unchanged source would be LTCG EXACT with \"ltcg\": true."
+        "ltcg": true
       },
       {
         "address": "0x82770AD0",
@@ -59716,6 +60073,26 @@
         "address": "0x8262D840",
         "size": 16,
         "symbol": "?Init@cHWProjectilePrototype@Equip@@"
+      },
+      {
+        "address": "0x8262AD90",
+        "size": 120,
+        "symbol": "?Init@cHWProjectile@Equip@@"
+      },
+      {
+        "address": "0x8262AE08",
+        "size": 164,
+        "symbol": "?Term@cHWProjectile@Equip@@"
+      },
+      {
+        "address": "0x8262B240",
+        "size": 12,
+        "symbol": "?NotifyDetonation@cHWProjectile@Equip@@"
+      },
+      {
+        "address": "0x8262C8A8",
+        "size": 184,
+        "symbol": "?ReleaseEffect@cHWProjectile@Equip@@"
       }
     ],
     "src/Vehicle/cVehicle.cpp": [
@@ -59982,6 +60359,13 @@
         "symbol": "?RetName@cVehicle@Vehicle@@"
       },
       {
+        "address": "0x826CE520",
+        "size": 112,
+        "symbol": "?CreateDynamicObstacle@cVehicle@Vehicle@@UAAXXZ",
+        "matching": false,
+        "note": "EXACT in plain and per-file LTCG; whole-program LTCG inlines the narrow basic_string(const char *) (0x82456188) and its assign (0x82438A70), which CD2 keeps out of line (9/28 words). The extern-template declarations in cVehicle.cpp do not survive the whole-program link. Source kept: base CreateDynamicObstacle, SetDimensions(this), cStringc from cDynamicObstacle::m_pcName, m_strName.assign(str,0,-1)."
+      },
+      {
         "address": "0x826D2028",
         "size": 72,
         "symbol": "?StartEngine@cVehicle@Vehicle@@"
@@ -60168,6 +60552,11 @@
         "ltcg": true
       },
       {
+        "address": "0x826CE338",
+        "size": 184,
+        "symbol": "?SetupInitiallyDamaged@cVehicle@Vehicle@@UAAXM@Z"
+      },
+      {
         "address": "0x826D4DB0",
         "size": 64,
         "symbol": "?RetCollisionLayer@cVehicle@Vehicle@@"
@@ -60307,6 +60696,11 @@
         "address": "0x826D2C28",
         "size": 208,
         "symbol": "?Release@tAttachedVFX@cVehicle@Vehicle@@QAAXXZ"
+      },
+      {
+        "address": "0x826DD928",
+        "size": 80,
+        "symbol": "?RetObjectFromID@Vehicle@@"
       }
     ],
     "src/Vehicle/cVehicleController.cpp": [
@@ -63016,7 +63410,7 @@
         "size": 200,
         "symbol": "??1cParticleEffectResourceHolder@VFX@@",
         "matching": false,
-        "note": "90.0% plain and LTCG (45/50 words): all five vtable restores, the pre-loop size() guard, loop body, vector deallocate, three null stores and the base-destructor tail call are reproduced. First difference 0x827EEC14: the post-call re-read size() scratch registers (CD2 reuses r11; ours r10/r9/r8/r7). ++i, i++, i += 1, i != size, size() > i, predeclared/while variants, size_type/int counters, locals and search all give the same 50 words. Whole-program is also 45/50. Blocked on the Xbox 360 scratch-register allocator (c2scope `scratch` is not ported)."
+        "note": "90.0% plain and LTCG (45/50 words): all five vtable restores, the pre-loop size() guard, loop body, vector deallocate, three null stores and the base-destructor tail call are reproduced. First difference 0x827EEC14: the post-call re-read size() scratch registers (CD2 reuses r11; ours r10/r9/r8/r7). ++i, i++, i += 1, i != size, size() > i, predeclared/while variants, size_type/int counters, locals and search all give the same 50 words. Whole-program is also 45/50. Blocked on the Xbox 360 scratch-register allocator (c2scope `scratch` is not ported). 2026-12-06: CD2's loop-bottom size() takes fresh scratch registers (r11 down) where ours reuses the guard's (r10 down); an explicit size() guard around a for or do/while drops to 14..25/50."
       }
     ],
     "src/GameManagement/cTeamDeathMatchGameModePrototype.cpp": [
@@ -65895,6 +66289,16 @@
         "address": "0x82478A80",
         "size": 32,
         "symbol": "?IsLocalPlayerNearby@cTacticalObjective@AI@@"
+      },
+      {
+        "address": "0x82478F20",
+        "size": 236,
+        "symbol": "?RetNumTotalParentMissionObjectives@cTacticalObjective@AI@@"
+      },
+      {
+        "address": "0x82478E18",
+        "size": 264,
+        "symbol": "?IsParentMissionComplete@cTacticalObjective@AI@@"
       },
       {
         "address": "0x82475798",
@@ -79692,6 +80096,16 @@
         "address": "0x828050C8",
         "size": 8,
         "symbol": "?SetRemoveWhenDone@cPostProcessEffect@VFX@@"
+      },
+      {
+        "address": "0x828052B8",
+        "size": 100,
+        "symbol": "?Initialize@cBeaconExplosionEffect@VFX@@"
+      },
+      {
+        "address": "0x82805320",
+        "size": 88,
+        "symbol": "?OnRemove@cBeaconExplosionEffect@VFX@@"
       }
     ],
     "src/Audio/cLightGameObject.cpp": [
@@ -80183,6 +80597,16 @@
         "address": "0x82854790",
         "size": 96,
         "symbol": "?CalcTintColour@cTagParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82853BC0",
+        "size": 140,
+        "symbol": "?Term@cTagParticipant@GameManagement@@"
+      },
+      {
+        "address": "0x82853C50",
+        "size": 388,
+        "symbol": "?DestroyOrbVFX@cTagParticipant@GameManagement@@"
       }
     ],
     "src/GameManagement/cCampaignParticipant.cpp": [
@@ -81892,6 +82316,184 @@
     ],
     "src/PHYSICS/cPickup.cpp": [
       {
+        "address": "0x82709070",
+        "size": 68,
+        "symbol": "?MakeNew@cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x827090B8",
+        "size": 12,
+        "symbol": "?RetClassName@cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x827090C8",
+        "size": 40,
+        "symbol": "?RetScriptPosition@cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x82709178",
+        "size": 12,
+        "symbol": "?RetClass@cPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x82709188",
+        "size": 92,
+        "symbol": "?IsA@cPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x82709268",
+        "size": 12,
+        "symbol": "?RetClassName@cPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x82709278",
+        "size": 12,
+        "symbol": "?RetClass@cDynamicPickup@PHYSICS@@UBA"
+      },
+      {
+        "address": "0x82709288",
+        "size": 92,
+        "symbol": "?IsA@cDynamicPickup@PHYSICS@@UBA"
+      },
+      {
+        "address": "0x827092E8",
+        "size": 36,
+        "symbol": "?CanPickupNow@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x82709310",
+        "size": 20,
+        "symbol": "?IsOwnedLocally@cDynamicPickup@PHYSICS@@UAA_NXZ"
+      },
+      {
+        "address": "0x82709328",
+        "size": 20,
+        "symbol": "?CalculateLOD@cDynamicPickup@PHYSICS@@UAAXH@Z"
+      },
+      {
+        "address": "0x82709340",
+        "size": 152,
+        "symbol": "?StaticCreateClass@cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x827094C0",
+        "size": 80,
+        "symbol": "??_GcPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x82709638",
+        "size": 128,
+        "symbol": "??1cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x8270A460",
+        "size": 116,
+        "symbol": "?SetPosition@cPickupBase@PHYSICS@@"
+      },
+      {
+        "address": "0x8270A4D8",
+        "size": 152,
+        "symbol": "?StaticCreateClass@cPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270A5E0",
+        "size": 144,
+        "symbol": "??_GcPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270A670",
+        "size": 152,
+        "symbol": "?StaticCreateClass@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270AD98",
+        "size": 80,
+        "symbol": "??_GcDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270AF18",
+        "size": 248,
+        "symbol": "?ReplicateHeaderData@cDynamicPickup@PHYSICS@@",
+        "matching": false,
+        "note": "9.7% plain, 6/62 LTCG words; every instruction but one is reproduced: the writers read the float bits from the 16-byte vector in its stack slot (x,y,z at 0x50..0x58) as CD2 does. CD2 also stores w = 0.0f at 0x5C (the Vec3 copy constructor w), which c2 drops here as dead: Vec3 by value, const __vector4 & with v.w = 0.0f, a pointer to u[] keep it out; a by-value __vector4 keeps w but adds an lvx/stvx self-copy CD2 lacks. Burn (0x82F3CFD8, PDB) shows the source shape: the Vec3 built with scalar stores (x, y, w = 0.0f, z) and passed by value to SBitStream::WriteXMVECTOR3(__vector4), out of line there; CD2 expands that call, so its w store is the by-value copy's. With WriteXMVECTOR3(__vector4) inline here the w store stays but an lvx/stvx self-copy remains (plain and LTCG, 4/62). 2026-12-06: its sibling ReplicateFieldsRead became LTCG exact once both callees were matched (SetPosition, ReplicateGlobalPosition); RuffKing declares SBitStream::WriteXMVECTOR3 out of line (no inline mark), so CD2's LTCG expanded a cross-object body, which the per-file model can do only with that body in a matched object."
+      },
+      {
+        "address": "0x8270B010",
+        "size": 156,
+        "symbol": "?ReplicateInitialFields@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270B0B0",
+        "size": 132,
+        "symbol": "?ReplicateFieldsWrite@cDynamicPickup@PHYSICS@@"
+      },
+      {
+        "address": "0x8270B138",
+        "size": 216,
+        "symbol": "?ReplicateFieldsRead@cDynamicPickup@PHYSICS@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x8270B2C0",
+        "size": 8,
+        "symbol": "?IsA@cDynamicPickup@PHYSICS@@WBCA@"
+      },
+      {
+        "address": "0x8270B2C8",
+        "size": 8,
+        "symbol": "??_EcPickupBase@PHYSICS@@WBI@AAPAXI@Z"
+      },
+      {
+        "address": "0x8270B2D0",
+        "size": 8,
+        "symbol": "??_EcPickupBase@PHYSICS@@WDI@AAPAXI@Z"
+      },
+      {
+        "address": "0x8270B2D8",
+        "size": 8,
+        "symbol": "??_EcPickupBase@PHYSICS@@WBM@AAPAXI@Z"
+      },
+      {
+        "address": "0x8270B2E0",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBI@"
+      },
+      {
+        "address": "0x8270B2E8",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x8270B2F0",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WBI@"
+      },
+      {
+        "address": "0x8270B2F8",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBFA@"
+      },
+      {
+        "address": "0x8270B300",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WDI@"
+      },
+      {
+        "address": "0x8270B308",
+        "size": 8,
+        "symbol": "??_EcDynamicPickup@PHYSICS@@WBM@"
+      },
+      {
+        "address": "0x8270B310",
+        "size": 8,
+        "symbol": "??_EcPickup@PHYSICS@@WBM@"
+      },
+      {
+        "address": "0x8270B318",
+        "size": 8,
+        "symbol": "?RetClass@cDynamicPickup@PHYSICS@@WBCA@"
+      },
+      {
         "address": "0x82FF0258",
         "size": 40,
         "symbol": "??__EfPhysicsSimulationTick@@",
@@ -81948,11 +82550,6 @@
         "symbol": "??__EgRandGen@CHARACTER@@"
       },
       {
-        "address": "0x83040C28",
-        "size": 4,
-        "symbol": "??__FgRandGen@CHARACTER@@"
-      },
-      {
         "address": "0x82FF03E0",
         "size": 24,
         "symbol": "??__EfWALK_VELOCITY_THRESHOLD_HALF_SQ@@"
@@ -82004,178 +82601,9 @@
         "symbol": "??__EfPOINT_LOCK_RADIUS_SQ@@"
       },
       {
-        "address": "0x82709340",
-        "size": 152,
-        "symbol": "?StaticCreateClass@cPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x82709070",
-        "size": 68,
-        "symbol": "?MakeNew@cPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x827090B8",
-        "size": 12,
-        "symbol": "?RetClassName@cPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x827090C8",
-        "size": 40,
-        "symbol": "?RetScriptPosition@cPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x82709178",
-        "size": 12,
-        "symbol": "?RetClass@cPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x82709268",
-        "size": 12,
-        "symbol": "?RetClassName@cPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x8270A4D8",
-        "size": 152,
-        "symbol": "?StaticCreateClass@cPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x82709278",
-        "size": 12,
-        "symbol": "?RetClass@cDynamicPickup@PHYSICS@@UBA"
-      },
-      {
-        "address": "0x8270A670",
-        "size": 152,
-        "symbol": "?StaticCreateClass@cDynamicPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x82709188",
-        "size": 92,
-        "symbol": "?IsA@cPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x82709288",
-        "size": 92,
-        "symbol": "?IsA@cDynamicPickup@PHYSICS@@UBA"
-      },
-      {
-        "address": "0x82709638",
-        "size": 128,
-        "symbol": "??1cPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x827094C0",
-        "size": 80,
-        "symbol": "??_GcPickupBase@PHYSICS@@"
-      },
-      {
-        "address": "0x8270B2C8",
-        "size": 8,
-        "symbol": "??_EcPickupBase@PHYSICS@@WBI@AAPAXI@Z"
-      },
-      {
-        "address": "0x8270B2D0",
-        "size": 8,
-        "symbol": "??_EcPickupBase@PHYSICS@@WDI@AAPAXI@Z"
-      },
-      {
-        "address": "0x8270B2D8",
-        "size": 8,
-        "symbol": "??_EcPickupBase@PHYSICS@@WBM@AAPAXI@Z"
-      },
-      {
-        "address": "0x827092E8",
-        "size": 36,
-        "symbol": "?CanPickupNow@cDynamicPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x82709310",
-        "size": 20,
-        "symbol": "?IsOwnedLocally@cDynamicPickup@PHYSICS@@UAA_NXZ"
-      },
-      {
-        "address": "0x82709328",
-        "size": 20,
-        "symbol": "?CalculateLOD@cDynamicPickup@PHYSICS@@UAAXH@Z"
-      },
-      {
-        "address": "0x8270A5E0",
-        "size": 144,
-        "symbol": "??_GcPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x8270AD98",
-        "size": 80,
-        "symbol": "??_GcDynamicPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x8270B2C0",
-        "size": 8,
-        "symbol": "?IsA@cDynamicPickup@PHYSICS@@WBCA@"
-      },
-      {
-        "address": "0x8270B2E0",
-        "size": 8,
-        "symbol": "??_EcDynamicPickup@PHYSICS@@WBI@"
-      },
-      {
-        "address": "0x8270B2E8",
-        "size": 8,
-        "symbol": "??_EcDynamicPickup@PHYSICS@@WDI@"
-      },
-      {
-        "address": "0x8270B2F0",
-        "size": 8,
-        "symbol": "??_EcPickup@PHYSICS@@WBI@"
-      },
-      {
-        "address": "0x8270B2F8",
-        "size": 8,
-        "symbol": "??_EcDynamicPickup@PHYSICS@@WBFA@"
-      },
-      {
-        "address": "0x8270B300",
-        "size": 8,
-        "symbol": "??_EcPickup@PHYSICS@@WDI@"
-      },
-      {
-        "address": "0x8270B308",
-        "size": 8,
-        "symbol": "??_EcDynamicPickup@PHYSICS@@WBM@"
-      },
-      {
-        "address": "0x8270B310",
-        "size": 8,
-        "symbol": "??_EcPickup@PHYSICS@@WBM@"
-      },
-      {
-        "address": "0x8270B318",
-        "size": 8,
-        "symbol": "?RetClass@cDynamicPickup@PHYSICS@@WBCA@"
-      },
-      {
-        "address": "0x8270B010",
-        "size": 156,
-        "symbol": "?ReplicateInitialFields@cDynamicPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x8270B0B0",
-        "size": 132,
-        "symbol": "?ReplicateFieldsWrite@cDynamicPickup@PHYSICS@@"
-      },
-      {
-        "address": "0x8270B138",
-        "size": 216,
-        "symbol": "?ReplicateFieldsRead@cDynamicPickup@PHYSICS@@",
-        "matching": false,
-        "note": "77.8%: raw __vector4 read, one g_pPickupManager load, and the state change written out (old state to cGameMode::OnPickupStateChanged, Burn name, CD2 slot 64) reproduce everything but one slot: CD2 builds the Vec3 for SetPosition in the vector local own slot (lfs/stfs 0x60 back to 0x60), ours in a second slot (frame 0xA0 vs 0x90). A named Vec3 (Set, member stores, 3-float ctor, OldVec3) never shares; RuffKing Vec3(__vector4) is a vector store, not CD2s scalar copy. Burn SetPickupState as an inline member converts this (36%)."
-      },
-      {
-        "address": "0x8270AF18",
-        "size": 248,
-        "symbol": "?ReplicateHeaderData@cDynamicPickup@PHYSICS@@",
-        "matching": false,
-        "note": "9.7% plain, 6/62 LTCG words; every instruction but one is reproduced: the writers read the float bits from the 16-byte vector in its stack slot (x,y,z at 0x50..0x58) as CD2 does. CD2 also stores w = 0.0f at 0x5C (the Vec3 copy constructor w), which c2 drops here as dead: Vec3 by value, const __vector4 & with v.w = 0.0f, a pointer to u[] keep it out; a by-value __vector4 keeps w but adds an lvx/stvx self-copy CD2 lacks. Burn (0x82F3CFD8, PDB) shows the source shape: the Vec3 built with scalar stores (x, y, w = 0.0f, z) and passed by value to SBitStream::WriteXMVECTOR3(__vector4), out of line there; CD2 expands that call, so its w store is the by-value copy's. With WriteXMVECTOR3(__vector4) inline here the w store stays but an lvx/stvx self-copy remains (plain and LTCG, 4/62)."
+        "address": "0x83040C28",
+        "size": 4,
+        "symbol": "??__FgRandGen@CHARACTER@@"
       }
     ],
     "src/AI/Streaming/cCrowdZoneHandler.cpp": [
@@ -82639,6 +83067,13 @@
         "address": "0x825FC728",
         "size": 128,
         "symbol": "?ClearMorphSections@cDamageMorphManager@Damage@@"
+      }
+    ],
+    "src/Network/NetReplicationCD2.cpp": [
+      {
+        "address": "0x8282C328",
+        "size": 148,
+        "symbol": "?ReplicateGlobalPosition@cReplicatedClass@@"
       }
     ]
   }

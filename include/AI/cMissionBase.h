@@ -79,6 +79,10 @@ namespace AI
         // constructor) holds _purecall in slot 1, and the body (CD2 0x8245AB78, outside the scaffolded files) is only
         // called directly, by cMission's (0x824596C8) and cAmbientEventMission's (0x8248DFC0) overrides.
         virtual void HandleAttributes(const RWS::CAttributePacket &attr) = 0;
+        // cLoadSaveObject's pure slots, overridden as in RuffKing (its Load inline): the constructor (0x8245A748)
+        // installs the cLoadSaveObject table 0x82155B70, which holds the shared empty function 0x82580578 in both.
+        virtual void Load(SaveGame::cLoadStream *) {}
+        virtual void Save(SaveGame::cSaveStream *) {}
     protected:
         // Fields in RuffKing's names and order (cMissionBase.h, 0x350 bytes); RuffKing's cMission ends at 0x3C0 like
         // CD2's, and its derived missions' fields fall at CD2's offsets (cFinalMission 0x3C5, cBeaconMission 0x3CA).

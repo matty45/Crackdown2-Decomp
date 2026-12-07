@@ -76,8 +76,10 @@ private:
     unsigned char m_unknown4[0x10 - 4];
     // Reference name; CD2 current-node state writes read this word at +0x10.
     int m_CurrentRecentBufferNode;
-    unsigned char m_unknown14[0x30 - 0x14];
+    unsigned char m_unknown14[0x20 - 0x14];
 protected:
+    // RuffKing's name and offset; ReplicateGlobalPosition (0x8282C328) reads from it and rewinds its bit offset (+0x24).
+    SBitStream m_ReadBitStream;                         // 0x20
     // RuffKing's names and offsets; SetFieldStateForNode reads both.
     sReplicatedField *m_pReplicatedFields;              // 0x30
 private:
@@ -100,8 +102,20 @@ public:
     bool ReplicateFloat(float *pVal, int field);
     // Reference name; CD2 0x8282C3C0 (cAgencySquadChopper::ReplicateFields passes a bool local and field 0x22).
     bool ReplicateBool(bool *pVal, int field);
-    // Reference name (NetReplicationCD2.h); CD2 0x8282C328 drops the reference build's debug-name parameter.
-    bool ReplicateXMVECTOR3(__vector4 *pVal, int field);
+    // Reference name (NetReplicationCD2.h), without the reference build's debug-name parameter. CD2 0x8282C328 reads
+    // through SBitStream::ReadGlobalPosition (0x82818A58) and writes through WriteGlobalPosition, so it is RuffKing's
+    // ReplicateGlobalPosition, not its ReplicateXMVECTOR3.
+    bool ReplicateGlobalPosition(__vector4 *pVal, int field);
+    // Reference names; CD2 0x8282DAB8 and 0x8282D068 (the latter without the debug-name parameter: the vector in v1,
+    // the field in r4).
+    unsigned int ReadField(unsigned int nExpectedField);
+    void WriteGlobalPosition(__vector4 val, int field);
+    // RuffKing's (out of line there, 0x829D0A40); CD2 expands it in ReplicateGlobalPosition's mismatch path.
+    void RestoreField()
+    {
+        if (m_bFieldMode == 1)
+            m_ReadBitStream.m_BitOffset -= m_iFieldsBits;
+    }
     // Reference name (NetReplicationCD2.h, minus its debug field-name parameter as for ReplicateUInt32). CD2 0x8282BDF0
     // is the signed form; cDeathMatchParticipant::ReplicateFields passes its `int` points field.
     bool ReplicateInt(int *pVal, int field);
@@ -126,6 +140,9 @@ public:
     // Reference name; CD2 0x8282B588 reads the active replication object itself: its callers (cFlocket 0x826268A0,
     // cAgencySquadChopper 0x826F5AE8) pass the value in f1 and the field and state in r4/r5, as for a static.
     static void _AllocateFloat(float val, int field, sReplicatedField::etReplicatedFieldState state);
+    // Reference name (NetReplicationCD2.h); CD2 0x8282B698, the same static form: cFlocket::ReplicateInitialFields
+    // (0x826268A0) passes the vector in v1 and the field and state in r3/r4.
+    static void _Allocate16BitVector3(__vector4 val, int field, sReplicatedField::etReplicatedFieldState state);
     void _AllocateUInt32(unsigned int value, int field, sReplicatedField::etReplicatedFieldState state);
     // CD2 0x8282B130, the 16-bit form: cTacticalObjective::ReplicateInitialFields passes a zero-extended ushort.
     void _AllocateUInt16(unsigned short value, int field, sReplicatedField::etReplicatedFieldState state);
@@ -144,8 +161,10 @@ public:
             Network::cReplicationManager::UnRegisterReplicatedClass(this);
     }
 private:
-    unsigned char m_unknown40[0x87 - 0x40];
+    unsigned char m_unknown40[0x86 - 0x40];
 protected:
+    // RuffKing's name and offset: the bit count of the field just read, which RestoreField rewinds.
+    unsigned char m_iFieldsBits;                        // 0x86
     unsigned char m_iHasBeenReplicated;                 // 0x87
     // RuffKing's (out of line there, 0x829D22E8, where the else branch only asserts); CD2 inlines it into cVehicle's
     // SetPingedFieldStatesForNode.
@@ -186,7 +205,9 @@ private:
     unsigned char m_unknown225[0x230 - 0x225];
     CD2_LAYOUT_CHECKS(cReplicatedClass, CD2_SIZE(cReplicatedClass, 0x230)
         CD2_OFFSET(cReplicatedClass, m_CurrentRecentBufferNode, 0x10)
+        CD2_OFFSET(cReplicatedClass, m_ReadBitStream, 0x20)
         CD2_OFFSET(cReplicatedClass, m_pReplicatedFields, 0x30)
+        CD2_OFFSET(cReplicatedClass, m_iFieldsBits, 0x86)
         CD2_OFFSET(cReplicatedClass, m_iHasBeenReplicated, 0x87)
         CD2_OFFSET(cReplicatedClass, m_nObjectID, 0x38)
         CD2_OFFSET(cReplicatedClass, m_nNodeID, 0x3C)

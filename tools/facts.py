@@ -86,8 +86,9 @@ def ltcg_hash(ws, start, absolute_offsets=()):
 
 # ---------------------------------------------------------------------------------------------------- record
 
-FACTS_VERSION = 6  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
-# 5: exact data sizes, the zero check, anchors, table lengths, whole strings; 6: the LTCG models' escapes
+FACTS_VERSION = 7  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
+# 5: exact data sizes, the zero check, anchors, table lengths, whole strings; 6: the LTCG models' escapes; 7: each
+# registered constant's kind and CD2 address (verify_ltcg.direct_constants), and the whole-program model's constants
 
 
 def data_offsets(d):
@@ -276,7 +277,7 @@ def record(read, references=None):
         robj = relocs.Obj(obj, sizes)
         file_objs.append((src, robj))
         consts = verify_ltcg.direct_constants(read, funcs)
-        facts['files'][src] = dict(direct_constants=[[op, struct.pack('>d', v).hex()] for op, v in consts])
+        facts['files'][src] = dict(direct_constants=[[op, struct.pack('>d', v).hex(), kind, a] for op, v, kind, a in consts])
         for f in funcs:
             va, size = int(f['address'], 16), f['size']
             target = read(va, size)
@@ -294,7 +295,9 @@ def record(read, references=None):
                 floats, strings = {}, {}
                 for i, kind, addr, op in refs:
                     if op in verify_ltcg.FLOAT_LOADS:
-                        floats['0x%08X:%d' % (addr, verify_ltcg.FLOAT_LOADS[op])] = read(addr, verify_ltcg.FLOAT_LOADS[op]).hex()
+                        # a load from .bss reads a variable, not a constant (verify_ltcg.check_references skips it)
+                        if any(lo <= addr < hi for lo, hi in verify_ltcg.CD2_DATA):
+                            floats['0x%08X:%d' % (addr, verify_ltcg.FLOAT_LOADS[op])] = read(addr, verify_ltcg.FLOAT_LOADS[op]).hex()
                     elif kind == 'address':
                         cs = verify_ltcg.cstring(read, addr)
                         if cs:
@@ -361,11 +364,19 @@ def record(read, references=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=verify_ltcg.WORKERS) as pool:
         for src, esc in zip(efiles, pool.map(escapes, efiles)):
             facts['files'][src]['escapes'] = esc
+    # the whole-program model's constants: which are laid out, and which copy of a value, depend on every file's code
+    facts['whole_constants'] = [[op, struct.pack('>d', v).hex(), kind, a]
+                                for op, v, kind, a in verify_ltcg.whole_constants(read, man)]
     json.dump(facts, open(FACTS, 'w', newline='\n'), indent=1, sort_keys=True)
     return facts
 
 
 # ---------------------------------------------------------------------------------------------------- verify
+
+def recorded_constants(entries):
+    """verify_ltcg.direct_constants' entries from their recorded form [op, value as a double's hex, kind, address]"""
+    return [(e[0], struct.unpack('>d', bytes.fromhex(e[1]))[0]) + tuple(e[2:]) for e in entries]
+
 
 def plain_file(src, funcs, obj, sizes, facts):
     """verify's plain check of one file, from its build (obj and the sizes of its data): dict(lines (its output), ok,
@@ -529,7 +540,7 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         raise KeyError('no recorded fact for %d bytes at %08X' % (n, addr))
     def build(src):
         d, plain = own_dir(src, 'ltcg'), objs[src][0]
-        consts = [(op, struct.unpack('>d', bytes.fromhex(h))[0]) for op, h in facts['files'].get(src, {}).get('direct_constants', [])]
+        consts = recorded_constants(facts['files'].get(src, {}).get('direct_constants', []))
         lread, fs, _ = verify_ltcg.build_ltcg(override.get(src) or os.path.join(ROOT, src), plain, consts, d, env(),
                                               extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src),
                                               deps=verify_ltcg.dependencies(src, plain, d, env(), man, override),
@@ -595,8 +606,7 @@ def verify(override=None, ltcg=True, out=print, shared=None):
     # part above; the whole-program model builds the repository's own sources.
     whole_ok = whole_total = 0
     if not override:
-        wconsts = sorted({(op, struct.unpack('>d', bytes.fromhex(h))[0]) for src in verify_ltcg.whole_sources()
-                          for op, h in facts['files'].get(src, {}).get('direct_constants', [])})
+        wconsts = recorded_constants(facts.get('whole_constants', []))
 
         def judge(f, lread, a, nxt, absolute):
             fe = facts['functions'].get(f['address'])

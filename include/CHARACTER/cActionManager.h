@@ -34,7 +34,11 @@ namespace CHARACTER
         }
         unsigned char m_unmodelled0[0x150];
         cActionManagerCharacterStateInfo m_CharacterStateInfo;
-        unsigned char m_unmodelled5D0[0x5E5 - 0x5D0];
+        unsigned char m_unmodelled5D0[0x5E0 - 0x5D0];
+        // CD2's HandleTryToExitInteractPermisiionQuery (0x826DE498/0x826BDDD8) tests bit 0x8 of the character's byte
+        // at +0x1B10; the name is ours.
+        unsigned char m_nFlags5E0;              // 0x5E0
+        unsigned char m_unmodelled5E1[0x5E5 - 0x5E1];
         // CD2 cPlayer::IsPlayerRecentlyStunnedOrDamagedNotControllable (0x82720AD0) reads these packed flag bytes
         // through the character's action manager. Individual bit names are not recovered; storage is explicit.
         unsigned char m_nFlags5E5;              // 0x5E5
@@ -51,6 +55,7 @@ namespace CHARACTER
             CD2_SIZE(cActionManager, 0x600)
             CD2_OFFSET(cActionManager, m_CharacterStateInfo, 0x150)
             CD2_OFFSET(cActionManager, m_nFlags5E5, 0x5E5)
+            CD2_OFFSET(cActionManager, m_nFlags5E0, 0x5E0)
             CD2_OFFSET(cActionManager, m_nFlags5E6, 0x5E6)
             CD2_OFFSET(cActionManager, m_nFlags5E8, 0x5E8)
             CD2_OFFSET(cActionManager, m_nFlags5EF, 0x5EF))

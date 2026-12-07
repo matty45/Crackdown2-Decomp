@@ -14,6 +14,8 @@
 #include "cd2/memory.h"
 #include "PHYSICS/cDynamicPickup.h"
 #include "PHYSICS/cPickupManager.h"
+#include "VFX/cParticleEffectInstance.h"
+#include "fun_runtime/mtx.h"
 
 namespace PHYSICS
 {
@@ -85,6 +87,19 @@ namespace PHYSICS
     {
     }
 
+    // CD2 0x8270A460 (RuffKing's shape: store the position, then move the pickup's effect to it).
+    void cPickupBase::SetPosition(Fun_Runtime::Vec3 const &Pos)
+    {
+        m_Position = Pos;
+        VFX::cParticleEffectInstance *pVFX = m_pPickUpVFX;
+        if (pVFX)
+        {
+            Fun_Runtime::Mtx mat(pVFX->GetMatrix());
+            mat.SetPos(m_Position);
+            pVFX->SetMatrix(&mat);
+        }
+    }
+
     // CD2 0x8270A570: cPickupBase is constructed out of line and the compiler then installs cPickup's tables.
     cPickup::cPickup()
     {
@@ -129,14 +144,14 @@ namespace PHYSICS
     {
         Fun_Runtime::Vec3 v(m_Position);
         if (m_bEnablePositionReplication)
-            ReplicateXMVECTOR3(&v.v, eRP_Position);
+            ReplicateGlobalPosition(&v.v, eRP_Position);
         ReplicateUInt8(&m_nPickupState, eRP_PickupState);
     }
 
     void cDynamicPickup::ReplicateFieldsRead()
     {
         __vector4 vReplicated;
-        if (ReplicateXMVECTOR3(&vReplicated, eRP_Position))
+        if (ReplicateGlobalPosition(&vReplicated, eRP_Position))
         {
             Fun_Runtime::Vec3 vPosition;
             vPosition.Set(vReplicated.x, vReplicated.y, vReplicated.z);

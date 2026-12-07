@@ -14,8 +14,17 @@
 #include "GDb/cDebugPageHandler.h"
 #include "fun_runtime/vectorip.h"
 #include "fun_runtime/vector.h"
+#include "fun_runtime/map.h"
+#include "fun_runtime/string.h"
 #include "fun_runtime/randgen.h"
 #include "VFX/cGlobalLight.h"
+
+namespace Equip
+{
+    // CD2 0x827FBF30: looks a light-type name up in the manager's map (free function, no manager `this`).
+    // CD2's name (IDA); the reference build has the same lookup as cGlobalLightManager::RetLightIndex.
+    char LookupLightID(const char *name);
+}
 
 namespace VFX
 {
@@ -80,6 +89,7 @@ namespace VFX
     private:
         friend class cGlobalLight;
         friend bool RemoveGlobalLight(cGlobalLight *pLight);
+        friend char Equip::LookupLightID(const char *name);
         // RuffKing names; CD2 0x827FC2F0/0x827FC3B0 take the light and return whether it was added/removed.
         bool AddOccludedLight(cGlobalLight *pLight);
         bool RemoveOccludedLight(cGlobalLight *pLightToRemove);
@@ -87,6 +97,10 @@ namespace VFX
         // RuffKing's static cVector<cLightData *>: CD2's light-type table at 0x838FF76C (begin/end), which
         // RemoveGlobalLight (0x827FC650) indexes by the light's m_nType.
         static Fun_Runtime::cVector<cLightData *> m_vLightData;
+        // RuffKing's name-to-index map: CD2's map object at 0x838FF75C, read by RetLightIndex (0x827FBF30) and
+        // written by RegisterLightData (0x827FBD68). The key is the wide Fun_Runtime::cString.
+        typedef Fun_Runtime::cMap<Fun_Runtime::cString, signed char> cLightDataMap;
+        static cLightDataMap m_LightDataMap;
         // CD2 0x838FF74C: the pulse/flash generator SetMode (0x827FB598) steps and the render pass also uses.
         // Both users are in this translation unit, so the reference's file-scope object is a static member here.
         static Fun_Runtime::cRandGen ms_RandGen;

@@ -12,6 +12,7 @@
 
 #include "cd2/layout.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/mtx.h"
 #include "VFX/cParticleEffectParent.h"
 #include "VFX/cParticleEffectResource.h"
 #include "VFX/cParticleEffectManager.h"
@@ -21,7 +22,8 @@ namespace VFX
     class cParticleEffectInstance
     {
     private:
-        unsigned char m_unmodelled0[0x40];
+        // RuffKing's name and offset; cPickupBase::SetPosition (0x8270A460) copies it from the instance's address.
+        Fun_Runtime::Mtx m_Matrix;                      // 0x0
         const cParticleEffectResource *m_pResource;     // 0x40
         unsigned char m_unmodelled44[0x58 - 0x44];
         float m_SpawnRateMod;                           // 0x58
@@ -66,6 +68,10 @@ namespace VFX
             }
         }
     public:
+        // RuffKing's names. SetMatrix is inline there (its out-of-line copy 0x823AB668); CD2 calls 0x824610F8 with the
+        // instance and the matrix's address.
+        const Fun_Runtime::Mtx &GetMatrix() const { return m_Matrix; }
+        void SetMatrix(const Fun_Runtime::Mtx *mtx);
         // RuffKing/Burn name; CD2 0x8245D410 (cProxMine::Unstick passes 0.2f and true).
         void FadeOut(float fTime, bool fade_lights);
         void Release()
@@ -108,6 +114,7 @@ namespace VFX
 
         CD2_LAYOUT_CHECKS(cParticleEffectInstance,
             CD2_SIZE(cParticleEffectInstance, 0x130)
+            CD2_OFFSET(cParticleEffectInstance, m_Matrix, 0x0)
             CD2_OFFSET(cParticleEffectInstance, m_pResource, 0x40)
             CD2_OFFSET(cParticleEffectInstance, m_SpawnRateMod, 0x58)
             CD2_OFFSET(cParticleEffectInstance, m_Alpha, 0x5C)

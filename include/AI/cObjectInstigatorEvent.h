@@ -26,6 +26,9 @@ namespace AI
         cCharacterEntityIF *RetInstigator();
         // Shared/folded CD2 slot 7 at 0x823EC378 checks the source and first object safe pointers.
         virtual bool IsValid();
+        // CD2 0x8243E628, slot 3 of this table (0x82002390) and of no other: the object's position, read through the
+        // safe pointer's script host (m_pObject, +0x50) and its slot 3. cAIEvent's own table keeps cScriptHost's.
+        virtual Fun_Runtime::Vec3 RetScriptPosition() const;
 
     protected:
         Fun_Runtime::cSafeDeletablePointer<cNonGameBase> m_pObject;           // 0x44

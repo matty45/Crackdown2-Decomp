@@ -13,6 +13,8 @@
 #include "rws/classfactory.h"
 #include "AI/cHeliDropPoint.h"
 #include "AI/cTacticalObjective.h"
+#include "AI/cDocksMission.h"
+#include "AI/cCellStrongholdMission.h"
 #include "cd2/memory.h"
 #include "Network/SNetGlobalData.h"
 #include "AI/cGameDirectionManager.h"
@@ -237,6 +239,34 @@ namespace AI
     bool cTacticalObjective::IsLocalPlayerNearby() const
     {
         return IsLocalPlayerInsideInner();
+    }
+
+    bool cTacticalObjective::IsParentMissionComplete() const
+    {
+        if (!HasParentMission())
+            return false;
+        if (m_pParentMission->IsA(*cDocksMission::ms_pcDocksMissionClass) && HasParentMission())
+            return static_cast<cDocksMission *>(m_pParentMission)->NumAssociatedMissionsComplete() == 2;
+        if (HasParentMission() && m_pParentMission->IsA(*cCellStrongholdMission::ms_pcCellStrongholdMissionClass) && HasParentMission())
+        {
+            cCellStrongholdMission *pStronghold = static_cast<cCellStrongholdMission *>(m_pParentMission);
+            unsigned int nTotal = pStronghold->RetTotalNumTO();
+            unsigned int nCompleted = pStronghold->RetNumCompletedTO();
+            // CD2's equality emits subf with the total on the left; the reversed operands give that order.
+            return nCompleted == nTotal;
+        }
+        return false;
+    }
+
+    unsigned int cTacticalObjective::RetNumTotalParentMissionObjectives() const
+    {
+        if (!HasParentMission())
+            return 0;
+        if (m_pParentMission->IsA(*cDocksMission::ms_pcDocksMissionClass) && HasParentMission())
+            return 2;
+        if (HasParentMission() && m_pParentMission->IsA(*cCellStrongholdMission::ms_pcCellStrongholdMissionClass) && HasParentMission())
+            return static_cast<cCellStrongholdMission *>(m_pParentMission)->RetTotalNumTO();
+        return 0;
     }
 
     bool cHeliCallZone::CanCall()

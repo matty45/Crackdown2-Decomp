@@ -24,6 +24,22 @@ namespace Fun_Runtime
 
         Mtx() : m_Right(1.0f, 0.0f, 0.0f), m_Up(0.0f, 1.0f, 0.0f), m_At(0.0f, 0.0f, 1.0f), m_Pos(0.0f, 0.0f, 0.0f) {}
 
+        // RuffKing/Burn declare it inline; CD2 has one out-of-line copy, 0x823CDD98, called from 368 sites
+        // (cPickupBase::SetPosition, 0x8270A460, copies a particle effect's matrix with it).
+        Mtx(const Mtx &In);
+
+        // RuffKing's name: the const row accessor inlines to the row's address.
+        const OldVec3 &GetUp() const { return m_Up; }
+
+        // RuffKing's name: CD2's cPickupBase::SetPosition (0x8270A460) stores the position's three floats into the
+        // position row, its fourth word untouched.
+        void SetPos(Vec3 pos)
+        {
+            m_Pos.x = pos.x;
+            m_Pos.y = pos.y;
+            m_Pos.z = pos.z;
+        }
+
         // RuffKing/Burn name (their out-of-line body 0x8272D2B8): rotates the translation by the
         // matrix's basis and adds it to this matrix's position row.
         Mtx &TranslatePre(Vec3 const &translation);

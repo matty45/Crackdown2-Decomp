@@ -8,6 +8,8 @@
 class hkRigidBody : public hkEntity
 {
 public:
+    // CD2 0x82BD3280: void setPosition(hkVector4 const &), called by cBody::ForcePosition (0x82684238).
+    void setPosition(const hkVector4 &position);
     // CD2 0x82BD2DC0; motion-type interface name agrees with the reference Havok API.
     // The final enum types are not recovered yet; moving-platform 0x8273AD74 passes 1 and 0.
     void setMotionType(hkMotion::MotionType type, int activationState, int collisionFilterMode);

@@ -68,6 +68,8 @@ namespace AI
 
     class cAiPlayer : public cCharacterEntityIF
     {
+        // CD2 inlines SetMapStatus into Squad::UpdateSquadStatus (0x824D96B8), which stores 0x60C directly.
+        friend class Squad;
     public:
         // CD2 overrides cCharacterInterface's spawner Init in this class.
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
@@ -88,7 +90,8 @@ namespace AI
                   m_bUnknown7C(true), m_bUnknown7D(false), m_nUnknown80(0) {}
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &attr);
 
-        private:
+        public:
+            // cAiPlayer::vf69 (0x823E8AB8) reads +0x78 into the player's gang index.
             unsigned int m_nUnknown70; // 0x70
             unsigned int m_nUnknown74; // 0x74
             unsigned int m_nUnknown78; // 0x78
@@ -177,9 +180,13 @@ namespace AI
         // SetTargetAndEnemy (0x824CF058) passes its target and 4, its OnEnter (0x824CE750) the flags 0xBF, as RuffKing's
         // OnEnter does; the parameter names are ours.
         void SetEnemy(CHARACTER::cCharacter *pEnemy, unsigned int nEnemyFlags);
+        // Descriptive name (ours): the enemy SetEnemy stores, read by FreakBase::SetHostileTarget (0x824AD820).
+        cNonGameBase *RetEnemy() const { return m_pUnknown5E8; }
         void SetTriggerEventFlags(unsigned int nFlags);
         // CD2 script method "SetOwnedVehicle" (0x823E9350); the two helpers below have descriptive names (ours).
         void SetOwnedVehicle(Vehicle::cVehicle *pVehicle);
+        // CD2 0x823E99B8: makes the ten event subscriptions UnsubscribeAll drops; descriptive name is ours.
+        void SubscribeAll();
         void UnsubscribeAll();
         void ClearEventSubscriptions();
         void SubscribeOwnedVehicle(Vehicle::cVehicle *pVehicle);
@@ -189,6 +196,8 @@ namespace AI
         bool IsFriendlyFire(CHARACTER::cCharacterInterface *pAttacker, float fTolerance);
         // CD2 script method "IsDamageToVehicleAnAttack" (0x823EB058).
         bool IsDamageToVehicleAnAttack(CHARACTER::cCharacterInterface *pCharacter, unsigned int nDamageType);
+        // CD2 script method "IsCorpseSuspicious" (0x823EB190, registered at 0x823E810C); the parameter type is ours.
+        bool IsCorpseSuspicious(cCharacterEntityIF *pEntity);
         // CD2 script method "CanSwitchToEnemy" (0x823E9BC8, registered at 0x823E7F7C). Name and signature are
         // RuffKing's; the body lives out of line at 0x8221B138 (see Ext_8221B138 below).
         bool CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy);

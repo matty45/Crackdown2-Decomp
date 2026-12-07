@@ -93,14 +93,20 @@ namespace Sim
         static cTimeOfDay *ms_pInstance;
 
         virtual ~cTimeOfDay();
+        // RuffKing's private event notifications; CD2 0x82775298 / 0x827753C0.
+        void TriggerDawn();
+        void TriggerDusk();
         float RetPhase();
         float RetPeriod();
+        void SetPhase(float fPhase); // CD2 0x82774DF0, script method "SetPhase"
         void SetPeriod(float fPeriod); // CD2 0x82774D98, script method "SetPeriod"
         bool RemoveTimeOfDayEvent(unsigned int in_ID); // CD2 0x82775580, script method "RemoveTimeOfDayEvent"
         void Pause(bool); // CD2 script method 0x82775600; reference signature
         void UnPause(); // CD2 script method 0x82775620; sets the reference m_bActive flag
         // RuffKing's (out of line there); CD2 has no copy: cAmbientEventMission::Activate (0x8248DEE0) expands it.
         bool IsDayTime() { return m_fPhase > m_fDawn && m_fPhase < m_fDusk; }
+        // RuffKing's private inline test; CD2's SetPhase (0x82774DF0) expands it for the old and new phase.
+        bool IsPhaseDayTime(float fPhase) const { return fPhase > m_fDawn && fPhase < m_fDusk; }
         void SetForceUpdatePhaseStep(bool force) { m_bForceUpdatePhaseStep = force; }
         bool RetForceUpdatePhaseStep() { return m_bForceUpdatePhaseStep; }
 
@@ -118,6 +124,12 @@ namespace Sim
 
     // Console callback name and signature from RuffKing; CD2 registers it at 0x82774944.
     void TODForceUpdatePhase(void *, wchar_t *);
+
+    // RuffKing's E3 debug phase. TODE3Advance (CD2 0x82774748) reads it; the out-of-line E3 helper
+    // (CD2 0x823B4270, RuffKing's DoTODSetE3Phase) writes it. CD2's copy is at 0x83097694.
+    extern float gs_fPhase;
+    // RuffKing's E3 phase helper; its CD2 body 0x823B4270 lies outside this file's range.
+    void DoTODSetE3Phase(int timeIndex);
 }
 
 extern Fun_Runtime::cScriptTypeRegistrar<Sim::cTimeOfDay> g_cTimeOfDay;

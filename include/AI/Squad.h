@@ -10,6 +10,8 @@
 #include "fun_runtime/vec3.h"
 #include "network/cReplicatedClass.h"
 
+namespace Activity { class cSquadMemberSpawnPointBase; class cSquadSpawnPoint; }
+
 namespace AI
 {
     class Squad : public cNonGameBase, public cReplicatedClass
@@ -33,7 +35,19 @@ namespace AI
         virtual const char *RetClassName() const;
         // CD2 0x824D86A8; the descriptive name is ours (RuffKing's equivalent is not identified).
         void MakeSimulatedProxy();
+        // RuffKing's name; CD2 0x824D96B8 stores the status and updates each member's AI map status.
+        void UpdateSquadStatus(unsigned int nMapStatus);
+        // RuffKing's name; CD2's IsATransitioningSquad reads the flag directly, so it is inline here.
+        bool IsTransitioning() const { return m_bIsTransitioning; }
+        // RuffKing's name; CD2 0x824DA6A8 counts the free AI spawn slots from the squad's masks.
+        unsigned char RetFreeAISlotCount();
+        // RuffKing's names; CD2 0x824D9A38 prepares the squad for deletion and asks the activity manager to delete it.
+        // PrepareSquadForDelete (CD2 0x824D9AB0) is still work in progress.
+        void PrepareSquadForDelete();
+        void ForceDelete();
     protected:
+        // RuffKing's (out of line there, asserting that the spawner is a cSquadSpawnPoint); CD2 expands it.
+        inline Activity::cSquadSpawnPoint &RetSquadSpawner();
         // Member order and names from RuffKing's Squad.h; CD2's constructor 0x824D8370 places every field from
         // m_vRespawnList on 0x30 below RuffKing's offsets, and its zero stores confirm them.
         Fun_Runtime::cVectorip<cNonGameBase *, 32> m_vMembers;  // 0x2B0 (15-byte ctor store: last_ = data_)

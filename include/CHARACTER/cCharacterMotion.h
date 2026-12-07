@@ -112,23 +112,42 @@ namespace CHARACTER
         // RuffKing's; CD2's body is out of this file's range at 0x82399980 (Reaper::TryAcidLob calls it).
         bool IsOnGround() const;
     private:
-        unsigned char m_unmodelled7A0[0x80C - 0x7A0];
+        unsigned char m_unmodelled7A0[0x7C0 - 0x7A0];
+    public:
+        // RuffKing's m_HeadTransform (0x7E0 there, 0x20 above CD2's): PLAYER::cPlayer::GetBodyMatrix (0x82724448)
+        // copies this matrix out when the character is neither in a vehicle nor ragdolling.
+        Fun_Runtime::Mtx m_HeadTransform;  // 0x7C0
+    private:
+        unsigned char m_unmodelled800[0x80C - 0x800];
     public:
         // RuffKing's m_pPhantom / m_pRagdoll; CD2 stores the controller at 0x80C (cFrontEndAgent's constructor
         // 0x8289D250 writes its embedded controller there) and the ragdoll at 0x810. Public because CD2's
         // TryJumpSlash/TryJumpBomb read the controller in place (the reference's inline accessor returns it).
         cCharacterController *m_pPhantom; // 0x80C
         cRagDoll *m_pRagdoll;             // 0x810
+        // RuffKing's name (0x834 there, 0x20 above CD2's); CD2 0x82724448 tests it just after IsUsingRagdoll.
+        bool m_bWouldLikeRagdoll;         // 0x814
     private:
-        unsigned char m_unmodelled814[0xDC4 - 0x814];
+        unsigned char m_unmodelled815[0xDC4 - 0x815];
         // RuffKing's cCharacterStateData::m_fAverage2DVelocity; CD2 0x824B6490 reads the cached float at 0xDC4.
         float m_fAverage2DVelocity;       // 0xDC4 (name from the reference state data)
-        unsigned char m_unmodelledDC8[0x11F0 - 0xDC8];
+        unsigned char m_unmodelledDC8[0x1190 - 0xDC8];
+    protected:
+        // RuffKing's cCharacterMotion::m_fHeading; CD2's RetHeadingDirection (0x823F0360) reads it at 0x1190.
+        float m_fHeading;                 // 0x1190
+    public:
+        // Descriptive inline heading accessor (name ours): CD2's RetHeadingDirection inlines the 0x1190 load.
+        float RetHeadingValue() const { return m_fHeading; }
+    private:
+        unsigned char m_unmodelled1194[0x11F0 - 0x1194];
         CD2_LAYOUT_CHECKS(cCharacterMotion,
             CD2_SIZE(cCharacterMotion, 0x11F0)
+            CD2_OFFSET(cCharacterMotion, m_HeadTransform, 0x7C0)
             CD2_OFFSET(cCharacterMotion, m_pPhantom, 0x80C)
             CD2_OFFSET(cCharacterMotion, m_pRagdoll, 0x810)
-            CD2_OFFSET(cCharacterMotion, m_fAverage2DVelocity, 0xDC4))
+            CD2_OFFSET(cCharacterMotion, m_bWouldLikeRagdoll, 0x814)
+            CD2_OFFSET(cCharacterMotion, m_fAverage2DVelocity, 0xDC4)
+            CD2_OFFSET(cCharacterMotion, m_fHeading, 0x1190))
     };
 }
 #endif

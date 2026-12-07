@@ -107,6 +107,12 @@ both. History belongs in git, not here.
   it once; `m = n & 0x7F` in one branch then masks that copy (`clrlwi r11,r11,25`), where CD2's Reaper
   OnEnterReplicatedState (0x824B2CD8) masks the argument's own register (`clrlwi r11,r30,25`). A/B: the one-line
   form gives 35/36 words; `m = n; m &= 0x7F;` gives 36/36. `& ~0x80`, `% 128`, a local copy and casts do not.
+- **A fallible lookup keeps its post-call null test; a direct `return p` tail-calls it away.** CD2 0x826DD928
+  (`Vehicle::RetObjectFromID`, descriptive name ours) looks an object up by id. `if (!p) return 0; return p;`
+  compiles to a tail `b` (31%) because the test is dead; initialising `void *p = 0`, filling it under
+  `if (registry)`, then `if (p) return p; return 0;` keeps CD2's `bl` and the test (92%). CD2's registry is the
+  word at +0xC of the table at 0x83801580, so reading it as `g_83801580[3]` emits CD2's `addi base; lwz 0xC(base)`
+  rather than one absolute load, and checks EXACT in plain and LTCG.
 - **`- 1` stored to a byte: `char` gives `subi`, `unsigned char` gives `addi 0xFF`.** With an `unsigned char`
   destination c2 adds 255 (as CD2's `--m_nCount` sites do: lbz, `addi rX,rX,0xff`, stb); with a `char` destination
   it subtracts 1. The spelling (`- 1`, `+ 0xFF`, `--`, casts) does not matter, only the destination type
@@ -254,6 +260,10 @@ both. History belongs in git, not here.
     a constructor; a POD goes through a temporary.
   - A hidden-return temporary passed directly to another call (`f(a, b, sub->GetInfo())`) avoids the copy a named local
     adds.
+  - Copying a member out of a hidden-return result goes the other way: from a named local (`Vec3 v = s.Read();
+    *pVal = v.v;`) the copy is read through the local's stack address (`addi r11, r1, 0x50`), as CD2's
+    cReplicatedClass::ReplicateGlobalPosition (0x8282C328) does; `*pVal = s.Read().v` reads through the returned pointer
+    in r3 instead (89.2% there, EXACT with the local).
 - **Inlining: the game code is built with `/Ob1`.** Only functions marked `inline` or defined in the class body are
   inlined; a function defined out of line in a `.cpp` never is. So if CD2 inlined something, the original had it inline,
   and accessors that CD2 inlines must be inline in the shared headers (several in `rws/attributes.h` are, for this
@@ -387,6 +397,14 @@ both. History belongs in git, not here.
   through a pointer variable, parameter or reference (an inline helper taking the struct works); `&m_Data` itself,
   even in a 16-aligned class, still calls `memset`, and so does an 8-aligned type. Linking the CRT's `memset` (assembly)
   changes nothing. cAgencyBuggy::MakeNew (0x826E98D0) waits on evidence for which of these its source had.
+- **Three identical floats: an inlined triplet helper keeps each constant load next to its stores.** At
+  `unknown::Ext_827993A0` (0x827993A0) the source writes five three-float groups plus scalars. Written as flat
+  `p->m_f00 = 0.0f; p->m_f04 = 0.0f; ...`, c2 hoists all six float constants and both int stores to the top (24.3%).
+  Writing each group through an inlined `void InitTriplet(float *p, float a, float b, float c) { p[0]=a; p[1]=b; p[2]=c; }`
+  keeps one constant load immediately before its three stores and reproduces CD2's schedule: plain 83.8%, LTCG EXACT
+  (A/B, 2026-12-07). CD2 also interleaves the two trailing int stores between the last floats; assign them in that
+  order. An inlined three-float constructor (a 12-byte member type) would give the same shape, but the existing copy
+  constructor and stream reader stay byte-exact with the flat members and the helper.
 - **Destructors.** A scalar deleting destructor with no vptr stores in its body means the class has no user-declared
   destructor: an empty `~X() {}` makes the compiler store the vptr before calling the base destructors. Vector members'
   destructors are inlined into the owner's in reverse declaration order, arrays last to first.

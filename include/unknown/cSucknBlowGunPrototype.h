@@ -20,7 +20,9 @@ namespace unknown
         // CD2's constructor stores a zero vector here (a vector store from ZeroVec) and 0x82638FD8 passes
         // its address to the matrix translation helper; the name is ours.
         Fun_Runtime::Vec3 m_vRawOffset;   // 0x460
-        unsigned char m_unmodelled470[0x48C - 0x470];
+        // CD2 0x82638288 passes this float to cParticleEffectInstance::FadeOut. Name ours.
+        float m_fUnknown470;   // 0x470
+        unsigned char m_unmodelled474[0x48C - 0x474];
         // CD2 0x826369B0 compares a body's mass (float) against this. Name ours.
         float m_fTargetMassThreshold;   // 0x48C
         float m_fAttackRange;   // 0x490
@@ -29,6 +31,7 @@ namespace unknown
         CD2_LAYOUT_CHECKS(cSucknBlowGunPrototype,
             CD2_SIZE(cSucknBlowGunPrototype, 0x4B0)
             CD2_OFFSET(cSucknBlowGunPrototype, m_vRawOffset, 0x460)
+            CD2_OFFSET(cSucknBlowGunPrototype, m_fUnknown470, 0x470)
             CD2_OFFSET(cSucknBlowGunPrototype, m_fTargetMassThreshold, 0x48C)
             CD2_OFFSET(cSucknBlowGunPrototype, m_fAttackRange, 0x490))
     };

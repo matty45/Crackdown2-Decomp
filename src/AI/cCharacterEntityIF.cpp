@@ -90,6 +90,17 @@
 #include "lua/lua.h"
 #include <new>
 
+namespace CHARACTER
+{
+    // CD2 0x823F0360: RuffKing's cCharacterInterface::RetHeadingDirection, folded into this object.
+    Fun_Runtime::Vec3 cCharacterInterface::RetHeadingDirection()
+    {
+        Fun_Runtime::Vec3 direction(Fun_Runtime::XAxis);
+        direction = Ext_82297EE8(static_cast<cCharacter *>(m_pCharacter)->RetHeadingValue());
+        return direction;
+    }
+}
+
 namespace AI
 {
     const Fun_Runtime::cClass &cCharacterEntityIF::RetClass() const
@@ -278,6 +289,14 @@ namespace AI
     float cCharacterEntityIF::RetHearingAcuteness() const
     {
         return m_pAIEntity->m_fHearingAcuteness;
+    }
+
+    bool cCharacterEntityIF::CanLeanOverWall(cCharacterEntityIF *, const Fun_Runtime::Vec3 &vWallPoint,
+        Fun_Runtime::OldVec3 vPosition)
+    {
+        Fun_Runtime::Vec3 position;
+        position.Set(vPosition.x, vPosition.y, vPosition.z);
+        return Ext_823F4CA0(vWallPoint, position);
     }
 
     unsigned char cCharacterEntityIF::IsSpawnedByCrowdSystem() const
@@ -918,6 +937,22 @@ namespace AI
     void *cCharacterEntityIF::RetRooftopPoint()
     {
         return m_pRooftopPoint;
+    }
+
+    bool cCharacterEntityIF::IsPointLocked(Fun_Runtime::OldVec3 vPosition)
+    {
+        Fun_Runtime::Vec3 vecPosition;
+        vecPosition.Set(vPosition.x, vPosition.y, vPosition.z);
+        void *pTree = g_83800958->m_pQueryTree;
+        Kaim::CEntity *pSelf = m_pAIEntity;
+        Kaim::CEntity **pCell = Ext_82C63D38(pTree, &vecPosition, g_830AF730 * g_830AF730);
+        while (pCell)
+        {
+            if (*pCell != pSelf)
+                return true;
+            pCell = Ext_82C632E8(pTree);
+        }
+        return false;
     }
 }
 

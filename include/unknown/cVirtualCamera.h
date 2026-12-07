@@ -11,6 +11,10 @@
 #include "gom/game_base.h"
 #include "GDb/cDebugPageHandler.h"
 #include "fun_runtime/vec3.h"
+#include "fun_runtime/safedeletablepointer.h"
+#include "fun_runtime/map.h"
+#include "fun_runtime/string.h"
+#include "PHYSICS/cBody.h"
 
 namespace PLAYER { class cPlayer; }
 namespace Cam { class cCameraManager; }
@@ -81,6 +85,9 @@ namespace unknown
     // CD2 0x83800A7E / 0x83800A7C: fly-camera and second-control flags. Descriptive names ours.
     extern bool g_bFlyCameraActive;
     extern bool g_bCameraControlActive;
+    // CD2 0x823632D0: the camera-mode change ChangeMode forwards to. It lies outside the scaffolded
+    // ranges, so its definition is external; the name is ours.
+    void Ext_823632D0(class cVirtualCamera *camera, int mode);
 
     class cVirtualCamera : public cGameBase, public GDb::cDebugPageHandler
     {
@@ -99,6 +106,9 @@ namespace unknown
         void SetDebugVolume(bool);
         cVirtualCamera(); // CD2 0x8230C710, out of line
         void ToggleByte4E5();
+        // CD2 0x82536C50: leaves the debug volume, applies the stored mode and posts a camera
+        // animation event when the AI event queue has room. Descriptive name ours.
+        void PostCameraAnimationEvent();
         // CD2 0x8252CDD0: cScriptHost slot 1; descriptive method name is ours.
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         // CD2 0x8252CDC0: primary virtual slot 11 returns the registered class name.
@@ -129,6 +139,10 @@ namespace unknown
         // CD2 0x825371F0: copies one camera vector and draws three random shake offsets; called by
         // SetCameraParams. Name ours.
         void InitCameraBasis();
+        // CD2 0x82536AD0: the entry "BoxSpin_anim.anm" in the camera's animation map at 0x76C.
+        // The function and field names are ours; the key string and map lookup are CD2's.
+        void *RetBoxSpinAnimation() const;
+
         // The console handler at CD2 0x825348A0 stores the parsed parameters directly.
         friend void SetCameraParams(void *, wchar_t *);
         friend void SelectLocalPlayerCamera();
@@ -146,7 +160,10 @@ namespace unknown
         unsigned char m_unmodelled125[0x130 - 0x125];
         // CD2 0x825370B8 tests a point against six 0x30-byte planes starting here.
         cCameraPlane m_aFrustumPlanes[6]; // 0x130
-        unsigned char m_unmodelled250[0x350 - 0x250];
+        unsigned char m_unmodelled250[0x340 - 0x250];
+        // CD2 0x8252DB88 stores 0.0f here when mode 0x18 is entered outside a mini-game session.
+        float m_f340;
+        unsigned char m_unmodelled344[0x350 - 0x344];
         unsigned char m_byte350;                    // 0x350, camera-in-use flag read by SelectLocalPlayerCamera
         unsigned char m_unmodelled351[0x352 - 0x351];
         unsigned char m_byte352;                    // 0x352, debug camera activity volume toggled by 0x82534300
@@ -154,7 +171,16 @@ namespace unknown
         PLAYER::cPlayer *m_pTarget370;              // 0x370, followed player read by SelectLocalPlayerCamera
         unsigned char m_unmodelled374[0x4E5 - 0x374];
         unsigned char m_byte4E5;                    // 0x4E5
-        unsigned char m_unmodelled4E6[0x7B4 - 0x4E6];
+        // CD2 0x8252DB88 sets this from the mode after the change (0 for the flat mode set, 1 for 13/14).
+        unsigned char m_byte4E6;                    // 0x4E6
+        unsigned char m_unmodelled4E7[0x70C - 0x4E7];
+        float m_f70C;                                // 0x70C, blend scale read by 0x82530800
+        unsigned char m_unmodelled710[0x76C - 0x710];
+        // CD2 0x82536AD0 looks "BoxSpin_anim.anm" up in this map (0x76C); its value is a pointer.
+        Fun_Runtime::cMap<Fun_Runtime::cString, void *> m_BoxSpinAnimations;
+        unsigned char m_unmodelled778[0x784 - 0x778];
+        int m_word784;                               // 0x784, camera mode applied by 0x82536C50
+        unsigned char m_unmodelled788[0x7B4 - 0x788];
         int m_word7B4;                               // 0x7B4, tested by 0x8252E910
         unsigned char m_unmodelled7B8[0x7BC - 0x7B8];
         int m_word7BC;                              // 0x7BC, camera mode (0x11 = fixed in UpdateDistanceScale)
@@ -187,19 +213,44 @@ namespace unknown
         float m_f8A4;                               // 0x8A4, blend range in the fixed mode
         unsigned char m_unmodelled8A8[0x9D0 - 0x8A8];
         int m_word9D0;                               // 0x9D0, camera mode applied by 0x8252E910 (name ours)
-        unsigned char m_unmodelled9D4[0xCC0 - 0x9D4];
+        unsigned char m_unmodelled9D4[0xB50 - 0x9D4];
+        // CD2 0x82530800 indexes these 16-byte entries by 5 * m_wordF08 + the fighting-skill index.
+        Fun_Runtime::Vec3 m_aTargetPositions[23];   // 0xB50, ends at 0xCC0
         unsigned char m_byteCC0;                    // 0xCC0, toggled by ToggleCameraFlag
-        unsigned char m_unmodelledCC1[0xF10 - 0xCC1];
+        unsigned char m_unmodelledCC1[0xE80 - 0xCC1];
+        // CD2 0x8252DB88 clears this safe pointer when mode 0x18 is entered outside a mini-game
+        // session; 0xE80 is the typed safe-pointer table 0x82155680 in CD2's data.
+        Fun_Runtime::cSafeDeletablePointer<PHYSICS::cBody> m_BodyPointer; // 0xE80
+        unsigned char m_unmodelledE90[0xEF8 - 0xE90];
+        float m_fEF8;                               // 0xEF8, set from 0xCBC by 0x82530CC0
+        unsigned char m_unmodelledEFC[0xF04 - 0xEFC];
+        unsigned char m_byteF04;                    // 0xF04, cleared by 0x82530CC0
+        unsigned char m_unmodelledF05[0xF06 - 0xF05];
+        unsigned char m_byteF06;                    // 0xF06, chooses the aim-position branch
+        unsigned char m_unmodelledF07[0xF08 - 0xF07];
+        int m_wordF08;                              // 0xF08, target index read by 0x82530800
+        unsigned char m_unmodelledF0C[0xF10 - 0xF0C];
         CD2_LAYOUT_CHECKS(cVirtualCamera, CD2_SIZE(cVirtualCamera, 0xF10)
             CD2_OFFSET(cVirtualCamera, m_byte124, 0x124)
+            CD2_OFFSET(cVirtualCamera, m_f340, 0x340)
+            CD2_OFFSET(cVirtualCamera, m_BodyPointer, 0xE80)
             CD2_OFFSET(cVirtualCamera, m_aFrustumPlanes, 0x130)
             CD2_OFFSET(cVirtualCamera, m_byte350, 0x350)
             CD2_OFFSET(cVirtualCamera, m_byte352, 0x352)
             CD2_OFFSET(cVirtualCamera, m_pTarget370, 0x370)
+            CD2_OFFSET(cVirtualCamera, m_BoxSpinAnimations, 0x76C)
+            CD2_OFFSET(cVirtualCamera, m_f70C, 0x70C)
+            CD2_OFFSET(cVirtualCamera, m_aTargetPositions, 0xB50)
+            CD2_OFFSET(cVirtualCamera, m_fEF8, 0xEF8)
+            CD2_OFFSET(cVirtualCamera, m_byteF04, 0xF04)
+            CD2_OFFSET(cVirtualCamera, m_byteF06, 0xF06)
+            CD2_OFFSET(cVirtualCamera, m_wordF08, 0xF08)
             CD2_OFFSET(cVirtualCamera, m_byte4E5, 0x4E5)
+            CD2_OFFSET(cVirtualCamera, m_byte4E6, 0x4E6)
             CD2_OFFSET(cVirtualCamera, m_word7B4, 0x7B4)
             CD2_OFFSET(cVirtualCamera, m_word7BC, 0x7BC)
             CD2_OFFSET(cVirtualCamera, m_word7C4, 0x7C4)
+            CD2_OFFSET(cVirtualCamera, m_word784, 0x784)
             CD2_OFFSET(cVirtualCamera, m_f824, 0x824)
             CD2_OFFSET(cVirtualCamera, m_f828, 0x828)
             CD2_OFFSET(cVirtualCamera, m_f82C, 0x82C)

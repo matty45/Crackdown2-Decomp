@@ -9,6 +9,7 @@
 #include "fun_runtime/class.h"
 #include "fun_runtime/cScriptTypeRegistration.h"
 #include "rws/eventid.h"
+namespace SaveGame { class cSaveStream; }
 namespace Sim
 {
     class cTODNotification : public Fun_Runtime::cRegisteredClass
@@ -25,6 +26,10 @@ namespace Sim
         unsigned int RetID() { return m_ID; }
         RWS::CEventId &RetEventID() { return m_EventID; }
         bool operator<(const cTODNotification &) const;
+        // RuffKing's save/load pair; CD2's Save body is 0x82775730.
+        void Save(SaveGame::cSaveStream *pStream);
+        // cTimeOfDay::Save (CD2 0x82775630) writes the shared counter directly.
+        friend class cTimeOfDay;
     private:
         float m_fTime;
         unsigned int m_ID;

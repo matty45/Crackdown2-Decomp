@@ -6,6 +6,7 @@
 #define TGT_CTARGETING_H
 
 #include "cd2/layout.h"
+#include "fun_runtime/vec3.h"
 
 namespace CHARACTER { class cCharacter; }
 namespace Fun_Runtime { class cScriptHost; }
@@ -27,8 +28,10 @@ namespace TGT
         virtual Fun_Runtime::cScriptHost *RetTargetScriptHost();
         virtual cGameBase *RetTarget();
         virtual void Slot6();
-        virtual void Slot7();
-        virtual void Slot8();
+        // CD2 slots 7 and 8 return a Vec3 through the hidden result pointer; 0x827238F8 calls them for the focused
+        // point (with a sub-target id) and the centre position. Names follow RuffKing's neighbours.
+        virtual Fun_Runtime::Vec3 vf7(unsigned char &nSubTarget);
+        virtual Fun_Runtime::Vec3 vf8();
         virtual void Slot9();
         virtual void Slot10();
         virtual void Slot11();
@@ -44,6 +47,13 @@ namespace TGT
         virtual void Slot21();
         virtual void Slot22();
         virtual cGameBase *RetVehicleTarget();
+        // CD2 0x827238F8 reaches slots 29, 38 and 39; the reference's slot order differs, so they stay unnamed.
+        virtual void vf24(); virtual void vf25(); virtual void vf26(); virtual void vf27(); virtual void vf28();
+        virtual unsigned char vf29();
+        virtual void vf30(); virtual void vf31(); virtual void vf32(); virtual void vf33(); virtual void vf34();
+        virtual void vf35(); virtual void vf36(); virtual void vf37();
+        virtual bool vf38();
+        virtual bool vf39();
     protected:
         CHARACTER::cCharacter *m_pOwner;
 

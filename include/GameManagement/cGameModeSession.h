@@ -30,11 +30,15 @@ namespace GameManagement
         cGameMode *m_pGameMode;                                 // 0x24C
         cGameModeArena *m_pArena;                               // 0x250
         etGameModeStartMethod m_eSessionStartMethod;            // 0x254
+        unsigned char m_unmodelled258[0x2D0 - 0x258];
+        // CD2 0x8252DB88 compares this against 3 before detaching the debug-camera body. Name ours.
+        int m_word2D0;                                          // 0x2D0
 
         CD2_LAYOUT_CHECKS(cGameModeSession,
             CD2_OFFSET(cGameModeSession, m_pGameMode, 0x24C)
             CD2_OFFSET(cGameModeSession, m_pArena, 0x250)
-            CD2_OFFSET(cGameModeSession, m_eSessionStartMethod, 0x254))
+            CD2_OFFSET(cGameModeSession, m_eSessionStartMethod, 0x254)
+            CD2_OFFSET(cGameModeSession, m_word2D0, 0x2D0))
     };
 }
 
