@@ -86,9 +86,10 @@ def ltcg_hash(ws, start, absolute_offsets=()):
 
 # ---------------------------------------------------------------------------------------------------- record
 
-FACTS_VERSION = 7  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
+FACTS_VERSION = 8  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
 # 5: exact data sizes, the zero check, anchors, table lengths, whole strings; 6: the LTCG models' escapes; 7: each
-# registered constant's kind and CD2 address (verify_ltcg.direct_constants), and the whole-program model's constants
+# registered constant's kind and CD2 address (verify_ltcg.direct_constants), and the whole-program model's constants;
+# 8: the /OPT:REF models' reference plan and function escapes (verify_ltcg.reference_plan, function_escapes)
 
 
 def data_offsets(d):
@@ -270,6 +271,10 @@ def record(read, references=None):
         return obj, object_sizes(obj)
     with concurrent.futures.ThreadPoolExecutor(max_workers=verify_ltcg.WORKERS) as pool:
         builds = dict(zip(man['files'], pool.map(build, man['files'])))
+    # the LTCG models' reference plan (CD2's call counts beyond the program's own): the models below are built with it
+    plan = verify_ltcg.reference_plan(read, env(), man, os.path.join(tmp, 'plan'))
+    verify_ltcg.set_reference_plan(plan)
+    facts['reference_plan'] = plan
     file_objs, entries, known = [], [], {}  # as the plain gate gathers them, for the data checks below
     for src, funcs in man['files'].items():
         obj, sizes = builds[src]
@@ -278,6 +283,8 @@ def record(read, references=None):
         file_objs.append((src, robj))
         consts = verify_ltcg.direct_constants(read, funcs)
         facts['files'][src] = dict(direct_constants=[[op, struct.pack('>d', v).hex(), kind, a] for op, v, kind, a in consts])
+        if ltcg_built(src):  # the functions whose address the file's /OPT:REF models take: CD2's code decides
+            facts['files'][src]['function_escapes'] = verify_ltcg.function_escapes(funcs, obj, read, man)
         for f in funcs:
             va, size = int(f['address'], 16), f['size']
             target = read(va, size)
@@ -538,13 +545,17 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         if (addr, n) in ltcg_contents:
             return ltcg_contents[(addr, n)]
         raise KeyError('no recorded fact for %d bytes at %08X' % (n, addr))
+    verify_ltcg.set_reference_plan(facts.get('reference_plan', {}))
+
     def build(src):
         d, plain = own_dir(src, 'ltcg'), objs[src][0]
         consts = recorded_constants(facts['files'].get(src, {}).get('direct_constants', []))
         lread, fs, _ = verify_ltcg.build_ltcg(override.get(src) or os.path.join(ROOT, src), plain, consts, d, env(),
                                               extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src),
                                               deps=verify_ltcg.dependencies(src, plain, d, env(), man, override),
-                                              escapes=set(facts['files'].get(src, {}).get('escapes', ())))
+                                              escapes=set(facts['files'].get(src, {}).get('escapes', ())),
+                                              funcs=man['files'][src], src=src,
+                                              fn_escapes=set(facts['files'].get(src, {}).get('function_escapes', ())))
         return lread, fs, verify_ltcg.StaticNames(d, plain, objs[src][1])
     lfiles = [src for src in man['files'] if ltcg_built(src)]  # a plain object has no LTCG build
     builds = dict(zip(lfiles, pool.map(build, lfiles)))
@@ -621,7 +632,10 @@ def verify(override=None, ltcg=True, out=print, shared=None):
             exact = len(lw) == n and ltcg_hash(lw, a, fe['ltcg'].get('absolute_relocations', ())) == fe['ltcg']['sha']
             return exact, 'recorded hash %s' % ('matches' if exact else 'differs')
         wescapes = {g for src in verify_ltcg.whole_sources() for g in facts['files'].get(src, {}).get('escapes', ())}
-        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge, escapes=wescapes)
+        wfn = {src: facts['files'][src]['function_escapes'] for src in verify_ltcg.whole_sources()
+               if 'function_escapes' in facts['files'].get(src, {})}
+        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge, escapes=wescapes,
+                                        fn_escapes=wfn)
         tracked = [r for r in whole['rows'] if r['tracked']]
         whole_total, whole_ok = len(tracked), sum(1 for r in tracked if r['whole'])
         out('whole-program LTCG: %d of %d matched functions exact in the whole-program model (from recorded facts)'

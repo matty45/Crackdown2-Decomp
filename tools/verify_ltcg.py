@@ -20,6 +20,9 @@ LTCG output depends on the rest of the program, so for each source file this bui
   - matched callees: another repository file is compiled with /GL and linked in when this file calls functions that
     file has matched, so that LTCG sees their bodies as it did in CD2's whole-program build (dependencies()). Only
     functions the gates prove exact are seen; every other external symbol is a stub.
+  - reference counts: the model is linked /OPT:REF, as CD2 was, and phantom callers give each callee the number of
+    references it has in CD2's program, which c2's inline decision reads ("/OPT:REF and reference counts" below; the
+    reference plan is recorded by `py -I tools/cd2.py facts record`).
 
 Comparison masks address immediates only: halves derived from a `lis`, loads/stores through such registers, and
 calls that leave the function. Everything else (offsets, registers, opcodes, intra-function branches) must match.
@@ -1148,7 +1151,9 @@ def env_source(what, consts):
 # tools/research/compiler_re/README.md, "CD2 was linked with /OPT:REF"). A model link passes the -inlT that brings its own
 # bracket back to CD2_INLT. c2 sizes the IL of
 # the reachable functions, which no tool output reports, so the size is estimated from the plain objects' code (0.238
-# IL per byte, measured against c2's value for the whole-program model, 556,430).
+# IL per byte, measured against c2's value for the whole-program model, 556,430). These values are the NOREF model's
+# (now only reference_plan's pairing image); the /OPT:REF models, which give c2 CD2's reference counts, use
+# CD2_INLT_REF.
 CD2_INLT = 137
 INLT_BRACKETS = ((50000, 32), (100000, 24), (500000, 16), (1500000, -8), (2500000, -16))
 IL_PER_CODE_BYTE = 0.238
@@ -1159,23 +1164,497 @@ def code_bytes(obj):
     return sum(len(s['data']) for s in secs if s['ch'] & 0x20)
 
 
-def inline_option(plain_objects):
-    """The link option that gives a model made of these (plain) objects CD2's inlining threshold"""
+def inline_option(plain_objects, inlt=None):
+    """The link option that gives a model made of these (plain) objects CD2's inlining threshold (inlt: the threshold
+    to give, default CD2_INLT; an /OPT:REF model's is CD2_INLT_REF)"""
     size = IL_PER_CODE_BYTE * sum(code_bytes(o) for o in plain_objects if os.path.exists(o))
     adjust = next((a for limit, a in INLT_BRACKETS if size <= limit), -24)
-    return '/d2:-inlT%d' % (CD2_INLT - adjust)
+    return '/d2:-inlT%d' % ((CD2_INLT if inlt is None else inlt) - adjust)
 
 
-def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), escapes=None):
+# ---- /OPT:REF and reference counts
+#
+# CD2 was linked with /OPT:REF, which turns on c2's once-referenced inline bonus, and c2's inline test reads each
+# callee's reference count: the number of IL references to it in the whole program, counted once, before any
+# inlining (tools/research/compiler_re/README.md, "The LTCG inline decision, read in c2.dll"). A model links /OPT:REF
+# and gives every callee the count it has in CD2's program with phantom callers: generated /GL functions, each an
+# /INCLUDE root nothing calls, that call one function once and return its result (c2 deletes a call whose result is
+# unused when the callee has no side effects, and merges identical calls; an /INCLUDE root or a native reference
+# instead would mark the callee as referenced from outside, which cancels the bonus and keeps LTCG from dropping its
+# unused parameters). The counts form the reference plan (reference_plan): each callee's references in the program's
+# own code, counted per function body from /Ob0 compiles (an /Ob1 build repeats an inline body's calls in every
+# caller, c2 counts the body once), plus what CD2 has more of: its b/bl sites to the callee's address beyond the
+# program's count. A callee's address comes from pairing calls: by relocation in a function exact in the plain build,
+# by position in a function exact in the NOREF whole-program image (LTCG-only functions; folded bodies too). The plan
+# is recorded in config/target_facts.json (`facts record`), and both models read it from there; `verify` checks it
+# against the game. Measured 2026-12-08 against the NOREF models: both models keep every matched function exact and
+# RemoveTimeOfDayEvent becomes exact (research README, "Final model and conclusion").
+
+OPT_REF = True
+REF_CAP = 16  # a count above inlcrmax (10) gives no bonus; phantoms beyond a few more change nothing
+CD2_INLT_REF = 128  # the only bracket values all matched functions and RemoveTimeOfDayEvent allow are 120 and 128
+PHANTOM_DECL = re.compile(r'^(?:(public|private|protected): )?(?:(static|virtual) )?(?:(.*?) )?__cdecl (.+?)\((.*)\)'
+                          r'( ?const ?)?$')
+PUBLIC_ACCESS = dict(zip('ABCDEFIJKLMN', 'QRSTUVQRSTUV'))  # private/protected access codes -> public (/Dprivate=public)
+ENV_ROOTS = ('?VerifyLtcgConstRegs@@YANXZ', '?VerifyLtcgPoolSeed@@YAMM@Z', '?g_vl_keep@@3QBQBHB')  # env.cpp's
+_NORM, _NORM_LOCK = {}, threading.Lock()
+_REF_LOCK, _TARGETS_LOCK = threading.Lock(), threading.Lock()
+_BRANCH_COUNTS = {}
+_PLAN = None  # the reference plan in use (set_reference_plan), default the recorded one
+_TARGETS = {}  # {(env's INCLUDE, deficits' identity): reference_targets()}
+
+
+def ref_norm(name):
+    """A key for a decorated name that ignores member access (the model copies are compiled /Dprivate=public, the
+    plain objects are not): its undecorated declaration without the access keyword"""
+    k = _NORM.get(name)
+    if k is None:
+        k = re.sub(r'^(?:public|protected|private): ', '', undecorated(name) or name)
+        with _NORM_LOCK:
+            _NORM[name] = k
+    return k
+
+
+def publicized(name):
+    """name as the model copy (/Dprivate=public /Dprotected=public) mangles it, for a plain qualified member"""
+    m = re.match(r'(\?[^@?][^@]*(?:@[^@]+)*@@)([A-Z])(.*)$', name)
+    return m.group(1) + PUBLIC_ACCESS.get(m.group(2), m.group(2)) + m.group(3) if m else name
+
+
+def ob0_command(src, obj, path=None):
+    """src's plain build command with inline expansion off: every call stays in its own caller's body"""
+    return [('/Ob0' if a == '/Ob1' else a) for a in plain_command(src, obj, path)]
+
+
+def body_references(obj):
+    """(Counter {ref_norm key: REL24 references}, {key: a decorated name}) over the object's function bodies"""
+    o = relocs.Obj(obj, {})
+    counts, names = collections.Counter(), {}
+    for n, _, _ in coff.functions(obj):
+        for off, t, sym, add in o.relocations(n):
+            if t == relocs.REL24:
+                k = ref_norm(sym)
+                counts[k] += 1
+                names.setdefault(k, sym)
+    return counts, names
+
+
+def program_references(env):
+    """{ref_norm key: references in the program's own code}: every /GL game source compiled /Ob0 (usually from the
+    cache), each function body counted once (an inline function's COMDAT copies in many objects are one body)"""
+    d = work_dir('ob0_')
+
+    def one(src):
+        obj = os.path.join(d, whole_tag(src) + '.obj')
+        r = buildcache.compile(ob0_command(src, obj), env)
+        if r.returncode:
+            raise RuntimeError('%s: compile error (/Ob0)\n%s' % (src, r.stdout + r.stderr))
+        return obj
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        objs = list(pool.map(one, whole_sources()))
+    counts, seen = collections.Counter(), set()
+    for obj in objs:
+        o = relocs.Obj(obj, {})
+        for n, _, _ in coff.functions(obj):
+            if n in seen:
+                continue
+            seen.add(n)
+            for off, t, sym, add in o.relocations(n):
+                if t == relocs.REL24:
+                    counts[ref_norm(sym)] += 1
+    shutil.rmtree(d, ignore_errors=True)
+    return counts
+
+
+def cd2_branch_counts(read):
+    """{address: number of b/bl instructions (calls and tail calls) in CD2's code that target it}"""
+    with _REF_LOCK:
+        if read not in _BRANCH_COUNTS:
+            out = collections.Counter()
+            for lo, hi in CD2_CODE:
+                for i, w in enumerate(words(read(lo, hi - lo))):
+                    if w >> 26 == 18 and not w & 2:
+                        disp = w & 0x03FFFFFC
+                        disp = disp - 0x04000000 if disp & 0x02000000 else disp
+                        out[(lo + 4 * i + disp) & 0xFFFFFFFF] += 1
+            _BRANCH_COUNTS[read] = dict(out)
+        return _BRANCH_COUNTS[read]
+
+
+def manifest_addresses(manifest):
+    """{CD2 address: [manifest symbol prefixes]}"""
+    out = {}
+    for fl in manifest['files'].values():
+        for e in fl:
+            out.setdefault(int(e['address'], 16), []).append(e['symbol'])
+    return out
+
+
+def plain_pairs(funcs, plain_obj, read, by_address):
+    """[(callee symbol, CD2 address)] from the calls of the file's manifest functions: by relocation in a function exact
+    in the plain build; otherwise by order, when both have as many calls and CD2's target is not a manifest function of
+    another name"""
+    robj = relocs.Obj(plain_obj, {})
+    compiled = list(coff.functions(plain_obj))
+    out = []
+    for f in funcs:
+        found = [(n, c, rel) for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
+        if not found:
+            continue
+        name, code, rel = found[0]
+        va = int(f['address'], 16)
+        target = read(va, f['size'])
+        if coff.compare(code, target, rel)[0]:
+            out += [(sym, addr) for sym, addr, kind, _ in relocs.resolve(robj, name, target, va)[0]
+                    if kind in ('call', 'branch')]
+            continue
+        theirs = []
+        for i, w in enumerate(words(target)):
+            if w >> 26 == 18 and w & 1:
+                disp = w & 0x03FFFFFC
+                disp = disp - 0x04000000 if disp & 0x02000000 else disp
+                theirs.append((disp if w & 2 else va + 4 * i + disp) & 0xFFFFFFFF)
+        ours = [sym for off, t, sym, add in sorted(robj.relocations(name))
+                if t == relocs.REL24 and off + 4 <= len(code) and code[off + 3] & 1]
+        if len(ours) == len(theirs):
+            out += [(sym, addr) for sym, addr in zip(ours, theirs)
+                    if addr not in by_address or any(symbol_matches(p, sym) for p in by_address[addr])]
+    return out
+
+
+def image_pairs(image_read, fs, manifest, read):
+    """[(callee symbol, CD2 address, source)] from an LTCG image: every manifest function exact there pairs each call and
+    tail branch with CD2's at the same offset (functions exact only under LTCG, and folded bodies, included)"""
+    byaddr = {a: n for a, n, *_ in fs}
+    starts = sorted(byaddr)
+    out = []
+    for src, fl in manifest['files'].items():
+        for e in fl:
+            hits = [a for a, n, *_ in fs if symbol_matches(e['symbol'], n)]
+            if not hits:
+                continue
+            a = hits[0]
+            k = bisect.bisect_right(starts, a)
+            va = int(e['address'], 16)
+            target = read(va, e['size'])
+            if not compare_at(image_read, a, starts[k] if k < len(starts) else None, target, va)[0]:
+                continue
+            for i, (w, t) in enumerate(zip(words(image_read(a, len(target))), words(target))):
+                if w >> 26 != 18 or w & 2 or t >> 26 != 18:
+                    continue
+                dw, dt = w & 0x03FFFFFC, t & 0x03FFFFFC
+                mt = (a + 4 * i + (dw - 0x04000000 if dw & 0x02000000 else dw)) & 0xFFFFFFFF
+                ct = (va + 4 * i + (dt - 0x04000000 if dt & 0x02000000 else dt)) & 0xFFFFFFFF
+                if not a <= mt < a + len(target) and byaddr.get(mt):
+                    out.append((byaddr[mt], ct, src))
+    return out
+
+
+def reference_plan(read, env, manifest, d):
+    """The reference plan from the game: {key: [phantom calls, hosting source, decorated name]}. A callee whose CD2
+    address a pair names gets CD2's b/bl count minus the program's own count (at most REF_CAP), hosted by the source
+    the pair came from; a kept (non-virtual) manifest function gets at least one, so that /OPT:REF keeps it."""
+    os.makedirs(d, exist_ok=True)
+    here = program_references(env)
+    refs = cd2_branch_counts(read)
+    by_address = manifest_addresses(manifest)
+    want = {}
+    for src in whole_sources():
+        funcs = manifest['files'].get(src, [])
+        if not funcs:
+            continue
+        plain = os.path.join(d, whole_tag(src) + '_plain.obj')
+        r = buildcache.compile(plain_command(src, plain), env)
+        if r.returncode:
+            raise RuntimeError('%s: compile error\n%s' % (src, r.stdout + r.stderr))
+        names = [n for n, _, _ in coff.functions(plain)]
+        virt = set(virtual_functions(plain))
+        known = {}
+        for f in funcs:
+            for n in names:
+                if symbol_matches(f['symbol'], n):
+                    if n not in virt or n.startswith('??1'):
+                        known[n] = (int(f['address'], 16), True)
+                    break
+        for sym, addr in plain_pairs(funcs, plain, read, by_address):
+            known.setdefault(sym, (addr, False))
+        for sym, (addr, kept) in known.items():
+            k = ref_norm(sym)
+            n = min(REF_CAP, refs.get(addr, 0) - here.get(k, 0))
+            if kept:
+                n = max(n, 1)
+            if n > 0 and k not in want:
+                want[k] = [n, src, sym]
+    # the functions exact only under LTCG pair through the NOREF whole-program image (the model before /OPT:REF: its
+    # verdicts need no plan)
+    lt = build_whole(whole_sources(), whole_constants(read, manifest), os.path.join(d, 'noref'), env, optref=False,
+                     escapes=whole_escapes(read, env, manifest, os.path.join(d, 'esc'), optref=False))
+    for sym, addr, src in image_pairs(lt[0], lt[1], manifest, read):
+        k = ref_norm(sym)
+        n = min(REF_CAP, refs.get(addr, 0) - here.get(k, 0))
+        if n > 0 and k not in want:
+            want[k] = [n, src, sym]
+    return want
+
+
+def set_reference_plan(plan):
+    """Use plan (reference_plan's result) instead of the recorded one, in this process (`facts record`, which records
+    it)"""
+    global _PLAN
+    with _REF_LOCK:
+        _PLAN = plan
+        _TARGETS.clear()
+
+
+def current_reference_plan():
+    """The reference plan in use: set_reference_plan's, else the one `facts record` stored in config/target_facts.json
+    (empty when none is)"""
+    global _PLAN
+    with _REF_LOCK:
+        if _PLAN is None:
+            path = os.path.join(ROOT, 'config', 'target_facts.json')
+            _PLAN = (json.load(open(path)).get('reference_plan') if os.path.exists(path) else None) or {}
+        return _PLAN
+
+
+def plan_phantoms(plan):
+    """{hosting source: {decorated name: phantom calls}}: the whole-program model's phantoms"""
+    out = {}
+    for k, (n, src, sym) in sorted(plan.items()):
+        out.setdefault(src, {})[sym] = n
+    return out
+
+
+def reference_targets(env):
+    """{ref_norm key: references a per-file model gives the callee}: its count in the program's own code
+    (program_references, from the sources as they are) plus the plan's deficit, at most REF_CAP"""
+    plan = current_reference_plan()
+    k = (env.get('INCLUDE', ''), id(plan))
+    with _TARGETS_LOCK:  # computed once, while the gate's other threads wait
+        if k not in _TARGETS:
+            here = program_references(env)
+            targets = {key: min(REF_CAP, v) for key, v in here.items()}
+            for key, (n, src, sym) in plan.items():
+                targets[key] = min(REF_CAP, here.get(key, 0) + n)
+            _TARGETS[k] = targets
+        return _TARGETS[k]
+
+
+def phantom_call(name):
+    """(return type, parameter list, call statement) calling decorated name directly with the phantom's own
+    parameters, or None when no such call can be written"""
+    if name.startswith(('??_', '??__')):
+        return None
+    m = PHANTOM_DECL.match(undecorated(name) or '')
+    if not m:
+        return None
+    access, kind, ret, fname, params, const = m.groups()
+    if '`' in fname or 'operator new' in fname or 'operator delete' in fname:
+        return None
+    if 'operator ' in fname and not re.search(r'operator\W', fname):
+        return None  # a conversion operator
+    args, decls = [], ['void *p']
+    plist = [x.strip() for x in _split_top(params, ',') if x.strip()]
+    for i, t in enumerate([] if plist == ['void'] else plist):
+        if '(' in t or t == '...':
+            return None
+        decls.append('%s a%d' % (t, i))
+        args.append('a%d' % i)
+    parts = _split_top(fname, '::')
+    rtype = re.sub(r'^(?:virtual|static) ', '', (ret or 'void').strip())
+    base = lambda s: s.split('<', 1)[0]
+    structor = len(parts) > 1 and (base(parts[-1]) == base(parts[-2]) or parts[-1].startswith('~'))
+    if access and kind != 'static':
+        cls = '::'.join(parts[:-1])
+        call = '((%s%s *)p)->%s::%s(%s)' % ('const ' if const and const.strip() else '', cls, cls, parts[-1],
+                                            ', '.join(args))
+    else:
+        call = '%s(%s)' % (fname, ', '.join(args))
+    if rtype == 'void' or structor:
+        return 'void', ', '.join(decls), call + ';'
+    return rtype, ', '.join(decls), 'return ' + call + ';'
+
+
+def _split_top(s, sep):
+    out, depth, cur, i = [], 0, '', 0
+    while i < len(s):
+        ch = s[i]
+        if ch in '<(':
+            depth += 1
+        elif ch in '>)':
+            depth -= 1
+        if depth == 0 and s.startswith(sep, i):
+            out.append(cur)
+            cur, i = '', i + len(sep)
+            continue
+        cur += ch
+        i += 1
+    out.append(cur)
+    return out
+
+
+PHANTOM_HEAD = '\n// ---- appended by tools/verify_ltcg.py: phantom callers (reference counts)\n#pragma inline_depth(0)\n'
+
+
+def phantom_text(counts, tag, srcpath, cl_cmd, path, env):
+    """(text to append to the model copy of srcpath, phantom function names, names that need an /INCLUDE root instead)
+    for counts {decorated name: calls}: one phantom function per call, each returning its call's result (c2 deletes a
+    call whose result nothing uses when the callee has no side effects, and merges identical calls), under
+    `#pragma inline_depth(0)`. Phantoms that do not compile (cl_cmd /Zs on a copy at path) are dropped, and their callee
+    falls back to a root. The check of a repository source is cached (tools/buildcache.py)."""
+    lines, roots, fallback, k = [], [], [], 0
+    for name in sorted(counts):
+        c = phantom_call(name)
+        if c is None:
+            fallback.append(name)
+            continue
+        for _ in range(counts[name]):
+            fn = 'VerifyLtcgPhantom%s%d' % (tag, k)
+            k += 1
+            lines.append('extern "C" %s %s(%s) { %s }  // %s' % (c[0], fn, c[1], c[2], name))
+            roots.append(fn)
+    if not lines:
+        return '', roots, fallback
+    src_text = open(srcpath).read()
+    cached = None
+    if buildcache.cacheable(srcpath):
+        cached = buildcache.entry('phantom', buildcache.digest(dict(
+            buildcache.common(env, os.path.dirname(os.path.abspath(srcpath))), args=cl_cmd[1:],
+            source=os.path.abspath(srcpath), source_sha=buildcache.sha(src_text.encode('utf-8', 'surrogateescape')),
+            lines=lines, fallback=fallback)))
+        rec = buildcache.lookup(cached)
+        if rec is not None:
+            return rec['result']
+    included = []
+    for _ in range(4):
+        text = PHANTOM_HEAD + '\n'.join(lines) + '\n#pragma inline_depth()\n'
+        open(path, 'w').write(src_text + text)
+        r = subprocess.run(cl_cmd + ['/Zs', '/showIncludes', path], env=env, capture_output=True, text=True)
+        files, stdout = buildcache.split_includes(r.stdout)
+        included += files
+        if r.returncode == 0:
+            result = text, roots, fallback
+            break
+        base = src_text.count('\n') + PHANTOM_HEAD.count('\n') + 1  # the file line of lines[0]
+        bad = {int(n) - base for n in re.findall(r'\((\d+)\) : (?:fatal )?error', stdout) if int(n) >= base}
+        if not any(0 <= b < len(lines) for b in bad):
+            result = '', [], fallback + [re.search(r'//\s*(\S+)$', line).group(1) for line in lines]
+            break
+        keep = []
+        for i, line in enumerate(lines):
+            if i in bad:
+                m = re.search(r' (VerifyLtcgPhantom\w+)\(.*//\s*(\S+)$', line)
+                roots = [x for x in roots if x != m.group(1)]
+                fallback.append(m.group(2))
+            else:
+                keep.append(line)
+        lines = keep
+    else:
+        result = '', [], fallback + [re.search(r'//\s*(\S+)$', line).group(1) for line in lines]
+    if cached:
+        buildcache.store(cached, {}, dict(deps=buildcache.deps_of(included), source=srcpath, result=list(result)))
+    return result
+
+
+def ref_keep(srcpath, src, plain_obj, funcs, targets, flags, d, env, force=()):
+    """The per-file model's phantoms: (text to append to the copy, /INCLUDE roots). Every callee the file's code
+    references gets targets[key] minus the file's own count of phantom calls; a kept manifest function (one the file
+    defines and does not reference itself, or one a first link discarded) gets at least one; a kept virtual is rooted
+    (a vtable takes its address in CD2, which cancels its bonus anyway). funcs None keeps every function the file
+    defines."""
+    obj0 = os.path.join(d, 'ob0.obj')
+    r = buildcache.compile(ob0_command(src, obj0, srcpath), env)
+    if r.returncode:
+        raise RuntimeError('%s: compile error (/Ob0)\n%s' % (srcpath, r.stdout + r.stderr))
+    mine, name_of = body_references(obj0)
+    names = [n for n, _, _ in coff.functions(plain_obj)]
+    virt = set(virtual_functions(plain_obj))
+    keep, roots = [], []
+    for n in (names if funcs is None else
+              [next((n for n in names if symbol_matches(f['symbol'], n)), None) for f in funcs]):
+        if n is None:
+            continue
+        if n in virt and not n.startswith('??1'):
+            roots.append(publicized(n))
+        else:
+            keep.append(n)
+    counts = {}
+    for k, name in name_of.items():
+        c = targets.get(k, 0) - mine[k]
+        if c > 0:
+            counts[name] = c
+    for n in keep:
+        k = ref_norm(n)
+        c = max(targets.get(k, 0) - mine[k], 0)
+        if mine[k] == 0 or n in force:
+            c = max(c, 1)
+        name = name_of.get(k, n)
+        if c > 0:
+            counts[name] = max(counts.get(name, 0), c)
+    cl_cmd = [os.path.join(BIN, 'cl.exe')] + flags + ['/Dprivate=public', '/Dprotected=public']
+    text, proots, fallback = phantom_text(counts, '', srcpath, cl_cmd, os.path.join(d, 'phantoms.cpp'), env)
+    return text, proots + [publicized(n) for n in fallback] + roots + list(ENV_ROOTS)
+
+
+def function_escapes(funcs, plain_obj, read, manifest=None):
+    """The static and free functions an /OPT:REF model takes the address of (the escape array): those whose CD2
+    address is known (a manifest entry of the file, or a call paired with CD2's: plain_pairs, guarded by manifest's
+    addresses) and taken in CD2 (code builds it or data holds it, taken_addresses). Taking every one's address would
+    mark them referenced from outside, which cancels c2's once-referenced bonus (UI::ApplyVoiceVolume expands
+    Audio::SetVoiceVolume)."""
+    if manifest is None:
+        manifest = json.load(open(os.path.join(ROOT, 'config', 'matched_functions.json')))
+    taken = taken_addresses(read)
+    names = [n for n, _, _ in coff.functions(plain_obj)]
+    addr_of = {}
+    for f in funcs:
+        for n in names:
+            if symbol_matches(f['symbol'], n):
+                addr_of[n] = int(f['address'], 16)
+                break
+    addr_of.update(plain_pairs(funcs, plain_obj, read, manifest_addresses(manifest)))
+    keep = set()
+    for n, a in addr_of.items():
+        m = re.match(r'\?([A-Za-z_]\w*)@((?:[A-Za-z_]\w*@)*)@([SKCY])', n)
+        if m and is_taken(taken, a, 4):
+            scopes = [x for x in m.group(2).split('@') if x]
+            keep.add('::' + '::'.join(list(reversed(scopes)) + [m.group(1)]))
+    return [q for q in function_symbols(plain_obj) if q in keep]
+
+
+def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), escapes=None, funcs=None, fn_escapes=None,
+               optref=None, src=None):
     """Build an LTCG image of one source file with the generated program model (escapes, constant registrations,
     pool seed, and deps: the matched callees' files from dependencies()) in directory d. plain_obj is the file's
     plain-compiled object (for its data symbols). escapes: the data globals whose address the model takes
-    (model_escapes); None takes every one's.
+    (model_escapes); None takes every one's. optref (default OPT_REF): link /OPT:REF, with the reference plan's
+    phantom callers (ref_keep) for the file's callees and for funcs, the manifest entries the model keeps (None: every
+    function the file defines); fn_escapes: the functions whose address the model takes (function_escapes; None takes
+    every one's, as the NOREF model does). A kept function the first link discards gets a phantom, and the model is
+    linked again. src: the repository file srcpath is (a copy of), default srcpath's own name.
     Returns (read function for the image, sorted [(address, symbol)] of the file's functions, number of escaped
     globals).
     The link's outputs (t.pe, t.map, t.pdb) of a repository file are cached (tools/buildcache.py), keyed by everything
     the model is built from: the toolchain, flags and environment, the generated copy and env.cpp, the stub names, the
-    dependencies' /GL objects, and every file the copy's compile opened (checked again on each hit)."""
+    roots, the dependencies' /GL objects, and every file the copy's compile opened (checked again on each hit)."""
+    optref = OPT_REF if optref is None else optref
+    lt = _build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes, funcs, fn_escapes, optref, src)
+    if optref and funcs:
+        names = [n for n, _, _ in coff.functions(plain_obj)]
+        have = [n for _, n in lt[1]]
+        missing = set()
+        for f in funcs:
+            hit = [n for n in names if symbol_matches(f['symbol'], n)]
+            if hit and not any(symbol_matches(f['symbol'], h) for h in have):
+                missing.add(hit[0])
+        if missing:
+            lt = _build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes, funcs, fn_escapes, optref,
+                             src, missing)
+    return lt
+
+
+def _build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes, funcs, fn_escapes, optref, src,
+                force=()):
     flags = FLAGS + ['/I' + os.path.dirname(os.path.abspath(srcpath))] + list(extra_flags)
     included = []  # what the copy's compile opened (/showIncludes), for the cache
 
@@ -1187,10 +1666,16 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
         if r.returncode:
             raise RuntimeError('%s: compile error\n%s' % (path, stdout + r.stderr))
     os.makedirs(d, exist_ok=True)
-    globs = [g for g in data_symbols(plain_obj) if escapes is None or g in escapes] + function_symbols(plain_obj)
+    globs = [g for g in data_symbols(plain_obj) if escapes is None or g in escapes] + [
+        q for q in function_symbols(plain_obj) if fn_escapes is None or q in fn_escapes]
     tag = os.path.splitext(os.path.basename(srcpath))[0]
     copy = os.path.join(d, tag + '_ltcg.cpp')
     text = escape_copy(open(srcpath).read(), globs)
+    roots = []
+    if optref:
+        src = src or os.path.relpath(srcpath, ROOT).replace(os.sep, '/')
+        extra, roots = ref_keep(srcpath, src, plain_obj, funcs, reference_targets(env), flags, d, env, force)
+        text += extra
     open(copy, 'w').write(text)
     envsrc = os.path.join(d, 'env.cpp')
     env_text = env_source(srcpath, consts)
@@ -1207,9 +1692,12 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
     # CD2's unmodelled callers pass other arguments (varied_argument_functions)
     refs = sorted(set().union(*[set(virtual_functions(o)) | set(script_methods(o)) | set(varied_argument_functions(o))
                                 for o in [plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps]]))
+    if optref:  # a destructor is kept by its phantom (a stub's reference would cancel its bonus)
+        refs = [x for x in refs if not x.startswith('??1')]
     outputs = {ext: os.path.join(d, 't' + ext) for ext in ('.pe', '.map', '.pdb')}
     # a dependency's plain object sits beside its /GL object (dependencies())
-    inline = inline_option([plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps])
+    inline = inline_option([plain_obj] + [os.path.splitext(obj)[0] + '_plain.obj' for obj, _ in deps],
+                           CD2_INLT_REF if optref else None)
     cached = None
     if buildcache.cacheable(srcpath):
         cached = buildcache.entry('ltcg', buildcache.digest(dict(
@@ -1217,7 +1705,7 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
             source=os.path.abspath(srcpath), model=buildcache.sha(text.encode('utf-8', 'surrogateescape')),
             env_model=buildcache.sha(env_text.encode('utf-8', 'surrogateescape')), link_order=LINK_ORDER,
             stubs=sorted(names), refs=refs, deps=[[os.path.basename(obj), buildcache.file_sha(obj), sorted(taken)]
-                                       for obj, taken in deps])))
+                                       for obj, taken in deps], **(dict(roots=roots) if optref else {}))))
         if buildcache.lookup(cached) is not None and buildcache.restore(cached, outputs):
             buildcache.count('ltcg_hits')
             return (image_reader(outputs['.pe']), map_funcs(outputs['.map'], {os.path.basename(obj) for obj, _ in deps}),
@@ -1231,17 +1719,22 @@ def build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags=(), deps=(), esca
             if os.path.exists(os.path.join(d, stale)):
                 os.remove(os.path.join(d, stale))
         stubs = write_stubs(names, os.path.join(d, 'stubs.obj'), refs)
+        rsp = os.path.join(d, 'roots.rsp')
+        open(rsp, 'w').write(''.join('/INCLUDE:%s\n' % n for n in roots))
         r = subprocess.run([os.path.join(BIN, 'link.exe'), '/nologo', '/LTCG', '/NODEFAULTLIB', '/FORCE:UNRESOLVED',
-                            '/ENTRY:VerifyLtcgStub', '/OPT:NOREF', '/OPT:NOICF', '/MAP:' + os.path.join(d, 't.map'),
-                            '/DEBUG', '/INCREMENTAL:NO', '/PDB:' + os.path.join(d, 't.pdb'), inline,
-                            '/OUT:' + os.path.join(d, 't.exe'), os.path.join(d, 'src.obj')]
+                            '/ENTRY:VerifyLtcgStub', '/OPT:REF' if optref else '/OPT:NOREF', '/OPT:NOICF',
+                            '/MAP:' + os.path.join(d, 't.map'), '/DEBUG', '/INCREMENTAL:NO',
+                            '/PDB:' + os.path.join(d, 't.pdb'), inline] + (['@' + rsp] if optref else []) +
+                           ['/OUT:' + os.path.join(d, 't.exe'), os.path.join(d, 'src.obj')]
                            + [obj for obj, _ in deps] + [os.path.join(d, 'env.obj')] + ([stubs] if stubs else []),
                            env=env, capture_output=True, text=True)
         dup = set(re.findall(r'stubs\.obj : error LNK2005: .*?\((\S+)\) already defined', r.stdout))
         unres = unresolved_symbols(r.stdout)
         if not dup and not unres:
             break
-        names = (names - dup) | unres
+        bad = unres & set(roots)  # a root nothing defines (a phantom's fallback the copy lacks): dropped, never stubbed
+        roots = [x for x in roots if x not in bad]
+        names = (names - dup) | (unres - bad)
     image = os.path.join(d, 't.pe')
     if not os.path.exists(image):
         raise RuntimeError('LTCG link failed\n%s' % r.stdout[-2000:])
@@ -1298,13 +1791,18 @@ def ends_function(ws):
     return True
 
 
-def build_model(srcpath, plain_obj, funcs, read, consts, d, env, sizes=None, extra_flags=(), deps=()):
+def build_model(srcpath, plain_obj, funcs, read, consts, d, env, sizes=None, extra_flags=(), deps=(), optref=None,
+                src=None, manifest=None):
     """build_ltcg with the escapes model_escapes finds: the plain build's exact functions name the first, a function
     exact only in the LTCG model names more, and the model is rebuilt until they stop growing (a global CD2 takes the
-    address of stays escaped). Returns (build_ltcg's result, escapes)."""
+    address of stays escaped). An /OPT:REF model (optref, default OPT_REF) keeps funcs and takes the address of the
+    functions function_escapes names (manifest: the one whose addresses guard its pairing, default
+    config/matched_functions.json). Returns (build_ltcg's result, escapes)."""
+    optref = OPT_REF if optref is None else optref
+    fn_escapes = function_escapes(funcs, plain_obj, read, manifest) if optref else None
     escapes = model_escapes(funcs, plain_obj, read, sizes)
     while True:
-        lt = build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes)
+        lt = build_ltcg(srcpath, plain_obj, consts, d, env, extra_flags, deps, escapes, funcs, fn_escapes, optref, src)
         more = escapes | model_escapes(funcs, plain_obj, read, sizes, (lt[0], lt[1], os.path.join(d, 't.map')))
         if more == escapes:
             return lt, escapes
@@ -1330,7 +1828,8 @@ def check_file(src, funcs, read, env, d, srcpath=None, out=print, manifest=None)
         deps = dependencies(src, plain, d, env, manifest)
         (ltcg_read, fs, nglobs), escapes = build_model(
             srcpath, plain, funcs, read, consts, d, env, sizes,
-            extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps)
+            extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps, src=src,
+            manifest=manifest)
     except RuntimeError as e:
         out('%s: %s' % (src, e))
         return None
@@ -1408,20 +1907,41 @@ def whole_tag(src):
     return re.sub(r'\W', '_', os.path.splitext(src)[0])
 
 
-def whole_object(src, d, env, escapes=None):
+def whole_object(src, d, env, escapes=None, ref=None):
     """src's objects for the whole-program model, in d: its plain object (the plain gate's command, so usually from the
     cache) and the /GL object of a copy with an escape array of its own name, as build_ltcg compiles it (escapes: the
-    data globals whose address the model takes; None takes every one's). The /GL object is cached, keyed by the copy's
-    text, the flags and every file its compile opened. Returns (plain, /GL object)."""
+    data globals whose address the model takes; None takes every one's). ref: None for the NOREF model, else the
+    /OPT:REF model's dict(phantoms=plan_phantoms(), fn_escapes={source: function_escapes()}, manifest): src's copy takes
+    the address of its fn_escapes only and gets the phantoms the plan hosts in it. The /GL object is cached, keyed by
+    the copy's text, the flags and every file its compile opened. Returns (plain, /GL object, the /INCLUDE roots the
+    copy needs: its phantoms, the fallback roots of the phantoms that cannot be written, its kept virtuals)."""
     tag = whole_tag(src)
     plain = os.path.join(d, tag + '_plain.obj')
     r = buildcache.compile(plain_command(src, plain), env)
     if r.returncode:
         raise RuntimeError('%s: compile error\n%s' % (src, r.stdout + r.stderr))
     path = os.path.join(ROOT, src)
-    globs = [g for g in data_symbols(plain) if escapes is None or g in escapes] + function_symbols(plain)
+    fn_escapes = None if ref is None else set(ref['fn_escapes'].get(src, ()))
+    globs = [g for g in data_symbols(plain) if escapes is None or g in escapes] + [
+        q for q in function_symbols(plain) if fn_escapes is None or q in fn_escapes]
     text = escape_copy(open(path).read(), globs, 'g_verify_ltcg_escapes_' + tag)
     copy, obj = os.path.join(d, tag + '.cpp'), os.path.join(d, tag + '.obj')
+    roots = []
+    if ref is not None:
+        own = os.path.join(d, 'ph_' + tag)
+        os.makedirs(own, exist_ok=True)
+        cl_cmd = ([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.dirname(path)] + file_flags(src) +
+                  ['/Dprivate=public', '/Dprotected=public'])
+        extra, proots, fallback = phantom_text(ref['phantoms'].get(src, {}), '_%s_' % tag, path, cl_cmd,
+                                               os.path.join(own, 'phantoms.cpp'), env)
+        text += extra
+        names = [n for n, _, _ in coff.functions(plain)]
+        virt = set(virtual_functions(plain))
+        roots = proots + [publicized(n) for n in fallback]
+        for f in ref['manifest']['files'].get(src, []):
+            n = next((n for n in names if symbol_matches(f['symbol'], n)), None)
+            if n in virt and not n.startswith('??1'):
+                roots.append(publicized(n))  # a vtable takes its address in CD2
     open(copy, 'w').write(text)
     flags = (FLAGS + ['/I' + os.path.dirname(path)] + file_flags(src) +
              ['/GL', '/Z7', '/Dprivate=public', '/Dprotected=public'])
@@ -1432,7 +1952,7 @@ def whole_object(src, d, env, escapes=None):
             model=buildcache.sha(text.encode('utf-8', 'surrogateescape')))))
         if buildcache.lookup(cached) is not None and buildcache.restore(cached, {'.obj': obj}):
             buildcache.count('whole_hits')
-            return plain, obj
+            return plain, obj, roots
         buildcache.count('whole_misses')
     r = subprocess.run([os.path.join(BIN, 'cl.exe')] + flags + ['/showIncludes', '/Fo' + obj, copy],
                        env=env, capture_output=True, text=True)
@@ -1441,21 +1961,25 @@ def whole_object(src, d, env, escapes=None):
         raise RuntimeError('%s: compile error in the whole-program model\n%s' % (src, stdout + r.stderr))
     if cached:
         buildcache.store(cached, {'.obj': obj}, dict(deps=buildcache.deps_of(included), source=src))
-    return plain, obj
+    return plain, obj, roots
 
 
-def build_whole(sources, consts, d, env, inline=None, escapes=None):
+def build_whole(sources, consts, d, env, inline=None, escapes=None, optref=None, ref=None):
     """Build the whole-program model in d: every source's objects (whole_object), one env.cpp (env_source) with the
     constant registrations consts, and stubs for the symbols no source defines, linked with /LTCG as one program.
     inline: the inlining-threshold option (default inline_option(); '' leaves c2's own, for the self-test). escapes:
-    the data globals whose address the model takes (whole_escapes; None takes every one's).
+    the data globals whose address the model takes (whole_escapes; None takes every one's). optref (default OPT_REF):
+    link /OPT:REF, with ref (whole_object's) and its roots.
     Returns (read function for the image, sorted [(address, symbol, object)] of its functions, {source: plain object},
     {'compile': seconds, 'link': seconds}). Raises RuntimeError on a compile error, and when two sources define the same
     symbol: that is an ownership error (AGENTS.md rule 5), never something to force through the link."""
     os.makedirs(d, exist_ok=True)
     t0 = time.time()
+    optref = OPT_REF if optref is None else optref
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
-        built = dict(zip(sources, pool.map(lambda s: whole_object(s, d, env, escapes), sources)))
+        made = dict(zip(sources, pool.map(lambda s: whole_object(s, d, env, escapes, ref if optref else None), sources)))
+    built = {s: (p, o) for s, (p, o, _) in made.items()}
+    roots = sorted({n for _, _, rs in made.values() for n in rs}) + list(ENV_ROOTS) if optref else []
     envsrc, envobj = os.path.join(d, 'env.cpp'), os.path.join(d, 'env.obj')
     open(envsrc, 'w').write(env_source('the whole program', consts))
     r = subprocess.run([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/GL', '/Fo' + envobj, envsrc],
@@ -1467,9 +1991,11 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
     names = set().union(*(undefined_symbols(p) for p, _ in built.values())) - defined
     refs = sorted(set().union(*(set(virtual_functions(p)) | set(script_methods(p)) | set(varied_argument_functions(p))
                                 for p, _ in built.values())))
+    if optref:  # a destructor is kept by its phantom (a stub's reference would cancel its bonus)
+        refs = [x for x in refs if not x.startswith('??1')]
     outputs = {ext: os.path.join(d, 't' + ext) for ext in ('.pe', '.map', '.pdb')}
     if inline is None:
-        inline = inline_option([p for p, _ in built.values()])
+        inline = inline_option([p for p, _ in built.values()], CD2_INLT_REF if optref else None)
     # the link is cached, keyed by everything it reads: its objects (each cached by its own inputs), env.cpp, the stub
     # names and the options
     cached = None
@@ -1477,7 +2003,8 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
         cached = buildcache.entry('whole', buildcache.digest(dict(
             buildcache.common(env, os.path.join(ROOT, 'src')), inline=inline, stubs=sorted(names), refs=refs,
             env_model=buildcache.file_sha(envsrc), link_order=LINK_ORDER,
-            objects=[[os.path.basename(o), buildcache.file_sha(o)] for _, o in built.values()])))
+            objects=[[os.path.basename(o), buildcache.file_sha(o)] for _, o in built.values()],
+            **(dict(roots=roots) if optref else {}))))
         if buildcache.lookup(cached) is not None and buildcache.restore(cached, {'.pe': outputs['.pe'], '.map': outputs['.map']}):
             buildcache.count('whole_hits')
             return (image_reader(outputs['.pe']), map_functions(outputs['.map']), {s: p for s, (p, _) in built.items()},
@@ -1488,10 +2015,11 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
             if os.path.exists(stale):
                 os.remove(stale)
         stubs = write_stubs(names, os.path.join(d, 'stubs.obj'), refs)
-        args = ['/nologo', '/LTCG', '/NODEFAULTLIB', '/FORCE:UNRESOLVED', '/ENTRY:VerifyLtcgStub', '/OPT:NOREF',
-                '/OPT:NOICF', '/MAP:' + outputs['.map'], '/DEBUG', '/INCREMENTAL:NO', '/PDB:' + outputs['.pdb']] + (
-                    [inline] if inline else []) + [
+        args = ['/nologo', '/LTCG', '/NODEFAULTLIB', '/FORCE:UNRESOLVED', '/ENTRY:VerifyLtcgStub',
+                '/OPT:REF' if optref else '/OPT:NOREF', '/OPT:NOICF', '/MAP:' + outputs['.map'], '/DEBUG',
+                '/INCREMENTAL:NO', '/PDB:' + outputs['.pdb']] + ([inline] if inline else []) + [
                 '/OUT:' + os.path.join(d, 't.exe')] + [o for _, o in built.values()] + [envobj] + ([stubs] if stubs else [])
+        args += ['/INCLUDE:%s' % n for n in roots]
         rsp = os.path.join(d, 'link.rsp')
         open(rsp, 'w').write('\n'.join('"%s"' % a for a in args) + '\n')  # 491 objects overrun a command line
         r = subprocess.run([os.path.join(BIN, 'link.exe'), '@' + rsp], env=env, capture_output=True, text=True)
@@ -1504,7 +2032,9 @@ def build_whole(sources, consts, d, env, inline=None, escapes=None):
         unres = unresolved_symbols(r.stdout)
         if not dup and not unres:
             break
-        names = (names - dup) | unres
+        bad = unres & set(roots)  # a root nothing defines (a phantom's fallback no copy has): dropped, never stubbed
+        roots = [x for x in roots if x not in bad]
+        names = (names - dup) | (unres - bad)
     if not os.path.exists(outputs['.pe']):
         raise RuntimeError('whole-program link failed\n%s' % r.stdout[-3000:])
     if cached:
@@ -1527,9 +2057,9 @@ def whole_constants(read, manifest):
     return direct_constants(read, [f for s in whole_sources() for f in manifest['files'].get(s, [])])
 
 
-def file_escapes(src, funcs, read, env, d, manifest=None):
-    """The escapes of src's per-file model, as check_file builds it (build_model). A file whose functions are all exact
-    in the plain build names them without an LTCG build."""
+def file_escapes(src, funcs, read, env, d, manifest=None, optref=None):
+    """The escapes of src's per-file model, as check_file builds it (build_model; optref: the /OPT:REF model, default
+    OPT_REF). A file whose functions are all exact in the plain build names them without an LTCG build."""
     os.makedirs(d, exist_ok=True)
     plain = os.path.join(d, 'plain.obj')
     r = buildcache.compile(plain_command(src, plain), env)
@@ -1545,26 +2075,46 @@ def file_escapes(src, funcs, read, env, d, manifest=None):
         return model_escapes(funcs, plain, read, sizes)
     deps = dependencies(src, plain, d, env, manifest)
     return build_model(os.path.join(ROOT, src), plain, funcs, read, direct_constants(read, funcs), d, env, sizes,
-                       extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps)[1]
+                       extra_flags=['/I' + os.path.dirname(os.path.join(ROOT, src))] + file_flags(src), deps=deps,
+                       optref=optref, src=src, manifest=manifest)[1]
 
 
-def whole_escapes(read, env, manifest, d):
+def whole_escapes(read, env, manifest, d, optref=None):
     """The whole-program model's escapes: those of every source's per-file model (file_escapes). An escape array takes
     a global's address for the whole program, so one file's evidence holds for all."""
     srcs = [s for s in whole_sources() if manifest['files'].get(s)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         found = pool.map(lambda s: file_escapes(s, manifest['files'][s], read, env, os.path.join(d, 'escapes_' + whole_tag(s)),
-                                                manifest), srcs)
+                                                manifest, optref), srcs)
         return set().union(*found)
 
 
-def check_whole(env, d, manifest, consts, judge, inline=None, escapes=None):
+def whole_function_escapes(read, env, manifest, d):
+    """{source: the functions its /OPT:REF model takes the address of (function_escapes)}, for the sources with
+    manifest entries (another source's model takes none's)"""
+    os.makedirs(d, exist_ok=True)
+
+    def one(src):
+        plain = os.path.join(d, whole_tag(src) + '_plain.obj')
+        r = buildcache.compile(plain_command(src, plain), env)
+        if r.returncode:
+            raise RuntimeError('%s: compile error\n%s' % (src, r.stdout + r.stderr))
+        return function_escapes(manifest['files'][src], plain, read, manifest)
+    srcs = [s for s in whole_sources() if manifest['files'].get(s)]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        return dict(zip(srcs, pool.map(one, srcs)))
+
+
+def check_whole(env, d, manifest, consts, judge, inline=None, escapes=None, optref=None, fn_escapes=None):
     """Build the whole-program model and judge every manifest function of its sources: judge(entry, read function for
     our image, our address, the next function's address or None, absolute offsets) -> (exact, words). escapes: the data
-    globals whose address the model takes (whole_escapes; None takes every one's). Returns dict(rows [dict(source,
-    address, size, symbol, tracked, ltcg_only, whole, words, object)], times, sources, constants)."""
+    globals whose address the model takes (whole_escapes; None takes every one's). optref (default OPT_REF): the
+    /OPT:REF model, with the reference plan in use (current_reference_plan) and fn_escapes ({source: the functions its
+    copy takes the address of}, whole_function_escapes). Returns dict(rows [dict(source, address, size, symbol, tracked,
+    ltcg_only, whole, words, object)], times, sources, constants)."""
     sources = whole_sources()
-    ltcg_read, fs, plains, times = build_whole(sources, consts, d, env, inline, escapes)
+    ref = dict(phantoms=plan_phantoms(current_reference_plan()), fn_escapes=fn_escapes or {}, manifest=manifest)
+    ltcg_read, fs, plains, times = build_whole(sources, consts, d, env, inline, escapes, optref, ref)
     starts = sorted({a for a, _, _ in fs})
     rows = []
     for src in sources:
@@ -1595,8 +2145,10 @@ def whole_main(read, env, manifest, keep=None, report=None):
     build/cd2/whole_ltcg.json). Returns the exit status."""
     work = keep or work_dir('whole_')
     try:
+        stale = stale_reference_plan(read, env, manifest, os.path.join(work, 'plan')) if OPT_REF else []
         res = check_whole(env, work, manifest, whole_constants(read, manifest), game_judge(read),
-                          escapes=whole_escapes(read, env, manifest, work))
+                          escapes=whole_escapes(read, env, manifest, work),
+                          fn_escapes=whole_function_escapes(read, env, manifest, os.path.join(work, 'fnesc')))
     except RuntimeError as e:
         print(str(e))
         return 1
@@ -1623,7 +2175,25 @@ def whole_main(read, env, manifest, keep=None, report=None):
     with open(report, 'w') as fh:
         json.dump(res, fh, indent=1)
     print('report: %s' % report)
-    return 1 if flips else 0
+    if stale:
+        print('whole-program link: the reference plan recorded in config/target_facts.json is not the game\'s (%d '
+              'callee(s) differ): run `py -I tools/cd2.py facts record`' % len(stale))
+        for line in stale[:20]:
+            print('  ' + line)
+    return 1 if flips or stale else 0
+
+
+def stale_reference_plan(read, env, manifest, d):
+    """How the reference plan in use differs from the one reference_plan() finds from the game now: a line per callee
+    (empty when they agree). The plan changes when a function is matched, a call is paired or the program's own
+    references change; `facts record` records the new one."""
+    fresh, used = reference_plan(read, env, manifest, d), current_reference_plan()
+    out = []
+    for k in sorted(set(fresh) | set(used)):
+        a, b = used.get(k), fresh.get(k)
+        if a != b and (a is None or b is None or list(a) != list(b)):
+            out.append('%s: recorded %s, game %s' % (k[:100], a[:2] if a else 'none', b[:2] if b else 'none'))
+    return out
 
 
 def whole_self_test(read, env, manifest):
@@ -1635,10 +2205,11 @@ def whole_self_test(read, env, manifest):
     work = work_dir('whole_selftest_')
     consts = whole_constants(read, manifest)
     escapes = whole_escapes(read, env, manifest, work)
+    fn_escapes = whole_function_escapes(read, env, manifest, os.path.join(work, 'fnesc'))
     ok = True
     for what, inline, want in (('the CD2 inlining threshold', None, True), ("c2's own inlining threshold", '', False)):
         res = check_whole(env, os.path.join(work, 'default' if inline == '' else 'pinned'), manifest, consts,
-                          game_judge(read), inline, escapes)
+                          game_judge(read), inline, escapes, fn_escapes=fn_escapes)
         exact = any(r['whole'] for r in res['rows'] if r['address'] == '0x823EC3A0')
         good = exact == want
         ok &= good

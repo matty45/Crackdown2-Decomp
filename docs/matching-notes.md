@@ -846,13 +846,19 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   file gives LTCG: an inline the caller's file did not see, or a callee CD2 resolved elsewhere. Neither side wins
   automatically: find which declaration or body CD2 had (below), and when that stays open, mark the function
   `"matching": false` with a note naming the callee.
-- **LTCG's inlining threshold depends on the size of the program.** c2.dll adjusts `-inlT` (104) by the IL size of
-  the link (+32 up to 50,000, down to -24 above 2,500,000), so the same call is inlined in a small link and not in a
-  large one. CD2's decisions fit only the smallest bracket's threshold (136): with c2's own threshold the
-  whole-program model left the by-name `cCharacterInterface::AddEquipment`, several class-body destructors and
-  `RetFirearmSkillLevel` out of line where CD2 expands them. Both models pass the threshold that gives 136 for their
-  size (`verify_ltcg.inline_option`); it belongs to the model link only, never to `config/file_flags.txt`. Call-site
-  counts are local estimates (a function's entry, half after a null check, ten times in a loop), not whole-program.
+- **LTCG's inline decisions depend on the size of the program and on how often each callee is referenced.** c2.dll
+  adjusts `-inlT` (104) by the IL size of the link (+32 up to 50,000, down to -24 above 2,500,000), so the same call is
+  inlined in a small link and not in a large one. CD2 was also linked `/OPT:REF`, under which c2 favours a callee with
+  few references (once-referenced most), counting each callee's references in the whole program before inlining
+  (`tools/research/compiler_re/README.md`, "Final model and conclusion"). Both models therefore link `/OPT:REF` at the
+  threshold that gives 128 for their size (`verify_ltcg.inline_option`, `CD2_INLT_REF`), and generated phantom callers
+  give each callee the references CD2's code has beyond the program's own: the reference plan, from CD2's `b`/`bl`
+  sites, which `facts record` records and `verify` checks against the game. A new match can change the plan, so run
+  `facts record` before `verify` (step 7). The threshold belongs to the model link only, never to
+  `config/file_flags.txt`. Call-site counts are local estimates (a function's entry, half after a null check, ten
+  times in a loop), not whole-program. A call CD2 keeps out of line that both models expand (or the reverse) is a
+  question of the callee's compiled size or reference count in our source: compare the callee's body and its callers
+  with CD2's before changing the caller.
 - **A Havok call CD2 makes out of line can name the derived class's function.** `hkWorldObject` declares its own
   `addReference`/`removeReference` (Havok's library copies at 0x82BD22E0 and 0x82BD2300), which hide
   `hkReferencedObject`'s inline `removeReference() const`. Called on an `hkRigidBody`, `removeReference()` must reach

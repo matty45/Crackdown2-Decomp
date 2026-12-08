@@ -1041,7 +1041,8 @@ def compare_file(src, funcs, ltcg=False):
         d = scratch_dir('ltcg', os.path.basename(src))
         try:
             lt = verify_ltcg.build_model(os.path.join(ROOT, src), obj, funcs, read, consts, d, env(), sizes,
-                                         extra_flags=file_flags(src), deps=verify_ltcg.dependencies(src, obj, d, env(), man))[0]
+                                         extra_flags=file_flags(src), deps=verify_ltcg.dependencies(src, obj, d, env(), man),
+                                         src=src, manifest=man)[0]
         except RuntimeError as e:
             raise Fail('%s: %s' % (src, str(e)[-3000:]))
     for f in funcs:

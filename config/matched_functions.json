@@ -2527,7 +2527,7 @@
         "size": 80,
         "symbol": "??_GPedestrian@AI@@",
         "matching": false,
-        "note": "plain EXACT; per-file and whole-program LTCG 5/20 words. Both LTCG models inline the implicit cPedestrianBase::~cPedestrianBase (0x824A8EB8, 29 words) into ??_GPedestrian, while CD2 keeps it out of line; our expansion is 48 words and the first differing word is 5 (0x824A8E7C). Declaring ~cPedestrianBase out of line makes this exact but changes 0x824A8EB8 to 2/29 (five extra subobject vptr restores), and RuffKing/Burn mark it compiler_generated. A scratch -inlT sweep gives 20/20 at 40/60 and 5/20 at 80+; the model uses 104/136. Blocked by the LTCG inlining threshold; promote only if the model changes."
+        "note": "plain EXACT; per-file and whole-program LTCG 5/20 words. Both LTCG models inline the implicit cPedestrianBase::~cPedestrianBase (0x824A8EB8, 29 words) into ??_GPedestrian, while CD2 keeps it out of line; our expansion is 48 words and the first differing word is 5 (0x824A8E7C). Declaring ~cPedestrianBase out of line makes this exact but changes 0x824A8EB8 to 2/29 (five extra subobject vptr restores), and RuffKing/Burn mark it compiler_generated. A scratch -inlT sweep gives 20/20 at 40/60 and 5/20 at 80+; the /OPT:REF models (effective 128, CD2's reference counts, 2026-12-08) still expand it (5/20): our value for this site is 111 (tools/research/compiler_re/README.md), below values CD2 inlines elsewhere, so an input of the site differs from CD2's."
       },
       {
         "address": "0x824A90B0",
@@ -37974,9 +37974,7 @@
       {
         "address": "0x82775580",
         "size": 128,
-        "symbol": "?RemoveTimeOfDayEvent@cTimeOfDay@Sim@@",
-        "matching": false,
-        "note": "plain EXACT; per-file and whole-program LTCG 3/32 words. CD2 calls const_iterator::_Inc (0x827763D0) from the loop bottom; both LTCG models inline it, removing the call and changing the 0x90 frame/__savegprlr_27 to a 0x70 frame. while+it++, direct it._Inc() and do/while forms do not change it (do/while also breaks plain). A scratch -inlT80 gives 32/32 but the model uses 104/136. Blocked by the LTCG inlining threshold, not source."
+        "symbol": "?RemoveTimeOfDayEvent@cTimeOfDay@Sim@@"
       },
       {
         "address": "0x827762E0",
@@ -44426,7 +44424,7 @@
         "size": 140,
         "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedSpawnDoor@Prop@@@Fun_Runtime@@",
         "matching": false,
-        "note": "5.7%: CD2 expands the single-use script-method factory (new 0x10, name, member pointer, table) where the repository's RegisterMethod calls the out-of-line CreateScriptMethod. Lab 2026-12-07: including member_script_method.h with an inline factory gives 68.6% plain (only CD2's shared 0x50 stack slot for the member-pointer temporary and the pushed pointer, frame 0x70, differ), but /Ob1 then also expands the factory in cHWGrenadeProjectile, cHingedProp, cPrismaticProp and cSpinningProp, whose CD2 registrars call it (2..4%). CD2's split is c2's /OPT:REF once-referenced inline bonus (tools/research/compiler_re/README.md), which neither LTCG model applies."
+        "note": "5.7%: CD2 expands the single-use script-method factory (new 0x10, name, member pointer, table) where the repository's RegisterMethod calls the out-of-line CreateScriptMethod; the member-pointer temporary is stored before new, as an expanded factory call stores it. Including member_script_method.h with the factory not inline leaves the call under LTCG too (2/35, c2 /Ob1 expands inline functions only). With an inline factory: 68.6% plain, 24/35 LTCG (CD2 shares its 0x50 stack slot between the member-pointer temporary and the pushed pointer, frame 0x70), and both plain and the /OPT:REF per-file model (2026-12-08) also expand the factory in cHWGrenadeProjectile, cHingedProp, cPrismaticProp and cSpinningProp, whose CD2 registrars call it (2..6%)."
       }
     ],
     "src/Prop/Custom/cSearchLight.cpp": [
@@ -51897,7 +51895,7 @@
         "size": 312,
         "symbol": "?OnExitAttackState@cSucknBlowGun@unknown@@",
         "matching": false,
-        "note": "Plain EXACT only; per-file LTCG is 2/78 (SetAsOrphan inlining). WIP."
+        "note": "Plain EXACT; per-file and whole-program /OPT:REF LTCG 13/78 (2/78 before the reference-count model). The one difference: both models expand m_TargetBodies.clear() (cVectorip<cBody *,32>::clear), which CD2 calls out of line at 0x82416BD0. That copy is instruction-for-instruction our clear (26 words; ICF-shared by 21 CD2 functions, none other in the manifest) while CD2 expands the same clear in cGlobalLightManager::RemoveAllLights, so the split is c2's per-site inline value, not the callee's body; with CD2's call kept, the frame becomes std r31/0x60 as CD2's."
       },
       {
         "address": "0x82639528",
