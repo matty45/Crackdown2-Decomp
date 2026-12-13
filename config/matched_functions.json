@@ -31332,6 +31332,11 @@
     ],
     "src/AI/cPilotRespawn.cpp": [
       {
+        "address": "0x824D42A8",
+        "size": 8,
+        "symbol": "?GetStateReplicationInfo@cPilotRespawn@AI@@"
+      },
+      {
         "address": "0x824D4248",
         "size": 92,
         "symbol": "?IsA@cPilotRespawn@AI@@"

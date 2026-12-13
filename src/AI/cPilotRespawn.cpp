@@ -35,6 +35,11 @@ namespace AI
         return ms_pcPilotRespawnClass->IsA(c);
     }
 
+    unsigned char cPilotRespawn::GetStateReplicationInfo() const
+    {
+        return m_nStateReplicationInfo;
+    }
+
     RWS::CAttributeHandler *cPilotRespawn::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
         return new cPilotRespawn();

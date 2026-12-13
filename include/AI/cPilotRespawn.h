@@ -26,6 +26,10 @@ namespace AI
         virtual const char *RetClassName() const;
 
     public:
+        // First own field: NPCBehaviour is 0xC0 bytes, and CD2's getter 0x824D42A8
+        // (slot 89, GetStateReplicationInfo) reads this byte at 0xC0.
+        unsigned char m_nStateReplicationInfo;
+
         // CD2 table 0x8200A568 differs from NPCBehaviour at these inherited slots.
         virtual void OnEnter(); // slot 68: 0x824D43E0
         virtual void OnExit(); // slot 69: 0x824D3590
