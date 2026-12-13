@@ -654,6 +654,17 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cVehicleDamageProp::Init(GOM::cSpawner const *)` (0x827320B8): it stores through a typed member at
   `GameRenderer::cLODClump` +0x10, which is unmodelled; the attempt was removed and the address left open.
 
+## src/AI/cAiTargetInfo.cpp
+
+- `0x8244D910`, `0x8244D960`, `0x8244D990` (80/48/16 bytes, tier 1): methods of the script enum-registration objects
+  installed by the initializers at 0x82F820D8 and 0x82F82120 (enum objects 0x8381B240/0x8381B244, tables
+  0x82000B28/0x8210173C). Their vtables 0x82006C58, 0x821016B0 and 0x82101CD8 are shared by many registration objects
+  and none of those classes has a modelled base yet, so the mangled names cannot be established. `0x8244D990` is
+  `lis r11, lbl_830B6C40@ha; addi r10, r11, lbl_830B6C40@l; lfs f1, 0x10(r10); blr` - it returns the float at +0x10 of
+  the object at 0x830B6C40, i.e. CONST_FLOAT_0 of a `tGlobalConstants` copy outside the current constant-pool model
+  (see the RegisterValues entry under the AI script registrations). No attempt was written; the addresses stay open
+  until the registration classes are modelled.
+
 ## src/GameManagement/cTrainingModePrototype.cpp
 
 - `0x828583F0` (8 bytes, tier 1): `stw r4, 0x28(r3); blr` - vtable slot 54 of tables 0x82007DA0/0x8215CE18/0x8215EB18
