@@ -31,6 +31,11 @@ namespace GameManagement
         return "cTeamDeathMatchGameModePrototype";
     }
 
+    int cTeamDeathMatchGameModePrototype::vf12()
+    {
+        return 0x4E20;
+    }
+
     int cTeamDeathMatchGameModePrototype::RetStringID() const
     {
         return 0xF99B8095;

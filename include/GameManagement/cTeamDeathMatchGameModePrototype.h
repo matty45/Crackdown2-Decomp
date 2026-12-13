@@ -13,6 +13,7 @@ namespace GameManagement
     {
     public:
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        virtual int vf12(); // slot 12: 0x828519F0 (li r3, 0x4e20; blr)
         virtual const char *RetClassName() const; // primary slot 42: 0x828519E0
         virtual int RetStringID() const; // primary slot 27: 0x82851A08
     };

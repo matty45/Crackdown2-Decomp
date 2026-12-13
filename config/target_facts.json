@@ -320912,6 +320912,25 @@
     "tables": 1
    }
   },
+  "0x828519F0": {
+   "ltcg": {
+    "ends": true,
+    "sha": "16cbd9f023fc4d1ac12c140f007185220921be08c7674d004715a28558403b96"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "16cbd9f023fc4d1ac12c140f007185220921be08c7674d004715a28558403b96",
+    "strings": {},
+    "targets": []
+   },
+   "size": 8,
+   "vtable": {
+    "slot": 12,
+    "table": "0x8215C298",
+    "tables": 1
+   }
+  },
   "0x82851A08": {
    "ltcg": {
     "ends": true,

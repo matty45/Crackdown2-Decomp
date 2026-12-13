@@ -14,7 +14,7 @@ namespace GameManagement
         virtual ~cGameModePrototype();
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual void vf11();
-        virtual void vf12();
+        virtual int vf12(); // slot 12: leaf stubs return a per-mode constant (see cTeamDeathMatchGameModePrototype 0x828519F0)
         virtual void vf13();
         virtual etGameModeType RetType() const;
         virtual void vf15();

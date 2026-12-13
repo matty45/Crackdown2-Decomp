@@ -63565,6 +63565,11 @@
         "address": "0x82851A08",
         "size": 12,
         "symbol": "?RetStringID@cTeamDeathMatchGameModePrototype@GameManagement@@"
+      },
+      {
+        "address": "0x828519F0",
+        "size": 8,
+        "symbol": "?vf12@cTeamDeathMatchGameModePrototype@GameManagement@@"
       }
     ],
     "src/cGrappler.cpp": [
