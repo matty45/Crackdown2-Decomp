@@ -68,9 +68,10 @@ namespace AI
         unsigned char m_nMigratedState;         // 0xC1
         // CD2 0x824D3590 releases this subscription (name ours).
         cAIEventSubscription *m_pUnknownC4;     // 0xC4
-    private:
+    protected:
         unsigned char m_unmodelledC8[0xF0 - 0xC8];
-        // vf106/vf107's state timer (CD2 0x824D3740/0x824D3790); name ours.
+        // vf106/vf107's state timer (CD2 0x824D3740/0x824D3790); name ours. Derived pilots' slot 120 stubs write it
+        // (cTrainingHeliPilot 0x824D5E58), so the original access is not private.
         float m_fCurrentTimer;                  // 0xF0
         unsigned char m_unmodelledF4[0x13C - 0xF4];
         // Set once AirSupportUnderAttack has been notified (0x824D3610); name ours.

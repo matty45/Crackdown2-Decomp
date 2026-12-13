@@ -129153,6 +129153,12 @@
     ],
     [
      48,
+     "0000000000000000",
+     "extern",
+     2182051456
+    ],
+    [
+     48,
      "3fc0a3d700000000",
      "extern",
      2198587016
@@ -193015,6 +193021,36 @@
    "size": 80,
    "vtable": {
     "slot": 69,
+    "table": "0x8210CC48",
+    "tables": 1
+   }
+  },
+  "0x824D5E58": {
+   "ltcg": {
+    "ends": true,
+    "sha": "cde77eb154bdf80d25d1b528b57d7fcd61556fd65dcc0c1f05ddf8910eeead16"
+   },
+   "plain": {
+    "constants": {
+     "0x820F7680": "00000000"
+    },
+    "relocations": [
+     0,
+     4
+    ],
+    "sha": "cde77eb154bdf80d25d1b528b57d7fcd61556fd65dcc0c1f05ddf8910eeead16",
+    "strings": {},
+    "targets": [
+     [
+      4,
+      "data",
+      "0x820F7680"
+     ]
+    ]
+   },
+   "size": 16,
+   "vtable": {
+    "slot": 120,
     "table": "0x8210CC48",
     "tables": 1
    }

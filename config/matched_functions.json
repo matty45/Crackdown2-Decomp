@@ -32136,6 +32136,11 @@
         "address": "0x824D5508",
         "size": 112,
         "symbol": "?OnEnter@cTrainingHeliPilot@AI@@"
+      },
+      {
+        "address": "0x824D5E58",
+        "size": 16,
+        "symbol": "?vf120@cTrainingHeliPilot@AI@@"
       }
     ],
     "src/AI/Mission/Training/cTrainingMission.cpp": [
