@@ -134162,7 +134162,9 @@
    "escapes": [
     "::RWS::Time::g_bUseStoredTime"
    ],
-   "function_escapes": []
+   "function_escapes": [
+    "::GameManagement::cNetGamePlayerSpawnPoint::MakeNew"
+   ]
   },
   "src/GameManagement/cNetGameSpawnPoint.cpp": {
    "direct_constants": [
@@ -318254,6 +318256,37 @@
     "table": "0x8215BA18",
     "tables": 1
    }
+  },
+  "0x8284C2A8": {
+   "ltcg": {
+    "ends": true,
+    "floats": {},
+    "refs": [
+     [
+      4,
+      "call",
+      "0x8264DDA0",
+      18
+     ],
+     [
+      7,
+      "call",
+      "0x8284D908",
+      18
+     ],
+     [
+      10,
+      "address",
+      "0x8215BA80",
+      14
+     ]
+    ],
+    "sha": "a9b9903f2de9eef2a9704e3529197d337399bc11008f46816dfaa3fb23e65755",
+    "strings": {
+     "0x8215BA80": "95a125bb83431f59d9970becc552d8bd5d97b56cdef79c78fdcb02a5ce43d9a3"
+    }
+   },
+   "size": 96
   },
   "0x8284C308": {
    "ltcg": {
@@ -724545,7 +724578,7 @@
   ],
   "__cdecl GameManagement::cNetGameSpawnPoint::cNetGameSpawnPoint(void)": [
    7,
-   "src/GameManagement/cNetGameSpawnPoint.cpp",
+   "src/GameManagement/cNetGamePlayerSpawnPoint.cpp",
    "??0cNetGameSpawnPoint@GameManagement@@QAA@XZ"
   ],
   "__cdecl GameManagement::cPvPGameModePrototype::cPvPGameModePrototype(void)": [
@@ -729197,6 +729230,11 @@
    1,
    "src/GameManagement/cNetGamePickupSpawnPoint.cpp",
    "?MakeNew@cNetGamePickupSpawnPoint@GameManagement@@SAPAVCAttributeHandler@RWS@@ABVCAttributePacket@4@_N@Z"
+  ],
+  "static class RWS::CAttributeHandler * __cdecl GameManagement::cNetGamePlayerSpawnPoint::MakeNew(class RWS::CAttributePacket const &,bool)": [
+   1,
+   "src/GameManagement/cNetGamePlayerSpawnPoint.cpp",
+   "?MakeNew@cNetGamePlayerSpawnPoint@GameManagement@@SAPAVCAttributeHandler@RWS@@ABVCAttributePacket@4@_N@Z"
   ],
   "static class RWS::CAttributeHandler * __cdecl GameManagement::cNetGameSpawnPoint::MakeNew(class RWS::CAttributePacket const &,bool)": [
    1,

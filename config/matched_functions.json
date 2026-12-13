@@ -20104,6 +20104,12 @@
     ],
     "src/GameManagement/cNetGamePlayerSpawnPoint.cpp": [
       {
+        "address": "0x8284C2A8",
+        "size": 96,
+        "symbol": "?MakeNew@cNetGamePlayerSpawnPoint@GameManagement@@",
+        "ltcg": true
+      },
+      {
         "address": "0x8284C308",
         "size": 12,
         "symbol": "?RetClassName@cNetGamePlayerSpawnPoint@GameManagement@@"
