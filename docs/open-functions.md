@@ -654,6 +654,14 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
 - `cVehicleDamageProp::Init(GOM::cSpawner const *)` (0x827320B8): it stores through a typed member at
   `GameRenderer::cLODClump` +0x10, which is unmodelled; the attempt was removed and the address left open.
 
+## src/GameManagement/cTrainingModePrototype.cpp
+
+- `0x828583F0` (8 bytes, tier 1): `stw r4, 0x28(r3); blr` - vtable slot 54 of tables 0x82007DA0/0x8215CE18/0x8215EB18
+  stores its argument at 0x28. That word sits inside cGMMResource::m_sResourceName (0x20, a 0x1C-byte
+  std::basic_string<wchar_t> with the _Bx union at 0x24): 0x28 is the union buffer, not a plain field. No C++ spelling
+  reproduces it with the modeled layout; the real field (or the cString internals) must be recovered first. No attempt
+  was written, so nothing to remove.
+
 ## Outside the scaffolded files
 
 - Patrol-event factories (`cFreakExplodeEvent`, `cFreakSniperEvent`, `cReaperJumpEvent`, `cReaperPropAttackEvent`):

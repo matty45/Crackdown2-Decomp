@@ -17,8 +17,20 @@ namespace Vehicle
     public:
         ~cLandVehicleData();
 
-    private:
-        unsigned char m_unmodelled[0x5E0];
+    protected:
+        unsigned char m_unmodelled[0x444];
+        // Names ours: cLandVehicleProfile::SetupMultiAxles (0x826A4088) clears these two bytes at
+        // 0x444/0x445 (0x744/0x745 in the derived profile); cEightWheelerProfile's override
+        // (0x8269C5D8) sets them to 1. RuffKing's cLandVehicleData has Vec3 members around here
+        // (m_HLPosOffset, m_DSSize); which pair these are is not yet recovered.
+        bool m_bMultiAxleFlagA;   // 0x444
+        bool m_bMultiAxleFlagB;   // 0x445
+        unsigned char m_unmodelled446[0x5E0 - 0x446];
+
+        CD2_LAYOUT_CHECKS(cLandVehicleData,
+            CD2_SIZE(cLandVehicleData, 0x5E0)
+            CD2_OFFSET(cLandVehicleData, m_bMultiAxleFlagA, 0x444)
+            CD2_OFFSET(cLandVehicleData, m_bMultiAxleFlagB, 0x445))
     };
 
     class cLandVehicleProfile : public cLandVehicleData, public PHYSICS::cRigidBodyProfile

@@ -241490,6 +241490,25 @@
     "tables": 1
    }
   },
+  "0x82666B40": {
+   "ltcg": {
+    "ends": true,
+    "sha": "f1036d5f412052feb9dd7021ce1c03ceab4e57bb92263c537ed1b0c58a8820aa"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "f1036d5f412052feb9dd7021ce1c03ceab4e57bb92263c537ed1b0c58a8820aa",
+    "strings": {},
+    "targets": []
+   },
+   "size": 12,
+   "vtable": {
+    "slot": 2,
+    "table": "0x8212E16C",
+    "tables": 1
+   }
+  },
   "0x82666D08": {
    "ltcg": {
     "ends": true,
@@ -246395,6 +246414,25 @@
    },
    "size": 148
   },
+  "0x8269C5D8": {
+   "ltcg": {
+    "ends": true,
+    "sha": "73e407736be5aa562da5decc5d022f762f9770ff7991b0932eb06d918260d3b6"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "73e407736be5aa562da5decc5d022f762f9770ff7991b0932eb06d918260d3b6",
+    "strings": {},
+    "targets": []
+   },
+   "size": 16,
+   "vtable": {
+    "slot": 3,
+    "table": "0x8213314C",
+    "tables": 1
+   }
+  },
   "0x8269C5E8": {
    "ltcg": {
     "ends": true,
@@ -247124,6 +247162,25 @@
     ]
    },
    "size": 128
+  },
+  "0x826A4088": {
+   "ltcg": {
+    "ends": true,
+    "sha": "9936d18b435f807b843858e24dcfa9f491e232ba7137dfa3ad82099c43ab2e45"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "9936d18b435f807b843858e24dcfa9f491e232ba7137dfa3ad82099c43ab2e45",
+    "strings": {},
+    "targets": []
+   },
+   "size": 16,
+   "vtable": {
+    "slot": 3,
+    "table": "0x8213310C",
+    "tables": 2
+   }
   },
   "0x826A4098": {
    "ltcg": {

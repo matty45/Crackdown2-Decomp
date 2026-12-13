@@ -21412,6 +21412,11 @@
         "address": "0x82666FE8",
         "size": 16,
         "symbol": "?SetCaptureForceFX@GameRenderer@@"
+      },
+      {
+        "address": "0x82666B40",
+        "size": 12,
+        "symbol": "?PropagateAttributes@cScreenCapture@GameRenderer@@"
       }
     ],
     "src/GangManager/cAgressiveResponseConfigData.cpp": [
@@ -23987,6 +23992,11 @@
         "address": "0x8269C3D0",
         "size": 64,
         "symbol": "?Term@cEightWheelerProfile@Vehicle@@"
+      },
+      {
+        "address": "0x8269C5D8",
+        "size": 16,
+        "symbol": "?SetupMultiAxles@cEightWheelerProfile@Vehicle@@"
       }
     ],
     "src/Vehicle/cGenericCarDamageProfile.cpp": [
@@ -24969,6 +24979,11 @@
         "size": 40,
         "symbol": "??__EnPART_PERCENT_WEIGHT@@",
         "ltcg": true
+      },
+      {
+        "address": "0x826A4088",
+        "size": 16,
+        "symbol": "?SetupMultiAxles@cLandVehicleProfile@Vehicle@@"
       }
     ],
     "src/Vehicle/cSixWheelerProfile.cpp": [

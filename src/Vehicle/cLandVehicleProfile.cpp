@@ -25,6 +25,13 @@ namespace Vehicle
     {
     }
 
+    // CD2 0x826A4088: primary table slot 3; clears the two axle flags.
+    void cLandVehicleProfile::SetupMultiAxles()
+    {
+        m_bMultiAxleFlagA = false;
+        m_bMultiAxleFlagB = false;
+    }
+
     static RWS::CClassFactory::CRegistrar cLandVehicleProfileRegistrar(
         "cLandVehicleProfile", cLandVehicleProfile::MakeNew, 0x8E0, false);
 

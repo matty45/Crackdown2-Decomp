@@ -756,6 +756,13 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   (mangled `?vf435@cVehicle@Vehicle@@UAA_NXZ`) resolved it to 0x827E56A8 — an address already claimed under other
   folded names — and the gate demanded it be declared in `config/symbol_aliases.txt`. Match the signature CD2's
   mangling proves, then add the name to the address's alias line (A/B: PASS with the alias, FAIL without).
+- **If a field access lands at the right code shape but the wrong offset, the base subobject placement is wrong, not
+  the field.** cLandVehicleProfile declares its bases `cLandVehicleData, cRigidBodyProfile`; MSVC puts the *primary
+  polymorphic base* (cRigidBodyProfile, 0x300) at 0 and the non-polymorphic cLandVehicleData at 0x300 — even though it
+  is declared first. A flag modeled inside cRigidBodyData+0x164 compiled to `stb r11, 0x164(r3)` where CD2 writes
+  0x744; modeling the bytes at 0x444 of cLandVehicleData gave EXACT for both SetupMultiAxles stubs (0x826A4088,
+  0x8269C5D8). Read subobject placement from the destructor's out-of-line call target: cLandVehicleProfile's dtor
+  (0x8269FA68) calls ~cLandVehicleData at 0x300.
 - **Do not distort correct source to improve a score.** A source change that raises the percentage without reproducing
   what CD2 does (moving an assignment before a call it follows, say) is not progress; revert it. If a change loses an
   exact match elsewhere, find out why before going on.

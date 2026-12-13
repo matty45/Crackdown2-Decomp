@@ -22,6 +22,11 @@ namespace GameRenderer
         return "cScreenCapture";
     }
 
+    void cScreenCapture::PropagateAttributes()
+    {
+        m_bCaptureActive = false;
+    }
+
     static RWS::CClassFactory::CRegistrar cScreenCaptureRegistrar(
         "cScreenCapture", cScreenCapture::MakeNew, 0x1F0, false);
 

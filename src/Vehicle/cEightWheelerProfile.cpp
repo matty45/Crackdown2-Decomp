@@ -30,6 +30,13 @@ namespace Vehicle
         UnRegisterMsg(m_Msg_Data_Modified);
     }
 
+    // CD2 0x8269C5D8: primary table slot 3, differing from cLandVehicleProfile's stub: both axle flags on.
+    void cEightWheelerProfile::SetupMultiAxles()
+    {
+        m_bMultiAxleFlagA = true;
+        m_bMultiAxleFlagB = true;
+    }
+
     static RWS::CClassFactory::CRegistrar cEightWheelerProfileRegistrar(
         "cEightWheelerProfile", cEightWheelerProfile::MakeNew, 0x8F0, false);
 }

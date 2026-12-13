@@ -20,6 +20,8 @@ namespace GameRenderer
     public:
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
+        // CD2 0x82666B40 (primary slot 2): clears the flag at 0x1CC.
+        virtual void PropagateAttributes();
     public:
         // Out of line: CD2 0x826661F0 (MakeNew calls it).
         cScreenCapture();
@@ -32,7 +34,10 @@ namespace GameRenderer
         bool m_bMovieCaptureRequested;         // 0x3D, startmc
         unsigned char m_unmodelled3E[0x40 - 0x3E];
         int m_nFrameCounter;                   // 0x40, resetfc
-        unsigned char m_unmodelled44[0x1E8 - 0x44];
+        unsigned char m_unmodelled44[0x1CC - 0x44];
+        // Name ours: PropagateAttributes (0x82666B40) clears this byte; nothing else in the file writes it.
+        bool m_bCaptureActive;                 // 0x1CC
+        unsigned char m_unmodelled1CD[0x1E8 - 0x1CD];
         bool m_bUploadRequested;               // 0x1E8, screenupload
         unsigned char m_unmodelled1E9[0x1F0 - 0x1E9];
 
@@ -41,6 +46,7 @@ namespace GameRenderer
             CD2_OFFSET(cScreenCapture, m_bCaptureRequested, 0x3C)
             CD2_OFFSET(cScreenCapture, m_bMovieCaptureRequested, 0x3D)
             CD2_OFFSET(cScreenCapture, m_nFrameCounter, 0x40)
+            CD2_OFFSET(cScreenCapture, m_bCaptureActive, 0x1CC)
             CD2_OFFSET(cScreenCapture, m_bUploadRequested, 0x1E8))
 
     };
