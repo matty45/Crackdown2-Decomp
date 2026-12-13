@@ -66,6 +66,11 @@ namespace Prop
         cProp::LeaveRenderableState();
     }
 
+    void cTrafficLight::vf338()
+    {
+        cProp::vf338();
+    }
+
     void cTrafficLight::UpdateRenderMatrix()
     {
         cProp::UpdateRenderMatrix();

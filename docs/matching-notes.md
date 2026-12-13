@@ -749,6 +749,13 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   `m_word50C`. A global read from a fixed address is a declared global with a name and a type, so the relocation check
   can see which one it is. Downcasts and upcasts go through `static_cast` along the real base chain. Typed pointer code
   the original had (walking an array with `p + i` or `++p`, `end - begin`) is fine.
+- **A vtable placeholder's declared type must match CD2's mangled name.** A derived class's vtable entry for an
+  undefined base virtual carries the decorated name the *header* gives it; the relocation gate can only resolve a
+  reference whose name exists in CD2's symbol table. When `cVehicle.h` declared `virtual void vf435();` the
+  cHelicopter table's slot 435 (`+0x6CC`) reference went unchecked; declaring the real `virtual bool vf435();`
+  (mangled `?vf435@cVehicle@Vehicle@@UAA_NXZ`) resolved it to 0x827E56A8 — an address already claimed under other
+  folded names — and the gate demanded it be declared in `config/symbol_aliases.txt`. Match the signature CD2's
+  mangling proves, then add the name to the address's alias line (A/B: PASS with the alias, FAIL without).
 - **Do not distort correct source to improve a score.** A source change that raises the percentage without reproducing
   what CD2 does (moving an assignment before a call it follows, say) is not progress; revert it. If a change loses an
   exact match elsewhere, find out why before going on.

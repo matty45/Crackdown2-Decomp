@@ -124,6 +124,11 @@ namespace unknown
         return Ret_OK;
     }
 
+    bool cAgencyATV::vf435()
+    {
+        return m_bInWater;
+    }
+
     // CD2 0x826E8CC0.
     void cAgencyATV::SetupTurret()
     {

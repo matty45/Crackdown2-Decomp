@@ -90,7 +90,7 @@ namespace PHYSICS
         virtual bool NeedsEnvironmentCollision(); virtual hkRigidBody *Ret_pRB(); virtual void vf173(); virtual void GetLocalAABB(hkAabb *) const; virtual void GetWorldAABB(hkAabb *) const; virtual void vf176();
         // Reference names; CD2 0x82683F50 forwards AI world bounds to primary slot 175.
         virtual void GetAIWorldAABB(hkAabb *); virtual void vf178(); virtual void vf179(); virtual void vf180(); virtual void vf181(); virtual void vf182();
-        virtual void vf183(); virtual void vf184(); virtual void vf185(); virtual void ForcePosition(hkVector4 &); virtual void vf187(); virtual void vf188();
+        virtual void vf183(); virtual void vf184(); virtual void vf185(); virtual void ForcePosition(hkVector4 &); virtual void vf187(); virtual float vf188();
         // 189/190 are RuffKing's RetSpeed/RetLastSpeed (inline there): CD2's cBody table holds 0x82562A78 and the
         // next function, which return m_fSpeed and m_fLastSpeed; cGrenade::PickUpRequested (0x8261EE50) calls 189 where
         // RuffKing's calls RetSpeed.

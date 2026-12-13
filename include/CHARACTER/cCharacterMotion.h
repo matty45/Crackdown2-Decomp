@@ -51,7 +51,7 @@ namespace CHARACTER
         virtual hkRigidBody *Ret_pRB();                         // 172: 0x82537E08
         virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x82551E20
         virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x82551F50
-        virtual void vf188();                                   // 188: 0x82551520
+        virtual float vf188();                                   // 188: 0x82551520 (reads the heading float at 0x1190)
         virtual unsigned short RetCollisionSystemGroup();       // 197: 0x82537F70
         virtual void vf228();                                   // 228: 0x82387FC0
         virtual void vf231();                                   // 231: 0x82537CA8

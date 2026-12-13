@@ -1631,6 +1631,11 @@
         "symbol": "?RetClassName@cTrafficLight@Prop@@"
       },
       {
+        "address": "0x82747C20",
+        "size": 4,
+        "symbol": "?vf338@cTrafficLight@Prop@@"
+      },
+      {
         "address": "0x827478F8",
         "size": 156,
         "symbol": "?UpdateRenderMatrix@cTrafficLight@Prop@@"
@@ -32796,6 +32801,13 @@
         "symbol": "?vf98@cVehicleCollectionBehaviour@AI@@"
       },
       {
+        "address": "0x824D6DC0",
+        "size": 4,
+        "symbol": "?vf104@cVehicleCollectionBehaviour@AI@@",
+        "matching": false,
+        "note": "Forwarder stub only: 4-byte 'b fn_824D80A0' tail jump. Target cPilotBase::vf104 (58 instructions, tier 4, VMX128, in this file's address range) is not decompiled yet, so the stub cannot be claimed under the dependency rule; the source forwarder compiles and is exact as far as the stub bytes go."
+      },
+      {
         "address": "0x82F9CEC8",
         "size": 76,
         "symbol": "??__EcVehicleCollectionBehaviourRegistrar@AI@@"
@@ -54402,6 +54414,11 @@
         "symbol": "?Slot37@cAgencyATV@unknown@@"
       },
       {
+        "address": "0x826E7F60",
+        "size": 8,
+        "symbol": "?vf435@cAgencyATV@unknown@@"
+      },
+      {
         "address": "0x826E8CC0",
         "size": 124,
         "symbol": "?SetupTurret@cAgencyATV@unknown@@",
@@ -64252,6 +64269,11 @@
         "address": "0x825512C0",
         "size": 84,
         "symbol": "?IsUsingRagdollPosition@cCharacterMotion@CHARACTER@@"
+      },
+      {
+        "address": "0x82551520",
+        "size": 8,
+        "symbol": "?vf188@cCharacterMotion@CHARACTER@@"
       }
     ],
     "src/Equip/Weapon/cWeapon.cpp": [

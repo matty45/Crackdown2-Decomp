@@ -63,6 +63,11 @@ namespace CHARACTER
         return false;
     }
 
+    float cCharacterMotion::vf188()
+    {
+        return m_fHeading;
+    }
+
     void cCharacterMotion::vf319(Fun_Runtime::Vec3 &position) const
     {
         m_pPhantom->GetPositionPhantom(position);

@@ -40,6 +40,11 @@ namespace AI
         cPilotBase::vf98();
     }
 
+    void cVehicleCollectionBehaviour::vf104()
+    {
+        cPilotBase::vf104();
+    }
+
     RWS::CAttributeHandler *cVehicleCollectionBehaviour::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
         return new cVehicleCollectionBehaviour();

@@ -193245,6 +193245,33 @@
     "tables": 5
    }
   },
+  "0x824D6DC0": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x824D80A0"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 104,
+    "table": "0x8210CEA0",
+    "tables": 1
+   }
+  },
   "0x824D8188": {
    "ltcg": {
     "ends": true,
@@ -208306,6 +208333,25 @@
     "targets": []
    },
    "size": 84
+  },
+  "0x82551520": {
+   "ltcg": {
+    "ends": true,
+    "sha": "5bc5d5aea6efd466033f207d826b0d2948accc29851f6c703a4dbb21d395b0f2"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "5bc5d5aea6efd466033f207d826b0d2948accc29851f6c703a4dbb21d395b0f2",
+    "strings": {},
+    "targets": []
+   },
+   "size": 8,
+   "vtable": {
+    "slot": 188,
+    "table": "0x8200FA90",
+    "tables": 8
+   }
   },
   "0x825516B8": {
    "ltcg": {
@@ -259362,6 +259408,25 @@
     "tables": 1
    }
   },
+  "0x826E7F60": {
+   "ltcg": {
+    "ends": true,
+    "sha": "59589b6e87f30014ad4683270a84832c6ad1ed526fb6b651fea1c900d60e97e9"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [],
+    "sha": "59589b6e87f30014ad4683270a84832c6ad1ed526fb6b651fea1c900d60e97e9",
+    "strings": {},
+    "targets": []
+   },
+   "size": 8,
+   "vtable": {
+    "slot": 435,
+    "table": "0x821361E8",
+    "tables": 1
+   }
+  },
   "0x826E8950": {
    "ltcg": {
     "ends": true,
@@ -293633,6 +293698,33 @@
    "size": 156,
    "vtable": {
     "slot": 26,
+    "table": "0x8200F530",
+    "tables": 1
+   }
+  },
+  "0x82747C20": {
+   "ltcg": {
+    "ends": true,
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49"
+   },
+   "plain": {
+    "constants": {},
+    "relocations": [
+     0
+    ],
+    "sha": "97f3f29734d22b764958054cf0fcce9cb81a679be081fb982af63bf246237d49",
+    "strings": {},
+    "targets": [
+     [
+      0,
+      "branch",
+      "0x8272B150"
+     ]
+    ]
+   },
+   "size": 4,
+   "vtable": {
+    "slot": 338,
     "table": "0x8200F530",
     "tables": 1
    }
@@ -731300,6 +731392,11 @@
    "src/AI/Behaviour/NPC/Civilian/Pedestrian.cpp",
    "?vf99@cPedestrianBase@AI@@UAAXD@Z"
   ],
+  "virtual void __cdecl AI::cPilotBase::vf104(void)": [
+   2,
+   "src/AI/cVehicleCollectionBehaviour.cpp",
+   "?vf104@cPilotBase@AI@@UAAXXZ"
+  ],
   "virtual void __cdecl AI::cPilotBase::vf113(void)": [
    5,
    "src/AI/Behaviour/NPC/Vehicle/EquipmentDropBehaviour.cpp",
@@ -748734,6 +748831,9 @@
   ],
   "0x826E5568": [
    "0x8213627C"
+  ],
+  "0x826E7F60": [
+   "0x821368B4"
   ],
   "0x826E8C68": [
    "0x82136A68"

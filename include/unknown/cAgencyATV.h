@@ -41,7 +41,7 @@ namespace unknown
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826E5218
         virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826E8DB8
         virtual void vf395();                                   // 395: 0x827E56A8
-        virtual void vf435();                                   // 435: 0x826E7F60
+        virtual bool vf435();                                   // 435: 0x826E7F60
         virtual void vf488();                                   // 488: 0x826E36B0
         // This class's own virtuals, slots 495 and 496 (CD2's table has 497 slots, cAgencyCar's 495).
         virtual void vf495();                                   // 495: 0x826E7838
