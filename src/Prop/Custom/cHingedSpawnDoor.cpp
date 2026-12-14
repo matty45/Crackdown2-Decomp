@@ -26,6 +26,8 @@
 #include "AI/cDynamicObstacle.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "fun_runtime/retval.h"
 
 namespace Prop
@@ -64,7 +66,7 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Prop::cHingedSpawnDoor>::RegisterMethods()
     {
-        RegisterMethod(&Prop::cHingedSpawnDoor::IsInSpawnDoorState, "IsInSpawnDoorState");
+        m_lMethods.push_back(CreateScriptMethod("IsInSpawnDoorState", &Prop::cHingedSpawnDoor::IsInSpawnDoorState));
     }
 }
 

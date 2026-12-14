@@ -10,6 +10,8 @@ OPERANDS = 0x03FFFFFF
 class Relocations(set):
     """Word offsets, with the absolute data relocations kept separate from instructions, and per word the bits its
     relocations patch (`fields`)."""
+    __slots__ = ('absolute', 'fields')
+
     def __init__(self, records):
         records = list(records)
         super().__init__(off & ~3 for off, typ in records if typ != PAIR)

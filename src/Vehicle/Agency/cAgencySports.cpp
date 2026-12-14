@@ -73,7 +73,7 @@ namespace Vehicle
     void cAgencySports::LeavePhysicalState()
     {
         m_Wedge.RemoveWedge();
-        cCar::LeavePhysicalState();
+        cVehicle::LeavePhysicalState();
     }
 
     Fun_Runtime::RetVal cAgencySports::TermForReuse()

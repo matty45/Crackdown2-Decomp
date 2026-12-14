@@ -17,10 +17,13 @@
 
 namespace VFX
 {
+    // CD2 0x827EEB98. The element is read through the vector's iterator: its inlined pointer is a variable the register
+    // allocator colours, so the loop-bottom size() takes CD2's fresh scratch registers (r11 down); operator[] makes the
+    // element's base a scratch temporary and shifts them.
     cParticleEffectResourceHolder::~cParticleEffectResourceHolder()
     {
         for (unsigned int i = 0; i < m_vResources.size(); ++i)
-            cParticleEffectManager::UnregisterParticleEffectResource(m_vResources[i]);
+            cParticleEffectManager::UnregisterParticleEffectResource(*(m_vResources.begin() + i));
     }
 
     const Fun_Runtime::cClass &cParticleEffectResourceHolder::RetClass() const

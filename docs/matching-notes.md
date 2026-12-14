@@ -159,12 +159,13 @@ both. History belongs in git, not here.
   insertion in cSafeDeletablePointerBase leaves extra base/derived vptr stores (22/57 LTCG words); initializing
   the payload in the base and inserting from the typed constructor gives 57/57 words in both builds. The constructor
   and deleting wrapper now pass with the constructor's evidenced typed safe-pointer table alias.
-- **Checkpoint vectors need the real wrapper, and the clear call must select the intended layer.**
+- **Checkpoint vectors need the real wrapper.**
   At cCheckpointArena::AddCheckpoint (0x8284E248), the legacy cVec declaration keeps the pointer parameter on
   the stack across append; using the shared Fun_Runtime::cVector exposes its real append body and restores CD2's
   preserved pointer register, making the 92-byte function EXACT. Top-level const on the parameter did not help.
-  At OnShutDownLevel (0x8284E1E8), cVector::clear calls its wrapper out of line, and explicit iterator erase reloads
-  the end pointer; qualifying the reference-named MyBase::clear inlines the standard-container clear and is EXACT.
+  At OnShutDownLevel (0x8284E1E8), CD2 expands the vector's clear: cVector has no clear of its own (RuffKing's
+  overrides only push_back), so std::vector's is the one LTCG expands here and calls out of line in ~cRopes and
+  cPulse (those are `"ltcg": true`: a plain build expands it everywhere).
 - **Spawning registrars are another shared initializer family.** A static GOM::cProtoRegistrar constructed from
   `Class::StaticCreateClass()` and `Class::SpawnFromPrototype` reproduces 117 72-byte initializers. The shared
   constructor at 0x82657690 takes a typed placement factory returning RWS::CAttributeHandler*. CD2 atexit bodies
@@ -278,6 +279,14 @@ both. History belongs in git, not here.
     its five-turret loop; declaring the turret's function inline also matches the loop, but the LTCG model then
     expands it into the tank's and ATV's callers, which CD2 does not. A single-call site and a loop site split on the
     threshold (a loop counts ten times), but at the model's threshold both expand.
+  - **The exception: another object built `/Ob2`.** Lab A/B (2026-12-09): under `/LTCG`, a caller compiled `/Ob1`
+    expands a non-inline function of another object when that object was compiled `/Ob2`. So a body expanded in some
+    callers and called out of line by others, from its own object's text, comes from such an object.
+    cGUIDLinkerBase::AddEntityToMap (0x82886228) is expanded into HandleAttributes tails (BillboardData 0x829115D0)
+    while constructors call it; with `src/Editor/cGUIDLinker.cpp` built `/Ob2` (`config/file_flags.txt`,
+    maintainers) BillboardData::HandleAttributes is LTCG exact. A function CD2 expands at every site has no copy and
+    so no manifest entry; `config/expanded_functions.txt` (maintainers) lists it so that the per-file model still links
+    its object (SBitStream's writers, `src/Network/NetBitstreamCD2.cpp`).
   - **Template helpers need `inline` under `/Ob1`**, or they stay calls.
   - **A container destructor's element loop.** cVehicle's destructor (0x826CE0E8) expands cVectorip's destructor and
     its `destroy(first, last)` loop over the turrets. Ordinary in-class inline keeps one or both as calls under `/Ob1`;
@@ -376,6 +385,21 @@ both. History belongs in git, not here.
   constructor matches only with three scalars.
 - **`Fun_Runtime::ZeroVec` is an `OldVec3` in CD2** (three floats; every read is +0, +4 or +8), and a `Vec3` built from
   it goes through `Vec3(const OldVec3 &)`: each component is reloaded after the previous store, then w = 1.0.
+- **A global object's constructor under LTCG: the order of its field assignments shows in dead copies.** LTCG keeps
+  the fields of a global whose `this` it removed in registers, one symbol each, and register allocation leaves a dead
+  `mr rX, <zero>` for each zero-valued field it does not colour onto the zero register; a later pass deletes the copies
+  and constant reloads it finds redundant in the final order. CD2's GUID map constructor (0x82886290) keeps three such
+  copies and loads 21000 twice; only assignments with the three counters before the capacity reproduce that (all 6 such
+  orders of 24, 2026-12-14), so `cPoolBase`'s constructor assigns them in its body (`include/fun_runtime/pool.h`).
+  The LTCG byte compare masks displacements through a global's base register, so a store order that only swaps two
+  zero stores still compares EXACT: the gate's reference check catches it ("resolves to several addresses"). A
+  chained `a = b = c = 0` assigns c first.
+- **Three ways CD2 copies a 16-byte vector, one per type.** `OldVec3` (4-aligned) is copied as four words; `Vec3`
+  through its copy constructor (a whole-vector copy, then x, w = 0, y, z); `Vec4` (Burn's class around one `__vector4`,
+  `include/fun_runtime/vec4.h`) by its implicit copy, two `ld`/`std` pairs. A matrix row read as `ld` at +0x10/+0x18 of
+  the matrix, stored to a stack slot and read back there, with a dead `addi rX, <matrix>, 0x10` beside it, is
+  `Mtx::GetUp()` returning the row by value as a `Vec4`. cBody::IsUpsideDown (0x82684338) is exact this way. Verify A/B
+  (2026-12-13): an 8-aligned `OldVec3` matches it too but breaks the nine functions that pass `OldVec3` by value.
 - **Two safe pointers with the same pointee type share one vtable-address load; CD2 building it twice means two types**
   (the linker folds the tables later). cAiPlayer's constructor matches only with different pointee types.
 - **A singleton pointer only the constructor and destructor touch is file-local.** CD2's cBaseJumperMission stores
@@ -388,6 +412,12 @@ both. History belongs in git, not here.
   before the body. To match CD2's interleaving, put scalar fields in the mem-initializer list too; body assignments come
   after all of them. Inline constructor store order follows the order of assignments in the BODY, not member
   declaration order.
+- **A store common to both arms: construct the result in each branch.** A by-value result whose first field is the
+  same on both paths (`if (flag) return T(m_p, 0x38); return T(m_p, 0x72);`) is tail-merged by c2 after the test's
+  load: CD2 loads and stores the shared field after the `lbz` of the flag. Writing that field once before the
+  `if`/ternary hoists its load and store above the test instead. A/B (2026-12-09, cTransformingCar::vf492 0x826B0108):
+  shared store 86.8% (if/else, ternary, bool/state locals 38..70%), one construction per branch EXACT plain and LTCG.
+  A ternary inside a single constructor call becomes a branchless select (`subfic`/`subfe`), not `li`/`bne`/`li`.
 - **Zeroing a POD member: memset in the body.** CD2 zeroing a struct member with integer `stw` stores *after* the other
   members are built (a GUID event handler, say) is `memset(&m_Data, 0, sizeof(m_Data))` in the constructor body; for 36
   bytes it becomes a `stwu` loop with `ctr = 9`. Float assignments `= 0.0f` give `stfs`, and `: m_Data()` in the
@@ -480,7 +510,8 @@ both. History belongs in git, not here.
   An inlined `std::list` sentinel (`_Buynode`) is `Node *n = Alloc(); if (n) n->next = n; Node **pp = &n->prev;
   if (pp) *pp = n;` (two separate null tests).
 - Custom-allocator vectors: `allocate()` is a static out-of-line allocator member (called with just the count),
-  `deallocate` an inline `XDestroyHeapBlock`; `clear()` and `push_back()` are out of line in CD2.
+  `deallocate` an inline `XDestroyHeapBlock`; `push_back()` is cVector's own and out of line in CD2, `clear()` is
+  std::vector's, expanded or called as LTCG decides at each site.
 - **GUIDs.** Lookups go through `Editor::cGUIDLinker<T>::LinkToObject` (`include/editor/guid_event_handler.h`). The
   shape of each GUID copy decides the stack slots: `Register` copies from a const reference into a local (block copy:
   4 `lwz` then 4 `stw`); the ambient spawner needed a declared GUID assigned with `=` (the header's inline
@@ -525,10 +556,16 @@ both. History belongs in git, not here.
 - **Script-method factories: single use inlines, shared use calls.** In every CD2 RegisterMethods the factory for a
   member-function signature used once is expanded (allocate 0x10, store name, member pointer, then the descriptor
   table), while a signature used several times calls the folded shared factory (0x8273D230 bool, 0x8260A840 int,
-  0x8260A8A0 float, ...). The per-file models do not reproduce the single-use expansion (an `inline` factory and an
-  /OPT:REF link were tried on cGrenade's 0x8261E148), so a RegisterMethods with a single-use signature stays open; its
-  source still makes the compiler emit the vcall thunks (`??_9<Class>@@$B<offset>@AA`) of the virtuals it registers,
-  which match on their own.
+  0x8260A8A0 float, ...). That is the LTCG once-referenced bonus, so the factories are `inline` and each registrar calls
+  its factory once per method, `m_lMethods.push_back(CreateScriptMethod("Name", &C::Name))`: through a helper such as a
+  member template every factory instance has that one caller, gets the bonus and is expanded everywhere. With the LTCG
+  models at CD2's threshold (80, `tools/verify_ltcg.py`) the registrars are exact under LTCG, and those that call a
+  shared factory differ in a plain build, whose threshold (c2's default 104) expands every factory, so they are `"ltcg":
+  true`. A registrar's file includes `fun_runtime/pointer_list_impl.h`: where `push_back`'s body is not visible the
+  model cannot see that it keeps no pointer to the pushed temporary, and gives an expanded factory's member-pointer
+  temporary and that pointer separate stack slots where CD2 shares one (cHingedSpawnDoor 0x82744BE8, cGrenade
+  0x8261E148; both exact with the include). The registrar's source also makes the compiler emit the vcall thunks
+  (`??_9<Class>@@$B<offset>@AA`) of the virtuals it registers, which match on their own.
 - **Typed script-method registration and shared pointer lists.** Weapon registrar `0x826098C0` passes native eight-byte
   const-member pointers to 16-byte descriptor factories and inserts the resulting pointers into its first 12-byte list.
   Taking the addresses of the actual virtual members emits the MSVC vcall thunks; never handwrite forwarding functions
@@ -563,6 +600,17 @@ both. History belongs in git, not here.
   `fmsubs rand, 6.1037e-5, 1.0` where the slope is the folded `2/32767`; use the literal slope and
   `g_GlobalConstants.CONST_FLOAT_1` as the min, not a runtime `(max - min)`, to keep the global 1.0 load.
   The 0x825371F0 function is LTCG-exact with this shape.
+
+- **Vector elements read through the iterator: `*(v.begin() + i)`, not `v[i]`.** c2 gives short-lived temporaries
+  their registers after colouring, rotating from r11 down to r3 and restarting the rotation at every basic block
+  (`tools/research/compiler_re/README.md`, "Scratch-register picks on Xenon"); variables (an inlined function's
+  locals and parameters, common-subexpression temporaries) are coloured instead and do not move that rotation.
+  `std::vector::begin()` returns an iterator object whose pointer becomes such a variable once inlined, while
+  `operator[]`'s `_Myfirst + _Pos` is a scratch temporary that takes a register and shifts every later pick in the
+  block. A/B (2026-12-11): `cGlobalLight::SetMode` 51/69 LTCG words with `m_vLightData[m_nType]`, LTCG exact with
+  `*(m_vLightData.begin() + m_nType)` in both cases; `~cParticleEffectResourceHolder` 90% -> exact (its loop-bottom
+  `size()` takes r11, r10, .. as CD2's); `GetRandSpawnPointInList` 87.3% -> exact. The symptom: CD2's registers in a
+  block restart at r11 (or skip one register) right where an indexed vector read sits in ours.
 
 ## Patterns by kind of function
 - **Header constants (the common initializer sequence).** About a thousand objects open their initializer run with

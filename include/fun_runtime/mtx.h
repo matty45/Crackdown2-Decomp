@@ -11,6 +11,7 @@
 #include <ppcintrinsics.h>
 #include "fun_runtime/oldvec3.h"
 #include "fun_runtime/vec3.h"
+#include "fun_runtime/vec4.h"
 
 namespace Fun_Runtime
 {
@@ -28,8 +29,10 @@ namespace Fun_Runtime
         // (cPickupBase::SetPosition, 0x8270A460, copies a particle effect's matrix with it).
         Mtx(const Mtx &In);
 
-        // RuffKing's name: the const row accessor inlines to the row's address.
-        const OldVec3 &GetUp() const { return m_Up; }
+        // RuffKing's name. CD2 returns the row by value as a Vec4 (all four words): cBody::IsUpsideDown (0x82684338)
+        // computes the row's address, copies the row to a stack slot with two doubleword loads and stores and reads y
+        // there, which is the implicit copy of the 16-byte-aligned Vec4 (fun_runtime/vec4.h).
+        Vec4 GetUp() const { return *(const Vec4 *)&m_Up; }
 
         // RuffKing's name: CD2's cPickupBase::SetPosition (0x8270A460) stores the position's three floats into the
         // position row, its fourth word untouched.

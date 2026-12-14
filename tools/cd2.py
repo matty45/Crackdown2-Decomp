@@ -58,7 +58,7 @@ Nothing a contributor writes decides what counts as matched: check and verify co
 extracted copy of the game, with the pinned compiler (config/toolchain.txt) and the maintainers' symbol table
 (config/matched_functions.json). docs/contributor-harness.md explains the workflow and the rules.
 """
-import argparse, bisect, collections, concurrent.futures, datetime, hashlib, json, os, re, shutil, struct, subprocess, sys
+import argparse, bisect, collections, concurrent.futures, datetime, hashlib, itertools, json, os, re, shutil, struct, subprocess, sys
 import tempfile
 import threading
 import time
@@ -72,7 +72,7 @@ import mismatch  # noqa: E402
 import search as srch  # noqa: E402
 import bench  # noqa: E402
 import verify_ltcg  # noqa: E402
-from verify_src import (ROOT, XDK, BIN, EXPECTED_ENTRY, CODE_SECTIONS, pe_reader, toolchain_problems,  # noqa: E402
+from verify_src import (ROOT, XDK, BIN, EXPECTED_ENTRY, CODE_SECTIONS, game_image, game_file, toolchain_problems,  # noqa: E402
                         local_config, run_compiler, flags_for, plain_command, file_flags, ltcg_built, symbol_matches,
                         manifest_index, verify_workers, vtable_fact,
                         vtable_slot_problem, waived, load_middleware, compiled_as_c, compile_sizes, game_tables,
@@ -157,7 +157,7 @@ def read(va, n):
     if _reader is None:
         if not os.path.exists(EXE):
             raise Fail('no extracted exe: run  py -I tools/cd2.py setup <path to default_patched.xex>')
-        r, entry = pe_reader(open(EXE, 'rb').read())
+        r, entry = game_image(EXE)
         if entry != EXPECTED_ENTRY:
             raise Fail('%s is not the title-update build' % EXE)
         _reader = r
@@ -182,11 +182,15 @@ def game_references():
     path = os.path.join(WORK, 'references.json')
     key = '%d:%d:3' % (os.path.getsize(EXE), int(os.path.getmtime(EXE)))  # :2 = registers forgotten when overwritten; :3 = tables
     if os.path.exists(path):
-        cached = json.load(open(path))
+        try:
+            with open(path) as fh:
+                cached = json.load(fh)
+        except ValueError:  # being written by another process: computed again
+            cached = {}
         if cached.get('key') == key:
             _references = cached
             return cached
-    exe = open(EXE, 'rb').read()
+    exe = game_file(EXE)
     pe = struct.unpack_from('<I', exe, 0x3C)[0]
     nsec = struct.unpack_from('<H', exe, pe + 6)[0]
     opt = struct.unpack_from('<H', exe, pe + 20)[0]
@@ -208,7 +212,7 @@ def game_references():
     for name, va, size, rp in secs:
         if name != '.text':
             continue
-        ws = struct.unpack('>%dI' % (size // 4), exe[rp:rp + size // 4 * 4])
+        ws = verify_ltcg.code_words(memoryview(exe)[rp:rp + size // 4 * 4])
         hi, pending = {}, []  # pending: [(function address, site, instructions left)] for the last function built
         for i, w in enumerate(ws):
             op, at = w >> 26, va + 4 * i
@@ -246,9 +250,9 @@ def game_references():
     for name, va, size, rp in secs:
         if name in ('.text', '.pdata') or not size:
             continue
-        ws = struct.unpack('>%dI' % (size // 4), exe[rp:rp + size // 4 * 4])
+        ws = verify_ltcg.code_words(memoryview(exe)[rp:rp + size // 4 * 4])
         run = None  # index where the current run of code pointers starts
-        for i, w in enumerate(ws + (None,)):
+        for i, w in enumerate(itertools.chain(ws, (None,))):
             if w not in starts:
                 if run is not None:  # the run ends: each table in it runs to the next table or the run's end
                     heads = [k for k in range(run, i) if va + 4 * k in built] + [i]
@@ -263,8 +267,36 @@ def game_references():
                 vtables.setdefault('0x%08X' % w, []).append(['0x%08X' % (va + 4 * table), i - table,
                                                              '0x%08X' % built[va + 4 * table]])
     _references = dict(key=key, names=names, vtables=vtables, tables=tables, callers=dict(callers))
-    json.dump(_references, open(path, 'w'))
+    write_json(path, _references)
+    write_json(os.path.join(WORK, 'reference_names.json'), dict(key=key, names=names))
     return _references
+
+
+def write_json(path, value):
+    """json.dump to path through a name of this process's own: the gates that run at once may all write the same
+    cache, and none may read it half written"""
+    tmp = '%s.%d.%d' % (path, os.getpid(), threading.get_ident())
+    with open(tmp, 'w') as fh:
+        json.dump(value, fh)
+    os.replace(tmp, path)
+
+
+def game_reference_names():
+    """game_references()['names'] alone (the script method names), from build/cd2/reference_names.json when it is the
+    current executable's: the LTCG gates need no more of the references, whose vtables are most of their memory"""
+    if _references is not None:
+        return _references['names']
+    key = '%d:%d:3' % (os.path.getsize(EXE), int(os.path.getmtime(EXE)))
+    try:
+        with open(os.path.join(WORK, 'reference_names.json')) as fh:
+            kept = json.load(fh)
+        if kept.get('key') == key:
+            return kept['names']
+    except (OSError, ValueError):
+        pass
+    names = game_references()['names']
+    write_json(os.path.join(WORK, 'reference_names.json'), dict(key=key, names=names))
+    return names
 
 
 JEFF_FUNCTION = re.compile(r'^(\S+) = \.text:0x([0-9A-Fa-f]+); // type:function size:0x([0-9A-Fa-f]+)')
@@ -1151,7 +1183,7 @@ def cmd_setup(a):
     if not os.path.exists(xex):
         shutil.copy(a.xex, xex)
     if not os.path.exists(EXE):
-        subprocess.run([JEFF, 'xex', 'extract', xex], cwd=orig, check=True, capture_output=True)
+        buildcache.run_tool([JEFF, 'xex', 'extract', xex], cwd=orig, check=True, text=False)
         made = [f for f in os.listdir(orig) if f.endswith('.exe') and f != os.path.basename(EXE)]
         os.replace(os.path.join(orig, made[0]), EXE)
     read(EXPECTED_ENTRY, 4)
@@ -1165,7 +1197,7 @@ def cmd_setup(a):
         open(os.path.join(WORK, name + '.yml'), 'w').write('object: orig/default_patched.xex\nsplits: %s_splits.txt\n'
                                                           'symbols: %s\n' % (name, symbols_in))
         print('jeff: %s split...' % name, flush=True)
-        r = subprocess.run([JEFF, 'xex', 'split', name + '.yml', name], cwd=WORK, capture_output=True, text=True)
+        r = buildcache.run_tool([JEFF, 'xex', 'split', name + '.yml', name], cwd=WORK)
         open(os.path.join(WORK, name + '.log'), 'w').write(r.stdout + r.stderr)
         if r.returncode:
             raise Fail('jeff %s split failed; see %s' % (name, os.path.join(WORK, name + '.log')))
@@ -1225,7 +1257,7 @@ def cmd_doctor(a):
     add('jeff', os.path.exists(JEFF), rel(JEFF) if os.path.exists(JEFF) else 'not built: tools/build_tools.ps1 jeff')
     add('objdiff-cli', os.path.exists(OBJDIFF), rel(OBJDIFF) if os.path.exists(OBJDIFF) else 'not built: tools/build_tools.ps1 objdiff')
     try:
-        ok_exe = os.path.exists(EXE) and pe_reader(open(EXE, 'rb').read())[1] == EXPECTED_ENTRY
+        ok_exe = os.path.exists(EXE) and game_image(EXE)[1] == EXPECTED_ENTRY
         why = 'run: cd2.py setup <default_patched.xex>'
     except SystemExit as e:  # pe_reader refuses an image other than the one setup extracts
         ok_exe, why = False, str(e)
@@ -1653,7 +1685,7 @@ def objdiff_unit(src, obj, unit, mappings):
     if os.path.exists(out):
         os.remove(out)
     first = 'fn_%08X' % min(mappings)
-    r = subprocess.run([OBJDIFF, 'diff', '-p', d, '-u', 'u', '-c', 'functionRelocDiffs=none', '-o', out, '--format', 'json',
+    r = buildcache.run_tool([OBJDIFF, 'diff', '-p', d, '-u', 'u', '-c', 'functionRelocDiffs=none', '-o', out, '--format', 'json',
                         first], capture_output=True, text=True)
     if r.returncode or not os.path.exists(out):
         raise Fail('objdiff failed:\n%s' % (r.stdout + r.stderr)[-2000:])
@@ -1841,8 +1873,8 @@ def cmd_objdiff(a):
     need_setup()
     need_toolchain()
     units = json.load(open(os.path.join(WORK, 'split', 'config.json')))['units']
-    splits, syms, man = load_splits(SPLITS), jeff_symbols(), manifest()
-    files = [f for f in splits if mapped(f)]
+    splits, syms, man, cl = load_splits(SPLITS), jeff_symbols(), manifest(), claims()
+    files = [f for f in splits if mapped(f, man, cl)]
 
     def build(src):
         obj = os.path.join(BASE, os.path.splitext(src)[0] + '.obj')
@@ -1867,7 +1899,7 @@ def cmd_objdiff(a):
         if src and objs.get(src):
             unit['base_path'] = os.path.relpath(objs[src], ROOT).replace('\\', '/')
             unit['metadata']['source_path'] = src
-            unit['symbol_mappings'] = {'fn_%08X' % x: n for x, n in compiled_names(objs[src], mapped(src)).items()}
+            unit['symbol_mappings'] = {'fn_%08X' % x: n for x, n in compiled_names(objs[src], mapped(src, man, cl)).items()}
         out.append(unit)
     cfg = dict(min_version='3.0.0', build_target=False, build_base=False, watch_patterns=['*.c', '*.cpp', '*.h'],
                units=out, progress_categories=[dict(id=k, name=v) for k, v in sorted(categories.items())])
@@ -1881,7 +1913,7 @@ def cmd_report(a):
     the code (a function counts when its code matches), without the rule, reference and data gates of `verify`."""
     res = cmd_objdiff(a)
     out = os.path.join(WORK, 'report.json')
-    r = subprocess.run([OBJDIFF, 'report', 'generate', '-p', ROOT, '-o', out, '-f', 'json'], capture_output=True, text=True)
+    r = buildcache.run_tool([OBJDIFF, 'report', 'generate', '-p', ROOT, '-o', out, '-f', 'json'])
     if r.returncode or not os.path.exists(out):
         raise Fail('objdiff report failed:\n%s' % (r.stdout + r.stderr)[-2000:])
     rep = json.load(open(out))
@@ -2031,9 +2063,9 @@ def bench_tasks(man):
     return rows
 
 
-def bench_prepare(man, address, model, briefs=None):
+def bench_prepare(man, address, model, briefs=None, linked=False):
     """Prepare a task's workspace. briefs: a dict that keeps each task's file, entry and brief, which do not depend on
-    the model, for preparing the same task again."""
+    the model, for preparing the same task again. linked: bench.prepare's (the self-test's scripted agents)."""
     addr = int(address, 16)
     if briefs is None or addr not in briefs:
         hit = next(((f, e) for f, e in bench.candidates(man) if int(e['address'], 16) == addr), None)
@@ -2041,9 +2073,9 @@ def bench_prepare(man, address, model, briefs=None):
             raise Fail('%08X is not a benchmark task (see `bench list`)' % addr)
         got = (hit[0], hit[1], cmd_show(argparse.Namespace(address=address)))
         if briefs is None:
-            return bench.prepare(*got, model=model)
+            return bench.prepare(*got, model=model, linked=linked)
         briefs[addr] = got
-    return bench.prepare(*briefs[addr], model=model)
+    return bench.prepare(*briefs[addr], model=model, linked=linked)
 
 
 def bench_suite_tasks(a):
@@ -2254,7 +2286,7 @@ def cmd_bench(a):
                 print('%-22s %s tier %d  kept (already has a result)' % (m, t['address'], t['tier']),
                       file=sys.stderr, flush=True)
                 return None
-            bench_prepare(man, t['address'], m, briefs)
+            bench_prepare(man, t['address'], m, briefs, linked=a.action == 'selftest')
             code, secs = bench.run_agent(addr, m, agent, a.timeout, changes)
             rec = json.load(open(bench.result_path(addr, m)))
             failed = bench.agent_failed(rec, os.path.join(bench.workspace(addr, m), rec['file']))

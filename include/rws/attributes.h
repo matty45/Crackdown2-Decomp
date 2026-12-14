@@ -37,10 +37,26 @@ namespace RWS
         unsigned int m_Data[4];
 
         void Clear() { m_Data[0] = 0; m_Data[1] = 0; m_Data[2] = 0; m_Data[3] = 0; } // inline in CD2
-        bool operator==(const RWSGUID &) const;
+        // RuffKing marks it inline (its out-of-line copy 0x822DF178); CD2 expands it in the GUID map's lookups
+        // (src/Editor/cGUIDLinker.cpp).
+        bool operator==(const RWSGUID &Guid) const
+        {
+            return m_Data[0] == Guid.m_Data[0] && m_Data[1] == Guid.m_Data[1] && m_Data[2] == Guid.m_Data[2] &&
+                   m_Data[3] == Guid.m_Data[3];
+        }
         RWSGUID &operator=(const RWSGUID &);
         bool operator!=(const RWSGUID &) const;
-        bool operator<(const RWSGUID &) const;
+        // RuffKing marks it inline (its out-of-line copy 0x82B0A6F0): the first word that differs decides.
+        bool operator<(const RWSGUID &Guid) const
+        {
+            if (m_Data[0] != Guid.m_Data[0])
+                return m_Data[0] < Guid.m_Data[0];
+            if (m_Data[1] != Guid.m_Data[1])
+                return m_Data[1] < Guid.m_Data[1];
+            if (m_Data[2] != Guid.m_Data[2])
+                return m_Data[2] < Guid.m_Data[2];
+            return m_Data[3] < Guid.m_Data[3];
+        }
 
         CD2_LAYOUT_CHECKS(RWSGUID,
             CD2_SIZE(RWSGUID, 0x10))
@@ -148,7 +164,14 @@ namespace RWS
         const Fun_Runtime::Mtx GetAs_Mtx() const;
         const Fun_Runtime::Vec3 GetAs_Vec3() const;
         const bool GetAs_bool() const;
-        const RWSGUID GetAs_RWSGUID() const;
+        // RuffKing marks it inline; CD2 keeps one out-of-line copy (0x823D0010, 230 callers): the GUID's four
+        // little-endian words, swapped in place.
+        const RWSGUID GetAs_RWSGUID() const
+        {
+            RWSGUID guid = *(const RWSGUID *)&chunk_.data_;
+            RwMemNative32(&guid, sizeof(guid));
+            return guid;
+        }
         // inline in CD2 (cAmbientEventMission::HandleAttributes, 0x8248DFC0)
         const RWSGUIDList *GetAs_RWSGUIDList() const { return (const RWSGUIDList *)&chunk_.data_; }
 

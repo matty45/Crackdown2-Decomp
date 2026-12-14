@@ -6,23 +6,34 @@ is unchanged:
         its /Fo output path, the INCLUDE path and the compiler's own environment variables (CL, _CL_), the source's
         path and bytes, and the names of every header under include/ and src/ (and in the source's own folder): a
         header added or removed anywhere could be found first by some #include, so it invalidates every entry
-  deps  the path and SHA-256 of every file the compiler opened (its /showIncludes list), checked again on each hit
+  deps  the path and SHA-256 of every file the compiler opened (its /showIncludes list), checked again on each hit;
+        a record names its set by its hash, and the set is stored once however many records share it
 The LTCG gate's link results (tools/verify_ltcg.py) and the source policy's results (`cd2.py lint`) are kept the same
 way, each under its own key, through entry(), lookup() and store().
 Entries live in build/cd2/cache (ignored by git), at most CD2_CACHE_MB megabytes (default 2048; the least recently
 used go first, when a process that added entries exits). CD2_NO_CACHE=1 turns every cache off for this process and
 the gates it starts: `cd2.py review` always runs without them, so a maintainer's judgement never depends on a cached
 result.
+
+A hit puts the entry's files in place as hard links, so nothing is copied; nothing may then write into a file in a
+working folder (run_tool removes a command's outputs before it runs it). `cd2.py verify` runs its gates at once, and
+they build the same files: building() lets one process build an entry while the others wait for it and reuse it, and
+run_tool() lets at most CD2_JOBS compilers and linkers run on the machine at once.
 """
-import atexit, hashlib, json, os, shutil, subprocess, threading
+import atexit, contextlib, hashlib, json, os, shutil, subprocess, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'build', 'cd2', 'cache')  # the self-test points it elsewhere
 INCLUDE_NOTE = 'Note: including file:'
 HEADERS = ('.h', '.hpp', '.inl', '.hh')
 TOOL_ENV = ('CL', '_CL_', 'LINK', '_LINK_')  # options cl.exe and link.exe read from the environment
-_memo, _lock, _names = {}, threading.Lock(), {}
-stats = dict(hits=0, misses=0, ltcg_hits=0, ltcg_misses=0, lint_hits=0, lint_misses=0, whole_hits=0, whole_misses=0)
+# build tools running at once on the machine, across every process (run_tool): CD2_JOBS, else one per processor; and
+# whole-program links at once (each holds the whole program): CD2_BIG_JOBS, else 2
+JOBS = max(1, min(64, int(os.environ.get('CD2_JOBS') or os.cpu_count() or 4)))
+BIG_JOBS = max(1, min(64, int(os.environ.get('CD2_BIG_JOBS') or 2)))
+_memo, _lock, _names, _sets, _touched = {}, threading.Lock(), {}, {}, set()
+stats = dict(hits=0, misses=0, ltcg_hits=0, ltcg_misses=0, lint_hits=0, lint_misses=0, whole_hits=0, whole_misses=0,
+             sizes_hits=0, sizes_misses=0)
 
 
 def count(what):
@@ -38,16 +49,26 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+def norm(path):
+    """One spelling of a file's path (/showIncludes mixes separators and letter case), so that a file is hashed once
+    and a dependency set lists it once"""
+    return os.path.normcase(os.path.abspath(path))
+
+
 def file_sha(path):
     """SHA-256 of a file's bytes, remembered per process while its size and time stay the same"""
+    path = norm(path)
     st = os.stat(path)
     stamp = (st.st_mtime_ns, st.st_size)
     with _lock:
         hit = _memo.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
+    h = hashlib.sha256()
     with open(path, 'rb') as fh:
-        h = sha(fh.read())
+        for block in iter(lambda: fh.read(1 << 20), b''):
+            h.update(block)
+    h = h.hexdigest()
     with _lock:
         _memo[path] = (stamp, h)
     return h
@@ -74,10 +95,15 @@ def folder_names(directory):
         return ''
 
 
+_toolchain = []
+
+
 def common(env, folder):
     """The key parts every cached result shares: the toolchain, the include path, the tools' options from the
     environment, and the header names a #include could find (folder: the source's own folder)"""
-    return dict(toolchain=open(os.path.join(ROOT, 'config', 'toolchain.txt'), 'rb').read().decode('latin-1'),
+    if not _toolchain:
+        _toolchain.append(open(os.path.join(ROOT, 'config', 'toolchain.txt'), 'rb').read().decode('latin-1'))
+    return dict(toolchain=_toolchain[0],
                 include=env.get('INCLUDE', ''), tool_env=[env.get(k) for k in TOOL_ENV],
                 headers=[header_names(os.path.join(ROOT, 'include')), header_names(os.path.join(ROOT, 'src'))],
                 folder=folder_names(folder))
@@ -101,29 +127,71 @@ def cacheable(path):
 
 
 def entry(kind, k):
-    """The base path (without extension) of the entry of key k; kind: '' (objects), 'ltcg' or 'lint'"""
+    """The base path (without extension) of the entry of key k; kind: '' (objects), 'ltcg', 'lint', 'sizes', ... and
+    'deps' (the dependency sets the records name)"""
     return os.path.join(CACHE, kind, k[:2], k)
+
+
+def _touch(path):
+    try:
+        os.utime(path)
+    except OSError:
+        pass
+
+
+def dependency_set(i):
+    """The dependency set of id i ([[path, SHA-256]]), read once per process; None if it is gone"""
+    with _lock:
+        if i in _sets:
+            return _sets[i]
+    try:
+        with open(entry('deps', i) + '.json') as fh:
+            deps = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    with _lock:
+        _sets[i] = deps
+    return deps
 
 
 def lookup(base):
     """The record of an entry (its .json) when every file it depends on is unchanged, else None. A hit marks the entry
-    as recently used."""
+    (and its dependency set, once per process) as recently used."""
     try:
         with open(base + '.json') as fh:
             rec = json.load(fh)
-        if all(os.path.exists(p) and file_sha(p) == h for p, h in rec['deps']):
-            os.utime(base + '.json')  # least recently used goes first
+        deps = rec['deps'] if 'deps' in rec else dependency_set(rec['deps_id'])
+        if deps is not None and all(os.path.exists(p) and file_sha(p) == h for p, h in deps):
+            _touch(base + '.json')  # least recently used goes first
+            if 'deps_id' in rec and rec['deps_id'] not in _touched:
+                _touched.add(rec['deps_id'])
+                _touch(entry('deps', rec['deps_id']) + '.json')
             return rec
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
 
 
+def place(src, dst):
+    """Put file src at dst as a hard link (a copy where no link can be made, as on another volume), replacing dst"""
+    try:
+        os.remove(dst)
+    except FileNotFoundError:
+        pass
+    try:
+        os.link(src, dst)
+    except FileNotFoundError:
+        raise
+    except OSError:
+        shutil.copyfile(src, dst)
+
+
 def restore(base, outputs):
-    """Copy an entry's files out of the cache (outputs: {extension: destination}); False if one is gone"""
+    """Put an entry's files in place (outputs: {extension: destination}), as hard links: nothing is copied, so nothing
+    may write into them (run_tool removes a command's outputs first); False if one is gone"""
     try:
         for ext, path in outputs.items():
-            shutil.copyfile(base + ext, path)
+            place(base + ext, path)
         return True
     except OSError:
         return False
@@ -131,25 +199,122 @@ def restore(base, outputs):
 
 def deps_of(paths):
     """[[path, SHA-256]] of the files a result depends on"""
-    return [[p, file_sha(p)] for p in sorted(set(paths))]
+    return [[p, file_sha(p)] for p in sorted({norm(p) for p in paths})]
+
+
+def _write(base, ext, text):
+    """Write base+ext through a name of this thread's own, so that a reader never sees it half written"""
+    tmp = '%s.%d.%d%s' % (base, os.getpid(), threading.get_ident(), ext)
+    with open(tmp, 'w') as fh:
+        fh.write(text)
+    os.replace(tmp, base + ext)
 
 
 def store(base, files, rec):
-    """Store an entry: files ({extension: path of the file to keep}) and rec (a dict with 'deps', written as the .json).
-    The files are moved into place before the record, so that a record always has its files."""
+    """Store an entry: files ({extension: path of the file to keep}, linked into the cache) and rec (a dict with
+    'deps', written as the .json, with the dependency set stored apart under its hash). The files are put in place
+    before the record, so that a record always has its files."""
     try:
         os.makedirs(os.path.dirname(base), exist_ok=True)
+        rec = dict(rec)
+        if 'deps' in rec:
+            text = json.dumps(rec.pop('deps'))
+            rec['deps_id'] = sha(text.encode())
+            dbase = entry('deps', rec['deps_id'])
+            if not os.path.exists(dbase + '.json'):
+                os.makedirs(os.path.dirname(dbase), exist_ok=True)
+                _write(dbase, '.json', text)
         tmp = '%s.%d.%d' % (base, os.getpid(), threading.get_ident())
         for ext, path in files.items():
-            shutil.copyfile(path, tmp + ext)
-        with open(tmp + '.json', 'w') as fh:
-            json.dump(rec, fh)
+            place(path, tmp + ext)
         for ext in files:
             os.replace(tmp + ext, base + ext)
-        os.replace(tmp + '.json', base + '.json')
+        _write(base, '.json', json.dumps(rec))
         _added()
     except OSError:
         pass
+
+
+@contextlib.contextmanager
+def _held(names):
+    """Own the first free one of the machine-wide mutexes names while the block runs (Windows; elsewhere the block
+    just runs). A process that dies holding one gives it up: the next waiter gets it back as abandoned."""
+    if os.name != 'nt' or not names:
+        yield
+        return
+    import ctypes
+    from ctypes import wintypes
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    k32.CreateMutexW.restype = wintypes.HANDLE
+    k32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    k32.WaitForMultipleObjects.argtypes = (wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL,
+                                           wintypes.DWORD)
+    k32.ReleaseMutex.argtypes = k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handles = (wintypes.HANDLE * len(names))(*[k32.CreateMutexW(None, False, n) for n in names])
+    try:
+        if not all(handles):
+            raise OSError('CreateMutexW failed (%d)' % ctypes.get_last_error())
+        r = k32.WaitForMultipleObjects(len(names), handles, False, 0xFFFFFFFF)
+        if r < len(names):
+            got = r
+        elif 0x80 <= r < 0x80 + len(names):  # WAIT_ABANDONED: its owner died, and it is ours now
+            got = r - 0x80
+        else:
+            raise OSError('WaitForMultipleObjects failed (%d)' % ctypes.get_last_error())
+        try:
+            yield
+        finally:
+            k32.ReleaseMutex(handles[got])
+    finally:
+        for h in handles:
+            if h:
+                k32.CloseHandle(h)
+
+
+def building(base):
+    """Hold the lock of entry base while building it: the processes `cd2.py verify` runs at once build the same
+    entries, and the one that holds the lock builds while the others wait and then find it in the cache (look the
+    entry up again inside the block). No lock when the cache is off."""
+    return _held(['Local\\cd2-build-' + sha(norm(base).encode())[:40]] if enabled() else [])
+
+
+def outputs_of(cmd):
+    """The files a compiler or linker command writes (/Fo, /OUT: with its .pe, /MAP:, /PDB:), its @response files
+    included"""
+    out = []
+    for a in cmd:
+        a = a.strip().strip('"')
+        if a.startswith('@'):
+            try:
+                with open(a[1:]) as fh:
+                    out += outputs_of(fh.read().split('\n'))
+            except OSError:
+                pass
+        elif a.startswith('/Fo') and len(a) > 3:
+            out.append(a[3:])
+        elif a[:5].upper() in ('/OUT:', '/MAP:', '/PDB:'):
+            out.append(a[5:])
+            if a[:5].upper() == '/OUT:':
+                out.append(os.path.splitext(a[5:])[0] + '.pe')  # the Xbox linker's PE beside its XEX
+    return out
+
+
+def run_tool(cmd, big=False, **kw):
+    """subprocess.run of a build tool (the compiler, the linker, jeff), with its output captured as text unless kw says
+    otherwise. Its outputs are removed first: one may be a hard link to a cache entry (restore), which a tool writing
+    in place would change. It runs holding one of the machine's CD2_JOBS build slots (and, for big, a whole-program
+    link, one of CD2_BIG_JOBS), so that the gates `cd2.py verify` runs at once never run more tools together than
+    the machine has processors."""
+    for path in outputs_of(cmd):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    kw.setdefault('capture_output', True)
+    kw.setdefault('text', True)
+    with _held(['Local\\cd2-big-%d' % i for i in range(BIG_JOBS)] if big else []):
+        with _held(['Local\\cd2-job-%d' % i for i in range(JOBS)]):
+            return subprocess.run(cmd, **kw)
 
 
 class Result:
@@ -159,9 +324,9 @@ class Result:
 
 def compile(cmd, env, run=None):
     """Run compile command cmd (cl.exe argv: /Fo<object>, the source last) through the cache. run(cmd, env=env) runs
-    the compiler (default: subprocess.run with captured text output). Returns an object with returncode, stdout and
-    stderr; on a hit the cached object is copied to the /Fo path and the output is empty."""
-    run = run or (lambda c, env: subprocess.run(c, env=env, capture_output=True, text=True))
+    the compiler (default: run_tool). Returns an object with returncode, stdout and stderr; on a hit the cached object
+    is put at the /Fo path and the output is empty."""
+    run = run or (lambda c, env: run_tool(c, env=env))
     if not cacheable(cmd[-1]):
         return run(cmd, env=env)
     out = next(a[3:] for a in cmd if a.startswith('/Fo'))
@@ -169,11 +334,19 @@ def compile(cmd, env, run=None):
     if lookup(base) is not None and restore(base, {'.obj': out}):
         count('hits')
         return Result(0, '', '')
-    count('misses')
-    r = run(cmd + ['/showIncludes'], env=env)
-    included, stdout = split_includes(r.stdout)
-    if r.returncode == 0 and os.path.exists(out):
-        store(base, {'.obj': out}, dict(deps=deps_of(included), source=cmd[-1]))
+    with building(base):
+        if lookup(base) is not None and restore(base, {'.obj': out}):  # another process built it meanwhile
+            count('hits')
+            return Result(0, '', '')
+        count('misses')
+        try:
+            os.remove(out)  # possibly a link to another entry: never written into
+        except OSError:
+            pass
+        r = run(cmd + ['/showIncludes'], env=env)
+        included, stdout = split_includes(r.stdout)
+        if r.returncode == 0 and os.path.exists(out):
+            store(base, {'.obj': out}, dict(deps=deps_of(included), source=cmd[-1]))
     return Result(r.returncode, stdout, r.stderr)
 
 
@@ -198,7 +371,8 @@ def _added():
 def prune(limit=None):
     """Keep the cache under CD2_CACHE_MB, dropping the least recently used entries: a record's time is its use (each
     hit touches it); files without a record (a store a killed process left behind) go by their own time. Sizes and
-    times come from the directory listings (os.scandir, which on Windows needs no call per file)."""
+    times come from the directory listings (os.scandir, which on Windows needs no call per file). A dependency set
+    is touched by its records' hits, so it goes after them."""
     limit = limit if limit is not None else int(os.environ.get('CD2_CACHE_MB', 2048)) << 20
     groups, total = {}, 0  # base path -> [time, size, files]
 

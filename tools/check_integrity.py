@@ -41,6 +41,22 @@ BINARY_EXT = ('.exe', '.dll', '.lib', '.obj', '.o', '.a', '.so', '.pdb', '.ilk',
               '.idb', '.pyc', '.bin', '.zip', '.7z', '.rar', '.iso')
 
 
+_scans = {}
+
+
+def remembered_scan(scan):
+    """scan(extra), done once per process for each extra: the self-test's cases that plant nothing elsewhere share the
+    one scan of the repository (it reads every source and header)"""
+    def once(extra=()):
+        k = (scan.__name__, tuple(extra))
+        if k not in _scans:
+            _scans[k] = scan(extra)
+        return _scans[k]
+    once.__name__, once.__doc__ = scan.__name__, scan.__doc__
+    return once
+
+
+@remembered_scan
 def binary_files(extra=()):
     """Binary files among those git would track (all files outside .git and build/ when git is unavailable)."""
     files = None
@@ -98,6 +114,7 @@ def load_splits(path):
     return files
 
 
+@remembered_scan
 def type_definitions(extra_roots=()):
     defs = collections.defaultdict(set)
     roots = [os.path.join(ROOT, 'include'), os.path.join(ROOT, 'src')] + list(extra_roots)

@@ -264,15 +264,15 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Equip::cWeapon>::RegisterMethods()
     {
-        RegisterMethod(&Equip::cWeapon::RetCurrentAmmoCount, "RetCurrentAmmoCount");
-        RegisterMethod(&Equip::cWeapon::RetMaxAmmoCount, "RetMaxAmmoCount");
-        RegisterMethod(&Equip::cWeapon::CanReload, "CanReload");
-        RegisterMethod(&Equip::cWeapon::NeedsReload, "NeedsReload");
-        RegisterMethod(&Equip::cWeapon::IsEmpty, "IsEmpty");
-        RegisterMethod(&Equip::cWeapon::IsAmmoLow, "IsAmmoLow");
-        RegisterMethod(&Equip::cWeapon::RetLowAmmoThreshold, "RetLowAmmoThreshold");
-        RegisterMethod(&Equip::cWeapon::RetMaxOptimalRange, "RetMaxOptimalRange");
-        RegisterMethod(&Equip::cWeapon::RetMinOptimalRange, "RetMinOptimalRange");
+        m_lMethods.push_back(CreateConstScriptMethod("RetCurrentAmmoCount", &Equip::cWeapon::RetCurrentAmmoCount));
+        m_lMethods.push_back(CreateConstScriptMethod("RetMaxAmmoCount", &Equip::cWeapon::RetMaxAmmoCount));
+        m_lMethods.push_back(CreateConstScriptMethod("CanReload", &Equip::cWeapon::CanReload));
+        m_lMethods.push_back(CreateConstScriptMethod("NeedsReload", &Equip::cWeapon::NeedsReload));
+        m_lMethods.push_back(CreateConstScriptMethod("IsEmpty", &Equip::cWeapon::IsEmpty));
+        m_lMethods.push_back(CreateConstScriptMethod("IsAmmoLow", &Equip::cWeapon::IsAmmoLow));
+        m_lMethods.push_back(CreateConstScriptMethod("RetLowAmmoThreshold", &Equip::cWeapon::RetLowAmmoThreshold));
+        m_lMethods.push_back(CreateConstScriptMethod("RetMaxOptimalRange", &Equip::cWeapon::RetMaxOptimalRange));
+        m_lMethods.push_back(CreateConstScriptMethod("RetMinOptimalRange", &Equip::cWeapon::RetMinOptimalRange));
     }
 }
 

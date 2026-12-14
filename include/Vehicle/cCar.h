@@ -59,9 +59,9 @@ namespace Vehicle
         virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x826B6038
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x826B6F40
         virtual void Slot24();                                  // 24: 0x826B6FA0
-        // 27: 0x826B7538 is a tail call to cVehicle's (0x826D2890); cAgencySports's override calls cVehicle's
-        // directly, so this one is inline. RuffKing names the slot LeavePhysicalState.
-        virtual void LeavePhysicalState() { cVehicle::LeavePhysicalState(); }
+        // 27: 0x826B7538 is a tail call to cVehicle's (0x826D2890). The derived overrides (cTransformingCar,
+        // cAgencySports) call cVehicle's implementation directly, as CD2's relocations show.
+        virtual void LeavePhysicalState();
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826B6740
         virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);    // 38: 0x826B67A8
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826B68E0

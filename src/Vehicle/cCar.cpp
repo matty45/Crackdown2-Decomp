@@ -109,6 +109,13 @@ namespace Vehicle
         }
     }
 
+    // CD2 0x826B7538: the vtable slot's copy. The derived overrides reach cVehicle's body directly, so this
+    // out-of-line definition is the slot's tail call.
+    void cCar::LeavePhysicalState()
+    {
+        cVehicle::LeavePhysicalState();
+    }
+
     GOM::cPointOfInterest *cCar::RetPointOfInterest(int nPoint)
     {
         if (nPoint < 0 || nPoint >= RetNumPointsOfInterest())

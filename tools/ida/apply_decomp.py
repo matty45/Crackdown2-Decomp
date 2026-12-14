@@ -230,6 +230,20 @@ def load(export_dir):
         return json.load(fh)
 
 
+_split = [None, {}]  # (the export's sources, {file: its lines})
+
+
+def source_lines(sources, rel):
+    """sources[rel] split into lines, once per file of the export in use (the passes ask for single lines tens of
+    thousands of times; splitting the whole file for each made as many copies of it)"""
+    if _split[0] is not sources:
+        _split[0], _split[1] = sources, {}
+    lines = _split[1].get(rel)
+    if lines is None:
+        lines = _split[1][rel] = sources.get(rel, '').split('\n')
+    return lines
+
+
 def type_names(til):
     """{name: ordinal} of the database's local types"""
     out = {}
@@ -651,7 +665,7 @@ def source_block(e, sources, old_name, code=True):
     lines = []
     if 'source' in e:
         rel, a, b = e['source']
-        text = sources[rel].split('\n')[a - 1:b] if code else []
+        text = source_lines(sources, rel)[a - 1:b] if code else []
         indent = min((len(s) - len(s.lstrip()) for s in text if s.strip()), default=0)
         lines = [s[indent:] for s in text]
         head = '%s %s:%d' % (MARK, rel, a)
@@ -1011,7 +1025,7 @@ class Lines:
         return tuple(self.table[k][1:]) if k >= 0 else None
 
     def text(self, rel, ln):
-        lines = self.sources.get(rel, '').split('\n')
+        lines = source_lines(self.sources, rel)
         return lines[ln - 1] if 0 < ln <= len(lines) else ''
 
     def statement(self, rel, ln):

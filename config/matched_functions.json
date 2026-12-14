@@ -489,7 +489,8 @@
       {
         "address": "0x828062C0",
         "size": 260,
-        "symbol": "??1cRopes@VFX@@"
+        "symbol": "??1cRopes@VFX@@",
+        "ltcg": true
       },
       {
         "address": "0x828063C8",
@@ -705,16 +706,12 @@
       {
         "address": "0x8284EC80",
         "size": 220,
-        "symbol": "??$GetRandSpawnPointInList@VcNetGamePlayerSpawnPoint@GameManagement@@",
-        "matching": false,
-        "note": "87.3% plain and LTCG (48/55 words): the full 55-instruction stream is reproduced (prologue, static guard, subf/srawi size test, both size() recomputes, inlined Rand LCG, unsigned modulo, lwzx, epilogue); only 7 register operands differ. CD2 keeps the data pointer in r9, ours in r4, which renumbers mask/quotient/product/remainder/shift. list.begin()[Rand(size())] reaches 97.9% but drops CD2's required m_pFirst reload (0x8284ED18) and was rejected. Direct return/ternary/early return, size/index/result locals, Rand and cVec body shapes, iterators and end()-begin() were all tried; blocked on c2's colouring of the data-pointer virtual register."
+        "symbol": "??$GetRandSpawnPointInList@VcNetGamePlayerSpawnPoint@GameManagement@@"
       },
       {
         "address": "0x8284ED60",
         "size": 220,
-        "symbol": "??$GetRandSpawnPointInList@VcNetGamePickupSpawnPoint@GameManagement@@",
-        "matching": false,
-        "note": "same instantiation for cNetGamePickupSpawnPoint: 87.3% plain and LTCG (48/55 words), identical 55-instruction stream, first difference 0x8284EDF8 (CD2 lwz r9,0x4(r30) vs ours lwz r4,0x4(r30)), same 7 register renumberings. All shapes ruled out for 0x8284EC80 apply here; the fix would be shared. Blocked on c2's colouring of the data-pointer virtual register."
+        "symbol": "??$GetRandSpawnPointInList@VcNetGamePickupSpawnPoint@GameManagement@@"
       },
       {
         "address": "0x83017410",
@@ -1479,7 +1476,7 @@
         "size": 116,
         "symbol": "?Flatten2D@VEHICLE_CONTROL@@",
         "matching": false,
-        "note": "55.2% plain, 16/29 words LTCG: the loads/stores, normalise guard, 0.01f threshold/zero arm, 1/sqrtf and final multiplies are reproduced. CD2 recomputes z*z and uses fmadds x*x+z*z (4 extra instructions); the front end value-numbers our two identical sums into one. Swapped terms, copies, refs, Length2D variants, named squares (avoids fmadds) and the natural `&&`/else-if form were tried; the last reproduces the second sum exactly but keeps a second cmplwi/beqlr CD2 lacks. Needs the whole-program LTCG optimizer; blocked. 2026-12-06: the 1.0f temporary was dropped (no effect); reading out[0]/out[1] back for the second sum or the scaling (every operand order) is still value-numbered into the first sum (16/29)."
+        "note": "55.2% plain, 16/29 words LTCG: the loads/stores, normalise guard, 0.01f threshold/zero arm, 1/sqrtf and final multiplies are reproduced. CD2 recomputes z*z and uses fmadds x*x+z*z (4 extra instructions); the front end value-numbers our two identical sums into one. Swapped terms, copies, refs, Length2D variants, named squares (avoids fmadds) and the natural `&&`/else-if form were tried; the last reproduces the second sum exactly but keeps a second cmplwi/beqlr CD2 lacks. Needs the whole-program LTCG optimizer; blocked. 2026-12-06: the 1.0f temporary was dropped (no effect); reading out[0]/out[1] back for the second sum or the scaling (every operand order) is still value-numbered into the first sum (16/29). 2026-12-13 (LTCG model): the merge is c2's, not the front end's: with the first sum hidden in an inline helper (opaque to c1xx) the second is still merged (16/29); a cast on the second sum, (float)sqrt, a named fLenSq and !(>=) stay 16/29; the && / else-if and && / return forms 14/29; an early return on !normalise 16/29. CD2's second sum is computed where the first does not dominate it, without a second normalise test. 2026-12-14 lab (plain): /fp:precise also merges the sums (and gives fadds, not CD2's fmadds); CD2's operand order is first x*x + z*z, second z*z + x*x; reading out[] back for either or both sums still merges (stores are forwarded before the merge)."
       },
       {
         "address": "0x830056E0",
@@ -2525,9 +2522,7 @@
       {
         "address": "0x824A8E68",
         "size": 80,
-        "symbol": "??_GPedestrian@AI@@",
-        "matching": false,
-        "note": "plain EXACT; per-file and whole-program LTCG 5/20 words. Both LTCG models inline the implicit cPedestrianBase::~cPedestrianBase (0x824A8EB8, 29 words) into ??_GPedestrian, while CD2 keeps it out of line; our expansion is 48 words and the first differing word is 5 (0x824A8E7C). Declaring ~cPedestrianBase out of line makes this exact but changes 0x824A8EB8 to 2/29 (five extra subobject vptr restores), and RuffKing/Burn mark it compiler_generated. A scratch -inlT sweep gives 20/20 at 40/60 and 5/20 at 80+; the /OPT:REF models (effective 128, CD2's reference counts, 2026-12-08) still expand it (5/20): our value for this site is 111 (tools/research/compiler_re/README.md), below values CD2 inlines elsewhere, so an input of the site differs from CD2's."
+        "symbol": "??_GPedestrian@AI@@"
       },
       {
         "address": "0x824A90B0",
@@ -10184,7 +10179,7 @@
         "size": 216,
         "symbol": "?RetFreeAISlotCount@Squad@AI@@",
         "matching": false,
-        "note": "83.3% plain, 45/54 LTCG (was ~75%): rewritten after RuffKing's body (0x82479C78): AI::CountSetBits (RuffKing's Squad.cpp free function, expanded three times), RetSquadSpawner inline, the result initialised to 0 (CD2's li r3,0 before the bnelr), the clamp as if (count <= max) max = count with the spawner's max truncated at load, and Fun_Runtime::Max<int>(max - used, 0), which gives CD2's branchless srwi/subi/and tail. Remaining: in the second count CD2 keeps the respawn mask in r9 and the counter in r10, ours the reverse (9 register words). Tried 2026-12-07: int/unsigned/unsigned char counters (uchar 3/54), while, for and parameter loops, a mask local, both operand orders of the masks, a spawner reference, Min<unsigned char> (42/54), Max(0, x) (36/54), accumulating into the result; cd2 search (4 rounds) finds nothing."
+        "note": "83.3% plain, 45/54 LTCG (was ~75%): rewritten after RuffKing's body (0x82479C78): AI::CountSetBits (RuffKing's Squad.cpp free function, expanded three times), RetSquadSpawner inline, the result initialised to 0 (CD2's li r3,0 before the bnelr), the clamp as if (count <= max) max = count with the spawner's max truncated at load, and Fun_Runtime::Max<int>(max - used, 0), which gives CD2's branchless srwi/subi/and tail. Remaining: in the second count CD2 keeps the respawn mask in r9 and the counter in r10, ours the reverse (9 register words). Tried 2026-12-07: int/unsigned/unsigned char counters (uchar 3/54), while, for and parameter loops, a mask local, both operand orders of the masks, a spawner reference, Min<unsigned char> (42/54), Max(0, x) (36/54), accumulating into the result; cd2 search (4 rounds) finds nothing. 2026-12-10: Color pop order: the mask temp (prio 20) pops before the second counter (prio 19, def 31); CD2 needs the counter first. rasim's edits add references to that counter in the clamp blocks; !(a>b), >=, int/unsigned nRespawns, a ternary, a reordered spawner read and no-code assertions (RuffKing's CountSetBits asserts nCount == SlowCountSetBits) do not. 2026-12-14 c2scope `regs --why` (plain): Color pops the respawn mask t220 (prio 20) before the second count's nCount (19), so the mask takes r10 and the counter r9; CD2's order needs the counter first. Priority = sum over blocks of refs*P*w minus P*w per block lived through unreferenced, P = register candidates the block references. With our blocks: mask 3*8 (block 6) -4 -3 -2 +5 (block 12), counter 8 + 2*2*2 + 3; one candidate fewer in block 6 (P 8, the end of the first count: this, nCount, nFreeSpawns, the mask, the second nCount/nBits, nMaxRespawns, the zero) or two fewer in block 12 flips it. Accumulating into nFreeSlots and declaring nUsedRespawns before the clamp leave 83.3%; counting the respawns before reading the maximum drops to 7.4%."
       },
       {
         "address": "0x824D9A38",
@@ -16363,8 +16358,7 @@
         "address": "0x829115D0",
         "size": 484,
         "symbol": "?HandleAttributes@BillboardData@Billboard@@",
-        "matching": false,
-        "note": "86.0% plain and LTCG (6/7 file functions EXACT, up from 15.8%). The iterator/GetCommandId switch, resource-map lookup, both string arms, IsInstanceCreationPacket/GetInstanceId and the AddEntityToMap call are reproduced; an extern-template declaration now makes the string temporary call CD2 out-of-line copy 0x82456188 instead of inlining it. Remaining: CD2 expands AddEntityToMap inline (bl 0x82886380 then four m_GUID stores at 0x8291178C..A8) while ours calls 0x82886228; giving cGUIDEventHandlerBase::AddEntityToMap its natural inline body in the shared header reaches 91.7% and matches those 8 instructions, but /Ob1 then expands it at every Register call site and regresses 10 exact constructors (cNPCTintProfile 0x8255DFE8, cFactionTargetingProfile, cAITargetingProfile, cLaunchPadTargetLocation, cPebbleDashMission, cMissionActivationCylinder, cMissionActivationZone, cTacticalObjective, cLinkedVFXPrototype, cLOD4Environment). in-class/out-of-class/forceinline, named GUID locals, explicit temporaries and search all reproduce that regression, so the change was reverted. Blocked by per-call-site control of AddEntityToMap inlining."
+        "ltcg": true
       }
     ],
     "src/Billboard/BillboardProfile.cpp": [
@@ -17635,6 +17629,13 @@
         "size": 40,
         "symbol": "??__EnPART_PERCENT_WEIGHT@@",
         "ltcg": true
+      },
+      {
+        "address": "0x8255A788",
+        "size": 13376,
+        "symbol": "?HandleAttributes@cStrengthSkillProfile@CHARACTER@@",
+        "matching": false,
+        "note": "42.4% plain and under --ltcg. Reproduced: the 233-case switch in source order, the class layout (cString 0x7C, CEventId 0x98, flags at 0x410/0x411, RuffKing's offsets minus 0x30), every per-case store, the mph conversion (fMPH_TO_METRES) and the MSB-first flag bitfields. Differs: CD2 inlines RwMemNative32 at its first 92 attributes and calls the out-of-line RwLegacy copy (0x827651A8) at the other 140, an LTCG inliner decision; with RwMemNative32 inline in rw/rwmem.h every site inlines. Ruled out: respelling RwMemNative32's inline body so the plain inliner stops at site 93 (it reproduced the split, but the body was not CD2's). Lead: define RwMemNative32 out of line in a RwLegacy babinary file (RenderWare 3.7's body is exact at 0x827651A8) and let the whole-program model inline it. The StandardAtkLow flag store (rlwimi r3,r10,0,24,30 at 0x8255AEE0) also differs: a by-value swap helper reproduces it in a plain build, but CD2's later flag cases call RwMemNative32(&value, 4), so the source keeps that form; whether LTCG inlining gives the bit-0 merge is untested. 2026-12-13 (scratch, no repository change): RwMemNative32 declared out of line and defined in a separate /GL object built /Ob2 (RenderWare's memInt++ body), linked into this file's per-file LTCG model: LTCG expands it at all 232 sites (16016 bytes, 55 calls; CD2 13376 bytes, 383 calls), the same 1557/3344 words as the inline header. The cross-object rule alone does not give the cut at site 93; the per-caller inline budget (35,000, docs/matching-notes.md) is not reached with this caller and body. c2 trace of this model (c2scope, hooks in c2.dll 0x10B58209/0x10B58E09): every RwMemNative32 site is accepted early (cost 40, 16 IL statements, reduced d < 65) whatever its spelling (index loop, memInt++, RenderWare's RWLONGSWAP macro: c2 measures the compiled callee). Inputs at the sites: caller size (node+0x50) 10138, budget clamp(2*size, 1000, 35000) = 20276, n35000 10138 rising 120 per case to 31686, the bloat counter 0x10C374BC 2742 rising 26..42 per case. None of the guards cuts at site 93 with these inputs: the bloat term needs cost > 60 (0x10C37408), the budget and the 35,000 cap apply only on the no-inline-record path (they would cut near site 207). So an input of CD2's link differs (the caller's IL size or the callee's record state)."
       }
     ],
     "src/Demo/cDemoSettings.cpp": [
@@ -38680,7 +38681,8 @@
       {
         "address": "0x8273E738",
         "size": 392,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcSpinningProp@Prop@@@Fun_Runtime@@"
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcSpinningProp@Prop@@@Fun_Runtime@@",
+        "ltcg": true
       },
       {
         "address": "0x8273E8C0",
@@ -41670,7 +41672,8 @@
       {
         "address": "0x82629468",
         "size": 152,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHWGrenadeProjectile@Equip@@@Fun_Runtime@@"
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHWGrenadeProjectile@Equip@@@Fun_Runtime@@",
+        "ltcg": true
       },
       {
         "address": "0x8262A658",
@@ -42829,7 +42832,8 @@
       {
         "address": "0x827370E8",
         "size": 536,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedProp@Prop@@@Fun_Runtime@@"
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedProp@Prop@@@Fun_Runtime@@",
+        "ltcg": true
       },
       {
         "address": "0x83041568",
@@ -43456,7 +43460,8 @@
       {
         "address": "0x8273B6F0",
         "size": 488,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcPrismaticProp@Prop@@@Fun_Runtime@@"
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcPrismaticProp@Prop@@@Fun_Runtime@@",
+        "ltcg": true
       },
       {
         "address": "0x83041638",
@@ -44422,9 +44427,7 @@
       {
         "address": "0x82744BE8",
         "size": 140,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedSpawnDoor@Prop@@@Fun_Runtime@@",
-        "matching": false,
-        "note": "5.7%: CD2 expands the single-use script-method factory (new 0x10, name, member pointer, table) where the repository's RegisterMethod calls the out-of-line CreateScriptMethod; the member-pointer temporary is stored before new, as an expanded factory call stores it. Including member_script_method.h with the factory not inline leaves the call under LTCG too (2/35, c2 /Ob1 expands inline functions only). With an inline factory: 68.6% plain, 24/35 LTCG (CD2 shares its 0x50 stack slot between the member-pointer temporary and the pushed pointer, frame 0x70), and both plain and the /OPT:REF per-file model (2026-12-08) also expand the factory in cHWGrenadeProjectile, cHingedProp, cPrismaticProp and cSpinningProp, whose CD2 registrars call it (2..6%)."
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcHingedSpawnDoor@Prop@@@Fun_Runtime@@"
       }
     ],
     "src/Prop/Custom/cSearchLight.cpp": [
@@ -46156,8 +46159,7 @@
         "address": "0x827FB598",
         "size": 276,
         "symbol": "?SetMode@cGlobalLight@VFX@@",
-        "matching": false,
-        "note": "37.7% plain, 51/69 LTCG: every instruction is reproduced; this entry also lets verify_ltcg's varied-argument rule escape SetMode, which makes FadeIn (0x827FB808) LTCG exact. Differences: case 1 colours the scaled index into r4 (CD2 r10); case 0 the extsb of m_nType into r6 (CD2 r4, the dead nMode register) and the address halves one register higher; CD2 loads the 1/32767 pool constant before the lhz of the seed, ours after fcfid. pData before the flag store (45/69), no pData local (20/69), a non-const pData, an int switch, flag assignments, a case-0 data local and a Rand temporary all stay 51/69 or drop. Register allocation and scheduling."
+        "ltcg": true
       }
     ],
     "src/Audio/cVOAScheduler.cpp": [
@@ -49036,7 +49038,8 @@
       {
         "address": "0x8260EE28",
         "size": 220,
-        "symbol": "??0cPulse@Equip@@"
+        "symbol": "??0cPulse@Equip@@",
+        "ltcg": true
       },
       {
         "address": "0x8260EF08",
@@ -49056,7 +49059,8 @@
       {
         "address": "0x8260F400",
         "size": 120,
-        "symbol": "?Stop@cPulse@Equip@@"
+        "symbol": "?Stop@cPulse@Equip@@",
+        "ltcg": true
       },
       {
         "address": "0x8260F638",
@@ -51893,9 +51897,7 @@
       {
         "address": "0x82638288",
         "size": 312,
-        "symbol": "?OnExitAttackState@cSucknBlowGun@unknown@@",
-        "matching": false,
-        "note": "Plain EXACT; per-file and whole-program /OPT:REF LTCG 13/78 (2/78 before the reference-count model). The one difference: both models expand m_TargetBodies.clear() (cVectorip<cBody *,32>::clear), which CD2 calls out of line at 0x82416BD0. That copy is instruction-for-instruction our clear (26 words; ICF-shared by 21 CD2 functions, none other in the manifest) while CD2 expands the same clear in cGlobalLightManager::RemoveAllLights, so the split is c2's per-site inline value, not the callee's body; with CD2's call kept, the frame becomes std r31/0x60 as CD2's."
+        "symbol": "?OnExitAttackState@cSucknBlowGun@unknown@@"
       },
       {
         "address": "0x82639528",
@@ -51907,7 +51909,7 @@
         "size": 360,
         "symbol": "?FindOrAddTarget@cSucknBlowGun@unknown@@",
         "matching": false,
-        "note": "96.7% plain (87/90 words), 96.7% LTCG: the find/allocate loops and the cSafeDeletablePointer link/unlink are reproduced; in the inlined temporary's destructor CD2 reloads m_pNext before m_pPrev for the second store, ours the reverse. CD2 has both orders of this unlink on stack temporaries (205 sites like here, 222 the other way); matched setters such as cAiPlayer::SubscribeOwnedVehicle and SetEnemy reproduce CD2's order with the same header. Tried 2026-12-07: explicit and named temporaries, an if (index >= 0) store, a slot reference (33%). Scheduling, context-dependent."
+        "note": "96.7% plain (87/90 words), 96.7% LTCG: the find/allocate loops and the cSafeDeletablePointer link/unlink are reproduced; in the inlined temporary's destructor CD2 reloads m_pNext before m_pPrev for the second store, ours the reverse. CD2 has both orders of this unlink on stack temporaries (205 sites like here, 222 the other way); matched setters such as cAiPlayer::SubscribeOwnedVehicle and SetEnemy reproduce CD2's order with the same header. Tried 2026-12-07: explicit and named temporaries, an if (index >= 0) store, a slot reference (33%). Scheduling, context-dependent. 2026-12-10: c2sched: in each scheduling run the first of the two reloads gets the 20-cycle load-after-store edge, so run 3 (post-Color, feeding the scratch picks) and run 4 each swap them; CD2's registers need run 3 not to swap. RuffKing's destructor (0x82434738) also nulls both links; adding that breaks ClearTargets and RemoveTarget."
       }
     ],
     "src/Equip/Weapon/cFlakCannon.cpp": [
@@ -52862,9 +52864,7 @@
       {
         "address": "0x82684338",
         "size": 96,
-        "symbol": "?IsUpsideDown@cBody@PHYSICS@@",
-        "matching": false,
-        "note": "Plain/LTCG 25% (7/24 words): CD2 copies the up row to the stack with ld/ld/std/std and reads y at +4; ours copies four words. Lab 2026-12-07: the compiler uses ld/std only for an implicit copy of an 8+-aligned type (any 16-aligned four-float struct, also a union with __vector4); a 4-aligned OldVec3 is copied by words from a member of the align(16) Mtx, through GetUp by reference or by value, and through an inlined by-value parameter. An 8-aligned OldVec3 makes it exact but breaks 9 matched functions and cCameraSphere (verify 2026-12-07), so CD2's local is a 16-aligned vector type read from the row. CD2's own Mtx(const Mtx &) (0x823CDD98) copies rows 1..3 through such a temporary too, and CD2 has 1257 such copies, none matched yet. Blocked on how CD2's Mtx rows convert to that type."
+        "symbol": "?IsUpsideDown@cBody@PHYSICS@@"
       },
       {
         "address": "0x82683A48",
@@ -53479,9 +53479,7 @@
       {
         "address": "0x826B0108",
         "size": 132,
-        "symbol": "?vf492@cTransformingCar@unknown@@",
-        "matching": false,
-        "note": "86.8% plain (23/33 words): the vf328 level call, the m_aLevelParts[nLevel*9+46] flag read, both state constants (0x38/0x72) and the m_pClump store are reproduced. CD2 loads m_pClump after the index arithmetic and stores it after the lbz; our compiler hoists the load and store three words earlier. Ternary, if/else, aggregate init, bool/nState/pClump locals and search were tried; 2026-12-07 also a level-part reference first (no change), a state local filled after the test (69.7% objdiff but the clump store moves after the branch), part pointer/ternary-first forms (32..43%). Scheduling."
+        "symbol": "?vf492@cTransformingCar@unknown@@"
       }
     ],
     "src/cTransformingTruck.cpp": [
@@ -54384,7 +54382,7 @@
         "size": 380,
         "symbol": "??1cAgencyATV@unknown@@",
         "matching": false,
-        "note": "Real body: 14 vptr restores, the 11-instance StopEmitters/SetAsOrphan/TerminateParticleEffect/Release loop over m_apEffectInstance (+0x3108), ~cCar call. Plain 79.2% (deleting flag li r4,1 that CD2 LTCG drops); per-file LTCG 87/95 words: only the callee-saved numbering of three loop values differs (CD2 counter r28, g_GlobalConstants base r27, manager address half r26; ours r27/r26/r28). ++i/i++, do/while, a reference to the slot do not change it."
+        "note": "Real body: 14 vptr restores, the 11-instance StopEmitters/SetAsOrphan/TerminateParticleEffect/Release loop over m_apEffectInstance (+0x3108), ~cCar call. Plain 79.2% (deleting flag li r4,1 that CD2 LTCG drops); per-file LTCG 87/95 words: only the callee-saved numbering of three loop values differs (CD2 counter r28, g_GlobalConstants base r27, manager address half r26; ours r27/r26/r28). ++i/i++, do/while, a reference to the slot do not change it. 2026-12-10: Color order (c2scope regs/rasim): CD2's numbering needs the manager address half (t67) popped after the counter and the constants base, i.e. 4 less priority, which rasim gets only by dropping its reference in block 9 (the Terminate call with the inlined Release): a block edge after the call, as in cParticleEffectResourceHolder."
       },
       {
         "address": "0x826E54A8",
@@ -54636,7 +54634,7 @@
         "size": 144,
         "symbol": "?MakeNew@cAgencyBuggy@Vehicle@@",
         "matching": false,
-        "note": "36.1% plain, 13/36 words LTCG: new 0x550, the base ctor call, vptrs at 0/+0x18, zeroing of the 128-byte suspension block, m_pTurretWeaponPrototype 0x540 and m_bTurretDataChanged 0x544 are reproduced (block currently zeroed by bl memset). CD2 inlines the zero loop (li 0x10, addi +0x4b8, mtctr/stdu/bdnz); the per-file harness links memset/memcpy as stubs, so member init-list/body assignment/value-init/placement-new/for-loop and XMemSet all emit a call or a stack temp+memcpy. A raw 64-bit loop needs a fake union view and was rejected. Needs whole-program LTCG memset inlining. Lab A/B 2026-12-05: the plain and LTCG compilers both emit exactly CD2's loop (li 16, addi base+0x4B8, stdu, bdnz) for memset(p, 0, 128) only when p's pointee TYPE is 16-aligned AND p is a pointer variable, parameter or reference (an inline helper taking the struct works); memset(&member, ...) always calls memset, even in a 16-aligned class, and linking the real CRT memset (memsetp.asm) changes nothing. RuffKing's out-of-line constructor has the same loop, but nothing names a helper or shows the struct's alignment."
+        "note": "36.1% plain, 13/36 words LTCG: new 0x550, the base ctor call, vptrs at 0/+0x18, zeroing of the 128-byte suspension block, m_pTurretWeaponPrototype 0x540 and m_bTurretDataChanged 0x544 are reproduced (block currently zeroed by bl memset). CD2 inlines the zero loop (li 0x10, addi +0x4b8, mtctr/stdu/bdnz); the per-file harness links memset/memcpy as stubs, so member init-list/body assignment/value-init/placement-new/for-loop and XMemSet all emit a call or a stack temp+memcpy. A raw 64-bit loop needs a fake union view and was rejected. Needs whole-program LTCG memset inlining. Lab A/B 2026-12-05: the plain and LTCG compilers both emit exactly CD2's loop (li 16, addi base+0x4B8, stdu, bdnz) for memset(p, 0, 128) only when p's pointee TYPE is 16-aligned AND p is a pointer variable, parameter or reference (an inline helper taking the struct works); memset(&member, ...) always calls memset, even in a 16-aligned class, and linking the real CRT memset (memsetp.asm) changes nothing. RuffKing's out-of-line constructor has the same loop, but nothing names a helper or shows the struct's alignment. 2026-12-10: a 16-aligned struct whose constructor does memset(this, 0, sizeof(*this)) reproduces the loop exactly, but RuffKing's PDB lists no methods for tBuggySuspensionParams and its layout shows no alignment. 2026-12-13: RuffKing's prototype constructor (0x82B66C88, out of line, called by MakeNew 0x82B67598) has the identical loop (base this+0x4B8, stdu pre-increment, so it clears 0x4C0..0x540 = m_BuggySusp, right after cAgencyCarPrototype's 0x4C0 bytes), then the 0x540/0x544 stores. Lab re-run: memset(&m, 0, 128) calls memset for a 4-, 8- or 16-aligned member type; only a 16-aligned type reached through a reference or pointer gives the loop. Neither RuffKing nor Burn names a zeroing helper (no Zero/Clear/MemSet template in their PDBs)."
       }
     ],
     "src/Vehicle/Agency/cAgencySports.cpp": [
@@ -57384,7 +57382,7 @@
         "size": 324,
         "symbol": "?HandleAttributes@cSupplyEntryPointPrototype@cSupplyEntryPoint@unknown@@UAAXABVCAttributePacket@RWS@@@Z",
         "matching": false,
-        "note": "98.8% (80/81 words): one instruction differs, CD2 addi r10,r11,0xff where ours is subi r10,r11,1. A/B 2026-12-04: an unsigned char m_bE2 gives addi 0xff but in place (addi r11,r11,0xff, 79/81); the char member gives the new register with -1. Decrement forms, +0xFF/(unsigned char) spellings, an inline GetAs_UInt8, tail-duplicated case 2/3 and cd2 search do not combine the two. c2scope IL (2026-12-04): with the char member the sign extension survives to global allocation as its own value (r11), so the add gets a new register, and the signed byte store turns +255 into -1; with an unsigned member the narrowing drops the extension first and the add reuses r11. A signed operand into the unsigned member, +255/255u spellings and an inline setter parameter all keep one of the two. 2026-12-06: CD2's other addi 0xff-into-a-new-register sites are in-place unsigned-byte decrements (cVehicle::LeavePhysicalState 0x826D2958, cProp vf323 0x822053D0), but an unsigned member assigned then decremented (m_bE2--, --m_bE2, -= 1) stays in place (79/81), and signed byte reads (*GetAs_char_ptr(), an inline GetAs_char or GetAs_Int8, rwSwap32 low byte) into either member type stay 79-80/81."
+        "note": "98.8% (80/81 words): one instruction differs, CD2 addi r10,r11,0xff where ours is subi r10,r11,1. A/B 2026-12-04: an unsigned char m_bE2 gives addi 0xff but in place (addi r11,r11,0xff, 79/81); the char member gives the new register with -1. Decrement forms, +0xFF/(unsigned char) spellings, an inline GetAs_UInt8, tail-duplicated case 2/3 and cd2 search do not combine the two. c2scope IL (2026-12-04): with the char member the sign extension survives to global allocation as its own value (r11), so the add gets a new register, and the signed byte store turns +255 into -1; with an unsigned member the narrowing drops the extension first and the add reuses r11. A signed operand into the unsigned member, +255/255u spellings and an inline setter parameter all keep one of the two. 2026-12-06: CD2's other addi 0xff-into-a-new-register sites are in-place unsigned-byte decrements (cVehicle::LeavePhysicalState 0x826D2958, cProp vf323 0x822053D0), but an unsigned member assigned then decremented (m_bE2--, --m_bE2, -= 1) stays in place (79/81), and signed byte reads (*GetAs_char_ptr(), an inline GetAs_char or GetAs_Int8, rwSwap32 low byte) into either member type stay 79-80/81. 2026-12-13: (unsigned short) and (short) intermediates, the cast around the whole difference, no cast and + 255 all give 98.8% with the char member and 97.5% with an unsigned char member. 2026-12-14 c2 IL (c2trace il, passes through Color): with the char member the IL is OPSUB t146 <- t260 - 1, OPCONVERT/extsb t200 <- t146, stb t200; the extsb lives until after Color, so t146 gets r10, and the signed conversion keeps the constant -1. Probes (all restored): the member's signedness alone decides both halves, in plain and LTCG builds: unsigned char, an enum on unsigned char, (signed char)/(char)/(short) intermediates, (signed char)(... - 1), rwSwap32(GetAs_UInt32()) low byte (case 0/1's idiom) and an identity function through a signed char parameter all give addi r11,r11,0xff; char, an enum on signed char and an unsigned char parameter give subi r10,r11,1. CD2's r10 with +255 is neither."
       }
     ],
     "src/cTeleporterDoor.cpp": [
@@ -60359,9 +60357,7 @@
       {
         "address": "0x826CE520",
         "size": 112,
-        "symbol": "?CreateDynamicObstacle@cVehicle@Vehicle@@UAAXXZ",
-        "matching": false,
-        "note": "EXACT in plain and per-file LTCG; whole-program LTCG inlines the narrow basic_string(const char *) (0x82456188) and its assign (0x82438A70), which CD2 keeps out of line (9/28 words). The extern-template declarations in cVehicle.cpp do not survive the whole-program link. Source kept: base CreateDynamicObstacle, SetDimensions(this), cStringc from cDynamicObstacle::m_pcName, m_strName.assign(str,0,-1)."
+        "symbol": "?CreateDynamicObstacle@cVehicle@Vehicle@@UAAXXZ"
       },
       {
         "address": "0x826D2028",
@@ -61484,6 +61480,12 @@
         "address": "0x8261F2C0",
         "size": 20,
         "symbol": "?vf421@cGrenade@Equip@@"
+      },
+      {
+        "address": "0x8261E148",
+        "size": 240,
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcGrenade@Equip@@@Fun_Runtime@@",
+        "ltcg": true
       }
     ],
     "src/Equip/Weapon/cCWHeavyWeapon.cpp": [
@@ -62656,6 +62658,11 @@
     ],
     "src/Vehicle/cCar.cpp": [
       {
+        "address": "0x826B7538",
+        "size": 4,
+        "symbol": "?LeavePhysicalState@cCar@Vehicle@@"
+      },
+      {
         "address": "0x82FE7AE0",
         "size": 76,
         "symbol": "??__EcCarRegistrar@Vehicle@@"
@@ -63406,9 +63413,7 @@
       {
         "address": "0x827EEB98",
         "size": 200,
-        "symbol": "??1cParticleEffectResourceHolder@VFX@@",
-        "matching": false,
-        "note": "90.0% plain and LTCG (45/50 words): all five vtable restores, the pre-loop size() guard, loop body, vector deallocate, three null stores and the base-destructor tail call are reproduced. First difference 0x827EEC14: the post-call re-read size() scratch registers (CD2 reuses r11; ours r10/r9/r8/r7). ++i, i++, i += 1, i != size, size() > i, predeclared/while variants, size_type/int counters, locals and search all give the same 50 words. Whole-program is also 45/50. Blocked on the Xbox 360 scratch-register allocator (c2scope `scratch` is not ported). 2026-12-06: CD2's loop-bottom size() takes fresh scratch registers (r11 down) where ours reuses the guard's (r10 down); an explicit size() guard around a for or do/while drops to 14..25/50."
+        "symbol": "??1cParticleEffectResourceHolder@VFX@@"
       }
     ],
     "src/GameManagement/cTeamDeathMatchGameModePrototype.cpp": [
@@ -64428,7 +64433,8 @@
       {
         "address": "0x826098C0",
         "size": 488,
-        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcWeapon@Equip@@@Fun_Runtime@@"
+        "symbol": "?RegisterMethods@?$cScriptTypeRegistrar@VcWeapon@Equip@@@Fun_Runtime@@",
+        "ltcg": true
       },
       {
         "address": "0x82609C58",
@@ -82413,7 +82419,7 @@
         "size": 248,
         "symbol": "?ReplicateHeaderData@cDynamicPickup@PHYSICS@@",
         "matching": false,
-        "note": "9.7% plain, 6/62 LTCG words; every instruction but one is reproduced: the writers read the float bits from the 16-byte vector in its stack slot (x,y,z at 0x50..0x58) as CD2 does. CD2 also stores w = 0.0f at 0x5C (the Vec3 copy constructor w), which c2 drops here as dead: Vec3 by value, const __vector4 & with v.w = 0.0f, a pointer to u[] keep it out; a by-value __vector4 keeps w but adds an lvx/stvx self-copy CD2 lacks. Burn (0x82F3CFD8, PDB) shows the source shape: the Vec3 built with scalar stores (x, y, w = 0.0f, z) and passed by value to SBitStream::WriteXMVECTOR3(__vector4), out of line there; CD2 expands that call, so its w store is the by-value copy's. With WriteXMVECTOR3(__vector4) inline here the w store stays but an lvx/stvx self-copy remains (plain and LTCG, 4/62). 2026-12-06: its sibling ReplicateFieldsRead became LTCG exact once both callees were matched (SetPosition, ReplicateGlobalPosition); RuffKing declares SBitStream::WriteXMVECTOR3 out of line (no inline mark), so CD2's LTCG expanded a cross-object body, which the per-file model can do only with that body in a matched object."
+        "note": "LTCG 4/62 words (2026-12-13): SBitStream's writers are now RuffKing's out-of-line bodies in src/Network/NetBitstreamCD2.cpp (/Ob2, config/expanded_functions.txt), and the model expands both as CD2 does; the timestamp write and the 96-bit write's arithmetic are instruction-identical. One difference: CD2 stores x, y, z and w = 0.0f to its stack vector and reads x, y, z back as words, with no vector copy; ours (Vec3 v(x, y, z), v.w = 0.0f, WriteXMVECTOR3(v.v)) adds an lvx/stvx self-copy of that slot into the by-value parameter. Labs (plain, same-TU inline, 72 shapes, and 5 in the LTCG model): __vector4, const __vector4 &, 16-aligned Vec3 by value or reference (trivial or the stand-in copy constructor), named, temporary, copied and member arguments, val.u[i] / pointer / cast reads, and a two-level inline wrapper. c2 either keeps the self-copy (and w) or forwards the argument and then drops w as dead; never CD2's four stores without a copy. The same expanded writer in cHarpoonBolt (0x826288A4) fills the slot with an ld/std copy of a matrix row and in cEquipment (0x82606020) with stvx of a computed vector, so CD2's parameter is filled in place; how c2 does that with w kept is open. Burn (0x82F3CFD8, out of line) builds the vector x, y, w = 0.0f, z. 2026-12-14 (scratch, restored): WriteXMVECTOR3 taking a Vec4 (Burn's class, built here with a Vec4(x, y, z, 0.0f) constructor) by value removes the self-copy, as the harpoon site's ld/std row copy into the parameter suggests, but c2 then drops the w store as dead (6/62, 236 bytes against 248). RuffKing's out-of-line body (0x829B1DB0) is our straight-line one plus a bounds assert: stvx of the argument, three shifted words, the fifth word zeroed."
       },
       {
         "address": "0x8270B010",
@@ -83072,6 +83078,68 @@
         "address": "0x8282C328",
         "size": 148,
         "symbol": "?ReplicateGlobalPosition@cReplicatedClass@@"
+      }
+    ],
+    "src/Editor/cGUIDLinker.cpp": [
+      {
+        "address": "0x828860B8",
+        "size": 192,
+        "symbol": "?FindEntityInMap@cGUIDLinkerBase@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82886178",
+        "size": 172,
+        "symbol": "??1cGUIDEventHandlerBase@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82886228",
+        "size": 100,
+        "symbol": "?AddEntityToMap@cGUIDEventHandlerBase@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82886290",
+        "size": 236,
+        "symbol": "??0?$cHashTable@VRWSGUID@RWS@@PAX$09$0FCAI@UCRWGUIDHashFunctor@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82886380",
+        "size": 292,
+        "symbol": "?Insert@?$cHashTable@VRWSGUID@RWS@@PAX$09$0FCAI@UCRWGUIDHashFunctor@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x828864A8",
+        "size": 376,
+        "symbol": "?Remove@?$cHashTable@VRWSGUID@RWS@@PAX$09$0FCAI@UCRWGUIDHashFunctor@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x82886620",
+        "size": 100,
+        "symbol": "??_G?$cPool@V?$cQNode@UHashNode@?$cHashTable@VRWSGUID@RWS@@PAX$09$0FCAI@UCRWGUIDHashFunctor@Editor@@"
+      },
+      {
+        "address": "0x83021630",
+        "size": 44,
+        "symbol": "??__Eg_GUIDToEntityMap@Editor@@",
+        "ltcg": true
+      },
+      {
+        "address": "0x83044670",
+        "size": 88,
+        "symbol": "??__Fg_GUIDToEntityMap@Editor@@",
+        "ltcg": true
+      }
+    ],
+    "src/Network/NetBitstreamCD2.cpp": [
+      {
+        "address": "0x828187C8",
+        "size": 116,
+        "symbol": "?ReadUInt32@SBitStream@@QAAII@Z"
       }
     ]
   }

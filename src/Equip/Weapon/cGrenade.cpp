@@ -28,6 +28,9 @@
 #include "CHARACTER/cCharacter.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
+#include "fun_runtime/const_script_method.h"
 #include "rws/classfactory.h"
 
 namespace AI
@@ -196,8 +199,8 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Equip::cGrenade>::RegisterMethods()
     {
-        RegisterMethod(&Equip::cGrenade::IsLive, "IsLive");
-        RegisterMethod(&Equip::cGrenade::HasDetonated, "HasExploded");
-        RegisterMethod(&Equip::cGrenade::RetDamageRadius, "RetDamageRadius");
+        m_lMethods.push_back(CreateScriptMethod("IsLive", &Equip::cGrenade::IsLive));
+        m_lMethods.push_back(CreateScriptMethod("HasExploded", &Equip::cGrenade::HasDetonated));
+        m_lMethods.push_back(CreateConstScriptMethod("RetDamageRadius", &Equip::cGrenade::RetDamageRadius));
     }
 }

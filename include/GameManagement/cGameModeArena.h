@@ -6,8 +6,9 @@
 //   0x60 list head+size  0x6C solo vec  0x7C team vec[2]  0x9C pickup vec[2]  0xBC weapon vec  0xCC launch pad vec
 //   0xDC barrier  0xE0 ?  0xE4 camera container  0xE8 string id  0xEC/0xF0 ToD phase/period  0xF4/F5 ToD bools
 //   0xF8 weather mode  0xFC force weather  0x100/104/108 (unknown, extra versus RuffKing)
-// Stand-ins (names ours): cGMMEventBase (second base), cGMMResource (out-of-line ctor/dtor/HandleAttributes), cList, cVec,
-// cLocStringManager chain.
+// Stand-ins (names ours): cGMMEventBase (second base), cGMMResource (out-of-line ctor/dtor/HandleAttributes), cList,
+// cLocStringManager chain. The spawn point lists are RuffKing's Fun_Runtime::cVector<T *, cAllocator<T *, 3,
+// &tSpawnPointList_FL> > (fun_runtime/vector.h, whose allocator stand-in takes one parameter).
 #ifndef GAMEMANAGEMENT_CGAMEMODEARENA_H
 #define GAMEMANAGEMENT_CGAMEMODEARENA_H
 
@@ -20,6 +21,7 @@
 #include "cd2/layout.h"
 #include "cd2/memory.h"
 #include "fun_runtime/randgen.h"
+#include "fun_runtime/vector.h"
 
 namespace GameManagement
 {
@@ -37,35 +39,6 @@ namespace GameManagement
     // RWS::CEventHandler base and typed cGMMResource members in GameManagement/cGMMResource.h.
 
     typedef Fun_Runtime::cPointerList<void *> cList;
-
-    // std::vector<T*> with a leading empty-allocator slot (0x10 bytes). Destructor and erase are inline in CD2.
-    template <class T>
-    class cVec
-    {
-    public:
-        cVec() : m_pFirst(0), m_pLast(0), m_pEnd(0) {}
-        ~cVec() { if (m_pFirst) operator delete(m_pFirst); m_pFirst = 0; m_pLast = 0; m_pEnd = 0; }
-        void clear() { erase(m_pFirst, m_pLast); }
-        void erase(T *first, T *last)
-        {
-            if (first != last)
-            {
-                T *newLast = first + (m_pLast - last);
-                if (m_pLast - last > 0)
-                    memmove_s(first, (m_pLast - last) * sizeof(T), last, (m_pLast - last) * sizeof(T));
-                m_pLast = newLast;
-            }
-        }
-        unsigned int size() const { return (unsigned int)(m_pLast - m_pFirst); }
-        const T &operator[](unsigned int i) const { return m_pFirst[i]; }
-    private:
-        int m_nAlloc;
-        T *m_pFirst;
-        T *m_pLast;
-        T *m_pEnd;
-    };
-
-    unsigned int GetTime_msec();
 
     // String id hashing: h = h * mult + c; the multiplier sits behind a chain of three pointers in the manager.
     struct cLocHashL3 { unsigned char pad[0x10]; int m_nMultiplier; };
@@ -116,11 +89,11 @@ namespace GameManagement
     {
     protected:
         cList m_lCompatibleGameModes;
-        cVec<cGameModeSpawnPoint *> m_vPlayerSoloSpawnPoints;
-        cVec<cGameModeSpawnPoint *> m_vPlayerTeamSpawnPoints[2];
-        cVec<cGameModeSpawnPoint *> m_vPickupSpawnPoints[2];
-        cVec<cGameModeSpawnPoint *> m_vWeaponSpawnPoints;
-        cVec<cGameModeSpawnPoint *> m_vLaunchPads;
+        Fun_Runtime::cVector<cGameModeSpawnPoint *> m_vPlayerSoloSpawnPoints;
+        Fun_Runtime::cVector<cGameModeSpawnPoint *> m_vPlayerTeamSpawnPoints[2];
+        Fun_Runtime::cVector<cGameModeSpawnPoint *> m_vPickupSpawnPoints[2];
+        Fun_Runtime::cVector<cGameModeSpawnPoint *> m_vWeaponSpawnPoints;
+        Fun_Runtime::cVector<cGameModeSpawnPoint *> m_vLaunchPads;
         cArenaBarrier *m_pBarrier;
         void *m_pUnknownE0;
         cArenaCameraContainer *m_pCameraContainer;
@@ -154,7 +127,7 @@ namespace GameManagement
         virtual ~cGameModeArena();
 
         template <class T>
-        static T *GetRandSpawnPointInList(const cVec<cGameModeSpawnPoint *> &);
+        static T *GetRandSpawnPointInList(const Fun_Runtime::cVector<cGameModeSpawnPoint *> &);
 
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         static const char *RetRWSClassName();

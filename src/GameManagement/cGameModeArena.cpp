@@ -1,6 +1,5 @@
 // GameManagement/cGameModeArena.cpp: game-mode arena definitions of Crackdown 2.
-// 11 of the file's 13 mapped functions are exact (checked 2026-10-26; config/matched_functions.json).
-// Work in progress: GetRandSpawnPointInList<T> (87.3%; register allocation in the modulo sequence).
+// Its matched functions are listed in config/matched_functions.json.
 
 // Header constants: CD2's initializer run for this object shows these headers' constants in this order. RuffKing's
 // object gets them through its other headers (docs/matching-notes.md, "Header constants"); included directly here.
@@ -17,6 +16,7 @@
 #include "editor/guid_event_handler.h"
 #include "rws/classfactory.h"
 #include "rws/msg.h"
+#include "rws/time.h"
 #include "rw/rwmem.h"
 
 namespace GameManagement
@@ -139,20 +139,26 @@ namespace GameManagement
         return new cGameModeArena();
     }
 
+    // CD2 0x8284EC80 / 0x8284ED60. The spawn point is read through the vector's iterator: the iterator's inlined
+    // pointer is a variable the register allocator colours, which gives CD2's registers in the modulo sequence;
+    // operator[] leaves the reloaded data pointer a scratch temporary (r4 where CD2 has r9).
     template <class T>
-    T *cGameModeArena::GetRandSpawnPointInList(const cVec<cGameModeSpawnPoint *> &list)
+    T *cGameModeArena::GetRandSpawnPointInList(const Fun_Runtime::cVector<cGameModeSpawnPoint *> &list)
     {
-        static Fun_Runtime::cRandGen s_RandGen(GetTime_msec());
+        // RuffKing's seed; CD2 expands it to a GetTickCount call (rws/time.h).
+        static Fun_Runtime::cRandGen s_RandGen(RWS::Time::GetTime_msec());
         if (list.size() > 0)
         {
-            cGameModeSpawnPoint *p = list[s_RandGen.Rand(list.size())];
+            cGameModeSpawnPoint *p = *(list.begin() + s_RandGen.Rand(list.size()));
             return static_cast<T *>(p);
         }
         return 0;
     }
 
-    template cNetGamePlayerSpawnPoint *cGameModeArena::GetRandSpawnPointInList<cNetGamePlayerSpawnPoint>(const cVec<cGameModeSpawnPoint *> &);
-    template cNetGamePickupSpawnPoint *cGameModeArena::GetRandSpawnPointInList<cNetGamePickupSpawnPoint>(const cVec<cGameModeSpawnPoint *> &);
+    template cNetGamePlayerSpawnPoint *cGameModeArena::GetRandSpawnPointInList<cNetGamePlayerSpawnPoint>(
+        const Fun_Runtime::cVector<cGameModeSpawnPoint *> &);
+    template cNetGamePickupSpawnPoint *cGameModeArena::GetRandSpawnPointInList<cNetGamePickupSpawnPoint>(
+        const Fun_Runtime::cVector<cGameModeSpawnPoint *> &);
 
     cGameModeArena *cArenaLinker::GetArena(const Fun_Runtime::cString &name)
     {

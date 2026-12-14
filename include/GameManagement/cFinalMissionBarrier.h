@@ -29,7 +29,10 @@ namespace GameManagement
         virtual const char *RetClassName() const;
         // CD2 0x8284F6A0, RuffKing's name; cFinalMission::IsLocalPlayerNearby calls it.
         VFX::cBarrier::SphereTestResult SphereTest(PLAYER::cPlayer const *pPlayer) const;
-        virtual ~cFinalMissionBarrier() { Destroy(); }
+        // Virtual through cArenaBarrier's destructor, not spelled `virtual` here: c2 marks a destructor written virtual
+        // as referenced from outside, which cancels the once-referenced inline bonus that expands it into CD2's
+        // ??_GcFinalMissionBarrier (tools/research/compiler_re/README.md, "The threshold is CD2's own bracket").
+        ~cFinalMissionBarrier() { Destroy(); }
         virtual void Create();
         virtual void Destroy()
         {

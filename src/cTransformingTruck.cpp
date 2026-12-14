@@ -186,10 +186,7 @@ namespace unknown
 
     Vehicle::cVehicle::tRenderableInfo cTransformingTruck::vf492()
     {
-        Vehicle::cVehicle::tRenderableInfo info;
-        info.m_pClump = m_pClump;
-        info.m_nState = 0x28;
-        return info;
+        return Vehicle::cVehicle::tRenderableInfo(m_pClump, 0x28);
     }
 
     void cTransformingTruck::vf340()

@@ -93,8 +93,8 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Equip::cHWGrenadeProjectile>::RegisterMethods()
     {
-        RegisterMethod(&Equip::cHWGrenadeProjectile::IsLive, "IsLive");
-        RegisterMethod(&Equip::cHWGrenadeProjectile::HasExploded, "HasExploded");
+        m_lMethods.push_back(CreateScriptMethod("IsLive", &Equip::cHWGrenadeProjectile::IsLive));
+        m_lMethods.push_back(CreateScriptMethod("HasExploded", &Equip::cHWGrenadeProjectile::HasExploded));
     }
 }
 

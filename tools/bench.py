@@ -119,16 +119,28 @@ def body_text(text, symbol):
     return re.sub(r'\s+', '', body)
 
 
-def prepare(file, entry, brief, model=None):
-    """Create the workspace; returns its path. brief: dict from `cd2 show` (assembly, hints, tier, ...)."""
+def link_or_copy(src, dst):
+    """A hard link of src at dst, or a copy where none can be made (another volume)"""
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+def prepare(file, entry, brief, model=None, linked=False):
+    """Create the workspace; returns its path. brief: dict from `cd2 show` (assembly, hints, tier, ...). linked: the
+    headers and notes are hard links to the repository's, not copies: only for the self-test's scripted agents, which
+    write nothing but the task's source file (an agent that edited a linked header would edit the repository's)."""
     addr = int(entry['address'], 16)
     d = workspace(addr, model)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     os.makedirs(os.path.dirname(result_path(addr, model)), exist_ok=True)
-    shutil.copytree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'), ignore=shutil.ignore_patterns('ref'))
+    put = link_or_copy if linked else shutil.copy2
+    shutil.copytree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'), ignore=shutil.ignore_patterns('ref'),
+                    copy_function=put)
     os.makedirs(os.path.join(d, 'docs'))
-    shutil.copy(os.path.join(ROOT, 'docs', 'matching-notes.md'), os.path.join(d, 'docs'))
+    put(os.path.join(ROOT, 'docs', 'matching-notes.md'), os.path.join(d, 'docs', 'matching-notes.md'))
     text = open(os.path.join(ROOT, file), newline='').read()
     s, e = search.find_body(text, entry['symbol'])
     blank = text[:s] + '\n        // TODO (benchmark): write this function so that it compiles to CD2\'s code\n    ' + text[e:]

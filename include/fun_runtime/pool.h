@@ -10,11 +10,27 @@
 
 namespace Fun_Runtime
 {
+    class cPoolParentBase;
+
     // Pool with a ring buffer of free slots (vptr, capacity, used, get index, put index, avail array, objects, owner).
     template <class T>
     class cPoolBase
     {
     public:
+        // RuffKing's constructor (capacity, available array, objects).
+        cPoolBase(unsigned int nCapacity, void **pAvailable, unsigned char *pObjects)
+        {
+            // The counters before the capacity: CD2's GUID map constructor (0x82886290) keeps the dead copies of
+            // zero and reloads the capacity that only this order of assignments leaves (an initializer list runs in
+            // declaration order, the capacity first), and stores the counters in this order.
+            m_nUsedCount = 0;
+            m_nGetI = 0;
+            m_nPutI = 0;
+            m_nCapacity = nCapacity;
+            m_pAvailable = pAvailable;
+            m_pObjects = pObjects;
+            m_pOwner = 0;
+        }
         virtual ~cPoolBase();
         __forceinline T *GetOne()
         {
@@ -39,6 +55,8 @@ namespace Fun_Runtime
             }
             return result;
         }
+        // RuffKing's name: the list the pool reports to (fun_runtime/qlist.h).
+        void SetOwner(cPoolParentBase *pOwner) { m_pOwner = pOwner; }
         void ReturnOne(T *p)
         {
             m_pAvailable[m_nPutI] = p;
@@ -54,22 +72,15 @@ namespace Fun_Runtime
         unsigned int m_nPutI;
         void **m_pAvailable;
         unsigned char *m_pObjects;
-        void *m_pOwner;
+        cPoolParentBase *m_pOwner;
     };
 
     template <class T, unsigned int N>
     class cPool : public cPoolBase<T>
     {
     public:
-        cPool()
+        cPool() : cPoolBase<T>(N, m_dAvailable, m_dObjects)
         {
-            m_nCapacity = N;
-            m_pAvailable = m_dAvailable;
-            m_nUsedCount = 0;
-            m_pObjects = m_dObjects;
-            m_nGetI = 0;
-            m_nPutI = 0;
-            m_pOwner = 0;
             for (unsigned int i = 0; i < N; ++i)
                 m_dAvailable[i] = m_dObjects + i * sizeof(T);
         }

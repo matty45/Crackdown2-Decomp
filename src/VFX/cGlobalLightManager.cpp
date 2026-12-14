@@ -61,7 +61,9 @@ namespace VFX
             cGlobalLightManager::ms_pSingleton->RemoveOccludedLight(this);
     }
 
-    // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state.
+    // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state. Both cases reach the light
+    // data through the vector's iterator: its inlined pointer is a variable the register allocator colours, which
+    // gives CD2's registers; operator[] leaves the scaled index a scratch temporary (r4 where CD2 has r10).
     void cGlobalLight::SetMode(unsigned char nMode)
     {
         switch (nMode)
@@ -69,7 +71,7 @@ namespace VFX
         case 1:
             m_nFlags |= eLP_On;
             {
-                const cLightData *pData = cGlobalLightManager::m_vLightData[m_nType];
+                const cLightData *pData = *(cGlobalLightManager::m_vLightData.begin() + m_nType);
                 if (pData->m_bPulse)
                     m_fPulseScale = (float)cGlobalLightManager::ms_RandGen.Rand() * 0.000030518509f;
                 if (!m_pAfterLightBase)
@@ -79,7 +81,7 @@ namespace VFX
         case 0:
             m_nFlags &= ~eLP_On;
             cGlobalLightManager::ms_pSingleton->TermAfterLight(
-                &m_pAfterLightBase, cGlobalLightManager::m_vLightData[m_nType]);
+                &m_pAfterLightBase, *(cGlobalLightManager::m_vLightData.begin() + m_nType));
             break;
         }
     }

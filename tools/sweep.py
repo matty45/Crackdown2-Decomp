@@ -15,11 +15,12 @@ always run first. Replacements must match exactly once, otherwise the variant is
 Typical use: find which source shape gives an instruction CD2 has, e.g. the operand order of a commutative op,
 an extract instead of a mask, or where a value is recomputed. Examples are in tools/research/compiler_re/sweeps/.
 """
-import os, runpy, shutil, subprocess, sys
+import os, runpy, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coff
-from verify_src import pe_reader, FLAGS, XDK, BIN, ROOT, EXPECTED_ENTRY, check_toolchain, work_dir
+import buildcache  # noqa: E402
+from verify_src import game_image, FLAGS, XDK, BIN, ROOT, EXPECTED_ENTRY, check_toolchain, work_dir
 
 
 def main():
@@ -27,7 +28,7 @@ def main():
     if len(sys.argv) < 3:
         print(__doc__)
         sys.exit(2)
-    read, entry = pe_reader(open(sys.argv[1], 'rb').read())
+    read, entry = game_image(sys.argv[1])
     if entry != EXPECTED_ENTRY:
         sys.exit('This executable has entry %08X, not the title-update build (%08X). Use the patched XEX only.' % (entry, EXPECTED_ENTRY))
     spec = runpy.run_path(sys.argv[2])
@@ -70,8 +71,8 @@ def main():
                 print('%-*s  spec error: only the source and files under include/ can be varied' % (width, name))
                 break
         obj = os.path.join(d, 'v.obj')
-        r = subprocess.run([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.join(d, 'include'),
-                           '/I' + os.path.dirname(srcpath), '/Fo' + obj, cpp], env=env, capture_output=True, text=True)
+        r = buildcache.run_tool([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.join(d, 'include'),
+                                '/I' + os.path.dirname(srcpath), '/Fo' + obj, cpp], env=env)
         if r.returncode:
             lines = [l for l in (r.stdout + r.stderr).splitlines() if 'error' in l]
             print('%-*s  compile error: %s' % (width, name, (lines[0] if lines else '?').strip()[:110]))

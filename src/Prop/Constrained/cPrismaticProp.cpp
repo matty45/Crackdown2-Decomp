@@ -103,15 +103,15 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Prop::cPrismaticProp>::RegisterMethods()
     {
-        RegisterMethod(&Prop::cPrismaticProp::SlideToMax, "SlideToMax");
-        RegisterMethod(&Prop::cPrismaticProp::SlideToMin, "SlideToMin");
-        RegisterMethod(&Prop::cPrismaticProp::SlideFree, "SlideFree");
-        RegisterMethod(&Prop::cPrismaticProp::IsInMinState, "IsInMinState");
-        RegisterMethod(&Prop::cPrismaticProp::IsInMaxState, "IsInMaxState");
-        RegisterMethod(&Prop::cPrismaticProp::IsInSlidingToMinState, "IsInSlidingToMinState");
-        RegisterMethod(&Prop::cPrismaticProp::IsInSlidingToMaxState, "IsInSlidingToMaxState");
-        RegisterMethod(&Prop::cPrismaticProp::IsInSlidingFreeState, "IsInSlidingFreeState");
-        RegisterMethod(&Prop::cPrismaticProp::IsInBrokenOffState, "IsInBrokenOffState");
+        m_lMethods.push_back(CreateScriptMethod("SlideToMax", &Prop::cPrismaticProp::SlideToMax));
+        m_lMethods.push_back(CreateScriptMethod("SlideToMin", &Prop::cPrismaticProp::SlideToMin));
+        m_lMethods.push_back(CreateScriptMethod("SlideFree", &Prop::cPrismaticProp::SlideFree));
+        m_lMethods.push_back(CreateScriptMethod("IsInMinState", &Prop::cPrismaticProp::IsInMinState));
+        m_lMethods.push_back(CreateScriptMethod("IsInMaxState", &Prop::cPrismaticProp::IsInMaxState));
+        m_lMethods.push_back(CreateScriptMethod("IsInSlidingToMinState", &Prop::cPrismaticProp::IsInSlidingToMinState));
+        m_lMethods.push_back(CreateScriptMethod("IsInSlidingToMaxState", &Prop::cPrismaticProp::IsInSlidingToMaxState));
+        m_lMethods.push_back(CreateScriptMethod("IsInSlidingFreeState", &Prop::cPrismaticProp::IsInSlidingFreeState));
+        m_lMethods.push_back(CreateScriptMethod("IsInBrokenOffState", &Prop::cPrismaticProp::IsInBrokenOffState));
     }
 }
 

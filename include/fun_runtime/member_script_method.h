@@ -20,8 +20,10 @@ namespace Fun_Runtime
             CD2_OFFSET(cMemberScriptMethod, m_pMethod, 8))
     };
 
+    // Inline: in every CD2 RegisterMethods a factory instance used once is expanded and one used more than once is called
+    // (the LTCG once-referenced bonus), so the registrars call it once per method (cScriptTypeRegistration.h).
     template <class C, class R>
-    cScriptMethod *CreateScriptMethod(const char *name, R (C::*method)())
+    inline cScriptMethod *CreateScriptMethod(const char *name, R (C::*method)())
     {
         return new cMemberScriptMethod<C, R>(name, method);
     }

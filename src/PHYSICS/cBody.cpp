@@ -172,8 +172,8 @@ namespace PHYSICS
 
     bool cBody::IsUpsideDown()
     {
-        Fun_Runtime::OldVec3 up = RetTransform().GetUp();
-        if (up.y < 0.5f)
+        Fun_Runtime::Vec4 up = RetTransform().GetUp();
+        if (up.Y() < 0.5f)
             return true;
         return false;
     }

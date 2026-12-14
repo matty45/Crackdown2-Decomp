@@ -13,7 +13,7 @@ symbol-less. Nothing from the binary is stored here except option and source-fil
   - `-nodatasort`, `-schdat#`, `-stkfill#`, `-db#`;
   - PGO switches `-Pogo*`, `-pgo#`, `-pgu#`.
 
-  `cl` forwards back-end options as `/d2<option>`. Their effects are not yet reverse-engineered.
+  `cl` forwards back-end options as `/d2<option>`. The Xbox switches are taken apart in "Xbox 360 code-generation switches" below.
 - **Back-end source files** (`c2_source_files.txt`, from assertion paths) map the phases:
 
   | File | Phase |
@@ -25,7 +25,7 @@ symbol-less. Nothing from the binary is stored here except option and source-fil
   | `p2\inline.c`, `p2\pogoinline.c` | inlining, PGO inlining |
   | `p2\list.c` | listings |
   | `p2\ltcg.c` | LTCG |
-- The inliner prints diagnostics such as "won't be inlined (too big)" and "InlBadCandidate said not to inline %s into %s". The option that enables them is not yet found.
+- The inliner prints diagnostics such as "won't be inlined (too big)" and "InlBadCandidate said not to inline %s into %s". They go to c2's diagnostic FILE*, which `-Fg<file>` names and a PGO mode opens (see "Compiler diagnostics" below).
 
 ## No PGO (`pgo_scan.py`)
 Profile-guided optimization splits cold code out of functions, which leaves cross-function jumps and branch-only fragments. CD2 has none:
@@ -89,7 +89,13 @@ an inline decision:
   - an effective 80 (the bracket CD2's size should give) loses 74 more.
 
   136 is the smallest bracket's value. Why CD2's link sat in that bracket is open: packing the objects into
-  libraries does not split the size.
+  libraries does not split the size. Lab 2026-12-10 (scratch probe, not kept): a `/GL` link with an exported
+  `Root`+`Used` reports size 0x2E at sub_10B53857, and adding a 100-instruction `HugeUnused` to the same object
+  leaves it 0x2E; referencing the same function from an exported function pointer raises the size to 0x131, and
+  exporting the function gives 0x131 too. The size follows the 0x20-reachable set through calls, data references
+  and roots, and ignores unreferenced definitions. The model's phantom references are exactly such data/root
+  references, so they inflate the sum to 556,430; CD2's 136 needs only its real reachable set, and computing the
+  size before adding the phantoms is the test that should reproduce 136 without the +40 adjustment.
 - **Both models now pass the threshold that gives 136** (`inline_option`): link option `/d2:-inlT<136 − the bracket's
   adjustment>`, a model parameter only. Only one `/d2` is accepted per link. `inlfcsw` had no effect.
 - **The tenth was a header, not the model.** `cTruck::RemoveWedge` called `hkReferencedObject`'s inline
@@ -278,13 +284,13 @@ only the set `sub_10B21E77` kept, i.e. functions reachable from an external root
 walks the IL call graph); dead functions do not count. So it is the **/OPT:REF-retained reachable set**, not the
 whole program. [C; the probe below confirms the size and the bracket]
 The traced probe link passes size 0x8D = 141 to `sub_10B53857`, which adds +32 to inlT (104 -> **136**). So CD2's
-effective 136 is exactly the +32 bracket: the size c2 saw in CD2's own link was <= 50,000. **That is now certain; the
-*why* is still open.** Our whole-program model measures 556,430 (bracket -8 -> 96) in one c2 invocation, so the
-remaining candidates are [I]: (a) the game's link invoked c2 once per /GL module, so each invocation's reachable size
-was small; (b) CD2's retained/rooted set was much smaller than the model's; or (c) the build passed an explicit
-`-inlT`. The probe confirms the rule and the bracket, not which of these held. Pin 136 in the model: it is the
+effective 136 is exactly the +32 bracket: the size c2 saw in CD2's own link was <= 50,000. **That is certain.**
+Candidate (a), one c2 invocation per /GL module, is now ruled out (one handler driver runs at `IMAGE::BuildImage`,
+see "Linker"); the 2026-12-10 size lab earlier in this section shows unreferenced definitions do not count while
+data/root references do, so (b) is the explanation: the model's phantom references inflate its reachable size.
+Candidate (c) is possible but unnecessary to explain 136. Pin 136 in the model: it is the
 code-faithful value for a <=50k reachable size; 120..136 are all zero-flip, 136 is the one that loses RemoveTimeOfDayEvent.
-**Mechanism search (2026-12-08).** link.exe's strings mention `/LTCG`, `ltcgasmlist`, `IL Library`, `BuildLibrary.Emit*`, `Pass 1/2`, `OptRef`, and it loads `c2.dll` dynamically (c2 exports `_InvokeCompilerPass@12`/`W@16`); there is **no** partition/chunk/thread/parallel string. The model's link through the same link.exe put the whole program in one c2 invocation (the 556,430 size is summed over `i_0`), so this link call does not itself split. A per-object/per-IL-library split (the intervals above) would have to come from link.exe passing each IL module separately, which the strings do not show; the earlier 'libraries do not split the size' result stands for the tested packing. The per-file thresholds therefore explain the intervals but the mechanism is unproven [I]; the next test is a deliberately per-object link (one /GL object per c2 call) and reading the `_InvokeCompilerPass` callback list. [C code; **C** probe;
+**Mechanism search (2026-12-08).** link.exe's strings mention `/LTCG`, `ltcgasmlist`, `IL Library`, `BuildLibrary.Emit*`, `Pass 1/2`, `OptRef`, and it loads `c2.dll` dynamically (c2 exports `DllGetObjHandler` and `_InvokeCompilerPass@12`/`W@16`; link uses `DllGetObjHandler` and its object interface, see "Linker"); there is **no** partition/chunk/thread/parallel string. The model's link through the same link.exe put the whole program in one c2 invocation (the 556,430 size is summed over `i_0`), so this link call does not itself split. A per-object/per-IL-library split (the intervals above) would have to come from link.exe passing each IL module separately, which the strings do not show; the earlier 'libraries do not split the size' result stands for the tested packing. The per-file thresholds therefore explain the intervals but the mechanism is unproven [I]; the next test is a deliberately per-object link (one /GL object per c2 call) and reading the object handler's per-module call (sub_10BE4A29) log. New (2026-12-10): per-module handler calls only register modules; the c2 driver runs once at `IMAGE::BuildImage` (sub_45D930 -> sub_10BE781C -> sub_10B6A627 -> sub_10B7624D), so a per-object/per-library threshold split is ruled out at the linker level. [C code; **C** probe;
 I which candidate]
 
 ### Trace confirmation (2026-12-08)
@@ -592,6 +598,8 @@ game by `facts record` and stored in `config/target_facts.json` (`reference_plan
 NOREF tool over all 14,873 matched functions: per-file 0 lost, whole-program 0 flips, `RemoveTimeOfDayEvent` exact in
 both, all self-tests pass (the per-file harness `opt_ref/vl_ref_pf.py` had measured the same). The `opt_ref/` scripts
 patch the pre-integration tool (commit f9af553) by source replacement and do not apply to the current one. [C]
+**Superseded 2026-12-11:** the models now use effective 80, CD2's own bracket, checked on every link by a probe;
+120..136 were needed only by model errors and a header (see "The threshold is CD2's own bracket").
 
 ## Registered constants are internal const globals laid out by c2 (2026-12-06)
 Lab links (`/GL` objects, env-style object linked last so that it is compiled first), then CD2's code:
@@ -693,8 +701,341 @@ Compiles named variants (text replacements in the source and headers) and report
 - **`GetRandSpawnPointInList`:** an unsigned pointer-difference `size()` called twice gives 87%; register numbering is open.
 - **The arena's `HandleAttributes` slot sharing:** none of 6 variants helped (`sweeps/arena_handleattributes.py`).
 
+## Compiler diagnostics: `-Fg` and the PGO gate (2026-12-09)
+Every `INF:`/`INL:`/`OPT:`/`ERR:` dump in c2 (for example "INF:\t%s won't be inlined (too big)\n" at 0x10B10CB8,
+"INL:\tInlining %s (%d instrs) into " at 0x10B02578, "OPT:\tOptimized switch on line %u\n" in sub_10BADCCC) is
+printed by sub_10B94A34 -> sub_10B93332, which writes to the FILE* `dword_10C67000`. The first argument of
+sub_10B94A34 (127/134) is ignored in this build, so no category filters the dumps. Findings, read in IDA and
+confirmed by lab links:
+- **`-Fg<file>` is the sink's file name.** Table entry at 0x10C3EED0 (`-Fg#` -> `ErrorMessage`), parsed by
+  sub_10B7BA21; sub_10B9320F opens it with `wfopen_s(&dword_10C67000, ErrorMessage, "a")`
+  (0x10B93232..0x10B93247). Alone it writes nothing: the open sits in the PGO setup, and the LTCG driver
+  (0x10B762F2..0x10B76316) reaches it only when `n2_7 != 0` or `dword_10C67004 != 0`.
+- **A PGO mode is the gate.** `-pi<name>` (and `-pgi<name>`; `-pi#`/`-pgi#` -> dword_10C3EAA4, sub_10B7BA21)
+  sets n2_7 = 1; `-po#`/`-pgo#` (dword_10C3EAA0) set 2 and `-pgu#` (dword_10C3EA98) sets 2 with
+  dword_10C26DA8 = 1. The sink then opens and the log receives per-function "Compiling: F (name)" headers and the
+  inline decisions (`-pi1` ran sub_10B59DE1's n2_8 == 1 path). `-pv#` sets dword_10C67004 = 1 and *suppresses* the
+  `-Fg` open (0x10B93221), so do not combine it.
+- **Recipe** (scratch probe; compile the source with `/GL` first): `link /DLL /NOENTRY /LTCG /OPT:REF
+  /NODEFAULTLIB /FORCE:UNRESOLVED "/d2:-pi1 -Fg<absolute log>" t.obj`. One `/d2` string carries both options (a
+  second `/d2` is not accepted). `-pi1` need not name a real PGO database: the link then reports the generated
+  `__PogoProbeVector*` symbols, which `/FORCE` ignores, and still logs. Use an absolute path under `build/` for the
+  argument: the mode writes a PGO database with that name (our relative `-pi1`/`-po1` runs left files `0` and `1` in
+  the repository root). A probe with a 73-instruction `Big` and two calls to an inline `Small` logged `INL: Inlining
+  Small (2 instrs) into Caller (linear flow)` and did not inline `Big`.
+- **Do not use this mode for matches.** n2_7 != 0 also selects sub_10B59DE1/sub_10B98768 and emits PGO probes, so
+  the code is not CD2's.
+- **`-db#` and `-schdat#` are not diagnostic switches.** `-db#` is a string option (`-db#` -> unk_10C26C70) and
+  `-schdat#` a number (`-schdat#` -> unk_10C26AF4). Both slots are written only by the option table initializer
+  (sub_10C208AA) and have no direct reader in this image; their meaning is still open. c2scope's
+  `docs/c2/il_pipeline.md` section 7.2 lists the same table independently (`-Fg#` as "PGO log", `-schdat#` with no direct
+  reader), and its option parser at sub_10C17117/sub_10C16F46 confirms the kinds: +9 = 0x22 string, 0x24 decimal,
+  0x26 list, 0x27 once-only string, 0x23 letter-set.
+- **The non-PGO LTCG inline test has no logging switch here.** sub_10B58209 (Branch A/B) only returns a verdict;
+  the `INL:` lines above come from the PGO inliner path, so a CD2-style `/LTCG` link without a PGO mode cannot be
+  made to narrate its decisions with a stock option.
+
+## Xbox 360 code-generation switches (2026-12-09)
+The table's 360 switches are plain flags (unset reads 0, the option sets 1). Read in c2.dll and confirmed by
+`/FAcs` lab listings, `cl` invoked as `/d2QXnopreinc` (cl prepends the `-` c2 sees):
+- **`-QXnopreinc`** (dword_10C26CA4) removes the update / pre-increment addressing modes. `void f1(u64 *p) { for
+  (int i = 0; i < 16; i++) p[i] = 0; }` compiles by default to `li r10,16; addi r11,r3,-8; mtctr r10;
+  stdu r9,8(r11); bdnz`; with `/d2QXnopreinc` the loop body becomes `addi r11,r11,8; std r9,0(r11)` instead. The
+  readers are sub_10C0E060 (0x10C0E1FC, 0x10C0E210, 0x10C0E230, the address-mode folder) and sub_10B7B9F4 (its
+  per-block driver). CD2 contains the `stdu` form (the zero loop below), so it was built without this flag.
+- **`-QXnobdnz`** (dword_10C26CA0) gates a counted-loop rewrite, not the ordinary `bdnz` lowering. sub_10C07415
+  calls sub_10C073F0 -> sub_10C06A19 only when `dword_10C262D8 != 0` and dword_10C26CA0 == 0. sub_10C06A19 matches
+  a compare-with-1 `OPCMP` (0x2D4), an `OPSUB` (0x2C6) and their block pattern and rewrites it to a CTR loop; its
+  guard sub_10C05054 returns 1 when dword_10C26CA0 is set, `n2_8 == 1`, or `(*(DWORD *)(::j + 3284) & 5) != 0`.
+  A plain `/Ox` listing of the f1 loop is byte-identical with and without `/d2QXnobdnz`, so either this pass did not
+  run (it needs dword_10C262D8 != 0) or it did not match; either way the flag does not affect ordinary `bdnz`
+  lowering. CD2's `li N; addi base,-8; mtctr; stdu; bdnz` zero loop is the ordinary lowering of the explicit loop
+  above (`f1`), not this rewrite.
+- `-QXnonov08` is already covered (it disables the LTCG float pool, "The LTCG verifier"). The remaining flags' reader
+  sites are mapped but their effects are open: -QXSTALLS dword_10C26950 (sub_10B69413 entry), -QVMX128
+  dword_10C26940 (97 sites), -QVMXReserve dword_10C26944, -QGPRReserve dword_10C26948, -QDD2 dword_10C26C9C, and
+  -QXnoloopreduction dword_10C26CAC (its only reader is an opcode-property query in sub_10B36FBE case 0xB, whose
+  default assertion names `fpmodel.c`, so the name does not describe a loop pass here).
+
+## Front end: c1.dll and c1xx.dll (2026-12-09)
+The front ends are the `fe\p1\*` sources: `c1.dll` (C, image base 0x10A00000) and `c1xx.dll` (C++, 0x10500000),
+both PE timestamp 48F0660A and built by the same 15.00.8153 toolset. They share the `fe\p1\c\*` modules; c1xx adds
+`fe\p1\cxx\*` and the C++ semantic modules. Both export the three entry points cl uses: `_InvokeCompilerPassW@16`,
+`_AbortCompilerPass@4`, `_CloseTypeServerPDB@0` (c1xx RVA C6299/C4346/C40DF, c1 2A802/28AD3/288A4). c1xx.pdb is
+GUID+age A2A264E7C92E468C8BCDFBA052DA9D3814, c1.pdb 1DC41234AD3E4DE897725E447CFD5794F (neither on the Microsoft
+symbol server); the files match `config/toolchain.txt` (c1xx 02151BDC..., c1 CE5D4119...).
+- **Driver chain (c1xx), read in IDA.** `_InvokeCompilerPassW@16` 0x105C6299 -> sub_105C44F9 (process init; runs
+  the initialiser table 0x1053A9C8..0x1053AD24) and sub_105C4734 (wide argv -> UTF-8) -> sub_105C6225 ->
+  sub_105C61CE -> sub_105C0D33 (options: `@response` files, MSC_CMD_FLAGS, option loop sub_105C09A3, output and
+  PDB names) -> sub_105C6145 -> sub_105C5A98 (main front-end workflow; its assertion names
+  `fe\p1\c\main.c:3123`). The phase objects are created by sub_105C659E/sub_105C6A5E and called through the vtables
+  at dword_1067BA6C, dword_1068A418 and dword_1068A41C; mapping their classes is the next step.
+- **C front end (c1).** Same architecture with its own addresses: `_InvokeCompilerPassW@16` 0x10A2A802 ->
+  sub_10A2A737 -> sub_10A26D4E (options, identical shape to c1xx sub_105C0D33) and sub_10A2A062 (main workflow,
+  `fe\p1\c\main.c:3123`). sub_10A29997 uses sub_10A5A27D(off_10A6D9F8, name, "w+bT") across the same boundary:
+  `sy`, `gl`, `in` (and `db` when byte_10A6CFBC), while sub_10A4359E opens `ex` and sub_10A42669 rewrites it. The
+  main toil.c routine is sub_10A4BCAE (4,687 bytes, vs c1xx sub_106030A3's 7,284); the vtable-only 4,592-byte
+  routine sub_10A659F1 (strings: the operator set and "inline trap definition") is the likely parser/expression
+  handler, but it is referenced only from a vtable at 0x10A1307C, so its caller/wrapper is still to map.
+- **IL streams and the per-source routine.** sub_105C5349 creates `sy`, `gl` and `in` (and `db` only when
+  byte_1067AA64 is set) through `sub_1063CA53(off_1067B4C8, name, "w+bT")`; sub_105F02D7 opens the fourth, `ex`,
+  the same way and sub_105EF3F3 renames/rewrites it after the pass. That is exactly c2's reader-side four streams
+  gl/sy/ex/in (c2scope `il.md` section 2.1). The per-source routine is sub_10570742, which allocates a 53,272-byte
+  object and calls sub_10568DD6 (27,698 bytes, its assertion names `fe\p1\cxx\grammar.y`), the C++ parse/semantic
+  driver; sub_1054D600 builds the listing/output writers and flushes them.
+- **Module map from assertion paths.** c1xx has 40 paths, c1 18. `p0scan/p0prepro/p0macros/p0pragma/p0io` =
+  preprocessing; `grammar.y/yyaction/walk/trees` = parse and declaration tree; `symtable/template/types/attr/
+  objmodel/esu` = symbols, templates and semantics; `toil.c` (both), `cxx\dymto.c` and `cxx\biops.c` = the IL side
+  (what it emits is catalogued construct-by-construct in c2scope's `docs/c2/frontend_il.md`); `pch.c`, `error.c`,
+  `utf8.c` are support. The assertion strings anchor the IL routines: the large toil.c routine sub_106030A3
+  (0x106030A3) and the opcode dispatch sub_10604DF3 (toil.c:8639); cxx\dymto.c in sub_10574718, sub_105752C0,
+  sub_10576B4E and sub_1057AF35; cxx\biops.c in sub_1061B296; p0io.c's per-source-file record create/close in
+  sub_105DA5CB/sub_105DA9C6. No phase function has been named or ordered yet, and the front end's IL writer/stream
+  layout (c2scope's `il.md` section 5.3 is the reader side) is open.
+
+## Driver: cl.exe (2026-12-09)
+cl.exe is the dispatcher, not a compiler pass: image base 0x400000, PE timestamp 48F0660F, PDB cl.pdb GUID+age
+B3944F40217F40FA8E7499B40E00FE065; the file matches `config/toolchain.txt` (0E173EC6...).
+- **One invoker for every phase.** dos.c's sub_4116E2 (assertions under `vctools\compiler\cl\dos.c`) wraps all
+  launches. If the target descriptor's byte +12 has 4, it does `LoadLibraryW(lpLibFileName)`, resolves
+  `_InvokeCompilerPassW@16` and `_AbortCompilerPass@4`, and calls `(argc, argv, flag, &hModule)`; otherwise it runs
+  the file with `wspawnvp`. The pass entry stores `flag` in a byte (c1xx byte_1067E808, c1 byte_10A6F620).
+- **Launch sites.** compile.c's sub_40FC1A builds the front/back-end argv from the option list and calls sub_4116E2
+  with phase id 0 or 2; sub_40FA33 builds `<compiler> /link @<response> lk` and calls it with phase id 1.
+- **Phase table.** The 32-byte entries at 0x4170E0 are {name, env, phase switch (two wchars), flags, zeros}.
+  `_wmain` fills name/switch pairs: c1/`-1`, c1xx/`-P`, c1ast/`-A`, c1xxast/`-T`, (empty)/`-5`, analyze/`-Z`,
+  c2/`-2`, link.exe/`/C`, and the env-less c1xx/c1 with `-U` (env is MSC_CMD_FLAGS where set). sub_40E2D4 and sub_410084 walk a
+  phase list, bind `a1[2]` to an entry and run it when the entry's +0xC bit 0 is set. `_wmain` rewrites the name
+  fields to c1hv/c1xxhv/c2hv when dword_4184FC (initial value -1) is set; those are phase names, not files (the XDK
+  has no c1hv.dll/c2hv.dll). What each switch and the env-less `-U` pair mean, and how compile.c picks the actual
+  `lpLibFileName` the invoker loads, is open.
+- **Source type and phase pipeline.** `_wmain` reads a one-letter type spec (`dword_417C18`): `C` selects row 0,
+  `P` row 1, `O` row 4, empty row 10, and any other letter errors 0x1F69 (the `/TC`/`/TP` C-vs-C++ choice). The
+  12-byte rows of off_407C40 are {phase-id list, name, flag}: row 0 is [1,3,6,5,7] (c1, c1ast, analyze, the empty
+  entry, c2, then the 11 terminator), row 1 is [2,4,6,5,7] (c1xx, c1xxast, analyze, the empty entry, c2), and rows
+  4..8 are [8] (link.exe). The row names are job labels ("cpp","cxx","cc","obj","lib","def","res","exp",
+  "netmodule"), not the source language.
+
+## Linker: link.exe and the c2 object handler (2026-12-10)
+link.exe (9.00.8153; image base 0x400000, PE timestamp 48F06610, PDB link.pdb GUID+age
+9C5C8930B765416281F6F56DC75D34E18; SHA-1 9F5276F6..., `config/toolchain.txt`) does not call
+`_InvokeCompilerPass@12`. sub_45BE8A builds the c2 path beside link.exe ("c2" + ".dll", fallback `L"c2.dll"`);
+sub_45C935 LoadLibraryExWs it, resolves **DllGetObjHandler**, and asks it for one interface by class id.
+- The class id link passes (`5ecff681-f6fb-9d4e-a758-93ed52707649`, assembled from dword_40FB30) is entry 2 of
+  c2's id list (byte_10B13440, offsets dword_10B13464), which maps it to object offset 0x14 = interface
+  **off_10B13584**. DllGetObjHandler's object is 0x20 bytes and embeds four interfaces at +0x10/+0x14/+0x18/+0x1C
+  (sub_10BE74BC).
+- Calls on that interface: +8 release (sub_10BE780D); +12 sub_10BE781C; +16 sub_10BE795F; +20 sub_10BE4A29.
+  sub_10BE781C and sub_10BE795F are the option channel: they set the parser globals dword_10C3E1FC (count) and
+  dword_10C3E1F8 (string-pointer array) and call **sub_10B7BA21**, the same option parser cl's path uses.
+  sub_10BE781C is fed the two wide strings `-GA`/`-GD` by link's sub_45D930 (c2's `-G#` letter-set stores them in
+  dword_10C26AC4/dword_10C26AC8, which have no readers in this image); sub_10BE795F is fed link's accumulated
+  option list from sub_45C656 (which adds `-optref`, `-msilDebug`, `-pgi`/`-pgo`/`-pgu<path>`, `-pchmap:<file>`) and
+  copies the strings into dword_10C34AC8. sub_10BE4A29 is the per-module entry; it calls sub_10B6B73E, which
+  creates the module object (sub_10B805B9), stores the size at +704/+708, opens the module file, marks +3272 bit 2,
+  calls sub_10BDD95E(size), and when n2_7 == 2 calls sub_10B93263 (the PGO sink setup); it does **not** generate
+  code. These calls therefore register each /GL module; code generation is the later driver, consistent with the
+  trace's single program-size/driver entry. sub_10BE4A29 re-applies the copied option list when dword_10C34AEC is
+  set.
+- **One compile per link.** sub_45D930 is called from `IMAGE::BuildImage` (sub_451A06) at final image build, after
+  all inputs are loaded. Its handler slot +12 call (sub_10BE781C) reads the module list from a4's vtable+12
+  (byte size >> 3 records), feeds each record through sub_10B6A627 (sub_10B6A5E3 per module) and then runs
+  sub_10B763B7 -> sub_10B7624D, the c2 driver, once. So per-module handler calls only register modules; there is
+  one c2 compile per link, and a per-object/per-IL-library threshold split is ruled out at the linker level.
+- **The threshold is fixed before the first function.** In sub_10B7624D the order is: prepare modules; sub_10B22030
+  (root spread: sub_10B219C6 sets bit 0x20 across the call graph); sub_10B2E053; sub_10B6A525 (sums +80 over
+  bit-0x20 functions); sub_10B56281 (adjusts inlT); then the i_0 loop compiles each 0x20 && !0x2 function via
+  dop2_Driver. So the threshold is global and cannot vary per file. Which functions carry 0x20 at that moment (the
+  root set) decides 136 vs the model's 96; the model's synthetic roots inflate the sum to 556,430.
+- **LTCG object streams.** sub_10B6B20E (ltcg.c:949) dispatches the `.cil$<letter>` sections: `.cil$d` stores at
+  module+604, `.cil$e` at +616, `.cil$i` at +628, `.cil$m` at +652, `.cil$p` at +664 (plus +3272 bit 0x40), and other
+  letters (the `sy`/`gl` pair) at +592 with dword_10C3E1E8. `.cil$f` is the option/function header: a count
+  (sub_10C17559) followed by NUL-terminated UTF-8 option strings; sub_10C175A2 reads one (ioin.c:268, UTF-8 to
+  wide), sub_10C17CCF duplicates it, and sub_10B7BA21 parses the array into the global bitfields. sub_10B806A2 then
+  copies dword_10C38DE0/DDC/... into the module at +3280/+3284/+3276 and +3228..+3240, and sub_10B6A504 finalizes;
+  the +3280 bits the passes test (e.g. the stack pass's 0x20000) therefore come from this header. `.drectve` is
+  ignored here. This is the reader side of the front end's `sy`/`gl`/`in`/`ex` (and `db`) streams mapped above;
+  c2scope's `il_pipeline.md` section 2.1 maps the same letters (gl/.cil$g, sy/.cil$s, ex/.cil$e, in/.cil$i).
+- **Module option bitfield.** sub_10B7BA21 packs the parsed options into dword_10C38DE0 (module +3280) and
+  dword_10C38DE4 (+3284). Verified bits: DE0 11=-Wall, 13=-Zi, 14=-Z7, 15=-EHs/-GX, 16=-GS, 17=-Zl,
+  23=-cbstring, 24=!-Zvc6, 26=-NoLUR, 30=-Qimprecise_fwaits, 31=-Qfast_transcendental; DE4 0=-cap, 1=-callcap,
+  2=-fastcap, 3=-memoryBarriers. Defaults in sub_10B7BA21's init: DE0 8..10 = 1, 14 = 1, 17 = 1, 27 = 1; the
+  other listed bits are 0. Bit 5, bit 12, the 8..10 field and bit 27 still lack option names (they are written
+  through registers).
+- **ICF.** When `[options+0x162]` is set (the "icf" switch; "noicf" clears it), `IMAGE::BuildImage`
+  prints "OptIcf" and calls sub_44251D. That loops dword_47F174 times (the `-OPT:ICF=n` iteration count), qsorts each
+  COMDAT group (sub_441743) and folds the groups via sub_44246F. The fold/report pass sub_4421AF compares candidates
+  by sub_41A017 (the section key), the size (section+8 minus +32) and the checksum sub_423920, zeroes the duplicate's
+  pointer and accumulates savings. The name from sub_4416D5 is only for the verbose message, so content-identical
+  COMDATs fold regardless of symbol name -- the rule `config/symbol_aliases.txt` encodes.
+- Consequence for the LTCG model: link passes its compiler options to c2 as a counted array of wide strings through
+  this interface and c2 parses them with sub_10B7BA21; there is no separate c2 command line. That is the channel by
+  which link's `/d2:-inlT...` reaches c2, and why one `/d2` per link is enough.
+
+## Stack slots on Xenon (c2 15.00.8153) (2026-12-10)
+The slot pass is anchored by the only `stack.c` assertion (sub_10BC6335, stack.c:1389). Chain: sub_10BC6726 ->
+sub_10BC662C (the colouring pass) -> sub_10BC6335 (build elements and assign offsets), with sub_10BC57B8 for reuse
+and sub_10BC5F65/sub_10BC59C0 for the sort.
+- **Outer pass and live ranges.** sub_10BC6726 resets the frame globals and picks a path: dword_10C26A80 ->
+  sub_10BC6613, else the per-function flag dword_10C262D8 -> sub_10BC662C (plus sub_10BD6A4D when this+37 has
+  0x400000), else sub_10BC5FF1; a this+37 bit 0x100000 adds sub_10BD6A19. Before the color pass, sub_10BC5E3F
+  seeds the symbol list and marks frame-eligible nodes (kinds 3/4/5), sub_10BC4E7A/sub_10BC529F propagate the
+  live-range bitsets per block/instruction, and sub_10BC6148 selects the frame symbols from those blocks.
+- **Symbol prep.** sub_10BC4E2A walks the frame symbol list (dword_10C34FA8), stores each symbol in dword_10C34F9C,
+  writes its index at +60, and counts kind-5 parameters into dword_10C34FA0. It also marks some symbols +6 bit 4.
+- **Element record (28 bytes, dword_10C34F94).** +0 is the set of symbol indices (sub_10B2103A adds one,
+  sub_10B21097 tests) and +4 the merged live-range list (sub_10B215CF merges, sub_10B21496 tests for intersection),
+  +8 the largest aligned size, +12 the sum of the symbols' weights (symbol +56),
+  +16 the assigned offset, +20 flags (0), +24 a kind code from sub_10BC5796 (3 for a large scalar with `+58 & 1`,
+  `+82 <= 2`, `+28 > 4`; else 1 or 2 from the type's +32 bit `0x4000000`). Params (kind 5) get elements first;
+  their +16 comes from the symbol/type (+24), non-params get offsets from sub_10C1EBAB (align-up on
+  dword_10C262F8, error 126 on overflow).
+- **Reuse / colouring.** sub_10BC57B8 scans the created elements from the last one down; a new element may share a
+  slot when its size <= 2 * the slot's size and both live-range bitsets are disjoint (sub_10B21097/sub_10B21496),
+  then it unions the bitsets, adds the symbol's weight (+56) to +12, and keeps the larger size in +8. Otherwise
+  sub_10BC6335 appends a new 28-byte element.
+- Probe (2026-12-10, `/FAcs`, volatile arrays used only to keep them in memory): the trace at sub_10BC57B8 shows
+  the 8-byte array processed first (index 0) and the 32-byte array second (index 1) in **both** source orders, so
+  the frame symbols are size-ascending before element creation. The 32-byte element then fails `32 <= 2*8` and is
+  appended, while two 32-byte arrays merge at -32(r1). Same-size ties follow the first reference in the code, not
+  declaration order: with `b` declared before `a` but `a` accessed first, `a` still gets -32; `z`/`a` with `z`
+  accessed first puts `z` at -32. This confirms the ascending order, the 2x guard and the first-appearance tie rule;
+  the live-range set/list check still governs same-size and near-size reuse. The trace also has
+  dword_10C262D8 = 1, dword_10C26A80 = 0 at sub_10BC6726, so the sub_10BC662C color path ran.
+- **Sort.** When the packed size (`v3`) exceeds 128, or with `(j+3280 & 0x20000)` and dword_10C262D0+136 != 0,
+  sub_10BC6335 calls `sub_10BC5F65(param_count, count-1, 1)`, so only the non-param elements (indices
+  dword_10C34FA0 .. dword_10C34F90-1) are sorted. sub_10BC59C0 orders by the +24 kind ascending, then by the
+  density `1000 * +12 / +8` descending; dir=1 selects the kind direction. The `(j+3280 & 0x20000)` half is the
+  `-Zl` bit (dest dword_10C26A34), which defaults to 1; `dword_10C262D0+136` is the current function's call-graph
+  node (SSR+0x88, per c2scope; the probe's dword_10C262D0 is a per-function object distinct from module `j`, and
+  +0x88 = 0), which is 0 for these probe functions in both a plain compile and a `/GL`+`/LTCG` link, so size >128
+  is the effective trigger; a function with an IPA summary node would sort small frames too.
+- This is the PowerPC counterpart of c2scope's slot pass (`slots.md`); the frame is r1-relative and parameters are
+  register-passed, so the x86 "param home" and T>=112 undo rules do not transfer as-is. Still open: what the kind
+  code's 3 means beyond the type test, and how register-only params get (or do not get) a home.
+
+## Xenon prologue and save helpers (2026-12-10)
+c2 chooses between an inline prologue and the `__savegprlr_N` helper by how many callee-saved GPRs the function
+needs (lab `/FAcs`, an external `g()` forcing values live across calls):
+- With a single live callee-saved value (our small probes): `mflr r12; stw r12,-8(r1); std r31,-0x10(r1);
+  stwu r1,-frame(r1)`, and the inline restores return with `blr`.
+- With two or more: `mflr r12; bl __savegprlr_N; stwu r1,-frame(r1)`, and the epilogue is
+  `b __restgprlr_N` (a tail branch, not a call).
+N is the lowest register in the saved range: two live values gave `__savegprlr_29`, three `_28`, four `_27`, and
+eighteen `_14`; the helper saves rN..r31 and LR. This is why moving one live value between r29 and r30 changes the
+helper and shifts the whole prologue (as the matching notes describe). c2's name tables are at
+0x10C31538..0x10C31580 (`__savegprlr_13`..`_31`), 0x10C31588..0x10C315CC (`__savefpr_14`..`_31`) and
+0x10C31798..0x10C317E0 (`__restgprlr_13`..`_31`).
+
+## COFF/object emitter (c2) (2026-12-10)
+c2's `be\p2\coffemit.c` routines write the object incrementally. The anchors:
+- sub_10B23433/sub_10B23456/sub_10B23476 begin, end and checksum the writer (coffemit.c:1767/1788/1806;
+  sub_10B23476 folds bytes through SigForPbCb).
+- sub_10B2319F seeks to a 40-byte section header by index (`Offset + (bigobj ? 56 : 20) + 40*index`).
+- sub_10B250A1 writes a 40-byte section header; sub_10B249E8 builds a COFF symbol record (18-byte symbols with aux);
+  sub_10B23D2E emits the 10-byte bigobj overflow record when a symbol index reaches 0xFFFF.
+- sub_10B238E3/sub_10B24354/sub_10B244E1 append section bytes (memset fill/copy) into 0x28-byte headers and
+  0x1F4-byte (500-byte) symbol chunks; sub_10B236B8/sub_10B23AC4/sub_10B23BAB spill and merge those chunks
+  between the temp stream (dword_10C26250) and the object (dword_10C3CAF0) with fseek/fread/fwrite.
+- This is the writer side of the COFF objects the project checks; the section and symbol/relocation records it emits
+  are the data `tools/relocs.py` and `tools/cvtypes.py` read back.
+
+## Scratch-register picks on Xenon (2026-12-10)
+c2's `be\p2\regasg.c` gives the short-lived temporaries their registers after Color (c2scope's x86 `scratch` pass,
+not ported to PowerPC there). Read in c2.dll, checked against traced IL:
+- **Walk** (`sub_10BBCA4A`, called first by `dop2_CodegenUpdate`): clears the 357-entry register map, builds the
+  conflict sets (`sub_10BBBC9F` at /O2), then walks the tuples: sources (`sub_10BBB615`, a temp's register freed at its
+  last use), then destinations (`sub_10BBC94F`); an unplaced temp is one pick (`sub_10BBC0F4`). At every block tuple
+  the int cursor is **reset** to the order's start (x86 never resets inside a run).
+- **Order** (`dword_10C69C8C`): r11 r10 .. r3, then the callee-saved registers; the scan wraps within r11..r3.
+- **Pick**: the preferred register if free and not conflicting (set only from the copy opcodes 626/123/659/624, at the
+  temp's definition or at a last use copied into a register; the cursor does not move); otherwise, with
+  `dword_10C262EC` (the /Ot flag) set, the first free, non-conflicting register from the cursor, and the cursor moves
+  past it; without it, first fit from r11.
+- **Conflicts**: a temp conflicts with r when r is live at the temp's last use, or a value in r dies while the temp is
+  live (a value defined at the temp's last use does not conflict).
+- A replay of this rule reproduced every pick of `GetRandSpawnPointInList`'s Rand block (10 of 10). It explains
+  several open functions as CD2 having a block edge where ours has none: CD2's loop-bottom `size()` after a call
+  restarts at r11 in 32 of the 46 such loops in the game (ours never; loop spellings, an inline wrapper, cross-module
+  `/Ob2` expansion under LTCG and `/Zi` all keep one block); what makes that edge is open.
+
+## The threshold is CD2's own bracket (2026-12-11)
+Both `/OPT:REF` models now run at an effective threshold of **80**, c2's inlT 104 with the -24 bracket (above 2.5M IL),
+and every link checks that it does (the threshold probe below). The 120..136 they used before came from errors in the
+model, each found by tracing the disputed site in c2.dll:
+- **The bracket table** (`sub_10B53857`, on the /OPT:REF-reachable IL size, applied unconditionally under LTCG by
+  `sub_10B56281` after the `/d2` options are read): <=50k +32, <=100k +24, <=500k +16, <=1.5M -8, <=2.5M -16, else -24
+  (no zero bracket), so the effective values are 136/128/120/96/88/80. [C]
+- **CD2's decisions bound its threshold to 80..86** (values as `sub_10B58209` computes them, traced in the per-file
+  models): CD2 expands `cClass::IsA` into every class's IsA (value 75) and `cCharacterInterface::AddEquipment` into
+  cCharacterEntityIF's (79). It calls out of line the `cStringc` constructor in `cVehicle::CreateDynamicObstacle` (95),
+  `~cPedestrianBase` in `??_GPedestrian` (111), and the inline script-method factory wherever a registrar uses it more
+  than once (the 2026-12-06 lab reproduces that split at 80..86 and expands them from 88). 80 is the only bracket value
+  in that range. The plain-code estimate of CD2's size (about 7.5 MB from 0x821D0000 to Lua's 0x82937FE0, 1.8M IL at
+  0.238 IL per byte) would give 88, but per-file links show c2's count running at 0.29..1.67 IL per byte of plain code,
+  so the estimate cannot decide between the two brackets. [C values; I size]
+- **The model's own bracket was estimated, and wrong for large files.** A model link passes `/d2:-inlT<T - estimated
+  bracket>` and c2 adds the bracket of its own count. Traced on eight per-file links (hook on `sub_10B53857`'s size
+  argument): cCharacterEntityIF 55,321 (estimate 14,737), cPlayer 52,432 (18,800), cVehicle 38,176, cTimeOfDay 25,881,
+  cHingedSpawnDoor 19,761, cHWGrenadeProjectile 17,308, Pedestrian 17,258, cParticleEffectResourceHolder 15,830. The two
+  above 50,000 ran 8 below the threshold they asked for. The per-file sweeps of 2026-12-10 that "lost 14 at 80" had run
+  those files at 72. [C]
+- **The threshold probe** (`probe_source`, `probe_threshold` in `tools/verify_ltcg.py`). env.cpp ends with 48 inline
+  leaf functions, chains of `* 3` and `^ 5` on one loaded int (sizes 20..300 bytes), each called once at its caller's
+  entry; callee and caller are `/INCLUDE` roots, which cancels the once-referenced bonus. A probe call's value is the
+  callee's size less 49 (traced: all 32 calls that reached the threshold compare; the 16 with a value below 65 c2
+  accepts at any threshold), so the calls the image keeps bound the threshold, the one bracket value inside the bound is
+  the one c2 used, and a link whose value is not the one wanted is linked again with `-inlT` corrected by the difference
+  (the bracket is counted before inlining, so `-inlT` does not move it). Validated with the traced c2 on
+  cCharacterEntityIF: the first link reads 80 at `-inlT56`; the relink at `-inlT64` reads 88, and all 135 threshold
+  compares of the traced link used 88. [C]
+- **A by-position pair gave `~cObjectInstigatorEvent` the base destructor's count.** CD2's `??_GcObjectInstigatorEvent`
+  expands the destructor and calls the base destructor 0x823E5890 where our plain `??_G` calls
+  `~cObjectInstigatorEvent`. Both have as many calls, so `plain_pairs` paired them by position and the plan gave the
+  destructor 6 phantom callers (refs 7, value 111). Its real count is 1, and a once-referenced 116-byte callee is
+  accepted early at any threshold (116 / 3 < 65). Rule: by-position pairing skips the callees the plain object defines,
+  inline candidates CD2 may have expanded where the plain build calls them, or the reverse. [C trace]
+- **The keep-alive phantoms gave kept functions references CD2 does not have.** The plan gave every kept manifest
+  function at least one phantom so that `/OPT:REF` keeps it, 395 of them on functions whose CD2 `b`/`bl` count is
+  already the program's. One of them, the cTODNotification set's `_Erase` (called from `~cTimeOfDay` and itself), makes
+  `~cTimeOfDay` differ. Rule: the plan gives the keep-alive phantom only to a function the program's own code never
+  references; a kept function the first link discards gets one and the model is linked again (the per-file model already
+  did both). The whole-program model needs that second link for
+  `~cVectorip<cSafeDeletablePointer<cStaticEnvironment>,21>` (0x828087A0): one `bl` in CD2, one call in the program, 100
+  bytes. The once-referenced bonus expands it (100 / 3 < 65), but CD2 calls it out of line, so CD2's IL referenced it
+  more than its `bl`s show (unmodelled or discarded code). [C A/B]
+- **c2 cancels the bonus for a destructor written `virtual`.** In a pure `/GL` lab, a destructor declared `virtual ~X()`
+  gets node `+0x20` bit 0x2000 (referenced from outside, `sub_10B6A5E3`) and so no once-referenced bonus, even when
+  nothing else references it. A destructor that is virtual only through its base's declaration does not get the bit.
+  `~cFinalMissionBarrier` (value 99, expanded only at T >= 100 without the bonus) is virtual through `cArenaBarrier`'s.
+  Its header no longer repeats the keyword, which changes neither the vtable nor the code (the reference builds' headers
+  come from PDBs, which mark every virtual `virtual`, so they say nothing either way). [C lab]
+- **CD2's sizes, re-read from `.pdata`** (this corrects "Per-site trace" and "Cost cascade" above): `basic_string(const
+  char*)` 0x82456188 is **104** bytes (26 words), the model's cost, not 216; `basic_string::assign` 0x82438A70 is 244.
+  `CreateDynamicObstacle`'s `cStringc` site (value 95) is therefore a threshold question, not a cost gap. [C]
+
+**A/B** over all matched functions:
+- old plan, per-file gate (scratch sweep, nominal thresholds): 88 lost 3 (`??_GcObjectInstigatorEvent`,
+  `??_GcFinalMissionBarrier`, `~cTimeOfDay`), 96 lost 4, 80 lost 14.
+- plan fixes, second link and header at nominal 88 (no probe): both gates 14,880 of 14,880; `??_GPedestrian`,
+  `cSucknBlowGun::OnExitAttackState` and `cVehicle::CreateDynamicObstacle` became exact in both and are matched
+  (14,883).
+- with the probe at 80: both gates 14,883 of 14,883, both self-tests pass.
+- the script-method registrars then call their inline factories once per method (docs/matching-notes.md): the five
+  matched registrars stay exact under LTCG (now `"ltcg": true`; a plain build at c2's default 104 expands every
+  factory), and the two open ones (cHingedSpawnDoor, cGrenade) get CD2's expansion split, differing only in stack slots.
+  verify: both LTCG gates 14,883 of 14,883, and cHingedSpawnDoor's registrar is exact in the whole-program model (24/35
+  per-file).
+- The whole-program self-test now uses `CreateDynamicObstacle`: the model at c2's own threshold (bracket -8, 96) expands
+  the `cStringc` constructor. `??_GcObjectInstigatorEvent`, the old case, is exact at both thresholds now that its
+  destructor has CD2's one reference.
+
 ## Open
-- What enables the inliner and other dumps (the `-db#` / `-schdat#` semantics).
+- What `-db#` and `-schdat#` do (their slots are never read directly; see "Compiler diagnostics").
+- Map the front-end phases behind sub_105C5A98 (the vtables at dword_1067BA6C/dword_1068A418/dword_1068A41C) and
+  the c1xx IL writer/stream layout; c1's differences from c1xx are likewise unmapped (see "Front end").
+- Map cl.exe's phase-switch meanings (`-1`/`-P`/`-A`/`-T`/`-5`/`-Z`/`-2`, `/C`, `-U`) and how compile.c picks the DLL
+  passed as lpLibFileName; the phase table itself is at 0x4170E0 (see "Driver").
 - Operand order of commutative float ops (`CalcRand*`: CD2 `fmuls f7,f8,f11`, ours `f7,f11,f8`; source operand order
   does not change it). The mechanism is known from c2scope (`docs/c2/symkeys.md`, ported to this c2.dll):
   `OptLeftWeightTree` sorts commutative operands by a weight whose low bits hash each operand's symbol key, and keys
@@ -702,7 +1043,10 @@ Compiles named variants (text replacements in the source and headers) and report
   moves it. `uv run tools/symkeys.py --c2 xbox360 sites ...` lists a function's sorts.
 - The counted `stdu` zero loop (cAgencyBuggy's prototype): c2 emits it for a value-initialised aggregate temporary
   and for explicit 64-bit zero loops, never for `memset`/`XMemSet` or member value-initialisation (lab 2026-11-29).
-  The in-place form CD2 has is not reproduced.
+  An explicit `for (int i = 0; i < 16; i++) p[i] = 0;` reproduces the exact `li 16; addi base,-8; mtctr; stdu;
+  bdnz` sequence (lab 2026-12-09, "Xbox 360 code-generation switches"), so the loop itself is settled; what remains
+  open is reproducing CD2's in-place form inside the larger function. `-QXnopreinc` would lose the `stdu` form, so
+  the game was not built with it.
 
 ## Scripts
 | Script | Purpose |

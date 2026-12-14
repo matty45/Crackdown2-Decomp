@@ -14,4 +14,8 @@ static const float fMAX_TIME_STEP = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1
 static const float fSLIP_LIMIT = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1;
 static const float fSKID_LIMIT = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1;
 
+// RuffKing's shared/physics/physicsconsts.h: mph -> metres per second. CD2 0x820E6CCC holds 0x3EE4E26D (0.44704f),
+// which cStrengthSkillProfile::HandleAttributes loads by address rather than folding into the multiply.
+static const float fMPH_TO_METRES = 0.44704f;
+
 #endif // PHYSICS_PHYSICSCONSTS_H

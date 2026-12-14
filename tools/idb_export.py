@@ -23,10 +23,11 @@ Output: DIR (default build/cd2/idb, ignored by git)/export.json and types.pdb. T
 and names, never the game's bytes: the image is identified by its entry point and hashes of some matched functions'
 bytes, which the applier checks, so that it runs in any IDA database of default_patched.xex and in no other.
 """
-import argparse, collections, concurrent.futures, hashlib, json, os, re, struct, subprocess, sys
+import argparse, collections, concurrent.futures, functools, hashlib, json, os, re, struct, sys
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
+import buildcache  # noqa: E402
 import coff  # noqa: E402
 import cvsyms  # noqa: E402
 import relocs  # noqa: E402
@@ -121,6 +122,34 @@ def cast_accessors():
     return dict(out)
 
 
+class Described:
+    """What the export reads of a /Z7 object's CodeView (cvsyms.CodeView), without its type records: its functions and
+    data, enumerators and layouts, taken at once; the methods a class declares (prototype()) from the records, parsed
+    again when asked, for a few objects at a time (code_view). Every object's records held to the end cost about a
+    megabyte each."""
+
+    def __init__(self, path):
+        cv = cvsyms.CodeView(path)
+        self.path, self.procs, self.data = path, cv.procs, cv.data
+        self._enumerators, self._layouts, self._methods = cv.enumerators(), cv.layouts(), {}
+
+    def enumerators(self):
+        return self._enumerators
+
+    def layouts(self):
+        return self._layouts
+
+    def methods(self, cls, name):
+        if (cls, name) not in self._methods:
+            self._methods[cls, name] = code_view(self.path).methods(cls, name)
+        return self._methods[cls, name]
+
+
+@functools.lru_cache(maxsize=32)
+def code_view(path):
+    return cvsyms.CodeView(path)
+
+
 def export(read, out_dir, pdb=True):
     man = json.load(open(MANIFEST))
     tmp = work_dir('idb_')
@@ -129,7 +158,7 @@ def export(read, out_dir, pdb=True):
         d = os.path.join(tmp, re.sub(r'\W', '_', os.path.splitext(src)[0]))
         os.makedirs(d, exist_ok=True)
         obj = compile_plain(src, d)
-        return obj, object_sizes(obj), cvsyms.CodeView(obj[:-len('.obj')] + '.z7.obj')
+        return obj, object_sizes(obj), Described(obj[:-len('.obj')] + '.z7.obj')
     files = list(man['files'])
     with concurrent.futures.ThreadPoolExecutor(max_workers=WORKERS) as pool:
         builds = dict(zip(files, pool.map(build, files)))
@@ -289,9 +318,9 @@ def link_types(objs, tmp, out_dir):
     for stale in (pdb,):
         if os.path.exists(stale):
             os.remove(stale)
-    r = subprocess.run([os.path.join(BIN, 'link.exe'), '/nologo', '/DLL', '/NOENTRY', '/NODEFAULTLIB',
-                        '/FORCE:UNRESOLVED', '/FORCE:MULTIPLE', '/OPT:NOREF', '/OPT:NOICF', '/INCREMENTAL:NO', '/DEBUG',
-                        '/PDB:' + pdb, '/OUT:' + dll, '@' + rsp], env=env(), capture_output=True, text=True)
+    r = buildcache.run_tool([os.path.join(BIN, 'link.exe'), '/nologo', '/DLL', '/NOENTRY', '/NODEFAULTLIB',
+                             '/FORCE:UNRESOLVED', '/FORCE:MULTIPLE', '/OPT:NOREF', '/OPT:NOICF', '/INCREMENTAL:NO', '/DEBUG',
+                             '/PDB:' + pdb, '/OUT:' + dll, '@' + rsp], big=True, env=env())
     if not os.path.exists(pdb):
         raise SystemExit('types link failed\n%s' % (r.stdout + r.stderr)[-3000:])
     return pdb

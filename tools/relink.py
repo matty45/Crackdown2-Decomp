@@ -36,10 +36,11 @@ several units share one. Functions CD2 does not have are dropped (/OPT:REF); eve
 cd2.py verify runs it on src/middleware/ (zlib, libjpeg, Lua); --self-test changes one word of our code, then of our
 data, and requires exactly that word to differ.
 """
-import collections, hashlib, os, re, shutil, struct, subprocess, sys, tempfile
+import collections, hashlib, os, re, shutil, struct, sys, tempfile
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
+import buildcache  # noqa: E402
 from verify_src import BIN, ROOT, check_toolchain
 
 XEX_SHA1 = 'EC7B163617CD725F50B0CCA665AAF943F9BC6D8A'
@@ -160,16 +161,19 @@ def rename_section(obj_path, old, new, align=None):
     """Rename a COFF section (8-byte names only); optionally set its alignment (IMAGE_SCN_ALIGN_* value)."""
     d = bytearray(open(obj_path, 'rb').read())
     nsec, opt = struct.unpack_from('<H', d, 2)[0], struct.unpack_from('<H', d, 16)[0]
-    n = 0
+    n, changed = 0, False
     for i in range(nsec):
         o = 20 + opt + 40 * i
         if d[o:o + 8].rstrip(b'\0') == old.encode():
+            header = bytes(d[o:o + 40])
             d[o:o + 8] = new.encode().ljust(8, b'\0')
             if align is not None:
                 ch = struct.unpack_from('<I', d, o + 36)[0]
                 struct.pack_into('<I', d, o + 36, (ch & ~0x00F00000) | align)
+            changed |= bytes(d[o:o + 40]) != header
             n += 1
-    open(obj_path, 'wb').write(bytes(d))
+    if changed:
+        open(obj_path, 'wb').write(bytes(d))
     return n
 
 
@@ -247,7 +251,7 @@ def locate_sections(src, read, manifest, work):
     """Our plain object of src, and where CD2 holds its sections: {section index: CD2 address} from the manifest's
     functions and the data their resolved references reach, and {name: CD2 address} of every name they use. A table of
     strings nothing located references (zutil's z_errmsg) is a candidate list, settled by settle_tables."""
-    import buildcache, relocs
+    import relocs
     from verify_src import plain_command, symbol_matches, XDK
     env = dict(os.environ, PATH=BIN + ';' + os.environ['PATH'],
                INCLUDE=os.path.join(XDK, 'include', 'xbox') + ';' + os.path.join(ROOT, 'include'))
@@ -482,8 +486,8 @@ def substitute_units(work, files, lay, orig_exe, local_xex, self_test=False):
     relinked image is identical (self_test: whether a word changed in our code, then in our data, is caught)."""
     import json
     import relocs
-    from verify_src import pe_reader, data_splits, ltcg_built
-    read, _ = pe_reader(open(orig_exe, 'rb').read())
+    from verify_src import game_image, data_splits, ltcg_built
+    read, _ = game_image(orig_exe)
     manifest = json.load(open(os.path.join(ROOT, 'config', 'matched_functions.json')))
     splits = data_splits()
     chosen = [f for f in splits if any(f == x or (x.endswith('/') and f.startswith(x)) for x in files)]
@@ -581,14 +585,22 @@ def substitute_units(work, files, lay, orig_exe, local_xex, self_test=False):
         except OSError:
             shutil.copy(local_xex, own_xex)
     open(os.path.join(sub, 'config.yml'), 'w').write('object: default_patched.xex\nsplits: splits.txt\n'
-                                                     'symbols: symbols.txt\n')
+                                                     'symbols: symbols.txt\nwrite_asm: false\n')
     out = os.path.join(sub, 'out')
-    if os.path.exists(out):
-        shutil.rmtree(out)
-    r = subprocess.run([JEFF, 'xex', 'split', 'config.yml', 'out'], cwd=sub, capture_output=True, text=True)
-    open(os.path.join(sub, 'split.log'), 'w').write(r.stdout + r.stderr)
-    if r.returncode:
-        sys.exit('jeff split failed; see %s' % os.path.join(sub, 'split.log'))
+    # the split depends on these inputs alone, so the last run's is kept while they stay the same (its renamed
+    # sections below are renamed already)
+    stamp = split_stamp(sub, own_xex)
+    stamp_path = os.path.join(sub, 'split.stamp')
+    if not (os.path.exists(os.path.join(out, 'config.json')) and os.path.exists(stamp_path)
+            and open(stamp_path).read() == stamp):
+        if os.path.exists(stamp_path):
+            os.remove(stamp_path)
+        if os.path.exists(out):
+            shutil.rmtree(out)
+        r = buildcache.run_tool([JEFF, 'xex', 'split', 'config.yml', 'out'], cwd=sub)
+        open(os.path.join(sub, 'split.log'), 'w').write(r.stdout + r.stderr)
+        if r.returncode:
+            sys.exit('jeff split failed; see %s' % os.path.join(sub, 'split.log'))
     objdir = os.path.join(out, 'obj')
     rename_section(os.path.join(objdir, 'relink_rdata_merged.obj'), '.rdata', '.rdatA')
     rename_section(os.path.join(objdir, 'relink_rdata_tail.obj'), '.rdata', '.rdata$x', 0x00400000)
@@ -615,6 +627,7 @@ def substitute_units(work, files, lay, orig_exe, local_xex, self_test=False):
                 # previous one without a gap, the largest alignment its address allows (up to 16) adds no padding
                 rename_section(path, RENAMED.get(name, name), RENAMED.get(name, name), min(start & -start, 16).bit_length() << 20)
         objs.append(path)
+    open(stamp_path, 'w').write(stamp)  # the split and its renames are complete
     dropped = {os.path.join(objdir, 'relink_rdata_debugdir.obj'), os.path.join(objdir, 'relink_rdata_codeview.obj')}
     link_objs = [p for p in link_order(objs, starts) if p not in dropped
                  and not (p.startswith(objdir) and object_sections(p) & PACKAGER_SECTIONS)]
@@ -675,6 +688,16 @@ def plant(p, keep, path, dst, code):
     return None
 
 
+def split_stamp(sub, xex):
+    """What a split in sub depends on: its splits, symbols and configuration, the XEX and jeff itself"""
+    h = hashlib.sha256()
+    for name in ('splits.txt', 'symbols.txt', 'config.yml'):
+        h.update(buildcache.file_sha(os.path.join(sub, name)).encode())
+    st = os.stat(xex)
+    h.update(('%d:%d:' % (st.st_size, st.st_mtime_ns)).encode() + buildcache.file_sha(JEFF).encode())
+    return h.hexdigest()
+
+
 def place(path, make):
     """Make the file at path unless it is there: make(part) writes it under a name of this process's own, which then
     moves into place. verify runs the gate and its self-test at once, so the other may have put its copy there first
@@ -717,7 +740,7 @@ def main():
     def extract(part):
         own = tempfile.mkdtemp(dir=os.path.join(work, 'orig'))  # jeff writes the image beside the XEX it reads
         shutil.copy(local_xex, os.path.join(own, 'default_patched.xex'))
-        subprocess.run([JEFF, 'xex', 'extract', 'default_patched.xex'], cwd=own, check=True, capture_output=True)
+        buildcache.run_tool([JEFF, 'xex', 'extract', 'default_patched.xex'], cwd=own, check=True, text=False)
         produced = [f for f in os.listdir(own) if f.endswith('.exe')]
         os.replace(os.path.join(own, produced[0]), part)
         shutil.rmtree(own, ignore_errors=True)
@@ -732,8 +755,8 @@ def main():
         write_jeff_splits(os.path.join(work, 'splits.txt'), lay)
         write_jeff_symbols(os.path.join(work, 'symbols.txt'), lay, tls_directory(orig_exe))
         open(os.path.join(work, 'config.yml'), 'w').write('object: orig/default_patched.xex\nsplits: splits.txt\n'
-                                                          'symbols: symbols.txt\n')
-        r = subprocess.run([JEFF, 'xex', 'split', 'config.yml', 'out'], cwd=work, capture_output=True, text=True)
+                                                          'symbols: symbols.txt\nwrite_asm: false\n')
+        r = buildcache.run_tool([JEFF, 'xex', 'split', 'config.yml', 'out'], cwd=work)
         open(os.path.join(work, 'split.log'), 'w').write(r.stdout + r.stderr)
         if r.returncode:
             sys.exit('jeff split failed; see %s' % os.path.join(work, 'split.log'))
@@ -778,8 +801,8 @@ def link_and_compare(work, link_objs, lay, orig, local_xex, extra_flags=(), stri
     cvrec = orig['.rdata'][2][cv - r0: cv - r0 + cvsz]
     pdb_path = cvrec[24:].split(b'\0', 1)[0].decode('latin-1')
     extra = ['/MERGE:.rdatA=.rdata', '/PDB:' + os.path.join(work, 'relink.pdb'), '/PDBALTPATH:' + pdb_path]
-    r = subprocess.run([os.path.join(BIN, 'link.exe')] + LINK_FLAGS + extra + ['/OUT:' + image,
-                       '/MAP:' + os.path.join(work, 'relink.map'), '@' + rsp], env=env, capture_output=True, text=True)
+    r = buildcache.run_tool([os.path.join(BIN, 'link.exe')] + LINK_FLAGS + extra + ['/OUT:' + image, '@' + rsp],
+                            big=True, env=env)
     open(os.path.join(work, 'link.log'), 'w').write(r.stdout + r.stderr)
     # _fltused: the compiler's marker that pulls in the C library's floating-point support; nothing relocates to it
     unresolved = sorted({m.group(2) for m in re.finditer(r'^(.+?) : error LNK20(?:01|19): unresolved external symbol (\S+)',

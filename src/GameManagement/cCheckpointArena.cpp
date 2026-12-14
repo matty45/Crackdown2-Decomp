@@ -39,8 +39,7 @@ namespace GameManagement
     void cCheckpointArena::OnShutDownLevel()
     {
         cGameModeArena::OnShutDownLevel();
-        // CD2 inlines the standard-vector clear operation instead of calling cVector's out-of-line wrapper.
-        m_vCheckpoints.MyBase::clear();
+        m_vCheckpoints.clear();
         m_pStartTriggerZone = 0;
     }
 

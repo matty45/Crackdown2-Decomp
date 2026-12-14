@@ -102,16 +102,16 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Prop::cHingedProp>::RegisterMethods()
     {
-        RegisterMethod(&Prop::cHingedProp::RotToMax, "RotToMax");
-        RegisterMethod(&Prop::cHingedProp::RotToMin, "RotToMin");
-        RegisterMethod(&Prop::cHingedProp::RotFree, "RotFree");
-        RegisterMethod(&Prop::cHingedProp::DingDong, "DingDong");
-        RegisterMethod(&Prop::cHingedProp::IsInMinState, "IsInMinState");
-        RegisterMethod(&Prop::cHingedProp::IsInMaxState, "IsInMaxState");
-        RegisterMethod(&Prop::cHingedProp::IsInRotatingToMinState, "IsInRotatingToMinState");
-        RegisterMethod(&Prop::cHingedProp::IsInRotatingToMaxState, "IsInRotatingToMaxState");
-        RegisterMethod(&Prop::cHingedProp::IsInRotatingFreeState, "IsInRotatingFreeState");
-        RegisterMethod(&Prop::cHingedProp::IsInBrokenOffState, "IsInBrokenOffState");
+        m_lMethods.push_back(CreateScriptMethod("RotToMax", &Prop::cHingedProp::RotToMax));
+        m_lMethods.push_back(CreateScriptMethod("RotToMin", &Prop::cHingedProp::RotToMin));
+        m_lMethods.push_back(CreateScriptMethod("RotFree", &Prop::cHingedProp::RotFree));
+        m_lMethods.push_back(CreateScriptMethod("DingDong", &Prop::cHingedProp::DingDong));
+        m_lMethods.push_back(CreateScriptMethod("IsInMinState", &Prop::cHingedProp::IsInMinState));
+        m_lMethods.push_back(CreateScriptMethod("IsInMaxState", &Prop::cHingedProp::IsInMaxState));
+        m_lMethods.push_back(CreateScriptMethod("IsInRotatingToMinState", &Prop::cHingedProp::IsInRotatingToMinState));
+        m_lMethods.push_back(CreateScriptMethod("IsInRotatingToMaxState", &Prop::cHingedProp::IsInRotatingToMaxState));
+        m_lMethods.push_back(CreateScriptMethod("IsInRotatingFreeState", &Prop::cHingedProp::IsInRotatingFreeState));
+        m_lMethods.push_back(CreateScriptMethod("IsInBrokenOffState", &Prop::cHingedProp::IsInBrokenOffState));
     }
 }
 

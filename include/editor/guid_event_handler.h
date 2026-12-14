@@ -18,7 +18,8 @@ namespace Editor
     {
     public:
         cGUIDLinkerBase() {}
-        virtual ~cGUIDLinkerBase();
+        // Empty and inline: ~cGUIDEventHandlerBase (0x82886178) ends with its table store, no call.
+        virtual ~cGUIDLinkerBase() {}
 
     protected:
         static void *FindEntityInMap(const RWS::RWSGUID &);

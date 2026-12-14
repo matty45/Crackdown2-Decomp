@@ -8242,6 +8242,9 @@ src/ZoneManager/cAmbienceZone.cpp
   init 0x8300EDE8   # header static (aiconstants.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   atexit 0x83043280   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
+src/Network/NetBitstreamCD2.cpp
+  text 0x82817FD0 0x82818B50   # RuffKing NetBitstreamCD2.obj (SBitStream): from the four-word WriteXMVECTOR (0x82817FD0, on the global stream at 0x832A6D90, one caller) through the bit writers and readers that split the bit offset into a word index and a bit position (0x828180E8..0x828188C0) to ReadGlobalPosition (0x82818A58, network/SBitStream.h); 0x82818B50 starts another class's code
+
 src/Audio/cVOALine.cpp
   text 0x82835DF8 0x82836B30   # auto: cVOALine; RuffKing cVOALine.obj; 6 markers (RetClassName, MakeNew, own vtable slots)
   init 0x83012C48
@@ -9465,6 +9468,11 @@ src/GameManagement/cMiniGameTier.cpp
   init 0x83020640   # header static (physicsproject.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x83020660   # header static (physicsproject.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x830206B8   # header static (physicsproject.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
+
+src/Editor/cGUIDLinker.cpp
+  text 0x828860B8 0x82886688   # RuffKing cGUIDLinker.obj: FindEntityInMap (0x828860B8, 209 callers), ~cGUIDEventHandlerBase (0x82886178, stores table 0x82139BA8), AddEntityToMap (0x82886228), the GUID map's constructor (0x82886290, called only by the initializer below), its Insert (0x82886380) and Remove (0x828864A8), all on the map at 0x8392FAB0, and its pool's deleting destructor (0x82886620, table 0x821603B4); the DLC string object ends before it, 0x82886688 starts string code
+  init 0x83021630   # constructs the GUID map (bl 0x82886290) and registers its at-exit destructor
+  atexit 0x83044670   # destroys the map's 1024 bucket lists and its pool (table 0x821603B4)
 
 src/UI/cUIControl.cpp
   text 0x82897AE0 0x82899344   # auto: cUIControl; RuffKing UIControl.obj; 4 markers (RetClassName, MakeNew, own vtable slots)

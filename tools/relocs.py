@@ -24,12 +24,38 @@ initialized global, a constant table) must equal CD2's at the resolved address, 
 each address it holds (a vtable slot) resolves to CD2's word there and joins the checks above as a 'data pointer'; a
 COMDAT's extent (a vtable's length) must not run over another referenced symbol.
 """
-import bisect, collections, re, struct
+import bisect, collections, re, struct, sys
 
 ADDR32, REL24, REFHI, REFLO, PAIR = 0x02, 0x06, 0x10, 0x11, 0x12
 CODE, UNINITIALIZED, COMDAT = 0x20, 0x80, 0x1000
 WEAK_EXTERNAL = 105
 EMBEDDED = re.compile(r'(?:Ext|sub|fn|loc|unk|off|dword)_([0-9A-Fa-f]{8})\b')
+
+
+class Symbol:
+    """A symbol table entry, read as the dict it stands for (s['name'], s.get('weak'), 'weak' in s) in a fraction of a
+    dict's memory: a gate keeps every object's symbols. 'weak' is there only for a weak external (Obj)."""
+    __slots__ = ('name', 'value', 'sec', 'type', 'cls', 'weak')
+    KEYS = ('name', 'value', 'sec', 'type', 'cls')
+
+    def __init__(self, name, value, sec, type, cls):
+        self.name, self.value, self.sec, self.type, self.cls, self.weak = name, value, sec, type, cls, None
+
+    def __getitem__(self, k):
+        if k in self.KEYS or k == 'weak' and self.weak is not None:
+            return getattr(self, k)
+        raise KeyError(k)
+
+    def __setitem__(self, k, v):
+        if k not in self.KEYS and k != 'weak':
+            raise KeyError(k)
+        setattr(self, k, v)
+
+    def __contains__(self, k):
+        return k in self.KEYS or k == 'weak' and self.weak is not None
+
+    def get(self, k, default=None):
+        return self[k] if k in self else default
 
 
 class Obj:
@@ -38,7 +64,8 @@ class Obj:
 
     def __init__(self, path, sizes=None):
         self.sizes = sizes or {}
-        d = self.data = open(path, 'rb').read()
+        with open(path, 'rb') as fh:
+            d = fh.read()  # each section keeps its own bytes; the file's are dropped after parsing
         mach, nsec, _, symptr, nsym, opt, _ = struct.unpack('<HHIIIHH', d[:20])
         self.sections = []
         for i in range(nsec):
@@ -52,9 +79,12 @@ class Obj:
         while i < nsym:
             o = symptr + i * 18
             raw, val, sec, typ, cls, naux = struct.unpack_from('<8sIhHBB', d, o)
-            name = (d[strtab + struct.unpack('<I', raw[4:])[0]:].split(b'\0', 1)[0] if raw[:4] == b'\0\0\0\0'
-                    else raw.rstrip(b'\0')).decode('latin-1')
-            self.symbols[i] = dict(name=name, value=val, sec=sec, type=typ, cls=cls)
+            if raw[:4] == b'\0\0\0\0':
+                at = strtab + struct.unpack('<I', raw[4:])[0]
+                name = d[at:d.index(b'\0', at)].decode('latin-1')
+            else:
+                name = raw.rstrip(b'\0').decode('latin-1')
+            self.symbols[i] = Symbol(sys.intern(name), val, sec, typ, cls)
             if cls == WEAK_EXTERNAL and naux:
                 weak[i] = struct.unpack_from('<I', d, o + 18)[0]  # its auxiliary record's TagIndex: the default
             i += 1 + naux

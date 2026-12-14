@@ -120,7 +120,7 @@ namespace unknown
 
     void cTransformingCar::LeavePhysicalState()
     {
-        cCar::LeavePhysicalState();
+        cVehicle::LeavePhysicalState();
         if (m_pField66B0)
             vf19();
     }
@@ -265,13 +265,9 @@ namespace unknown
     Vehicle::cVehicle::tRenderableInfo cTransformingCar::vf492()
     {
         unsigned char nLevel = vf328();
-        Vehicle::cVehicle::tRenderableInfo info;
-        info.m_pClump = m_pClump;
         if (m_pTransformData->m_aLevelParts[nLevel * 9 + 46].m_bFlag)
-            info.m_nState = 0x38;
-        else
-            info.m_nState = 0x72;
-        return info;
+            return Vehicle::cVehicle::tRenderableInfo(m_pClump, 0x38);
+        return Vehicle::cVehicle::tRenderableInfo(m_pClump, 0x72);
     }
 
     void cTransformingCar::UpdateLightVFX()

@@ -20,18 +20,10 @@ namespace Fun_Runtime
         const char *m_pParentName;
         // List storage is observed in the constructor; element types are unrecovered.
     protected:
-        // First list receives the member-method descriptors in RegisterMethods.
+        // First list receives the member-method descriptors in RegisterMethods, which pushes a factory's result for each
+        // method. The factory is called there directly: through a helper every factory instance would have that one
+        // caller, and CD2 expands an instance only where a registrar uses it once.
         cPointerList<cScriptMethod *> m_lMethods;
-        template <class C, class R>
-        void RegisterMethod(R (C::*method)() const, const char *name)
-        {
-            m_lMethods.push_back(CreateConstScriptMethod(name, method));
-        }
-        template <class C, class R>
-        void RegisterMethod(R (C::*method)(), const char *name)
-        {
-            m_lMethods.push_back(CreateScriptMethod(name, method));
-        }
     private:
         // The second list's element protocol remains unrecovered.
         unsigned char m_unmodelledLists[0xC];

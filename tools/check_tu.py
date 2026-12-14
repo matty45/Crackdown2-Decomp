@@ -19,7 +19,8 @@ import glob, os, re, subprocess, sys, time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import coff
-from verify_src import FLAGS, XDK, BIN, ROOT, pe_reader, check_toolchain
+import buildcache  # noqa: E402
+from verify_src import FLAGS, XDK, BIN, ROOT, game_image, check_toolchain
 
 DUMPBIN_DIR = os.path.join(XDK, 'TechPreview', 'Mar09Compiler', 'bin', 'win32')
 
@@ -69,8 +70,8 @@ def main():
     tu, src = args[0], os.path.abspath(args[1])
     obj = os.path.splitext(src)[0] + '.obj'
     env = dict(os.environ, PATH=BIN + ';' + os.environ['PATH'], INCLUDE=';'.join([os.path.join(XDK, 'include', 'xbox')] + incs))
-    r = subprocess.run([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.dirname(src), '/Fo' + obj, src],
-                       env=env, capture_output=True, text=True)
+    r = buildcache.run_tool([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.dirname(src), '/Fo' + obj, src],
+                            env=env)
     log = open(os.path.join(tu, 'attempts.log'), 'a')
     if r.returncode:
         errs = [l for l in (r.stdout + r.stderr).splitlines() if 'error' in l.lower()][:15]
@@ -121,7 +122,7 @@ def main():
             print('--ltcg needs the CD2_EXE environment variable (path to the extracted default.exe)')
         else:
             import verify_ltcg as vl
-            read, _ = pe_reader(open(exe, 'rb').read())
+            read, _ = game_image(exe)
             mapped = [(k, int(addr, 16), tgt) for k, addr, tgt, d in targets if k in mapping]
             consts = vl.direct_constants(read, [dict(address=a, size=len(t)) for k, a, t in mapped])
             try:
@@ -138,7 +139,7 @@ def main():
     exe = os.environ.get('CD2_EXE')
     if exe and os.path.exists(exe):
         import relocs
-        read, _ = pe_reader(open(exe, 'rb').read())
+        read, _ = game_image(exe)
         robj = relocs.Obj(obj)
         known = {funcs[fi][0]: int(targets[ti][1], 16) for ti, (fi, ex, ra) in pair.items() if targets[ti][0] in mapping}
         entries, local = [], {}

@@ -47,3 +47,14 @@ src/middleware/libjpeg/   /O1 /Ob1 /Oi /fp:precise /TP /DNO_GETENV   # 44 object
 src/middleware/libjpeg/jcparam.c   /Ob2   # /Ob2 12 exact, /Ob1 9
 src/middleware/libjpeg/jcsample.c   /Ob2   # /Ob2 10 exact, /Ob1 4
 src/middleware/libjpeg/jmemmgr.c   /Ob2   # /Ob2 15 exact, /Ob1 13
+
+# Editor's GUID linker (RuffKing's cGUIDLinker object): CD2 expands its out-of-line AddEntityToMap (0x82886228: the
+# map's Insert 0x82886380, then the GUID copy) into other objects' HandleAttributes tails (BillboardData 0x829115D0,
+# 0x824BFCE8, 0x82460BE4, 0x823DC108) while their constructors call it, and under /LTCG a non-inline function of
+# another object is expanded only when that object was compiled /Ob2 (lab 2026-12-09, tools/research/compiler_re).
+src/Editor/cGUIDLinker.cpp   /Ob2   # cross-object expansion of AddEntityToMap
+
+# RuffKing's NetBitstreamCD2 object (SBitStream): CD2 expands its out-of-line writers into their callers
+# (config/expanded_functions.txt), which LTCG does with another object's function only when that object was
+# compiled /Ob2 (as for src/Editor/cGUIDLinker.cpp above).
+src/Network/NetBitstreamCD2.cpp   /Ob2   # cross-object expansion of WriteXMVECTOR3 and WriteUInt32

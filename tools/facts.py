@@ -31,7 +31,7 @@ import coff  # noqa: E402
 import cvtypes  # noqa: E402
 import relocs  # noqa: E402
 import verify_ltcg  # noqa: E402
-from verify_src import (ROOT, XDK, BIN, EXPECTED_ENTRY, DATA_PLANTS, pe_reader, check_toolchain, plain_command,  # noqa: E402
+from verify_src import (ROOT, XDK, BIN, EXPECTED_ENTRY, DATA_PLANTS, game_image, check_toolchain, plain_command,  # noqa: E402
                         file_flags, ltcg_built, plant_copy, symbol_matches, vtable_fact, vtable_slot_problem,
                         compile_z7, game_tables, game_data_check, data_coverage, coverage_figures, data_splits, work_dir)
 
@@ -558,10 +558,10 @@ def verify(override=None, ltcg=True, out=print, shared=None):
                                               fn_escapes=set(facts['files'].get(src, {}).get('function_escapes', ())))
         return lread, fs, verify_ltcg.StaticNames(d, plain, objs[src][1])
     lfiles = [src for src in man['files'] if ltcg_built(src)]  # a plain object has no LTCG build
-    builds = dict(zip(lfiles, pool.map(build, lfiles)))
-    for src in lfiles:
+    # each file's build is checked as it comes and then dropped: keeping every file's image and objects to the end
+    # cost hundreds of megabytes
+    for src, (lread, fs, names) in zip(lfiles, pool.map(build, lfiles)):
         funcs = man['files'][src]
-        lread, fs, names = builds[src]
         syms = names.symbols
         file_entries = []
         for f in funcs:
@@ -590,7 +590,7 @@ def verify(override=None, ltcg=True, out=print, shared=None):
                     verify_ltcg.references(lw, a), cd2_refs, syms, lread, no_read, src, f['symbol'],
                     cd2_bytes=lambda addr, k: floats.get('0x%08X:%d' % (addr, k)),
                     cd2_string=lambda addr, rec=rec, lread=lread: None, obj=names,
-                    origins=verify_ltcg.reference_origins(lw, a))
+                    origins=verify_ltcg.reference_origins(lw, a), bases=verify_ltcg.stub_bases(lw, a))
                 # strings: compare the hash of our C string with the recorded one (the text is not stored)
                 pr = [x for x in pr if 'string' not in x]
                 for i, kind, addr, op in verify_ltcg.references(lw, a):
@@ -605,7 +605,7 @@ def verify(override=None, ltcg=True, out=print, shared=None):
                 ref_problems += pr
                 nref += 1
         # the data they reach, as tools/verify_ltcg.py checks it, from the recorded data facts
-        data_entries = verify_ltcg.plain_names(file_entries, relocs.Obj(*objs[src]))
+        data_entries = verify_ltcg.plain_names(file_entries, names.plain_object())
         n = len(data_entries)
         rf, pr = relocs.check_all_data(data_entries, facts_data_check(facts, ltcg_contents, used), extents=False)
         ref_entries += data_entries[n:]
@@ -735,7 +735,7 @@ def self_test():
 def main():
     if len(sys.argv) >= 3 and sys.argv[1] == 'record':
         check_toolchain()
-        r, entry = pe_reader(open(sys.argv[2], 'rb').read())
+        r, entry = game_image(sys.argv[2])
         if entry != EXPECTED_ENTRY:
             sys.exit('not the title-update build')
         f = record(r)

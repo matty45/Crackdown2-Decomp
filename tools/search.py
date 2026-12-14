@@ -17,12 +17,13 @@ Transformations (the shapes docs/matching-notes.md found to matter):
   increment   `i++;` versus `++i;`
 Nothing is written unless --apply is given; the result shows the transformations and the changed lines.
 """
-import concurrent.futures, difflib, os, re, shutil, subprocess, sys
+import concurrent.futures, difflib, os, re, shutil, sys
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
 import coff  # noqa: E402
-from verify_src import ROOT, XDK, BIN, flags_for, symbol_matches, work_dir  # noqa: E402
+import buildcache  # noqa: E402
+from verify_src import ROOT, XDK, BIN, WORKERS, flags_for, symbol_matches, work_dir  # noqa: E402
 
 TOKEN = re.compile(r'''
     (?P<ws>\s+) | (?P<comment>//[^\n]*|/\*.*?\*/) | (?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*') |
@@ -295,24 +296,25 @@ def transformations(body):
 # ---------------------------------------------------------------------------------------------------- search
 
 def score(src_path, text, symbol, target, workdir, env):
-    """Compile a variant of the source file; (matching words, total words, exact) of the function, or None."""
+    """Compile a variant of the source file; (matching words, total words, exact) of the function, or None. The
+    variant's folder is removed once it is scored (a search compiles hundreds)."""
     os.makedirs(workdir, exist_ok=True)
-    path = os.path.join(workdir, os.path.basename(src_path))
-    open(path, 'w', newline='').write(text)
-    obj = os.path.join(workdir, 'v.obj')
-    if os.path.exists(obj):
-        os.remove(obj)
-    r = subprocess.run([os.path.join(BIN, 'cl.exe')] + flags_for(src_path) + ['/I' + os.path.dirname(src_path), '/Fo' + obj,
-                        path],
-                       env=env, capture_output=True, text=True)
-    if r.returncode:
+    try:
+        path = os.path.join(workdir, os.path.basename(src_path))
+        open(path, 'w', newline='').write(text)
+        obj = os.path.join(workdir, 'v.obj')
+        r = buildcache.run_tool([os.path.join(BIN, 'cl.exe')] + flags_for(src_path) + ['/I' + os.path.dirname(src_path),
+                                '/Fo' + obj, path], env=env)
+        if r.returncode:
+            return None
+        for n, code, rel in coff.functions(obj):
+            if symbol_matches(symbol, n):
+                exact, ratio = coff.compare(code, target, rel)
+                total = max(len(code), len(target)) // 4
+                return round(ratio * total), total, exact
         return None
-    for n, code, rel in coff.functions(obj):
-        if symbol_matches(symbol, n):
-            exact, ratio = coff.compare(code, target, rel)
-            total = max(len(code), len(target)) // 4
-            return round(ratio * total), total, exact
-    return None
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 def search(src, symbol, target, workdir, rounds=6, budget=400, jobs=None, log=print, start_text=None):
@@ -326,7 +328,7 @@ def search(src, symbol, target, workdir, rounds=6, budget=400, jobs=None, log=pr
     base = score(src_path, original, symbol, target, os.path.join(workdir, 'base'), env)
     if base is None:
         raise ValueError('the file does not compile, or %s is not in it' % symbol)
-    jobs = jobs or max(2, (os.cpu_count() or 4) - 1)
+    jobs = jobs or WORKERS
     text, best, steps, compiles = original, base, [], 1
     log('baseline: %d of %d words match' % (best[0], best[1]))
     for rnd in range(rounds):
@@ -338,8 +340,10 @@ def search(src, symbol, target, workdir, rounds=6, budget=400, jobs=None, log=pr
         if not cands:
             break
         with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-            futs = {pool.submit(score, src_path, text[:start] + t + text[end:], symbol, target,
-                                os.path.join(workdir, 'r%d_%d' % (rnd, k)), env): (d, t) for k, (d, t) in enumerate(cands)}
+            # each variant's text is made when its compile starts, not all at once
+            futs = {pool.submit(lambda t, k: score(src_path, text[:start] + t + text[end:], symbol, target,
+                                                   os.path.join(workdir, 'r%d_%d' % (rnd, k)), env), t, k): (d, t)
+                    for k, (d, t) in enumerate(cands)}
             results = [(f.result(), futs[f]) for f in concurrent.futures.as_completed(futs)]
         compiles += len(cands)
         ok = [(s, d, t) for s, (d, t) in results if s is not None]

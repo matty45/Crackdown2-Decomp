@@ -72,13 +72,15 @@ namespace Fun_Runtime
     template <>
     void cScriptTypeRegistrar<Prop::cSpinningProp>::RegisterMethods()
     {
-        RegisterMethod(&Prop::cSpinningProp::SpinClockWise, "SpinClockWise");
-        RegisterMethod(&Prop::cSpinningProp::SpinAntiClockWise, "SpinAntiClockWise");
-        RegisterMethod(&Prop::cSpinningProp::SpinFree, "SpinFree");
-        RegisterMethod(&Prop::cSpinningProp::IsInSpinningClockWiseState, "IsInSpinningClockWiseState");
-        RegisterMethod(&Prop::cSpinningProp::IsInSpinningAntiClockWiseState, "IsInSpinningAntiClockWiseState");
-        RegisterMethod(&Prop::cSpinningProp::IsInSpinningFreeState, "IsInSpinningFreeState");
-        RegisterMethod(&Prop::cSpinningProp::IsInBrokenOffState, "IsInBrokenOffState");
+        m_lMethods.push_back(CreateScriptMethod("SpinClockWise", &Prop::cSpinningProp::SpinClockWise));
+        m_lMethods.push_back(CreateScriptMethod("SpinAntiClockWise", &Prop::cSpinningProp::SpinAntiClockWise));
+        m_lMethods.push_back(CreateScriptMethod("SpinFree", &Prop::cSpinningProp::SpinFree));
+        m_lMethods.push_back(CreateScriptMethod("IsInSpinningClockWiseState",
+            &Prop::cSpinningProp::IsInSpinningClockWiseState));
+        m_lMethods.push_back(CreateScriptMethod("IsInSpinningAntiClockWiseState",
+            &Prop::cSpinningProp::IsInSpinningAntiClockWiseState));
+        m_lMethods.push_back(CreateScriptMethod("IsInSpinningFreeState", &Prop::cSpinningProp::IsInSpinningFreeState));
+        m_lMethods.push_back(CreateScriptMethod("IsInBrokenOffState", &Prop::cSpinningProp::IsInBrokenOffState));
     }
 }
 

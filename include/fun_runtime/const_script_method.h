@@ -22,8 +22,9 @@ namespace Fun_Runtime
             CD2_OFFSET(cConstScriptMethod, m_pMethod, 8))
     };
 
+    // Inline, as CreateScriptMethod (member_script_method.h).
     template <class C, class R>
-    cScriptMethod *CreateConstScriptMethod(const char *name, R (C::*method)() const)
+    inline cScriptMethod *CreateConstScriptMethod(const char *name, R (C::*method)() const)
     {
         return new cConstScriptMethod<C, R>(name, method);
     }

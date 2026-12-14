@@ -15,8 +15,11 @@ namespace Billboard
             switch (it->GetCommandId())
             {
             case 0:
-                m_pVideoResource = g_pBillboardManager->FindBillboardResource(it->GetAs_RWSGUID());
+            {
+                RWS::RWSGUID guid = it->GetAs_RWSGUID();
+                m_pVideoResource = g_pBillboardManager->FindBillboardResource(guid);
                 break;
+            }
             case 1:
                 m_strPlayEventName = it->GetAs_char_ptr();
                 break;

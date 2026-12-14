@@ -15,7 +15,7 @@ symbol stands for, consistently across the whole repository (one name, one addre
 declared in config/symbol_aliases.txt; constants and strings by content). A function that calls the wrong function
 or reads the wrong global fails here even though its bytes match.
 """
-import atexit, hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile
+import atexit, hashlib, json, mmap, os, re, shutil, struct, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -385,12 +385,12 @@ TRANSIENT = ('C1083', 'C1085', 'Permission denied', 'being used by another proce
 
 
 def run_compiler(cmd, **kw):
-    """subprocess.run of the compiler (capture_output, text), retried once after a transient file-system failure."""
+    """buildcache.run_tool of the compiler (capture_output, text), retried once after a transient file-system failure."""
     import time
-    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    r = buildcache.run_tool(cmd, **kw)
     if r.returncode and any(t in r.stdout + r.stderr for t in TRANSIENT):
         time.sleep(1)
-        r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+        r = buildcache.run_tool(cmd, **kw)
     return r
 
 
@@ -448,8 +448,29 @@ def compile_z7(src, out_dir, env, path=None):
 
 
 def compile_sizes(src, out_dir, env, path=None):
-    """{symbol: size} of the data src defines (compile_z7, tools/cvtypes.py)"""
-    return cvtypes.data_sizes(compile_z7(src, out_dir, env, path))
+    """{symbol: size} of the data src defines (compile_z7, tools/cvtypes.py). For a repository file the sizes are
+    cached themselves (kind 'sizes', keyed as the /Z7 build and depending on the files it opened), so a hit needs
+    neither the /Z7 object nor its parse."""
+    cmd = plain_command(src, os.path.join(out_dir, os.path.basename(src) + '.z7.obj'), path, ['/Z7'])
+    if not buildcache.cacheable(cmd[-1]):
+        return cvtypes.data_sizes(compile_z7(src, out_dir, env, path))
+    k = buildcache.key(cmd, env)
+    base = buildcache.entry('sizes', k)
+    rec = buildcache.lookup(base)
+    if rec is None:
+        with buildcache.building(base):
+            rec = buildcache.lookup(base)
+            if rec is None:
+                buildcache.count('sizes_misses')
+                sizes = cvtypes.data_sizes(compile_z7(src, out_dir, env, path))
+                built = buildcache.lookup(buildcache.entry('', k))  # the /Z7 object's record: what its compile read
+                if built is not None:
+                    deps = built['deps'] if 'deps' in built else buildcache.dependency_set(built['deps_id'])
+                    if deps is not None:
+                        buildcache.store(base, {}, dict(deps=deps, source=cmd[-1], sizes=sizes))
+                return sizes
+    buildcache.count('sizes_hits')
+    return rec['sizes']
 
 
 def table_lookups(references):
@@ -511,19 +532,23 @@ def game_data_check(read):
 
 
 def pe_reader(exe):
-    """(read(va, n), entry point) of the extracted game image. Exits unless it is the image setup extracts."""
+    """(read(va, n), entry point) of the extracted game image (bytes, or a memory map of the file: game_image). Exits
+    unless it is the image setup extracts."""
     pe = struct.unpack('<I', exe[0x3C:0x40])[0]
     nsec = struct.unpack('<H', exe[pe + 6:pe + 8])[0]
     optsz = struct.unpack('<H', exe[pe + 20:pe + 22])[0]
     base = struct.unpack('<I', exe[pe + 24 + 28:pe + 24 + 32])[0]
     entry = base + struct.unpack('<I', exe[pe + 24 + 16:pe + 24 + 20])[0]
     secs = []
-    digest = hashlib.sha1()
+    digest, view = hashlib.sha1(), memoryview(exe)
     for i in range(nsec):
         o = pe + 24 + optsz + i * 40
         vs, va, rs, ra = struct.unpack('<IIII', exe[o + 8:o + 24])
         secs.append((base + va, rs, ra))
-        digest.update(exe[o:o + 8] + struct.pack('<II', base + va, rs) + exe[ra:ra + rs])
+        # the section's name, address and size, then its bytes (hashed in place: no copy of the section)
+        digest.update(exe[o:o + 8] + struct.pack('<II', base + va, rs))
+        digest.update(view[ra:ra + rs])
+    view.release()
     if digest.hexdigest().upper() != IMAGE_SHA1:
         raise SystemExit('The extracted game image is not the one `py -I tools/cd2.py setup` extracts from '
                          'default_patched.xex (section digest %s, expected %s): delete build/cd2/orig and run setup '
@@ -535,6 +560,33 @@ def pe_reader(exe):
                 return exe[ra + va - sva: ra + va - sva + size]
         raise ValueError('address %08X not in any section' % va)
     return read, entry
+
+
+_images, _images_lock = {}, threading.Lock()
+
+
+def game_file(path):
+    """The extracted game at path, mapped into memory once per process: its pages are the system's file cache, which
+    every process reading the game shares, instead of a copy of 21 MB in each"""
+    path = os.path.abspath(path)
+    with _images_lock:
+        if path not in _images:
+            with open(path, 'rb') as fh:
+                _images[path] = mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ)
+        return _images[path]
+
+
+_readers = {}
+
+
+def game_image(path):
+    """pe_reader(game_file(path)), checked once per process"""
+    path = os.path.abspath(path)
+    image = game_file(path)
+    with _images_lock:
+        if path not in _readers:
+            _readers[path] = pe_reader(image)
+        return _readers[path]
 
 
 def self_test(read, env):
@@ -552,8 +604,8 @@ def self_test(read, env):
     bad = os.path.join(tmp, 'wrong_callee.cpp')
     open(bad, 'w').write(text.replace(old, old.replace('CalcRandInitSpawnTime();', 'CalcRandRespawnTime();')))
     obj = os.path.join(tmp, 'wrong_callee.obj')
-    subprocess.run([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.dirname(src), '/Fo' + obj, bad],
-                   env=env, capture_output=True, text=True, check=True)
+    buildcache.run_tool([os.path.join(BIN, 'cl.exe')] + FLAGS + ['/I' + os.path.dirname(src), '/Fo' + obj, bad],
+                        env=env, check=True)
     va, size = 0x827F9498, 24
     name = [n for n, c, rel in coff.functions(obj) if '?OnBecomeRelevantToPlayer@cAmbientVFXSpawner@' in n][0]
     code, rel = [(c, rel) for n, c, rel in coff.functions(obj) if n == name][0]
@@ -570,8 +622,8 @@ def self_test(read, env):
     # garbage). The relocation patches only the 16-bit immediate, so the comparison must still see the register.
     src = os.path.join(ROOT, 'src', 'Audio', 'cVOAScheduler.cpp')
     obj = os.path.join(tmp, 'register.obj')
-    subprocess.run([os.path.join(BIN, 'cl.exe')] + flags_for('src/Audio/cVOAScheduler.cpp') + ['/Fo' + obj, src],
-                   env=env, capture_output=True, text=True, check=True)
+    buildcache.run_tool([os.path.join(BIN, 'cl.exe')] + flags_for('src/Audio/cVOAScheduler.cpp') + ['/Fo' + obj, src],
+                        env=env, check=True)
     va, size = 0x82836DF0, 12
     hit = [(c, rel) for n, c, rel in coff.functions(obj) if n.startswith('?RetClass@cVOAScheduler@Audio@@')]
     target = bytearray(read(va, size))
@@ -875,8 +927,7 @@ def main():
         print(__doc__)
         sys.exit(2)
     check_toolchain()
-    exe = open(args[0], 'rb').read()
-    read, entry = pe_reader(exe)
+    read, entry = game_image(args[0])
     if entry != EXPECTED_ENTRY:
         sys.exit('This executable has entry %08X, not the title-update build (%08X). Use the patched XEX only.' % (entry, EXPECTED_ENTRY))
     if '--self-test' in sys.argv:

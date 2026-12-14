@@ -537,11 +537,14 @@ private:
             unsigned char nIndex2;
         };
         // CD2 slot 492 (cCar's and the transforming classes' overrides) returns this pair by value: the clump at
-        // +0xF4 and a one-byte state. CD2 0x826B4750 stores {m_pClump, 0x28}; the name is ours.
+        // +0xF4 and a one-byte state. CD2 0x826B4750 stores {m_pClump, 0x28}; the name is ours. Built with a
+        // constructor at each return: cTransformingCar::vf492 (0x826B0108) stores the clump after reading the level
+        // flag, as one construction per branch compiles (a shared clump store before the test is hoisted above it).
         struct tRenderableInfo
         {
             GameRenderer::cLODClump *m_pClump;
             unsigned char m_nState;
+            tRenderableInfo(GameRenderer::cLODClump *pClump, unsigned char nState) : m_pClump(pClump), m_nState(nState) {}
         };
         // RuffKing's inline helper (its COMDAT copy 0x828CF4B0); CD2 inlines it into cLandVehicle::CanTurnOnExhaustFumes
         // (0x826C2BB0).

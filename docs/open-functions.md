@@ -336,6 +336,15 @@ matches. Reusable mechanisms (a source shape and the code it produces, shown wit
   removed; its descriptor factory and RetClass getter are promoted independently. The deleting wrapper is EXACT with an
   inline empty destructor, but is not emitted without the constructor.
 
+## src/Network/NetBitstreamCD2.cpp
+
+- SBitStream::WriteXMVECTOR (0x82817FD0): CD2's copy has no `this`: its one caller passes the global stream
+  cReplicatedClass::m_BitStream (0x832A6D90), and LTCG removed the parameter, so it addresses the global directly and
+  reads m_pData once. RuffKing's shape (the vector homed and read as four words, `m_pData[nWord]` then
+  `m_pData[nWord + 1..4]`) compiles with `this` kept (2/38 LTCG words): the per-file model binds a phantom caller to a
+  global only when the hosting file defines it (verify_ltcg.instance_globals), and no source file defines
+  m_BitStream yet. Attempt removed.
+
 ## src/ORB/cSkillPickupProfile.cpp
 
 - `ORB::cSkillPickupProfile` constructor (0x82756D70) and deleting wrapper (0x82756E88): checked full field

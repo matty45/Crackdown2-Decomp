@@ -1,0 +1,14 @@
+# Functions CD2 expanded at every call site (maintainers only; tools/verify_ltcg.py expanded_functions).
+#
+# Such a function has no out-of-line copy in CD2, so no manifest entry can name it, yet under /LTCG its body shapes
+# every caller that expands it. A file's per-file LTCG model links another file's /GL object only when every function
+# it takes from that file is matched (verify_ltcg.dependencies); a function listed here counts as matched, its proof
+# being the exact callers that expand it. One line per function, with the evidence that CD2 keeps no copy of it:
+#
+#   <path in src/>   <symbol prefix>   # evidence
+
+# RuffKing's NetBitstreamCD2.obj has both out of line (0x829B1DB0, 0x829B32F8); CD2 expands both into
+# cDynamicPickup::ReplicateHeaderData (0x8270AF18: the vector's three words, then the timestamp), and its bit-stream
+# object (0x82817FD0..0x82818B50) keeps only the four-word WriteXMVECTOR (0x82817FD0) of RuffKing's writers.
+src/Network/NetBitstreamCD2.cpp   ?WriteXMVECTOR3@SBitStream@@   # by value: CD2 reads the copy's words back from its stack slot
+src/Network/NetBitstreamCD2.cpp   ?WriteUInt32@SBitStream@@QAAXI@Z   # the one-argument overload
