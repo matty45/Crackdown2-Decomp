@@ -70,7 +70,7 @@ namespace Equip
 
     public:
         // CD2 table 0x82016228 differs from cExplosiveGrenade at these inherited slots.
-        virtual void vf419(); // slot 419: 0x826199E8
+        virtual void BeginDetonation(); // slot 419: 0x826199E8
     };
 }
 

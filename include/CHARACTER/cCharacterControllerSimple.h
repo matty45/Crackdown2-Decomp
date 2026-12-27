@@ -37,6 +37,7 @@ namespace CHARACTER
         virtual const Fun_Runtime::Vec3 & RetControlsVelocity();
         virtual void SetControlsVelocity(const Fun_Runtime::Vec3 &velocity);
         virtual void ZeroLastControlsVelocity();
+        virtual void AddEffectsVelocity(const Fun_Runtime::Vec3 &impulse);
         virtual const Fun_Runtime::Vec3 & RetEffectsVelocity();
         virtual void SetExpensiveCollisionCheck(bool expensive);
         virtual bool GetExpensiveCollisionCheck();

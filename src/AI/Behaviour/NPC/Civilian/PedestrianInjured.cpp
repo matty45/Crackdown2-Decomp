@@ -55,6 +55,12 @@ namespace AI
         return *PedestrianInjuredClass;
     }
 
+    void PedestrianInjured::vf98(char nState)
+    {
+        if (nState == 10)
+            EnterPIFlee();
+    }
+
     // CD2 0x82F93230: runtime class inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar PedestrianInjuredPedestrianGuardInheritRegistrar(
         AI::PedestrianInjured::StaticCreateClass(), AI::PedestrianGuard::StaticCreateClass());

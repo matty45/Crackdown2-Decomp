@@ -16,6 +16,11 @@ namespace unknown
         return "cKeysToTheCityGameModePrototype";
     }
 
+    void cKeysToTheCityGameModePrototype::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        GameManagement::cCampaignGameModePrototype::HandleAttributes(packet);
+    }
+
     static RWS::CClassFactory::CRegistrar cKeysToTheCityGameModePrototypeRegistrar(
         "cKeysToTheCityGameModePrototype", cKeysToTheCityGameModePrototype::MakeNew, 0x120, false);
 }

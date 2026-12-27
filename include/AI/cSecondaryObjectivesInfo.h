@@ -32,6 +32,12 @@ namespace AI
             eObjectiveType_DrivingRenegadeOrb, eObjectiveType_VehicleStuntRing,
             eObjectiveType_WingsuitRing, eObjectiveType_Num
         };
+        // RuffKing's attribute IDs; CD2's HandleAttributes (0x82458EC0) jumps through a ten-entry table, one store each.
+        enum LoadParameterTypes
+        {
+            CMD_Obj1 = 0, CMD_Obj2, CMD_Obj3, CMD_Obj4, CMD_Obj5,
+            CMD_Obj6, CMD_Obj7, CMD_Obj8, CMD_Obj9, CMD_Obj10
+        };
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // CD2 expands construction and destruction into their allocation wrappers.
         __forceinline cSecondaryObjectivesInfo()

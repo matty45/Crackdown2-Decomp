@@ -281,7 +281,7 @@ namespace Prop
         GoToBrokenOffState();
     }
 
-    bool cHingedProp::vf167()
+    bool cHingedProp::IsSelfActivated()
     {
         return !IsInBrokenOffState();
     }

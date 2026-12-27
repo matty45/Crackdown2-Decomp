@@ -21,6 +21,7 @@
 #include "gom/proto_registrar.h"
 #include "cd2/memory.h"
 #include "rw/rwmem.h"
+#include "rws/time.h"
 #include "fun_runtime/const_script_method.h"
 #include "fun_runtime/pointer_list_impl.h"
 
@@ -129,6 +130,13 @@ namespace Equip
         return added;
     }
 
+    void cWeapon::ProcessReloading()
+    {
+        m_fTimer -= RWS::Time::RetDeltaTimeSecs();
+        if (m_fTimer <= Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0)
+            GoTo_State(RetSTATE_Idle());
+    }
+
     void cWeapon::NotifyReloadComplete()
     {
         m_fTimer = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
@@ -145,6 +153,11 @@ namespace Equip
     {
         static Fun_Runtime::cClass *descriptor = new Fun_Runtime::cClass(0x80, "cWeapon", 0x8C0);
         return *descriptor;
+    }
+
+    cWeapon::cWeapon()
+        : m_nCurrentClipAmmo(0), m_nCurrentStoredAmmo(0), m_fAttackTimer(0.0001f), m_bReloading(false), m_bInfiniteClip(false)
+    {
     }
 
     cWeapon::~cWeapon()
@@ -343,6 +356,13 @@ namespace Equip
         return m_nCurrentStoredAmmo != 0;
     }
 
+    unsigned char cWeapon::RetExplosivesSkillLevel(const cNonGameBase *pOwner)
+    {
+        if (pOwner && pOwner->IsA(*CHARACTER::cCharacter::ms_pcCharacterClass))
+            return static_cast<const CHARACTER::cCharacter *>(pOwner)->RetSkill(RPG::eSk_Explosives);
+        return 1;
+    }
+
     unsigned int cWeapon::RetWeaponPriority() const
     {
         return static_cast<const cWeaponPrototype *>(m_pPrototype)->m_nWeaponPriority;
@@ -356,6 +376,20 @@ namespace Equip
     float cWeapon::RetMinOptimalRange() const
     {
         return static_cast<const cWeaponPrototype *>(m_pPrototype)->m_fMinOptimalRange;
+    }
+
+    bool cWeapon::IsTargetInRange(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        float fRange = RetMaxOptimalRange();
+        return Fun_Runtime::LengthSq(vecTargetFocusPoint - vecPos) <= fRange * fRange;
+    }
+
+    bool cWeapon::IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        float fRange = RetMinOptimalRange();
+        return Fun_Runtime::LengthSq(vecTargetFocusPoint - vecPos) <= fRange * fRange;
     }
 
     void cWeapon::STATE_Reloading::Process(Fun_Runtime::cStateMachine *machine)

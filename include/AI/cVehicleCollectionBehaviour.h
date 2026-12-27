@@ -32,7 +32,7 @@ namespace AI
         // CD2: cVehicleCollectionBehaviour's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void Slot2(); // cSafeDeletable 2: 0x824D7920
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824D7920
 
     public:
         // CD2 table 0x8210CEA0 differs from cPilotBase at these inherited slots.

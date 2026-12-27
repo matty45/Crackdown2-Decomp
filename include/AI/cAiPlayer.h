@@ -41,30 +41,15 @@ namespace AI
     class cAiPlayer;
     class cAIEventSubscription;
 
-    // What the cAiPlayer constructor (0x823E8650) calls after its fields. Nothing in CD2 or the reference builds names
-    // these; the names are ours, from their addresses:
-    //   - Ext_82223708(type, owner) returns whether the per-type list at 0x83A023C8 holds an entry for owner;
-    //   - Ext_82887CB8(type, object) adds object to the per-type lists at 0x83A01CBC and 0x83A023C8;
-    //   - cUnknown828891A0 is the 0x280-byte object the constructor registers under type 0x18 (its constructor,
-    //     0x828891A0, stores the owner at 0x27C);
-    //   - Ext_828396F8 is called with the address of a copy of `this` while the counter g_838015E0 is raised.
-    class cUnknown828891A0
-    {
-    public:
-        explicit cUnknown828891A0(cAiPlayer *pOwner);
-
-    private:
-        unsigned char m_pad[0x280];
-    };
-    bool Ext_82223708(int nType, cNonGameBase *pOwner);
-    void Ext_82887CB8(int nType, cUnknown828891A0 *pObject);
+    // What the cAiPlayer constructor (0x823E8650) calls after its fields, in an audio profile's scope
+    // (Audio::ScopedProfile), with the address of a copy of `this`. Nothing in CD2 or the reference builds names it; the
+    // name is ours, from its address.
     void Ext_828396F8(cAiPlayer *const &pPlayer);
     // CD2 0x8221B138: the out-of-line body of cAiPlayer::CanSwitchToEnemy, which the linker placed in the order-list
     // region. 0x823E9BC8 is the four-byte branch the linker leaves at the member's original address, so the stub calls
     // the moved body. The body is identifiable as this member because it calls cAiPlayer::RecallDamageCaused and the
     // four cAiPlayer methods at 0x823E9BD0..0x823E9F38 call it with their own `this`. The name is ours, from its address.
     bool Ext_8221B138(cAiPlayer *pAiPlayer, CHARACTER::cCharacter *pNewEnemy);
-    extern int g_838015E0;
 
     class cAiPlayer : public cCharacterEntityIF
     {
@@ -72,7 +57,7 @@ namespace AI
         friend class Squad;
     public:
         // CD2 overrides cCharacterInterface's spawner Init in this class.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
 
         // CD2 0x823E7950 placement-constructs this class through 0x823E8650.
         cAiPlayer();
@@ -80,21 +65,22 @@ namespace AI
         virtual ~cAiPlayer();
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
-        class cAiPlayerPrototype : public GOM::cObjectPrototype
+        class cAiPlayerPrototype : public cNonGameBase::cNonGameBasePrototype
         {
         public:
             // __forceinline: CD2 inlines this constructor into MakeNew (0x823E78A8), which allocates 0x90 bytes and
             // initialises the fields below (names ours) after the vtables.
             __forceinline cAiPlayerPrototype(const RWS::CAttributePacket &packet)
-                : GOM::cObjectPrototype(packet), m_nUnknown70(0), m_nUnknown74(0), m_nUnknown78(3),
+                : cNonGameBase::cNonGameBasePrototype(packet), m_pPrototype70(0), m_pPrototype74(0), m_nGang(3),
                   m_bUnknown7C(true), m_bUnknown7D(false), m_nUnknown80(0) {}
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &attr);
 
         public:
-            // cAiPlayer::vf69 (0x823E8AB8) reads +0x78 into the player's gang index.
-            unsigned int m_nUnknown70; // 0x70
-            unsigned int m_nUnknown74; // 0x74
-            unsigned int m_nUnknown78; // 0x78
+            // HandleAttributes stores what the prototype lookup returns for commands 0 and 1; cAiPlayer::vf69
+            // (0x823E8AB8) reads +0x78 into the player's gang index.
+            GOM::cObjectPrototype *m_pPrototype70; // 0x70
+            GOM::cObjectPrototype *m_pPrototype74; // 0x74
+            unsigned int m_nGang;      // 0x78
             bool m_bUnknown7C;         // 0x7C
             bool m_bUnknown7D;         // 0x7D
             unsigned int m_nUnknown80; // 0x80
@@ -107,7 +93,7 @@ namespace AI
         private:
             CD2_LAYOUT_CHECKS(cAiPlayerPrototype,
                 CD2_SIZE(cAiPlayerPrototype, 0x90)
-                CD2_OFFSET(cAiPlayerPrototype, m_nUnknown70, 0x70))
+                CD2_OFFSET(cAiPlayerPrototype, m_pPrototype70, 0x70))
         };
 
         enum etMapStatus
@@ -198,14 +184,17 @@ namespace AI
         bool IsDamageToVehicleAnAttack(CHARACTER::cCharacterInterface *pCharacter, unsigned int nDamageType);
         // CD2 script method "IsCorpseSuspicious" (0x823EB190, registered at 0x823E810C); the parameter type is ours.
         bool IsCorpseSuspicious(cCharacterEntityIF *pEntity);
-        // CD2 script method "CanSwitchToEnemy" (0x823E9BC8, registered at 0x823E7F7C). Name and signature are
-        // RuffKing's; the body lives out of line at 0x8221B138 (see Ext_8221B138 below).
-        bool CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy);
-        // CD2 forwards these primary slots to the attached character; names remain unknown.
-        // Keep the shared base's provisional identifiers: Slot54/Slot60 compile to physical slots 53/59.
+        // CD2 script method "IsSoundSuspicious" (0x823EB278): RuffKing's name. It shares IsCorpseSuspicious's factory
+        // (0x8254F9E0), so the two take the same type.
+        bool IsSoundSuspicious(cCharacterEntityIF *pInstigator);
+        // CD2 script method "CanSwitchToEnemy" (0x823E9BC8, registered at 0x823E7F7C). RuffKing's name and first
+        // parameter; CD2's invoke (0x823EB960) also reads an unsigned number, which the body ignores. The body lives out
+        // of line at 0x8221B138 (see Ext_8221B138 above).
+        bool CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy, unsigned int nEnemyFlags);
+        // CD2 forwards these primary slots to the attached character.
         virtual void SetSpawner(Activity::cSpawnPointBase *pSpawner); // 0x823EB5A8, guarded forwarding
-        virtual void Slot54(); // 0x823E8A90
-        virtual void Slot60(); // 0x823E7A10
+        virtual float RetPriority() const; // 0x823E8A90
+        virtual bool IsInActivityVolume(const Activity::cActivityVolume *pVolume); // 0x823E7A10
         virtual bool ShouldTriggerFootStepEvent();
         virtual bool ShouldTriggerBulletSoundEvent();
         virtual void SetFields4F8(int v, int w);
@@ -213,7 +202,7 @@ namespace AI
         void SetMapStatus(unsigned int nMapStatus);
         void SetFriendlyFireTolerance(float fTolerance);
         void SetCombatFriendlyFireTolerance(float fTolerance);
-        void SetShotsRemaining(short nShots);
+        void SetShotsRemaining(unsigned short nShots);
         bool IsInterestingObjectReactionEnabled() const;
         void SetInterestingObjectReactionEnabled(bool bEnabled);
         unsigned char RetInterestingObjectPriority() const;
@@ -229,12 +218,12 @@ namespace AI
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x823E8BE8
         virtual bool EnterPhysicalState(); // 7: 0x823E8FA0
-        virtual void Slot17(); // 17: 0x823E8848
-        virtual void Slot21(); // 21: 0x8227FBC8
+        virtual bool Init(GOM::cObjectPrototype *pPrototype, const Fun_Runtime::Mtx &mTransform); // 17: 0x823E8848
+        virtual void SetSquad(AI::Squad *pSquad); // 21: 0x8227FBC8
         virtual void LeavePhysicalState(); // 27: 0x821D2968
         virtual bool IsManagedByActivityManager(); // 62: 0x823E7A38
         virtual void Slot64(); // 63: 0x8227FAE8
-        virtual void Slot65(); // 64: 0x823E8B50
+        virtual void AutoAssignUniqueID(); // 64: 0x823E8B50
         virtual void vf69(); // 69: 0x823E8AB8
         virtual void vf73(); // 73: 0x823E92C8
         virtual void vf74(); // 74: 0x82377190
@@ -246,7 +235,7 @@ namespace AI
         virtual void vf114(); // 114: 0x8234B7A0
         virtual void vf116(); // 116: 0x823E8D20
         virtual void vf117(); // 117: 0x8288FB78
-        virtual void Slot2(); // cSafeDeletable 2: 0x823E9FD0
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x823E9FD0
     public:
         CD2_LAYOUT_CHECKS(cAiPlayer,
             CD2_SIZE(cAiPlayer, 0x620)

@@ -101,16 +101,16 @@ namespace Vehicle
         cCar::ReplicateFields();
     }
 
-    Fun_Runtime::RetVal cAgencyBuggy::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyBuggy::Init(GOM::cObjectPrototype *pPrototype)
     {
-        cCar::Init(spawner);
+        cCar::Init(pPrototype);
         m_bWeaponsInitialised = false;
         return Ret_OK;
     }
 
-    Fun_Runtime::RetVal cAgencyBuggy::Reinitialise(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyBuggy::Reinitialise(const Fun_Runtime::Mtx &mTransform)
     {
-        cCar::Reinitialise(spawner);
+        cCar::Reinitialise(mTransform);
         m_bWeaponsInitialised = false;
         return Ret_OK;
     }

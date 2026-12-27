@@ -11,6 +11,7 @@
 #include "AI/aiconstants.h"
 #include <string.h>
 #include "GameManagement/cGameModeArena.h"
+#include "GameManagement/cGameModeManager.h"
 #include "GameManagement/cNetGamePlayerSpawnPoint.h"
 #include "GameManagement/cNetGamePickupSpawnPoint.h"
 #include "editor/guid_event_handler.h"
@@ -40,7 +41,7 @@ namespace GameManagement
 
     cGameModeArena::~cGameModeArena()
     {
-        UnregisterGMM(m_nResourceID);
+        cGameModeManager::UnregisterArena(m_nResourceID);
     }
 
     const char *cGameModeArena::RetClassName() const
@@ -131,7 +132,7 @@ namespace GameManagement
             }
         }
         if (packet.IsInstanceCreationPacket())
-            m_nResourceID = RegisterGMM(this);
+            m_nResourceID = cGameModeManager::RegisterArena(this);
     }
 
     RWS::CAttributeHandler *cGameModeArena::MakeNew(const RWS::CAttributePacket &, bool)
@@ -139,9 +140,7 @@ namespace GameManagement
         return new cGameModeArena();
     }
 
-    // CD2 0x8284EC80 / 0x8284ED60. The spawn point is read through the vector's iterator: the iterator's inlined
-    // pointer is a variable the register allocator colours, which gives CD2's registers in the modulo sequence;
-    // operator[] leaves the reloaded data pointer a scratch temporary (r4 where CD2 has r9).
+    // CD2 0x8284EC80 / 0x8284ED60.
     template <class T>
     T *cGameModeArena::GetRandSpawnPointInList(const Fun_Runtime::cVector<cGameModeSpawnPoint *> &list)
     {
@@ -149,7 +148,7 @@ namespace GameManagement
         static Fun_Runtime::cRandGen s_RandGen(RWS::Time::GetTime_msec());
         if (list.size() > 0)
         {
-            cGameModeSpawnPoint *p = *(list.begin() + s_RandGen.Rand(list.size()));
+            cGameModeSpawnPoint *p = list[s_RandGen.Rand(list.size())];
             return static_cast<T *>(p);
         }
         return 0;

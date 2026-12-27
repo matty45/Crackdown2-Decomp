@@ -59,10 +59,10 @@
    "tier": 1
   },
   {
-   "address": "0x828073A8",
+   "address": "0x823D93B8",
    "size": 100,
-   "file": "src/VFX/cRopes.cpp",
-   "symbol": "?ReloadShader@VFX@@",
+   "file": "src/Activity/Persistence/cPersistenceProfile.cpp",
+   "symbol": "?MakeNew@cPersistenceProfile@Activity@@SAPAVCAttributeHandler@RWS@@ABVCAttributePacket@4@_N@Z",
    "tier": 2
   },
   {
@@ -122,17 +122,17 @@
    "tier": 3
   },
   {
-   "address": "0x826763D8",
-   "size": 776,
-   "file": "src/GangManager/cFactionConfigData.cpp",
-   "symbol": "?HandleAttributes@cFactionConfigData@GangManager@@",
+   "address": "0x82635DF0",
+   "size": 784,
+   "file": "src/cSucknBlowGun.cpp",
+   "symbol": "?TickUpdate@cSucknBlowGun@unknown@@",
    "tier": 3
   },
   {
-   "address": "0x826268A0",
-   "size": 148,
-   "file": "src/Equip/DLCWeapons/cFlocket.cpp",
-   "symbol": "?ReplicateInitialFields@cFlocket@Equip@@",
+   "address": "0x8270B0B0",
+   "size": 132,
+   "file": "src/PHYSICS/cPickup.cpp",
+   "symbol": "?ReplicateFieldsWrite@cDynamicPickup@PHYSICS@@",
    "tier": 4
   },
   {

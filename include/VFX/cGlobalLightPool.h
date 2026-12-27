@@ -13,6 +13,9 @@ namespace VFX
     {
     public:
         void Free(cGlobalLight *pLight);
+        // RuffKing's cPoolBase<cGlobalLight>::GetOne; CD2 0x827FFD48 takes no pool and reads the one instance itself, so
+        // it is a static member here.
+        static cGlobalLight *GetOne();
     };
     extern cGlobalLightPool g_GlobalLightPool;
 }

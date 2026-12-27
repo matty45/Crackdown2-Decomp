@@ -36,7 +36,7 @@ namespace PHYSICS
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x826A4430
         virtual Fun_Runtime::RetVal Term(); // 6: 0x826A4358
         virtual bool HandleDataInNewDesignBuild(); // 9: 0x8288FB78
-        virtual void Slot12(); // 12: 0x8269BFB0
+        virtual void Destruct(); // 12: 0x8269BFB0
         virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x8269C210
     protected:

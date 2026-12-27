@@ -51,10 +51,10 @@ namespace Prop
         return "cMovingPlatform";
     }
 
-    Fun_Runtime::RetVal cMovingPlatform::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cMovingPlatform::Init(GOM::cObjectPrototype *pPrototype)
     {
         LinkMsg(RWS::iMsgRunningTick, 0, 0x8001);
-        return cProp::Init(spawner);
+        return cProp::Init(pPrototype);
     }
 
     Fun_Runtime::RetVal cMovingPlatform::Term()

@@ -16,6 +16,8 @@ namespace GameManagement
         virtual ~cGMMResource();
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual void HandleEvents(RWS::CMsg &);
+        // RuffKing's name; CD2 expands it where the manager registers a resource (0x828418A8, 0x82841B00).
+        const Fun_Runtime::cString &RetResourceName() const { return m_sResourceName; }
     protected:
         short m_nResourceID;
         Fun_Runtime::cString m_sResourceName;

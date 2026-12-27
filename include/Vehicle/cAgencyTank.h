@@ -36,12 +36,12 @@ namespace Vehicle
         // CD2: cAgencyTank's own virtuals. Each slot below holds, in this class's CD2 vtable 0x82138A70, an address its
         // base's table does not hold there, so the class overrides it; names and signatures are the bases'. The
         // destructor slot holds cCar's folded copy: the class declares no destructor.
-        virtual void Slot14();                                  // 14: 0x826FD360
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x82700130
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x826FD360
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x82700130
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x826FCEA8
-        virtual void Slot24();                                  // 24: 0x826FCF10
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x826FCF10
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x827001E0
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);    // 38: 0x82700188
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);    // 38: 0x82700188
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826FCE28
         virtual void vf380();                                   // 380: 0x826FD3A8
         virtual void vf392();                                   // 392: 0x826FD3F0

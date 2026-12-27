@@ -30,6 +30,7 @@
 #include "CHARACTER/cCharacter.h"
 #include "Trigger/cTriggerManager.h"
 #include "Vehicle/cVehicle.h"
+#include "UI/Map.h"
 
 namespace Prop
 {
@@ -70,7 +71,7 @@ namespace Prop
     // cProp's inherited secondary base layout is still incomplete.
     cTurretBase::~cTurretBase()
     {
-        RemoveObjectTypeRegistration(0x19, this);
+        UI::Map::RemoveMarker(UI::Map::eMarkerType_Turret, this);
     }
 
     Fun_Runtime::RetVal cTurretBase::Term()
@@ -118,25 +119,25 @@ namespace Prop
             m_LOD[nNodeID] = 7;
     }
 
-    void cTurretBase::vf236(float fDeltaTime, Fun_Runtime::Vec3 const &force, Fun_Runtime::Vec3 const &vector)
+    void cTurretBase::ApplyForce(float fDeltaTime, Fun_Runtime::Vec3 const &force, Fun_Runtime::Vec3 const &vector)
     {
         if (RetVehicle())
-            RetVehicle()->vf236(fDeltaTime, force, vector);
-        cProp::vf236(fDeltaTime, force, vector);
+            RetVehicle()->ApplyForce(fDeltaTime, force, vector);
+        cProp::ApplyForce(fDeltaTime, force, vector);
     }
 
-    void cTurretBase::vf235(float fDeltaTime, Fun_Runtime::Vec3 const &force)
+    void cTurretBase::ApplyForce(float fDeltaTime, Fun_Runtime::Vec3 const &force)
     {
         if (RetVehicle())
-            RetVehicle()->vf235(fDeltaTime, force);
-        cProp::vf235(fDeltaTime, force);
+            RetVehicle()->ApplyForce(fDeltaTime, force);
+        cProp::ApplyForce(fDeltaTime, force);
     }
 
-    void cTurretBase::vf226()
+    void cTurretBase::OnApproachedByLocalPlayer()
     {
         if (!static_cast<CHARACTER::cCharacter *>(m_pUsingCharacter))
             Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_UseGunTurretReminder);
-        cProp::vf226();
+        cProp::OnApproachedByLocalPlayer();
     }
 
     const char *cTurretBase::RetClassName() const

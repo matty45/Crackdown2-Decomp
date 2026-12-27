@@ -12,6 +12,11 @@ namespace unknown
         return "cNetGamePickupGroupMemberSpawnPoint";
     }
 
+    void cNetGamePickupGroupMemberSpawnPoint::DestroyPickup()
+    {
+        GameManagement::cNetGamePickupSpawnPoint::DestroyPickup();
+    }
+
     static RWS::CClassFactory::CRegistrar cNetGamePickupGroupMemberSpawnPointRegistrar(
         "cNetGamePickupGroupMemberSpawnPoint", cNetGamePickupGroupMemberSpawnPoint::MakeNew, 0xa0, false);
 }

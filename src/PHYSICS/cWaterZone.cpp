@@ -64,6 +64,11 @@ namespace PHYSICS
     {
         return "cWaterZone";
     }
+    // CD2 0x82283450 (order-list region).
+    cWaterZone::cWaterZone() : m_pCollisionData(0), m_pWaterPhantom(0)
+    {
+    }
+
     Fun_Runtime::RetVal cWaterZone::Term()
     {
         UnLinkMsg(RWS::iMsgRunningTick);

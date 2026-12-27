@@ -11,6 +11,7 @@
 #include "cd2/layout.h"
 #include "fun_runtime/safedeletablepointer.h"
 #include "fun_runtime/vec3.h"
+#include "AI/cReactionAgent.h"
 
 namespace CHARACTER { class cCharacterInterface; }
 namespace PLAYER { class cPlayer; }
@@ -113,14 +114,18 @@ namespace AI
         void RecoverFromInterruption();
         // RuffKing's; CD2 0x824AF4C8 reads the squad spawn point's compulsory target state.
         bool IsSquadTargetCompulsory() const;
+        // RuffKing's; CD2 expands it into SetTargetFromSquad.
+        inline cNonGameBase *GetTargetFromSquad() const;
         // RuffKing's (reference order: after IsSquadTargetCompulsory); CD2 0x824AF538.
         bool SetTargetFromSquad();
         // RuffKing's; CD2 0x824AF5F8 sets the stuck timeout 1000ms ahead.
         void ResetStuckTimeout();
         // Burn's non-virtual sound reaction helper; CD2 0x824AD568.
         void TrySoundReaction(CHARACTER::cCharacter *pSource, cAIEvent *pEvent, const Fun_Runtime::Vec3 &vPosition);
-        // Descriptive name ours: CD2 0x824AD648 starts TrySoundReaction's reaction agent at the heard position.
-        void StartSoundReaction(const Fun_Runtime::Vec3 &vPosition, char nReaction, float fChance);
+        // RuffKing's; CD2 0x824AD648. LTCG drops the instigator, which nothing reads, and the flags, which are 1 in
+        // every call.
+        void StartReaction(CHARACTER::cCharacter *pInstigator, const Fun_Runtime::Vec3 &vReactionPos, eReactions nReaction,
+            unsigned int nReactionFlags, float fReactionChance);
         // RuffKing's; CD2 0x824AF750 (STATE_Enter_FacingUp tests it first, as RuffKing's does).
         bool FaceTarget();
         // Burn's FaceTargetAndChangeState; CD2 0x824AF7B0 (every Reaper state helper calls it).
@@ -282,7 +287,7 @@ namespace AI
         typedef tBehaviourState<FreakBase> FreakState;
         virtual IBehaviourState *GetState(unsigned char stateIdx); // slot 100: 0x824AC4B0
         // cScriptHost slot 2 (0x824AD480; RuffKing's FreakBase::Notify): the base stand-in declared it before.
-        virtual void Slot2();
+        virtual void Notify(cAIEvent *pEvent);
     };
 }
 

@@ -25,6 +25,7 @@ namespace Fun_Runtime
         cPointerList() { cListNode *n = AllocListNode(); if (n) n->m_pNext = n; cListNode **pp = PrevPtr(n); if (pp) *pp = n; m_pHead = n; m_nSize = 0; }
         ~cPointerList();
         void push_back(const T &);
+        void clear(); // CD2 0x8252BDE8
         unsigned int size() const { return m_nSize; }
         cListNode *begin() const { return m_pHead->m_pNext; }
         cListNode *end() const { return m_pHead; }

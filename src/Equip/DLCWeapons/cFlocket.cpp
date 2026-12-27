@@ -144,18 +144,21 @@ namespace Equip
     void cFlocket::ReplicateInitialFields()
     {
         cHWProjectile::ReplicateInitialFields();
-        _Allocate16BitVector3(Fun_Runtime::Vec3(m_vMovementHint).v, 24, (sReplicatedField::etReplicatedFieldState)(
+        __vector4 vMovementHint;
+        m_vMovementHint.GetReplicatedVector(vMovementHint);
+        g_pActiveReplicationClass->_Allocate16BitVector3(vMovementHint, 24, (sReplicatedField::etReplicatedFieldState)(
             sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
-        _AllocateFloat(m_fVertAcc, 25, sReplicatedField::Normal);
-        _AllocateFloat(m_fHorizAcc, 26, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateFloat(m_fVertAcc, 25, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateFloat(m_fHorizAcc, 26, sReplicatedField::Normal);
     }
 
     void cFlocket::ReplicateFields()
     {
         cHWProjectile::ReplicateFields();
         Fun_Runtime::Vec3 *pHint = &m_vMovementHint;
-        Fun_Runtime::Vec3 v = *pHint;
-        ReadVec3(&v, 24);
+        __vector4 v;
+        pHint->GetReplicatedVector(v);
+        Replicate16BitVector3(&v, 24);
         ReplicateFloat(&m_fVertAcc, 25);
         ReplicateFloat(&m_fHorizAcc, 26);
         if (m_iReadWrite == 199)

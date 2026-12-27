@@ -84,11 +84,11 @@ namespace Equip
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x82617F58
-        virtual void Slot13(); // 13: 0x82617FB0
-        virtual void Slot14(); // 14: 0x82618008
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82617FB0
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x82618008
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822DC738
-        virtual void vf257(); // 257: 0x826181F8
-        virtual void vf279(); // 279: 0x82399798
+        virtual void SetVisibility(bool bVisible); // 257: 0x826181F8
+        virtual bool IsTargetBlocked(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, Fun_Runtime::Vec3 &vecHitPosition, cGameBase *&pBlocker, unsigned char &nCollisionFilterIndex) const; // 279: 0x82399798
         virtual Fun_Runtime::cScriptTypeRegistration const * RetScriptTypeRegistration() const; // cSafeDeletable 1: 0x826164D0
     private:
         // CD2: cCWFirearm's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
@@ -112,7 +112,7 @@ namespace Equip
 
     public:
         // CD2 table 0x820140A8 differs from cCWWeapon at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // slot 18: 0x8263ACD0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x8263ACD0
     protected:
         virtual bool BeginAttack(); // slot 378: 0x82336D88
     public:

@@ -11,8 +11,12 @@
 #include "GDb/cDebugPageHandler.h"
 #include "unknown/cPopulationZonePool.h"
 
+namespace GangManager { class cGangInfo; }
+
 namespace unknown
 {
+    class cPopulationZone;
+
     class cZoneManager : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
@@ -22,6 +26,11 @@ namespace unknown
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // Descriptive names are ours. CD2 destructor 0x8280BDE8 clears this singleton.
         static cZoneManager *RetInstance();
+        // Script-registered (CD2's RegisterMethods 0x8280BA70) under these names. SetPopZoneControl (CD2 0x8237ED80,
+        // a static function: its invoke 0x8280BEC0 passes no object) finds the named zone and sets its gang;
+        // RetNamedPopulationZone (0x8280BBA0) searches the zone pool by name. Parameter names ours.
+        static void SetPopZoneControl(const char *sZoneName, GangManager::cGangInfo *pGang);
+        cPopulationZone *RetNamedPopulationZone(const char *sZoneName);
     private:
         static cZoneManager *ms_pInstance;
     public:

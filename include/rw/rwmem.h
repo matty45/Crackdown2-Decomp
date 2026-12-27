@@ -14,18 +14,21 @@ inline unsigned int rwSwap32(unsigned int x)
     return (x >> 24) | ((x >> 8) & 0xFF00) | ((x << 8) & 0xFF0000) | (x << 24);
 }
 
-// RenderWare walks the words with memInt++. A step on a cast pointer trips the pointer-arithmetic rule (R4), and in a
-// header that would block every includer, so this walks the same words by index. Inlined with a constant size the two
-// are the same single swap; out of line the index form numbers its registers differently from 0x827651A8, so the
-// file that defines CD2's out-of-line copy (RwLegacy, not yet split) needs RenderWare's own spelling.
+// RenderWare's own body, unedited but for the swap macro. The shape has to be CD2's, not only the result: c2 weighs an
+// expansion by this function's compiled size, and its temporaries number the symbols of every caller that expands it.
+// CHARACTER::cStrengthSkillProfile::HandleAttributes (0x8255A788) expands it for its first 92 attributes and calls
+// 0x827651A8 for the other 140, and AI::cMission::HandleAttributes (0x824596C8) and
+// VFX::cScatterMeshResources::HandleAttributes (0x8224C280) are both exact only with it: 18 loops that walk the words by
+// index each miss one of the two (2026-12-25).
+// The memInt++ of RenderWare's loop is an approved exception to R4 (tools/cd2.py LINE_EXCEPTIONS).
 inline void *RwMemNative32(void *mem, unsigned int size)
 {
     unsigned int *memInt = (unsigned int *)mem;
-    unsigned int count = size >> 2;
 
-    for (unsigned int i = 0; i < count; i++)
+    for (size >>= 2; size > 0; size--)
     {
-        memInt[i] = rwSwap32(memInt[i]);
+        *memInt = (*memInt >> 24) | ((*memInt >> 8) & 0xFF00) | ((*memInt << 8) & 0xFF0000) | (*memInt << 24);
+        memInt++;
     }
     return mem;
 }

@@ -7,8 +7,55 @@
 #
 #   <path in src/>   <symbol prefix>   # evidence
 
-# RuffKing's NetBitstreamCD2.obj has both out of line (0x829B1DB0, 0x829B32F8); CD2 expands both into
+# RuffKing's NetBitstreamCD2.obj has them out of line (0x829B1DB0, 0x829B32F8; WriteBool 0x829B1BA0); CD2 expands both into
 # cDynamicPickup::ReplicateHeaderData (0x8270AF18: the vector's three words, then the timestamp), and its bit-stream
 # object (0x82817FD0..0x82818B50) keeps only the four-word WriteXMVECTOR (0x82817FD0) of RuffKing's writers.
 src/Network/NetBitstreamCD2.cpp   ?WriteXMVECTOR3@SBitStream@@   # by value: CD2 reads the copy's words back from its stack slot
 src/Network/NetBitstreamCD2.cpp   ?WriteUInt32@SBitStream@@QAAXI@Z   # the one-argument overload
+src/Network/NetBitstreamCD2.cpp   ?WriteUInt32@SBitStream@@QAAXII@Z   # RuffKing's bit-counted overload: CD2 expands it, too (Sim::cTimeOfDay::ReplicateInitialFields, 0x82775828)
+src/Network/NetBitstreamCD2.cpp   ?WriteBool@SBitStream@@   # cReplicationManager::SendInitRequestPacket (0x82815260), which clears the next word as RuffKing's body does
+
+# Both are RuffKing's out-of-line accessors of a file's static pointer. CD2 loads the pointer in every caller, and no
+# function in either file's range (or anywhere else) only returns it.
+src/GameManagement/cGameModeManager.cpp   ?RetGameModeManager@GameManagement@@   # cNonGameBase's Persist (0x82653E88)
+src/SaveGame/cSaveGameManager.cpp   ?GetSaveGameManager@SaveGame@@   # SaveGame.cpp's CanAutoSave (0x827677B0), Save, Load
+
+# RuffKing's out-of-line wrappers (0x82A12718 and its counterpart, 72 bytes) that pass the manager's arena table on to
+# RegisterResource and UnregisterResource. CD2 has only those two (0x828418A8, 0x82841A10), which the arena code calls
+# with the arena or its ID alone: the compiler expanded the wrapper and dropped the table, always the same one.
+src/GameManagement/cGameModeManager.cpp   ?RegisterArena@cGameModeManager@GameManagement@@   # cGameModeArena's HandleAttributes (0x8284E6D8)
+src/GameManagement/cGameModeManager.cpp   ?UnregisterArena@cGameModeManager@GameManagement@@   # its destructor (0x8284E5C0)
+
+# RuffKing's and Burn's out-of-line accessors of Platform.cpp's statics (Burn 0x82961ED8, 0x82961F08). CD2 reads the count
+# and the list in every caller, and no function only returns either.
+src/Fun_Runtime/Platform.cpp   ?RetDataFileCount@@   # cScatter::LevelLoaded (0x827AEC00), CreateVFXVertexShader (0x827DDAD0)
+src/Fun_Runtime/Platform.cpp   ?RetDataFileList@@   # the same callers
+
+# RuffKing's out-of-line function of its cWave.obj. CD2's only caller has its three stores in place.
+src/VFX/cGlobalLightManager.cpp   ?InitOccludedLight@cGlobalLightManager@VFX@@   # RuffKing's (0x8296B7A8); CD2 expands it into its callers (cProp::InitAttachedLights 0x8272C058, cLightAttachment's 0x82615760): GetLight, then AddOccludedLightOrFree
+src/PHYSICS/cWave.cpp   ?Setup@cWave@PHYSICS@@   # cWaterProfile::HandleAttributes (0x82697740), its only caller
+
+# RuffKing's out-of-line function (0x828039C0). CD2 expands it wherever it indexes the environment's materials with
+# GetMoppSubPartNumber's result (its seven other callers), and no function only does that.
+src/PHYSICS/cShapeHelper.cpp   ?RetCustomMaterial_MOPP@cShapeHelper@PHYSICS@@   # cRayCast::FillInResults (0x82274678)
+
+# The constructor of an agent class only CD2 has, out of line in the agent's own object: its only use, CreateAgent, reads
+# that object's g_GlobalConstants copy, and no function in CD2 stores the agent's table but CreateAgent.
+src/AI/Agents/cFollowAgent.cpp   ??0cFollowAgent@AI@@   # CreateAgent<cFollowAgent> (0x823F6E48): table 0x820FD4C8, copy 0x830B0BA0
+
+# RuffKing's out-of-line accessor (0x82498F58) of the manager's one instance. CD2 loads 0x83800A1C in all 40 places that
+# use it, and no function only returns it.
+src/Anim/cCharacterAnimSetManager.cpp   ?RetAnimMgr@Anim@@   # cCwTransCharacterPrototype::SetAnimationProfile (0x82539950), which calls RetrieveAnimProfile without the object it never uses
+
+# RuffKing's overload without an object ID (0x829D2748). CD2 has only the five-argument one (0x8282DC48).
+src/Network/NetReplicationCD2.cpp   ?WriteHeader@SNetworkHeader@@QAAIW4etNetworkDataType@1@W4etGameMessageType@@W4etPacketType@1@@Z   # cReplicationManager::SendTermPacket (0x82814D20)
+
+# RuffKing's functions of the first replication (0x829D2958, 0x829D1AB8, 0x829D0918): CD2 has no copy.
+src/Network/NetReplicationCD2.cpp   ?BeginInitialReplication@cReplicatedClass@@QAAXH@Z   # cReplicatedClass::ReplicateWrite (0x82829EB0)
+src/Network/NetReplicationCD2.cpp   ?BeginInitialReplicationRead@cReplicatedClass@@QAAXH@Z   # cReplicatedClass::ReplicateWrite (0x82829EB0), inside BeginInitialReplication
+src/Network/NetReplicationCD2.cpp   ?EndInitialReplication@cReplicatedClass@@QAAXXZ   # cReplicatedClass::ReplicateWrite (0x82829EB0)
+src/Network/cReplicationManager.cpp   ?SendTermPacket@cReplicationManager@Network@@SAXEII_N@Z   # the overload by object ID: cReplicationManager::BroadcastTermPacket (0x82815098)
+
+# RuffKing's out-of-line functions of its cNetworkLODSubManager.obj (0x829A4650, 0x829A3D60). CD2 has no copy of either.
+src/Network/cNetworkLODSubManager.cpp   ??0cNetworkLODSubManager@Network@@   # cNetworkLODManager's constructor (0x82812338), inside the loop over its sixteen submanagers
+src/Network/cNetworkLODSubManager.cpp   ?Init@cNetworkLODSubManager@Network@@   # the same constructor, in its second loop

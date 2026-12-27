@@ -1,4 +1,4 @@
-// STAND-IN: Burn's event-list names/layout, embedded in its 16-byte cAnimData.
+// STAND-IN: Burn's event-list names/layout, embedded in its cAnimData.
 #ifndef ANIM_CANIMEVENTSEQUENCE_H
 #define ANIM_CANIMEVENTSEQUENCE_H
 #include "cd2/layout.h"

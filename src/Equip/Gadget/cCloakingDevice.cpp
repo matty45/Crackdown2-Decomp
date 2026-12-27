@@ -59,9 +59,9 @@ namespace Equip
         return RetCloakPrototype()->CanItemUseAmmo();
     }
 
-    Fun_Runtime::RetVal cCloakingDevice::Init(const GOM::cSpawner *spawnArgs)
+    Fun_Runtime::RetVal cCloakingDevice::Init(GOM::cObjectPrototype *pPrototype)
     {
-        return cGrenade::Init(spawnArgs);
+        return cGrenade::Init(pPrototype);
     }
 
     Fun_Runtime::RetVal cCloakingDevice::Term()

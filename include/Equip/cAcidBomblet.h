@@ -57,7 +57,7 @@ namespace Equip
         };
 
         cAcidBomblet();
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
         virtual void TickUpdate(float fDeltaTime);
         virtual void UpdateRenderMatrix();
         virtual void NowStuck();

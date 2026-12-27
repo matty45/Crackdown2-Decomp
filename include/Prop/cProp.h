@@ -31,20 +31,24 @@
 #include "gom/object_prototype.h"
 #include "Audio/cPhysicsBodyGameObject.h"
 #include "Prop/cPropDamageManager.h"
+#include "Havok/hkMotion.h"
+#include "Havok/hkCollidableQualityType.h"
 #include "Prop/cPropCollisionManager.h"
 #include "AI/cCoverPoint.h"
 #include "fun_runtime/safedeletablepointer.h"
 #include "Trigger/cTriggerManager.h"
+#include "fun_runtime/randgen.h"
 
 namespace Vehicle { class cHelicopter; }
 namespace ExplosionManager { class cExplosive; }
 namespace VFX { class cGlobalLight; }
+namespace GameRenderer { class cNodeInfo; }
+namespace Activity { class cGlobalLightPropSpawnPoint; }
 
 namespace Prop
 {
-    // Identity remains unrecovered: CD2 primary-slot-132 getter 0x8272D2B0
-    // loads this shared float from 0x8373BB1C.
-    extern float g_8373BB1C;
+    // The name is ours: CD2 0x8373BB1C, which cProp::RetHardLockTargetDelay (0x8272D2B0) returns.
+    extern float g_fPropHardLockTargetDelay;
     // RuffKing's prop motion types (cProp.h).
     enum eMotionType
     {
@@ -52,6 +56,20 @@ namespace Prop
         eMT_FIXEDUNTILBROKEN,
         eMT_DYNAMIC,
         eMT_MAX,
+    };
+
+    // RuffKing's struct and table (a static of each object that includes it): the Havok motion of each motion type. The
+    // values are CD2's (0x83099268, which SetMotion reads).
+    struct tPropMotionDesc
+    {
+        hkMotion::MotionType nMotionType;               // 0x0
+        hkCollidableQualityType nQualityType;           // 0x4
+    };
+    static tPropMotionDesc s_aPropMotionDesc[eMT_MAX] =
+    {
+        { hkMotion::MOTION_FIXED, HK_COLLIDABLE_QUALITY_FIXED },
+        { hkMotion::MOTION_KEYFRAMED, HK_COLLIDABLE_QUALITY_KEYFRAMED },
+        { hkMotion::MOTION_BOX_INERTIA, HK_COLLIDABLE_QUALITY_MOVING },
     };
 
     class cProp : public PHYSICS::cNetDynamicBody, public ExplosionManager::cExplosionCallback,
@@ -63,6 +81,8 @@ namespace Prop
         // CD2 0x82729410 creates the named runtime descriptor.
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcPropClass;
+        // RuffKing's name (protected there); CD2's is at 0x8384AC00.
+        static Fun_Runtime::cRandGen ms_Randomiser;
         virtual const Fun_Runtime::cClass &RetClass() const;
         // CD2's prop script-host slot holds 0x8245AE28, rather than
         // cDynamicBody's 0x82684BC0 (including the traffic-light table).
@@ -71,7 +91,7 @@ namespace Prop
         cProp(GOM::cObjectPrototype *); // CD2 0x82337808
         virtual ~cProp();
         virtual Fun_Runtime::RetVal Term(); // CD2 0x822C5828
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // CD2 0x827296C0, primary slot 18
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // CD2 0x827296C0, primary slot 18
         virtual void NotifyDetonation(cGameBase *, CHARACTER::cCharacterInterface *, unsigned char);
         virtual void CreateDynamicObstacle();
         virtual void ActivateDynamicObstacle();
@@ -81,10 +101,12 @@ namespace Prop
         // CD2's cProp table 0x8200DFC8 has 341 primary slots, extending cNetDynamicBody's 314.
         // These slot indices are retained until the individual virtual names/signatures are recovered.
         // Slot 316 is RuffKing's ForceSetVelocity(Fun_Runtime::OldVec3); CD2 0x82729C58 builds a vector and calls
-        // the body's velocity setter (slot 109).
-        virtual void Breakoff(bool bForce); virtual void vf315(); virtual void vf316(Fun_Runtime::OldVec3 v); virtual void OnSpawnedAsFragment(cGameBase *pParent); virtual void vf318();
-        virtual void vf319(); virtual void vf320(); virtual void vf321(); virtual void vf322(); virtual void vf323();
-        virtual void vf324(); virtual void vf325(); virtual void vf326(); virtual void vf327(); virtual void vf328();
+        // the body's velocity setter (slot 109). CD2's RegisterMethods (0x827294A8) registers it as "SetVelocity".
+        virtual void Breakoff(bool bForce); virtual void vf315(); virtual void ForceSetVelocity(Fun_Runtime::OldVec3 v); virtual void OnSpawnedAsFragment(cGameBase *pParent); virtual void vf318();
+        virtual void vf319(); virtual void vf320(); virtual void ResetHavokPhysics(); virtual void vf322(); virtual void vf323();
+        virtual void vf324(); virtual void vf325(); virtual void TurnOffLights(); virtual void vf327(); virtual void vf328();
+        // Slot 321 is RuffKing's ResetHavokPhysics (CD2 0x8272AC60).
+        // Slot 326 is RuffKing's TurnOffLights: CD2 0x8272B0D0 switches off the prop's lights and its spawn point's.
         // Slot 332 (CD2 0x827303E8) takes a node ID: it sends the network event cVehicle's vf381 sends, with 4 in
         // place of its 3, for a valid node of an object with an ID.
         virtual void vf329(); virtual bool vf330(); virtual void vf331(); virtual void vf332(unsigned char nNodeID); virtual void vf333();
@@ -120,7 +142,19 @@ namespace Prop
         public:
             tAttachedVFXData m_AttachedVFXData[2];          // 0x2A0
         private:
-            unsigned char m_unmodelled360[0x458 - 0x360];
+            // RuffKing's name; CD2's SpawnH2HVFX (0x8272C490) attaches this effect.
+            friend class cProp;
+            int m_nH2HVFXId;                                // 0x360
+            unsigned char m_unmodelled364[0x368 - 0x364];
+            // RuffKing's attached-light data; CD2's InitAttachedLights (0x8272C058) reads the light type of each entry.
+            struct tAttachedLightData
+            {
+                short nLightType;                               // 0x0
+                const GameRenderer::cNodeInfo *pLightNodeInfo;  // 0x4
+                float fDamageRangeSq;                           // 0x8
+            };
+            tAttachedLightData m_AttachedLightData[5];      // 0x368
+            unsigned char m_unmodelled3A4[0x458 - 0x3A4];
         public:
             // RuffKing's name and offset; cProp's AllowDeath (0x8272C2F8) tests it.
             bool m_bCanBreakApart;                          // 0x458
@@ -130,7 +164,12 @@ namespace Prop
             // RuffKing's name and offset; cProp's ShouldHaveObjectPathPhantom (0x8272AA00) tests it.
             bool m_bHasPathPhantom;                         // 0x45A
         private:
-            unsigned char m_unmodelled45B[0x45E - 0x45B];
+            unsigned char m_unmodelled45B;
+        public:
+            // RuffKing's name; ApplyBlastDamageEffect (0x8272B338) tests it before it sets the prop on fire.
+            bool m_bCanBeOnFire;                            // 0x45C
+        private:
+            unsigned char m_unmodelled45D;
         public:
             // RuffKing's name and offset; CD2's SetExplosive (0x8272BE98) passes it to cExplosive::Init.
             unsigned char m_nExplosionLevel;                // 0x45E
@@ -152,6 +191,8 @@ namespace Prop
             CD2_LAYOUT_CHECKS(cPropPrototype,
                 CD2_SIZE(cPropPrototype, 0x4F0)
                 CD2_OFFSET(cPropPrototype, m_nMotionType, 0x280)
+                CD2_OFFSET(cPropPrototype, m_nH2HVFXId, 0x360)
+                CD2_OFFSET(cPropPrototype, m_AttachedLightData, 0x368)
                 CD2_OFFSET(cPropPrototype, m_bCanBreakApart, 0x458)
                 CD2_OFFSET(cPropPrototype, m_bHasPathPhantom, 0x45A)
                 CD2_OFFSET(cPropPrototype, m_nExplosionLevel, 0x45E)
@@ -164,8 +205,26 @@ namespace Prop
         // Descriptive name ours; CD2 0x8272BE98 creates the prop's explosive from the prototype level,
         // or returns it to the explosion manager when false.
         void SetExplosive(bool bSet);
+        // RuffKing's; CD2 0x8272D2C0 detonates the explosive, or only stops it being live on a proxy.
+        void Detonate(bool bInstant);
+        // RuffKing's; CD2 0x8272C058 takes a pool light for each _PROPLIGHT_ frame of the clump.
+        void InitAttachedLights();
+        // RuffKing's; CD2 0x8272C490 attaches the prototype's hand-to-hand effect to its frame.
+        void SpawnH2HVFX();
+        // RuffKing's; CD2 0x822C33E8.
+        bool AttachVFX(unsigned int nEffectID, tAttachedEffectParams &Params, tAttachedVFXHandle *pHandle);
+        // RuffKing's; CD2 0x82729B58 handles another node's termination of a prop.
+        static void ProcessTermMsg(unsigned int nID, unsigned int nNodeID, bool bForceDelete);
         // RuffKing's name; CD2 0x8272BF48 returns whether the prop holds a live, attached explosive.
         bool CanExplode();
+        // RuffKing's (out of line there): CD2 expands it into TurnOffLights and SetAttachedVFXAlpha, which test the
+        // pointer as a materialised bool. The two returns keep that test; `return m_pGlobalLightSpawnPoint != 0;` folds.
+        bool IsGlobalLightProp() const
+        {
+            if (m_pGlobalLightSpawnPoint)
+                return true;
+            return false;
+        }
         // Descriptive name ours: CD2's cAUMission::OnMissionCriticalPropDetached (0x8245E4B0) reads the member directly
         // at +0xA2C; this inline accessor compiles to the same load.
         eMotionType RetMotionType() const { return m_nMotionType; }
@@ -193,24 +252,27 @@ namespace Prop
         eMotionType m_nMotionType;
         ExplosionManager::cExplosive *m_pExplosive;
     private:
-        unsigned char m_unknownA34[0xA95 - 0xA34];
+        unsigned char m_unknownA34[0xA94 - 0xA34];
+        // RuffKing's name; ApplyBlastDamageEffect (0x8272B338) clears it after the first explosive blast.
+        bool m_bInitialExplosionImpulse;                // 0xA94
         // CD2 RetName (0x8272C3E0) returns this+0xA79 through the +0x1C cScriptHost subobject (complete
         // offset 0xA95). RuffKing's cProp has no name field there; the extent is unknown, only the start.
         // RuffKing's 8-byte m_pTargetFrame follows the name; OnSpawnedAsFragment (0x8272AA20) stores the null frame
         // {0, 0xFF} to 0xAC8, which bounds the name.
         char m_szName[0xAC8 - 0xA95];
         cFrame m_pTargetFrame;                          // 0xAC8 (RuffKing's name and 8-byte type)
-        // CD2 vf140 (0x82729F20) and vf326 (0x8272B0D0) iterate five lights here and call SetAlphaPercent/SetMode.
+        // SetAttachedVFXAlpha (0x82729F20) and TurnOffLights (0x8272B0D0) iterate five lights here and call
+        // SetAlphaPercent/SetMode.
         VFX::cGlobalLight *m_apAttachedLights[5];        // 0xAD0
-        // Only null-tested by vf140/vf326, and zeroed by Init (0x827296C0); the pointee is not reached here.
-        void *m_pAttachedLightGroup;                    // 0xAE4
+        // RuffKing's name and type; TurnOffLights reaches its two lights at +0x70, and Init (0x827296C0) zeroes it.
+        Activity::cGlobalLightPropSpawnPoint *m_pGlobalLightSpawnPoint; // 0xAE4
         unsigned char m_unknownAE8[0xAEF - 0xAE8];
         // RuffKing's HUD flags and order; OnSpawnedAsFragment (0x8272AA20) clears the first three.
         bool m_bHudExplosive;                           // 0xAEF
         bool m_bHudDestructible;                        // 0xAF0
-        // Descriptive name ours: CD2's Slot13 (0x82729CA8) sets it when it registers the prop as AI object type 10;
+        // Descriptive name ours: CD2's Slot13 (0x82729CA8) sets it when it adds the prop's equipment marker to the map;
         // LeavePhysicalState (0x8272A370), OnSpawnedAsFragment (0x8272AA20) and vf338 (0x8272B150) clear it before
-        // RemoveObjectTypeRegistration(10, this).
+        // RemoveMarker(eMarkerType_Equipment, this).
         bool m_bRegisteredObjectType;                   // 0xAF1
         bool m_bMissionCritical;                        // 0xAF2
         // RuffKing's name; OnSpawnedAsFragment (0x8272AA20) calls Ext_8236AB10 when set.
@@ -249,22 +311,22 @@ namespace Prop
         virtual bool IsManagedByActivityManager(); // 62: 0x823B8858
         virtual void vf68(); // 68: 0x8272BFA0
         virtual void vf72(); // 72: 0x826D0C18
-        virtual void vf103(); // 103: 0x8272CCD8
-        virtual void vf104(); // 104: 0x8272D218
-        virtual void vf105(); // 105: 0x8272CD70
-        virtual void vf106(); // 106: 0x8272D168
-        virtual void vf129(); // 129: 0x8272C2F8
-        virtual float vf132(); // 132: 0x8272D2B0
-        virtual void vf140(); // 140: 0x82729F20
+        virtual void GetLocalAABB(Fun_Runtime::tAABB &OABB) const; // 103: 0x8272CCD8
+        virtual void GetWorldAABB(Fun_Runtime::tAABB &AABB) const; // 104: 0x8272D218
+        virtual void GetAILocalAABB(Fun_Runtime::tAABB &OABB); // 105: 0x8272CD70
+        virtual void GetAICenterPosition(Fun_Runtime::Vec3 *pCenter); // 106: 0x8272D168
+        virtual bool ShouldDisplayHealthBar(); // 129: 0x8272C2F8
+        virtual float RetHardLockTargetDelay() const; // 132: 0x8272D2B0
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x82729F20
         virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); // 156: 0x8272F1A0
         virtual void GetLocalAABB(hkAabb *) const; // 174: 0x8272CA50
         virtual void GetWorldAABB(hkAabb *) const; // 175: 0x8272CB28
-        virtual void vf176(); // 176: 0x8272CE68
+        virtual void GetAILocalAABB(hkAabb *pAABBox); // 176: 0x8272CE68
         virtual void GetAIWorldAABB(hkAabb *); // 177: 0x8272CF20
-        virtual void vf179(); // 179: 0x82457A68
+        virtual bool RetUseAlternateAvoidanceAABB(); // 179: 0x82457A68
         // Reference name: OnApproachedByLocalPlayer; inherited placeholder retained.
         // Inline in CD2's turret callback (0x8274BB58).
-        virtual void vf226() // 226: 0x82730450
+        virtual void OnApproachedByLocalPlayer() // 226: 0x82730450
         {
             if (m_pExplosive)
                 Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_PlayerApproachedExplosiveObject);
@@ -276,7 +338,7 @@ namespace Prop
         virtual void WaterEntryAudio(float); // 261: 0x82258750
         virtual void WaterExitAudio(float); // 262: 0x827304B8
         virtual void EnterGhostState(); // 271: 0x8272AAC8
-        virtual void vf283(); // 283: 0x823A22E0
+        virtual bool CanBeCarriedBy(CHARACTER::cCharacter *pCharacter); // 283: 0x823A22E0
         virtual void OnEnterNetRoleAuthority(etNetRole); // cNetRoleObject 2: 0x827296A0
         virtual void OnEnterNetRoleSimulated(etNetRole); // cNetRoleObject 3: 0x827296A0
         virtual void SetPingedFieldStatesForNode(unsigned char); // cReplicatedClass 20: 0x827303C0
@@ -286,14 +348,14 @@ namespace Prop
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         // CD2 table 0x8200DFC8 owns these entries; cNetDynamicBody retains the body defaults at them.
-        virtual void vf86(); // 86: 0x8272B1F0
-        virtual void vf87(); // 87: 0x8272B2B0
-        virtual void vf91(); // 91: 0x8272B540
-        virtual void vf92(); // 92: 0x8272B338
+        virtual void ApplyFirearmsDamageEffect(Damage::cDamage &); // 86: 0x8272B1F0
+        virtual void ApplyFightingDamageEffect(Damage::cDamage &); // 87: 0x8272B2B0
+        virtual void ApplyUVLightDamageEffect(Damage::cDamage &); // 91: 0x8272B540
+        virtual void ApplyBlastDamageEffect(Damage::cDamage &, bool); // 92: 0x8272B338
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // 122: 0x82457A50
         virtual unsigned char RetNumPointsOfInterest(); // 123: 0x8288FB78
         // CD2 table 0x8200DFC8 overrides these cNetDynamicBody/cDynamicBody slots.
-        virtual void vf158(); // 158: 0x8272ADB0
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x8272ADB0
         virtual void TriggerEnterWater(float fWaterLevel); // 284: 0x8272C400
         virtual void TriggerExitWater(float fWaterLevel); // 285: 0x8272C448
         // Reference name/signature; CD2 0x8272C5A0 releases attached effects
@@ -314,7 +376,7 @@ namespace Prop
                 }
             }
         }
-        virtual void vf127(); // 127: 0x8272BC10
+        virtual void SetUpPointsOfInterest(); // 127: 0x8272BC10
         virtual void CreateHavokPhysics(); // 153: 0x8272ABE0
         virtual void DeleteHavokPhysics(); // 154: 0x8272AC18
         virtual void CalculateRelevancy(int); // cReplicatedClass 2: 0x827302C0
@@ -325,12 +387,12 @@ namespace Prop
         virtual unsigned int GetNumObjectIDBits() const; // cReplicatedClass 16: 0x82882258
         // CD2 table 0x8200DFC8 and its secondaries also differ from cNetDynamicBody's (0x82131E80) at these slots
         // (cNetDynamicBody leaves IsSequential and IsOwnedLocally pure).
-        virtual void Slot13(); // 13: 0x82729CA8
-        virtual void Slot14(); // 14: 0x8272C228
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82729CA8
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x8272C228
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822C2DF0
-        virtual void Slot24(); // 24: 0x8272A7F8
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x8272A7F8
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x8237D638
-        virtual void vf217(); // 217: 0x82604F40
+        virtual bool LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData); // 217: 0x82604F40
         virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); // 254: 0x8272AB30
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump); // 266: 0x821D1C58
         // The explosive's IsInDangerZone test against the prop's own position (cVehicle's copy is 0x826DA608).
@@ -363,7 +425,7 @@ namespace Prop
             CD2_OFFSET(cProp, m_pExplosive, 0xA30)
             CD2_OFFSET(cProp, m_pTargetFrame, 0xAC8)
             CD2_OFFSET(cProp, m_apAttachedLights, 0xAD0)
-            CD2_OFFSET(cProp, m_pAttachedLightGroup, 0xAE4)
+            CD2_OFFSET(cProp, m_pGlobalLightSpawnPoint, 0xAE4)
             CD2_OFFSET(cProp, m_bHudExplosive, 0xAEF)
             CD2_OFFSET(cProp, m_bHudDestructible, 0xAF0)
             CD2_OFFSET(cProp, m_bRegisteredObjectType, 0xAF1)
@@ -387,6 +449,15 @@ namespace Prop
         virtual void SetDeletingReason(char); // slot 309: 0x82457AC8
         virtual char GetDeletingReason(); // slot 310: 0x82457AD0
     };
+
+    // RuffKing's name (a global function there, with two more parameters that ask the owner for the prop); CD2
+    // 0x82730510: the prop that has the network ID, or null.
+    cProp *GetPropDirectFromID(unsigned int nID);
+
+    inline bool cPropDamageManager::HasFragmentableParts()
+    {
+        return m_pProp->RetPropPrototype()->m_bCanBreakApart && m_FragmentManager.HasFragmentableParts();
+    }
 }
 
 #endif // PROP_CPROP_H

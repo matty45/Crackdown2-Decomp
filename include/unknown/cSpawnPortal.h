@@ -14,8 +14,13 @@ namespace unknown
     class cSpawnPortal : public Prop::cHingedProp
     {
     public:
-        // CD2 table 0x821410A8 has 373 primary slots. Names/signatures of these slots remain unrecovered.
-        virtual void vf372(); // primary slot 372
+        // CD2 placement factory 0x8273E068 inlines this constructor.
+        __forceinline cSpawnPortal(GOM::cObjectPrototype *pPrototype)
+            : Prop::cHingedProp(pPrototype), m_iIdleCounter(0), m_iActiveCounter(0) {}
+        // CD2 table 0x821410A8 has 373 primary slots. The name is ours: this
+        // updates the proximity counters and return whether the portal is active.
+        virtual bool TryActivate(); // primary slot 372
+        bool IsLocalPlayerNearby() const;
 
         // Prototype name ours, from cSpawnPortal::MakeNew (0x8273DFE8).
         // CD2 confirms the shared parent constructor and Init slot 5 (0x8273E538).
@@ -52,8 +57,16 @@ namespace unknown
         // CD2: cSpawnPortal's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void Slot13(); // 13: 0x8273E528
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x8273E528
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8273E3C0
+        // Names ours: the constructor (0x8273E068) zeroes both; 0xEB4 counts
+        // successful proximity checks and TickUpdate steers by it.
+        int m_iIdleCounter;   // 0xEB0
+        int m_iActiveCounter; // 0xEB4
+        CD2_LAYOUT_CHECKS(cSpawnPortal,
+            CD2_SIZE(cSpawnPortal, 0xEC0)
+            CD2_OFFSET(cSpawnPortal, m_iIdleCounter, 0xEB0)
+            CD2_OFFSET(cSpawnPortal, m_iActiveCounter, 0xEB4))
     };
 }
 

@@ -19,10 +19,15 @@ namespace RPG
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // Burn names the base and virtuals; CD2 table 0x82145F70 confirms slot 11.
         // CD2 inlines this constructor into MakeNew.
-        cPvPSkillsetProfile(const RWS::CAttributePacket &);
+        __forceinline cPvPSkillsetProfile(const RWS::CAttributePacket &) : m_pRankLevelData(0)
+        {
+            g_pPvPSkillSetProfile = this;
+            XMemSet(m_apSkillLevelData, 0, sizeof(m_apSkillLevelData));
+        }
         virtual ~cPvPSkillsetProfile();
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual const char *RetClassName() const;
+        virtual bool HandleDataInNewDesignBuild() { return true; } // slot 9: 0x8288FB78
         virtual void Destruct();
 
     private:

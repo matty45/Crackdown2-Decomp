@@ -9,10 +9,13 @@
 #include "fun_runtime/mtx.h"
 #include "fun_runtime/vec3.h"
 #include "fun_runtime/safedeletablepointer.h"
+#include "ExplosionManager/cExplosionManager.h"
+#include "ExplosionManager/cExplosionLevelInfo.h"
+#include "ExplosionManager/eDetonationType.h"
 
 class cGameBase;
 namespace PHYSICS { class cBody; }
-namespace CHARACTER { class cCharacterInterface; }
+namespace CHARACTER { class cCharacterInterface; class cCharacter; }
 
 namespace ExplosionManager
 {
@@ -21,16 +24,49 @@ namespace ExplosionManager
     class cExplosive
     {
     public:
+        // CD2 0x823B86E0; cExplosionManager::GetExplosive calls it on a slot of the pool.
+        cExplosive();
         virtual ~cExplosive();
         // RuffKing's signature; CD2's cProp::SetExplosive (0x8272BE98) calls it at 0x8263F770.
         bool Init(PHYSICS::cBody *pAttach, unsigned int nLevel, bool bLive,
             cExplosionCallback *pCallback, bool bDeleteOnDetonation);
         // RuffKing's (out of line there); CD2 expands it into its callers.
         void SetLevel(unsigned int nLevel) { m_nLevel = nLevel; }
+        // RuffKing's (out of line there); CD2 expands both in cHWProjectile's (0x8262D380, 0x8262D400).
+        bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+            const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+        {
+            if (cExplosionManager::RetExplosionManager())
+            {
+                cExplosionLevelInfo *pInfo = cExplosionManager::RetExplosionManager()->RetLevelInfo(m_nLevel);
+                if (pInfo)
+                    return pInfo->IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint);
+            }
+            return true;
+        }
+        bool IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget,
+            const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+        {
+            if (cExplosionManager::RetExplosionManager())
+            {
+                cExplosionLevelInfo *pInfo = cExplosionManager::RetExplosionManager()->RetLevelInfo(m_nLevel);
+                if (pInfo)
+                    return pInfo->IsTargetAreaClear(pOwner, pTarget, vecTargetFocusPoint);
+            }
+            return true;
+        }
         unsigned int RetLevel() const { return m_nLevel; }
         // RuffKing's out-of-line IsLive, inlined by CD2's cProp::CanExplode (0x8272BF48): the live byte at +0xE7 and
         // the attach payload's null-checked cBody conversion (payload at +0xAC, cBody at -0x1C).
         bool IsLive() const { return m_bLive && m_pAttachObject != 0; }
+        // RuffKing's (out of line there); CD2 expands it into cProp::Detonate (0x8272D2C0).
+        void SetLive(bool bLive) { m_bLive = bLive; }
+        // RuffKing's; CD2 0x8263F918, which has no bApplyDecal before the last parameter. The defaults are ours:
+        // cProp::Detonate passes these values.
+        void Detonate(cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker, unsigned char nActivationType,
+            bool bVisible, bool bInstant, eDetonationType eDT, const Fun_Runtime::Mtx &mTransform,
+            const Fun_Runtime::Mtx &mLocalOffset = Fun_Runtime::IdentityMtx, unsigned short nMaterialID = 0,
+            const Fun_Runtime::OldVec3 &vDecalPosition = Fun_Runtime::ZeroVec);
 
     private:
         Fun_Runtime::Mtx m_mtxTransform;                                            // 0x10

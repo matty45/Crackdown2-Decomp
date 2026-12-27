@@ -33,9 +33,10 @@ namespace AI
         void SetAvoidObject(cGameBase *pObject);
         // The other "WanderFlee" script methods (0x823F2768 .. 0x823F2860) expand these; the two use-flags are words,
         // and CD2 normalizes the flag to 0 or 1 before storing it.
-        void SetAvoidPosition(const Fun_Runtime::OldVec3 &vPosition)
+        void SetAvoidPosition(const Fun_Runtime::Vec3 &vPosition)
         {
-            m_vAvoidPosition = vPosition;
+            // Rebuilt from the components, w = 1: CD2 reads x, y and z and stores the new vector whole.
+            m_vAvoidPosition = Fun_Runtime::Vec3(vPosition.x, vPosition.y, vPosition.z);
             m_nAvoidType = 2;
         }
         void SetUpperBodyAnim(bool bUse, int nAnimID)

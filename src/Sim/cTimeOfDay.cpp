@@ -172,6 +172,12 @@ namespace Sim
     }
 
     // CD2 0x82775730: RuffKing's field order and by-value writers.
+    cTODNotification::cTODNotification(float time, bool repeat) : m_fTime(time), m_ID(ms_NextFreeID), m_bRepeat(repeat)
+    {
+        ms_NextFreeID++;
+        m_NumDaysPassed = 0;
+    }
+
     void cTODNotification::Save(SaveGame::cSaveStream *pStream)
     {
         pStream->WriteReal(m_fTime);
@@ -185,49 +191,55 @@ namespace Sim
     {
         cReplicatedClass *pReplication = g_pActiveReplicationClass;
         pReplication->_AllocateBool(true, 0, sReplicatedField::WriteReliable);
-        _AllocateFloat(m_fPhase, 1, sReplicatedField::WriteReliable);
-        _AllocateFloat(m_fPeriod, 2, sReplicatedField::WriteReliable);
+        g_pActiveReplicationClass->_AllocateFloat(m_fPhase, 1, sReplicatedField::WriteReliable);
+        g_pActiveReplicationClass->_AllocateFloat(m_fPeriod, 2, sReplicatedField::WriteReliable);
         pReplication->_AllocateBool(m_bActive, 3, sReplicatedField::WriteReliable);
         pReplication->_AllocateBool(m_bForceUpdatePhaseStep, 4, sReplicatedField::WriteReliable);
         m_ForceReliableThisFrame = 1;
     }
 
-    // CD2 0x827759B8: replicates the same five fields, then applies the received phase and keeps the
-    // frame's wrapped phase delta in m_fOldPhase (RuffKing's field names and IDs).
-    void cTimeOfDay::ReplicateFieldsWrite()
+    // RuffKing's; CD2 has no out-of-line copy: ReplicateFieldsRead (0x827759B8) expands both.
+    inline float cTimeOfDay::RetPhaseDelta(float fOld, float fNew)
     {
-        bool bForce = false;
-        ReplicateBool(&bForce, 0);
+        if (!m_bActive)
+            return 0.0f;
+        if (fNew >= fOld)
+            return fNew - fOld;
+        return (1.0f - fOld) + fNew;
+    }
+
+    inline void cTimeOfDay::FixupPhase(float fCurrentPhase, float fNewPhase)
+    {
+        float fDelta = RetPhaseDelta(m_fOldPhase, fCurrentPhase);
+        m_fOldPhase = fNewPhase - fDelta;
+        if (m_fOldPhase < 0.0f)
+            m_fOldPhase += 1.0f;
+    }
+
+    // CD2 0x827759B8: RuffKing's. A phase the host forces is set as it is; another keeps the frame's phase step, by
+    // moving the old phase as far behind the new one as it was behind the current one.
+    void cTimeOfDay::ReplicateFieldsRead()
+    {
+        bool bForcing = false;
+        bool bForced = ReplicateBool(&bForcing, 0);
         float fPhase = m_fPhase;
         bool bPhase = ReplicateFloat(&fPhase, 1);
         ReplicateFloat(&m_fPeriod, 2);
         ReplicateBool(&m_bActive, 3);
         ReplicateBool(&m_bForceUpdatePhaseStep, 4);
-
         if (bPhase)
         {
-            if (bForce)
+            if (bForced)
             {
                 SetPhase(fPhase);
-                return;
             }
-
-            float fCurrent = m_fPhase;
-            float fOld = m_fOldPhase;
-            if (!m_bActive)
-                fCurrent = 0.0f;
-            else if (fCurrent >= fOld)
-                fCurrent = fCurrent - fOld;
             else
-                fCurrent = (1.0f - fOld) + fCurrent;
-
-            m_fOldPhase = fPhase - fCurrent;
-            if (m_fOldPhase < 0.0f)
-                m_fOldPhase += 1.0f;
-
-            float fSavedOldPhase = m_fOldPhase;
-            SetPhase(fPhase);
-            m_fOldPhase = fSavedOldPhase;
+            {
+                FixupPhase(m_fPhase, fPhase);
+                float fOldPhase = m_fOldPhase;
+                SetPhase(fPhase);
+                m_fOldPhase = fOldPhase;
+            }
         }
     }
 

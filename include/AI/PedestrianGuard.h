@@ -60,7 +60,7 @@ namespace AI
         // CD2: PedestrianGuard's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void Slot2(); // cSafeDeletable 2: 0x824AB4D0
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824AB4D0
     private:
         CD2_LAYOUT_CHECKS(PedestrianGuard,
             CD2_SIZE(PedestrianGuard, 0x130)

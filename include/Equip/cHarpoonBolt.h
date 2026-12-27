@@ -40,6 +40,8 @@ namespace Equip
         cHarpoonBolt();
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         static const Fun_Runtime::cClass *ms_pcHarpoonBoltClass;
+        // As cCharacter's: cGrappler::SpawnBolt (0x82633FF0) expands it.
+        static __forceinline const Fun_Runtime::cClass &StaticRetClass() { return *ms_pcHarpoonBoltClass; }
         static Fun_Runtime::cClass &StaticCreateClass();
         virtual const char *RetClassName() const;
         // CD2 0x826270F8 / 0x82627108: the registered-class pair, at the start of this object's code.
@@ -53,9 +55,9 @@ namespace Equip
         // names and signatures are the bases'. RuffKing's harpoon overrides SetDeletingReason/GetDeletingReason too.
         virtual Fun_Runtime::RetVal Term();                         // 6: 0x826275C8
         virtual bool EnterPhysicalState();                          // 7: 0x827E56A8
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *);    // 18: 0x82627520
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x82627520
         virtual void TickUpdate(float fDeltaTime);                  // 23: 0x82627880
-        virtual void Slot29();                                      // 29: 0x827E56A8
+        virtual bool CanEnterPhysicalState();                                      // 29: 0x827E56A8
         virtual void Slot64();                                      // 63: 0x82627878
         virtual void SetDeletingReason(char);                       // 309: 0x82627200
         virtual char GetDeletingReason();                           // 310: 0x82627208
@@ -75,6 +77,10 @@ namespace Equip
         virtual bool CheckForReplicationActivation(); // primary slot 364
         virtual cGameBase *RetAttachedObject(); // primary slot 365, CD2 0x82627210
         virtual CHARACTER::cCharacter *RetAttachedCharacter(); // primary slot 366, CD2 0x82627228
+
+        // RuffKing's name and signature (0x82628288). cGrappler calls it when the bolt hits something.
+        void Attatch(cGameBase *pObject, const Fun_Runtime::Mtx &mtx, const Fun_Runtime::Vec3 &vPosition,
+            CHARACTER::cCharacter *pCharacter, CHARACTER::cCharacterInterface *pInstigator, int nLimb);
 
     private:
         // RuffKing's members, 0x20 earlier in CD2 (descriptor size 0x910 = RuffKing's 0x930 - 0x20). CD2's destructor

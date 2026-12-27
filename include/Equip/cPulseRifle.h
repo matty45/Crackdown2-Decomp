@@ -22,6 +22,14 @@ namespace Equip
         class cPulseRiflePrototype : public cCWWeapon::cCWWeaponPrototype
         {
         public:
+            // RuffKing's names; CD2's switch (0x8260FFA8) stores the same field for each.
+            enum LoadParameterTypes
+            {
+                CMD_PulseAISoundRadius = 0, CMD_PulseDistance, CMD_PulseConeAngle, CMD_PulseDuration, CMD_PulseDamage,
+                CMD_PulsePropImpulse, CMD_PulsePropLiftAngle, CMD_PulseVehicleImpulse, CMD_PulseVehicleLiftAngle,
+                CMD_PulseCharacterImpulse, CMD_PulseCharacterLiftAngle, CMD_PulseEquipmentImpulse,
+                CMD_PulseEquipmentLiftAngle, CMD_PulseVFX, CMD_PulseVFXTrack, CMD_PulseVFXScale
+            };
             cPulseRiflePrototype(const RWS::CAttributePacket &);
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
             virtual void HandleAttributes(const RWS::CAttributePacket &);

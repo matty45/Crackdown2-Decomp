@@ -36,7 +36,7 @@ namespace AI
         // Its own virtual (RuffKing's one new slot; CD2's body calls OnEnter, then applies the state).
         virtual void OnReplicatedEnter(unsigned char nState); // slot 96: 0x824D44C0
         // CD2's cSafeDeletable table differs from NPCBehaviour's at this slot.
-        virtual void Slot2(); // cSafeDeletable 2: 0x824D4AE8
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824D4AE8
     };
 }
 

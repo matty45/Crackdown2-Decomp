@@ -26,6 +26,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "gom/non_game_base.h"
 #include "cd2/memory.h"
+#include "rws/msg.h"
 
 // CD2 calls the shared wide-string assign at 0x82438418 with offset/count arguments.
 // Keep this external instantiation opaque, as in the audio and ambience profiles.
@@ -37,6 +38,12 @@ namespace AI
 {
     static Fun_Runtime::cInheritanceRegistrar cAIAnimEventProfilecNonGameBaseInheritRegistrar(
         cAIAnimEventProfile::StaticCreateClass(), cNonGameBase::StaticCreateClass());
+
+    void cAIAnimEventProfile::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == m_Msg_Return_Self)
+            msg.pData = this;
+    }
 
     void cAIAnimEventProfile::HandleAttributes(const RWS::CAttributePacket &packet)
     {

@@ -17,6 +17,7 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "VEHICLE_CONTROL/cHelicopterController.h"
+#include "fun_runtime/vec2_functions.h"
 #include "Vehicle/cHelicopter.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
@@ -109,11 +110,11 @@ namespace VEHICLE_CONTROL
     static RWS::CClassFactory::CRegistrar cHelicopterControllerRegistrar(
         "cHelicopterController", cHelicopterController::MakeNew, 2240, false);
 
-    Fun_Runtime::RetVal cHelicopterController::Init(const GOM::cSpawner *pSpawnArgs)
+    Fun_Runtime::RetVal cHelicopterController::Init(GOM::cObjectPrototype *pPrototype)
     {
         SetSpeedLimit(25.0f);
         int cur = Ret_OK;
-        if (cur != cVehicleController::Init(pSpawnArgs))
+        if (cur != cVehicleController::Init(pPrototype))
             return Ret_FAIL;
         return Ret_OK;
     }
@@ -123,25 +124,20 @@ namespace VEHICLE_CONTROL
         return Ret_OK;
     }
 
-    Vec4f cPointArray::GetPoint(int idx) const
+    Fun_Runtime::Vec3 CRouteData::GetWaypoint(int iWaypoint) const
     {
-        const Vec4f *p;
-        if (m_nCount == 0)
-            p = m_aPts;
+        const Fun_Runtime::Vec3 *pWaypoint;
+        if (m_nSlotsUsed == 0)
+            pWaypoint = m_aWaypoints;
         else
         {
-            int n = m_nCount;
-            int i = idx % n;
-            if (i < 0)
-                i = i + m_nCount;
-            p = &m_aPts[i];
+            int nSlots = m_nSlotsUsed;
+            int nSlot = iWaypoint % nSlots;
+            if (nSlot < 0)
+                nSlot = nSlot + m_nSlotsUsed;
+            pWaypoint = &m_aWaypoints[nSlot];
         }
-        Vec4f r;
-        r.x = p->x;
-        r.y = p->y;
-        r.z = p->z;
-        r.w = 1.0f;
-        return r;
+        return Fun_Runtime::Vec3(pWaypoint->x, pWaypoint->y, pWaypoint->z);
     }
 
     Vec3f cPointVector::GetWrapped(int idx) const
@@ -173,34 +169,24 @@ namespace VEHICLE_CONTROL
         return lo;
     }
 
-    float ClampedCross2D(const float *a, const float *b)
+    // The cross product of the two unit vectors, the first one turned by 90 degrees.
+    float CRouteData::SinEnclosedAngle(const Fun_Runtime::Vec2 &v1, const Fun_Runtime::Vec2 &v2)
     {
-        float ax = a[0];
-        float ay = a[1];
-        float c = b[1] * -ax + b[0] * ay;
+        float ax = v1.x;
+        float ay = v1.y;
+        float c = v2.y * -ax + v2.x * ay;
         return Clamp(c, -g_fCrossLimit, g_fCrossLimit);
     }
 
-    void Flatten2D(const float *in, float *out, bool normalise)
+    void CRouteData::Vec3ToVec2(const Fun_Runtime::Vec3 *v3, Fun_Runtime::Vec2 *v2, bool normalize)
     {
-        float z = in[2];
-        float x = in[0];
-        out[0] = x;
-        out[1] = z;
-        if (normalise)
+        v2->Set(v3->x, v3->z);
+        if (normalize)
         {
-            if (z * z + x * x < 0.01f)
-            {
-                out[0] = 0.0f;
-                out[1] = 0.0f;
-            }
+            if (LengthSq(*v2) < 0.01f)
+                *v2 = Fun_Runtime::Vec2(0.0f, 0.0f);
             else
-            {
-                float s = sqrtf(x * x + z * z);
-                float inv = 1.0f / s;
-                out[0] = x * inv;
-                out[1] = inv * z;
-            }
+                *v2 = *v2 / sqrtf(v2->x * v2->x + v2->y * v2->y);
         }
     }
 

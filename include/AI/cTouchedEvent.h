@@ -14,7 +14,7 @@ namespace AI
     public:
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         virtual Fun_Runtime::Vec3 RetScriptPosition() const;
-        virtual void Slot5();
+        virtual Fun_Runtime::cString RetDebugString();
         virtual bool IsValid();
     protected:
         Fun_Runtime::cSafeDeletablePointer<cNonGameBase> m_pToucher;

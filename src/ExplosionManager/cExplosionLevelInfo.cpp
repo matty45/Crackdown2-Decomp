@@ -14,6 +14,10 @@
 #include "cd2/memory.h"
 #include "rws/classfactory.h"
 #include "fun_runtime/class.h"
+#include "CHARACTER/cCharacterInterface.h"
+#include "PHYSICS/cPhysicsUniverse.h"
+#include "Kaim/CTimeManager.h"
+#include "AI/EstimatedTaskTimes.h"
 
 namespace ExplosionManager
 {
@@ -38,6 +42,76 @@ namespace ExplosionManager
     const char *cExplosionLevelInfo::RetClassName() const
     {
         return "cExplosionLevelInfo";
+    }
+
+    float cExplosionLevelInfo::RetClearRadius(CHARACTER::cCharacter *pOwner, cGameBase *pTarget) const
+    {
+        float fRadius = m_fDamageRadius;
+        if (pOwner)
+            fRadius += pOwner->RetRadius();
+        if (pTarget)
+            fRadius += pTarget->RetRadius();
+        return fRadius * 1.25f;
+    }
+
+    bool cExplosionLevelInfo::IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        bool bClear = true;
+        float fRadius = RetClearRadius(pOwner, pTarget);
+        Fun_Runtime::Vec3 vHalfExtents;
+        vHalfExtents.Set(fRadius, fRadius, fRadius);
+        if (PHYSICS::cPhysicsUniverse::FindBodiesInAabb(vecTargetFocusPoint, vHalfExtents, ms_vBodies))
+        {
+            std::vector<PHYSICS::cDynamicBody *>::iterator end = ms_vBodies.end();
+            for (std::vector<PHYSICS::cDynamicBody *>::iterator it = ms_vBodies.begin(); it != end; ++it)
+            {
+                if (*it && (*it)->IsA(*CHARACTER::cCharacter::ms_pcCharacterClass))
+                {
+                    CHARACTER::cCharacter *pCharacter = static_cast<CHARACTER::cCharacter *>(*it);
+                    if (pCharacter && pCharacter != pTarget && pCharacter != pOwner && pCharacter->IsAlive() &&
+                        pCharacter->RetController() && pOwner->IsFriend(pCharacter->RetController()))
+                    {
+                        bClear = false;
+                        break;
+                    }
+                }
+            }
+        }
+        Kaim::CTimeManager::GetInstance().RunEstimatedTaskCallBack(AI::g_fEstimatedTaskTimes[7]);
+        return bClear;
+    }
+
+    bool cExplosionLevelInfo::IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        float fRadius = RetClearRadius(pOwner, pTarget);
+        return Fun_Runtime::LengthSq(vecTargetFocusPoint - vecPos) <= fRadius * fRadius;
+    }
+
+    bool cExplosionLevelInfo::IsAreaClearOfFriends(const Fun_Runtime::Vec3 &vecPos, const GangManager::cFactionInfo *pFaction) const
+    {
+        bool bClear = true;
+        float fRadius = (m_fDamageRadius + 0.4f) * 1.25f;
+        Fun_Runtime::Vec3 vHalfExtents;
+        vHalfExtents.Set(fRadius, fRadius, fRadius);
+        if (PHYSICS::cPhysicsUniverse::FindBodiesInAabb(vecPos, vHalfExtents, ms_vBodies))
+        {
+            std::vector<PHYSICS::cDynamicBody *>::iterator end = ms_vBodies.end();
+            for (std::vector<PHYSICS::cDynamicBody *>::iterator it = ms_vBodies.begin(); it != end; ++it)
+            {
+                if (*it && (*it)->IsA(*CHARACTER::cCharacter::ms_pcCharacterClass))
+                {
+                    CHARACTER::cCharacter *pCharacter = static_cast<CHARACTER::cCharacter *>(*it);
+                    if (pCharacter && pCharacter->IsAlive() && pCharacter->RetController() &&
+                        pFaction->m_anGangRelationship[pCharacter->RetController()->RetGangIndex()] == GangManager::eFriend)
+                    {
+                        bClear = false;
+                        break;
+                    }
+                }
+            }
+        }
+        Kaim::CTimeManager::GetInstance().RunEstimatedTaskCallBack(AI::g_fEstimatedTaskTimes[7]);
+        return bClear;
     }
 
     static RWS::CClassFactory::CRegistrar cExplosionLevelInfoRegistrar(

@@ -62,7 +62,7 @@ namespace Equip
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x822F4390
         virtual void TickUpdate(float fDeltaTime); // 23: 0x82622BB8
-        virtual void vf140(); // 140: 0x82622BF8
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x82622BF8
         // Replication slots 8 and 9 hold cGrenade's overrides (0x8261F5F0, 0x82396118): inherited, not declared here.
         virtual Fun_Runtime::cScriptTypeRegistration const * RetScriptTypeRegistration() const; // cSafeDeletable 1: 0x8261DFC0
     protected:
@@ -74,9 +74,9 @@ namespace Equip
 
     public:
         // CD2 table 0x82124F98 differs from cGrenade at these inherited slots.
-        virtual void vf419(); // slot 419: 0x826229A0
-        virtual void vf420(); // slot 420: 0x82622AA8
-        virtual void vf421(); // slot 421: 0x82622B70
+        virtual void BeginDetonation(); // slot 419: 0x826229A0
+        virtual void ProcessDetonation(); // slot 420: 0x82622AA8
+        virtual void EndDetonation(); // slot 421: 0x82622B70
     };
 }
 

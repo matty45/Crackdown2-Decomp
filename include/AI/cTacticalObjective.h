@@ -12,12 +12,14 @@
 #include "AI/cMission.h"
 #include "fun_runtime/vectorip.h"
 #include "fun_runtime/allocator.h"
+#include "fun_runtime/map.h"
 #include <list>
 #include "PLAYER/cPlayer.h"
 #include "AI/cHeliCallZone.h"
 #include "AI/cMissionActivationCylinder.h"
 #include "Activity/cSquadSpawnPoint.h"
 
+struct SBitStream;
 namespace GameManagement { class cCampaignPlayerSpawnGroup; }
 namespace VEHICLE_CONTROL { class cVehicleCollectionZone; }
 namespace Cam { class cCameraMarker; }
@@ -36,6 +38,22 @@ namespace AI
         unsigned char m_nNextRespawnCount;
     };
     bool squad_respawn_lt(const cSquadRespawnData &pA, const cSquadRespawnData &pB);
+
+    // RuffKing's record of one squad as the machine that controls it reports it, by squad index in m_SquadData. CD2's
+    // operator[] of that map (0x82311D00) expands the constructor.
+    class SquadNetData_t
+    {
+    public:
+        SquadNetData_t()
+            : m_fNextRespawnTime(0.0f), m_nNextRespawnCount(0), m_nFreeAISlotCount(0), m_nActiveAICount(0), m_nAuthNodeID(0)
+        {
+        }
+        float m_fNextRespawnTime;                       // 0x0
+        unsigned char m_nNextRespawnCount;              // 0x4
+        unsigned char m_nFreeAISlotCount;               // 0x5
+        unsigned char m_nActiveAICount;                 // 0x6
+        unsigned char m_nAuthNodeID;                    // 0x7
+    };
 
     class cTacticalObjective : public RWS::CEventHandler, public cMission
     {
@@ -101,11 +119,21 @@ namespace AI
             eNumLevels,
         };
 
+        // RuffKing's name (out of line there). CD2 has no copy: ResetMission (0x82478868), its only caller, expands it
+        // and re-bases `this` to the cTacticalObjective before the reset-flag test, so the test and the flag clearing
+        // are part of it (with only the HUD call inside, the test stays on cMission's base: 9/38 LTCG words).
+        void ShowTOResetHUD();
         bool IsPlayerInsideInner(const PLAYER::cPlayer &player) const;   // CD2 0x82477550
         // CD2 0x824774D8: tests the local player against m_pContainmentZone through the trigger base.
         bool IsPlayerInContainmentZone();
         // CD2 0x82476A80: disables the target level's spawn points, records the level, then re-evaluates them.
         void EnableSpawnItems(eDrivingLevel eLevel);
+        // RuffKing's name; CD2 0x82477EA8.
+        void EnableCriticalInitialSquads(bool bEnable);
+        // RuffKing's (out of line there, 0x823D1FA0); CD2 expands it into NetReceiveTOMessageFromClient.
+        void NotifySquadDataReceived(unsigned char nSquadIdx, SquadNetData_t &data) { m_SquadData[nSquadIdx] = data; }
+        // RuffKing's name; CD2 0x82478640.
+        static void NetReceiveTOMessageFromClient(SBitStream &stream, unsigned char nNodeID);
         // CD2 expands it into IsLocalPlayerNearby (0x82478A80); RuffKing has it out of line.
         bool IsLocalPlayerInsideInner() const
         {
@@ -126,7 +154,8 @@ namespace AI
         float m_fResetTimer;                            // 0x3EC
         float m_fCallZoneCoolDown;                      // 0x3F0
         eDrivingLevel m_eCurrentLevel;                  // 0x3F4
-        unsigned int m_SquadData[3];                    // 0x3F8 RuffKing: cMap<unsigned char, SquadNetData_t>; not modelled
+        typedef Fun_Runtime::cMap<unsigned char, SquadNetData_t> SquadNetDataMap;
+        SquadNetDataMap m_SquadData;                    // 0x3F8
         unsigned char m_nAuthSquadCount;                // 0x404
         float m_fPKPerc;                                // 0x408
         unsigned short m_nNumActiveCell;                // 0x40C
@@ -141,8 +170,6 @@ namespace AI
         VEHICLE_CONTROL::cVehicleCollectionZone *m_pCollectionZone;     // 0x42C
         Fun_Runtime::cVectorip<cHeliDropPoint *, 6> m_vHeliDropPoints;  // 0x430
         Fun_Runtime::cVectorip<cMission *, 20> m_vMissions;             // 0x460
-        // RuffKing's squad lists: std::list with the shared 4-byte allocator slot, 12 bytes each.
-        typedef std::list<Activity::cSquadSpawnPoint *, Fun_Runtime::cAllocator<Activity::cSquadSpawnPoint *> > tSquadSpawnPointList;
         tSquadSpawnPointList m_lLevelBasedSquads[5];                    // 0x4C0
         tSquadSpawnPointList m_lCriticalGuySquads;                      // 0x4FC
         bool m_bBackupHasDropped;                       // 0x508

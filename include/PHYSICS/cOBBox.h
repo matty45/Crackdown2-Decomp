@@ -13,7 +13,9 @@ namespace PHYSICS
     class cOBBox
     {
     public:
-        cOBBox();
+        // CD2 expands it in cLoadBay's constructor (0x822FD6B0): the scale from ZeroVec, then the identity.
+        cOBBox() : m_vecScale(Fun_Runtime::ZeroVec) {}
+        // CD2 0x827050F8, the first function of this class's object.
         cOBBox(const Fun_Runtime::Mtx &, const Fun_Runtime::Vec3 &);
         void SetTransform(const Fun_Runtime::Mtx &);
         void SetScale(const Fun_Runtime::Vec3 &);

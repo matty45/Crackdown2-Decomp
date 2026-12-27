@@ -11,11 +11,6 @@ namespace Equip { class cWeapon; }
 namespace Vehicle { class cVehicle; }
 namespace CHARACTER { class cCharacter; }
 
-// Descriptive name: CD2 0x82887D38 removes the object's entry from both per-type registries,
-// destroys its registration record, and returns whether an entry was found. Most types match by the object pointer;
-// type 12 compares a pointed-to object ID instead, so the chopper's TermForReuse passes a local ID (0x826F28F0).
-bool RemoveObjectTypeRegistration(int type, void *object);
-
 namespace Prop
 {
     class cTurretBase : public Prop::cProp
@@ -93,11 +88,13 @@ namespace Prop
         // keeps no second argument. SetMountedWeapon is CD2 0x82748CC0.
         void SetCharacterInteracting(CHARACTER::cCharacter *pChar);
         void SetMountedWeapon(Equip::cWeapon *pWeapon, bool bForceDelete);
+        // RuffKing's name and signature; CD2 0x82749958. Either pointer may be 0.
+        void GetAttackOriginAndDir(Fun_Runtime::Vec3 *vAttackOrig, Fun_Runtime::Vec3 *vAttackDir);
         virtual bool EnterPhysicalState(); // 7: 0x82748A08
-        virtual void Slot14(); // 14: 0x827489C0
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x827489C0
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8274B008
         virtual bool EnterRenderableState(eResourcesType); // 31: 0x82748B10
-        virtual void Slot61(); // 60: 0x8274BA40
+        virtual bool TestIsWithinRadius(Fun_Runtime::Vec2 vPos, float fRadiusSq); // 60: 0x8274BA40
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x82748BB8
         // RuffKing's overload (out of line there, 0x82867200, which the override above calls with bForceDamage false); CD2
         // has no copy: its override (0x82748BB8) expands it.
@@ -109,11 +106,11 @@ namespace Prop
         }
         virtual unsigned char RetCollisionLayer(); // 196: 0x82748940
         virtual unsigned short RetCollisionSystemGroup(); // 197: 0x82748990
-        virtual void vf226(); // 226: 0x8274BB58
+        virtual void OnApproachedByLocalPlayer(); // 226: 0x8274BB58
         // RuffKing/Burn names: the two ApplyForce overloads (reference build's `ApplyForce(float, Vec3 const &)` and
         // `ApplyForce(float, Vec3 const &, Vec3 const &)`).
-        virtual void vf235(float, Fun_Runtime::Vec3 const &); // 235: 0x8274BC28
-        virtual void vf236(float, Fun_Runtime::Vec3 const &, Fun_Runtime::Vec3 const &); // 236: 0x8274BBC8
+        virtual void ApplyForce(float dt, const Fun_Runtime::Vec3 &Force); // 235: 0x8274BC28
+        virtual void ApplyForce(float dt, const Fun_Runtime::Vec3 &Force, const Fun_Runtime::Vec3 &Vector); // 236: 0x8274BBC8
         virtual void CalculateLOD(int); // cReplicatedClass 3: 0x8274BAF0
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x8274B0F0
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x8274B2B0
@@ -123,7 +120,7 @@ namespace Prop
         // CD2: cTurretBase's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
     private:
         CD2_LAYOUT_CHECKS(cTurretBase,
             CD2_SIZE(cTurretBase, 0x1080)
@@ -147,7 +144,7 @@ namespace Prop
 
     public:
         // CD2 table 0x82144C88 differs from cProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x827486E8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x827486E8
     };
 }
 

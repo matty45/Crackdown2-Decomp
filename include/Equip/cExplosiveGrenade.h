@@ -46,10 +46,16 @@ namespace Equip
             // Reference override; CD2 prototype slot 5 at 0x8261DE88 returns Ret_OK.
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
 
+            // The explosion level at the owner's explosives skill (1 to 5); accessor name ours.
+            unsigned char RetExplosiveLevel(unsigned char nSkillLevel) const { return m_nExplosiveLevel[nSkillLevel - 1]; }
+
         private:
-            unsigned char m_unmodelled370[0x390 - 0x370];
+            // RuffKing's name (its 0x350); CD2's RetExplosiveLevelForOwner (0x8261DB40) indexes it by the skill level.
+            unsigned char m_nExplosiveLevel[5];         // 0x370
+            unsigned char m_unmodelled375[0x390 - 0x375];
 
             CD2_LAYOUT_CHECKS(cExplosiveGrenadePrototype,
+                CD2_OFFSET(cExplosiveGrenadePrototype, m_nExplosiveLevel, 0x370)
                 CD2_SIZE(cExplosiveGrenadePrototype, 0x390))
         };
 
@@ -72,8 +78,8 @@ namespace Equip
         // CD2: cExplosiveGrenade's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf276(); // 276: 0x82380B90
-        virtual void vf277(); // 277: 0x8261DA58
+        virtual bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 276: 0x82380B90
+        virtual bool IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 277: 0x8261DA58
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x821FE5B8
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x821FEA10
         virtual unsigned int GetMaxReplicatedFields() const; // cReplicatedClass 23: 0x8288E730
@@ -84,12 +90,12 @@ namespace Equip
     public:
         // CD2 table 0x82015480 differs from cGrenade at these inherited slots.
         virtual Fun_Runtime::RetVal Term(); // slot 6: 0x8229DF90
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // slot 18: 0x8261D5C0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x8261D5C0
         virtual void Launched(cGameBase *pAttacker); // slot 406: 0x8261D628
         virtual void InitiateOrdinalDetonation(unsigned char); // slot 408: 0x8261D490
         virtual float RetDamageRadius() const; // slot 415: 0x8261DAD0
         virtual void vf416(int); // slot 416: 0x8261D6A8
-        virtual void vf419(); // slot 419: 0x8261D740
+        virtual void BeginDetonation(); // slot 419: 0x8261D740
         virtual void vf423(); // slot 423: 0x8261D6E8
         virtual void BeginFuseDelay(); // slot 424: 0x8261DBC8
         virtual void vf425(); // slot 425: 0x8261DC90

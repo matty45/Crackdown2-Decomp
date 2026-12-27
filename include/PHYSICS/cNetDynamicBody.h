@@ -40,16 +40,16 @@ namespace PHYSICS
         void SetOwnerShipLocked(bool bLocked) { m_bOwnerShipLocked = bLocked; }
         // Primary overrides: the slots where CD2's cNetDynamicBody table (0x82131E80) differs from cDynamicBody's
         // (0x8200D058); names and signatures are the bases'.
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *);               // 18: 0x826880A0
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *);       // 38: 0x82688148
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);               // 18: 0x826880A0
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);       // 38: 0x82688148
         virtual Fun_Runtime::RetVal TermForReuse();                            // 39: 0x82688198
         virtual void Slot64();                                                 // 63: 0x82689C78
         virtual float TakeDamage(Damage::cDamage &Damage);                    // 76: 0x822D0950
-        virtual void vf134();                                                  // 134: 0x82457A38
-        virtual void vf158();                                                  // 158: 0x82689BF0
+        virtual cReplicatedClass *RetReplicatedClass();                                                  // 134: 0x82457A38
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint);                                                  // 158: 0x82689BF0
         virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying);                                                  // 254: 0x822C5A30
-        virtual void vf299();                                                  // 299: 0x822CA060
-        virtual void vf301();                                                  // 301: 0x822C9FF0
+        virtual void UpdateActivator();                                                  // 299: 0x822CA060
+        virtual void UpdateCarryingCharacter();                                                  // 301: 0x822C9FF0
         // Primary slots 304..313: cNetDynamicBody's own virtuals. CD2's cNetDynamicBody table (0x82131E80, stored by
         // the constructor 0x82687ED0) has 314 slots. Names and signatures are RuffKing's (its 12 own virtuals in this
         // order, without OnContingencyDepenetration and OnInitReplication): cVehicle's EndInterpolationOptional and

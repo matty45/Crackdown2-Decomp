@@ -73,4 +73,14 @@ namespace AI
         if (m_pAlternateBreach)
             m_pAlternateBreach->StartDeActivateBreachHole();
     }
+
+    void cBreachHole::ChangeState(eBreachHoleState eBHSNewState)
+    {
+        if (m_eBreachHoleState != eBHSNewState)
+        {
+            ExitState(m_eBreachHoleState);
+            m_eBreachHoleState = eBHSNewState;
+            EnterState(eBHSNewState);
+        }
+    }
 }

@@ -26,6 +26,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "cd2/memory.h"
 #include "rw/rwmem.h"
+#include "rws/msg.h"
 
 // CD2 calls external assign at 0x82438418 with offset/count arguments;
 // suppress local LTCG specialization of this shared string instantiation.
@@ -50,6 +51,11 @@ namespace RPG
         return "cExplosivesSkillProfile";
     }
 
+    RWS::CAttributeHandler *cExplosivesSkillProfile::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cExplosivesSkillProfile(packet);
+    }
+
     Fun_Runtime::RetVal cExplosivesSkillProfile::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
@@ -64,6 +70,12 @@ namespace RPG
     {
         UnLinkMsg(m_Msg_Return_Self);
         UnRegisterMsg(m_Msg_Return_Self);
+    }
+
+    void cExplosivesSkillProfile::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == m_Msg_Return_Self)
+            msg.pData = this;
     }
 
     void cExplosivesSkillProfile::HandleAttributes(const RWS::CAttributePacket &packet)

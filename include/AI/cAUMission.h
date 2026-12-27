@@ -18,9 +18,6 @@ namespace AI
     // CD2 helper whose body is emitted by another object (descriptive name ours; the call site and CD2's bytes at the
     // address are the evidence). 0x822E2110 sends the requested mission-state byte to the authority.
     void Ext_822E2110(cAUMission *pThis, unsigned char nMissionState);
-    // 0x8264FA50: a 5000 ms game-time test (CD2 reads one of the time manager's records); the completion handler skips
-    // its extra work while the test still reports recent activity.
-    bool Ext_8264FA50(cAUMission *pThis);
     // 0x82760628: GameManagement's entity manager accessor (no argument in CD2's call).
     GameManagement::cEntityManager *Ext_82760628();
     // 0x8275CAB0: completion bookkeeping on the entity manager with the mission's attribute handler.
@@ -60,6 +57,9 @@ namespace AI
         // CD2: cAUMission's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
+        // CD2 0x8245DC70 (out of line: the deleting destructor 0x8245D7E0 calls it; it unregisters the mission's event handlers
+        // and destroys its members before ~cMission). Not written yet.
+        virtual ~cAUMission();
         virtual void Activate(); // cRegisteredClass 2: 0x8245E200
         virtual void ResetMission(); // cRegisteredClass 4: 0x8245F428
         virtual void OnMissionCriticalPropTakeDamage(AI::cMissionCriticalPropSpawnPoint *,Damage::cDamage &); // cRegisteredClass 10: 0x8245E240

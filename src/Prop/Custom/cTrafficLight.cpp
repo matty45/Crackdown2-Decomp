@@ -87,6 +87,11 @@ namespace Prop
         }
     }
 
+    void cTrafficLight::vf338()
+    {
+        Prop::cProp::vf338();
+    }
+
     RWS::CAttributeHandler *cTrafficLight::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
         cTrafficLightPrototype *p = new cTrafficLightPrototype(packet);

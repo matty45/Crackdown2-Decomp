@@ -9,6 +9,10 @@
 class hkAabb
 {
 public:
+    // Havok's two constructors.
+    hkAabb() {}
+    hkAabb(const hkVector4 &min, const hkVector4 &max) : m_min(min), m_max(max) {}
+
     hkVector4 m_min;
     hkVector4 m_max;
 

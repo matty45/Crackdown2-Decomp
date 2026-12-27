@@ -21,6 +21,8 @@ namespace CHARACTER
         virtual void SetControlsVelocity(const Fun_Runtime::Vec3 &);
         virtual void ZeroLastControlsVelocity();
         virtual void SetEffectsVelocity(const Fun_Runtime::Vec3 &);
+        virtual void AddEffectsVelocity(const Fun_Runtime::Vec3 &impulse);
+        virtual void ZeroEffectsVelocity();
         virtual void SetADMOffset(const Fun_Runtime::Vec3 &);
         virtual cCharacterCollisionListener *RetPtrListener();
         virtual const Fun_Runtime::Vec3 &RetPlatformVelocity() const;

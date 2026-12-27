@@ -623,6 +623,12 @@ Lab links (`/GL` objects, env-style object linked last so that it is compiled fi
   cGasCanister::MakeNew, cHunterGathererGameModePrototype's constructor, ApplyGamma, cUIControl's constructor,
   cChaseBehaviour::EnterDriveFleeing), none changed otherwise. Laying out every registered constant instead regressed
   script-registration functions whose loads CD2 keeps separate around calls; grouping without distances regressed nine.
+- **Internal for the whole program (2026-12-26).** A constant is one datum, so one that any function reaches from a
+  neighbour's base is internal in every other function too, where it is loaded directly. It matters there: c2 schedules
+  the load of an internal constant differently from an extern one (cPlayer::SampleControlCurve, 0x8271F698, is exact
+  only with 5.0f internal). The per-file model therefore lays out `verify_ltcg.INTERNAL_FLOATS`, the 23 constants the
+  whole-program model finds, in every file. A/B over all 16314 matched functions: none lost. With the 111 constants
+  based by any function of CD2, matched or not, six were lost, so those stay `extern` until matched code bases them.
 
 ## Kill sets: which registers survive a call (2026-11-29)
 Read in IDA on c2.dll (names now in the XDK's `c2.dll.i64`) and confirmed by lab links:
@@ -1029,6 +1035,75 @@ model, each found by tracing the disputed site in c2.dll:
 - The whole-program self-test now uses `CreateDynamicObstacle`: the model at c2's own threshold (bracket -8, 96) expands
   the `cStringc` constructor. `??_GcObjectInstigatorEvent`, the old case, is exact at both thresholds now that its
   destructor has CD2's one reference.
+
+## Both models: what the last work-in-progress functions needed (2026-12-26)
+
+Each item is a place where the models told c2 something about CD2 that CD2's own code contradicts. Each has a
+synthetic test (`tests/test_ltcg_model.py`) or a check in the gate's self-test.
+
+**What is linked**
+- The XDK's `d3d9ltcg.lib` (pinned in `config/toolchain.txt`) for a file that calls Direct3D, with generated callers for
+  its functions, as many as CD2 has branches to each (`LIBRARY_CALLERS`; the self-test counts them). cDeityRay's and
+  cScatter's InitShaders, cPostProcess::Initialize and cGodRaysManager::Render need it.
+- A dependency's own dependencies, one level (`dependencies`). Without them five functions fail; a second level changes
+  nothing.
+- A function that shares a variable with one the model takes (`dependency_roots`): without AddDataFile, which writes it,
+  RetDataFileCount's variable was the constant 2.
+- A thread-local variable at CD2's offset in `.tls` (`THREAD_LOCALS`), for Havok's timers.
+
+**Reference counts** (what c2 weighs a callee by)
+- A dependency's functions get CD2's count too (`dependency_roots`, `dependency_calls`), not only those the file calls.
+- In the plan, a branch from a function we have no source for counts as CD2's own reference (`outside_branch_counts`).
+- A pair of one of our calls with one of CD2's is dropped when CD2's target is a known function of another name
+  (`other_function`): our build expanded that function and calls what it calls. Names that `config/symbol_aliases.txt`
+  declares folded are the same function.
+- An argument that CD2's callers all pass as one constant is a constant in the phantoms (`CONSTANT_ARGUMENTS`), since LTCG
+  removes such a parameter. So is a `this` that is always the same global (`INSTANCE_ARGUMENTS`: the one NetP2P, the
+  active replication class). An argument for which every caller passes a local of its own is a local in the phantom
+  (`LOCAL_ARGUMENTS`): c2 then moves the callee's store through it across the object's.
+- A function whose arguments vary in CD2 needs its address taken only if no phantom calls it (`called_by_phantoms`): the
+  address keeps every argument, a call lets LTCG drop one that the function never reads.
+- A function on the expanded list gets no planned calls (`reference_plan`): CD2 has no copy, so the address that a pair
+  gives it is another function's.
+
+**Which addresses CD2 takes** (`taken_addresses`): a global counted as taken by mistake is reloaded after each store.
+- The compiler's register save and restore helpers read no argument, and `mtctr` and its like name a special register
+  where the scan read r8 or r9. G_ReticuleOffset had been counted as taken for these two reasons alone.
+- Havok's libraries were not built `/GL`: what their code takes, c2 did not see.
+- An escape that only one function names is tried when that function is at least 90% equal, and stays only when it makes
+  a function exact and loses none (`NEAR_EXACT`; cRayCast::FillInResults, which copies TORSO_MATERIAL).
+
+**Constants and data**
+- `env.cpp`'s pool seed uses the pool's constants in the order of their addresses in CD2, the {1.0f, -1.0f} pair of the
+  float select among them (`SELECT_TABLE`): whether a function's constants lie before or behind that pair decides which
+  register its selects base it on.
+- A linked callee's constants lie where CD2 has them, too (`model_constants`), as its registers decide its callers' code.
+- A float read through a register that an indexed load also uses is a table's element, not a constant
+  (`direct_constants`).
+- c2 lays out the objects' own constants (`static const` numbers and tables, not strings or vtables) object by object,
+  from the last on the link line to the first. In CD2 our sources' tables lie between the constants, near enough to some
+  that one register serves both (cDeityRay::InitShaders, cDepthOfField's constructor 0x827958B0). The whole-program
+  model therefore puts the constants CD2 has behind the tables into an object of their own, first on the link line, at
+  CD2's distances from the others (`table_address`, `high_source`; lab 2026-12-26: 6 KB of tables in the link, as summed
+  from the plain objects). One env object in front of all tables left these two functions different. A per-file model
+  does the same when a function of the file reaches a table from a constant.
+- c2 lays out zero-initialized variables behind all others, and CD2 has more than 0x82000 bytes between the two parts for
+  the game's files; `env.cpp` puts a gap there (`BSS_GAP`), so that no register serves both.
+- c2 loads a literal from the registered or internal constant of its value with the lowest address. A source that
+  defines such a constant itself is linked before the object behind the tables, so that CD2's copy wins (`own_floats`;
+  relink of the kept whole-program objects, 2026-12-27: cPulseRiflePrototype's constructor 0x8260FEA8 and two more).
+- An address of a constant that no float load goes through proves nothing about the constant (`direct_constants`):
+  1.0f was laid out for a vector load's sake, which changed three functions.
+- c2 replaces a global that nothing in the program writes by its initial value. Where a matched function of CD2 loads it
+  all the same, the model adds the writer our sources lack (`unwritten_globals`: 0x8309AA88, 0.25f, in two SetupTurret
+  functions). A `static const` that c2 computes from another variable is loaded without that.
+- Work in progress decides nothing for the matched functions: neither the whole program's constants (`whole_constants`)
+  nor which other files a file's model links (`unproven_functions`).
+
+**Comparison**
+- A logical instruction (`or rA, rS, rB`) writes rA only. The mask forgot that rS still holds an address's high half,
+  and so compared the low half added to it later, which our link places elsewhere, as if it were code.
+- An address derived from a table, but outside it, is named as the variable that starts there (`check_references`).
 
 ## Open
 - What `-db#` and `-schdat#` do (their slots are never read directly; see "Compiler diagnostics").

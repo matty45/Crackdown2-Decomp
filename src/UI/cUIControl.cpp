@@ -96,7 +96,7 @@ namespace UI
     inline cUIControl::~cUIControl()
     {
         // CD2 retains the save manager before clearing the UI singleton.
-        SaveGame::cSaveGameManager *manager = g_pSaveGameManager;
+        SaveGame::cSaveGameManager *manager = SaveGame::GetSaveGameManager();
         m_pInstance = 0;
         manager->Unregister(SaveGame::eSaveType_Options, SaveGame::eSaveChunk_Options, this);
     }

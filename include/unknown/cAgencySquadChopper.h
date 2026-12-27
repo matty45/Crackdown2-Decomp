@@ -49,19 +49,19 @@ namespace unknown
         // The other slots where CD2's table differs from cVehicle's; names and signatures are the bases'. Slot 360 holds
         // cHelicopter's RetTheoreticalMaxMPH body (0x826B8AF8), 423 and 426 the bodies cHelicopter's table also has.
         virtual Fun_Runtime::RetVal Term(); // 6: 0x826F2870
-        virtual void Slot13(); // 13: 0x826F2C30
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x826EFDF8
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x826F2C30
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x826EFDF8
         virtual void TickUpdate(float fDeltaTime); // 23: 0x826F33D8
-        virtual void Slot24(); // 24: 0x826F5E98
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x826F5E98
         virtual void LeaveRenderableState(); // 32: 0x826F5A98
         virtual Fun_Runtime::RetVal Slot37(); // 37: 0x826F2B48
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *); // 38: 0x826F2988
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &); // 38: 0x826F2988
         virtual Fun_Runtime::RetVal TermForReuse(); // 39: 0x826F28F0
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x826F2EB8
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // 122: 0x826F7B20
         virtual unsigned char RetNumPointsOfInterest(); // 123: 0x826F7B18
-        virtual void vf127(); // 127: 0x826F77E8
-        virtual void vf217(); // 217: 0x826F8FA0
+        virtual void SetUpPointsOfInterest(); // 127: 0x826F77E8
+        virtual bool LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData); // 217: 0x826F8FA0
         virtual void ProcessDynamicObjectTerm(unsigned char nNodeID, bool bForceDelete); // 305: 0x826F5E68
         virtual void UpdateCollisionLayer(); // 315: 0x826F35B0
         virtual void vf319(); // 319: 0x8288FB78

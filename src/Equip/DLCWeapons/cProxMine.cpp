@@ -26,7 +26,7 @@
 #include "rws/classfactory.h"
 #include "Equip/cProxMine.h"
 #include "VFX/cGlobalLightManager.h"
-#include "Prop/cTurretBase.h"
+#include "UI/Map.h"
 #include "VFX/cParticleEffectInstance.h"
 #include "cd2/memory.h"
 
@@ -103,7 +103,7 @@ namespace Equip
     void cProxMine::ReplicateInitialFields()
     {
         cCWSatchelCharge::ReplicateInitialFields();
-        _AllocateUInt8(m_nFriendlyID, 0x1F,
+        g_pActiveReplicationClass->_AllocateUInt8(m_nFriendlyID, 0x1F,
             static_cast<sReplicatedField::etReplicatedFieldState>(
                 sReplicatedField::WriteFastOnChange | sReplicatedField::WriteReliable));
     }
@@ -123,13 +123,13 @@ namespace Equip
 
     Fun_Runtime::RetVal cProxMine::Term()
     {
-        RemoveObjectTypeRegistration(0x24, this);
+        UI::Map::RemoveMarker(UI::Map::eMarkerType_ProxMine, this);
         ReleaseProxLight();
         ReleaseProxVFX();
         return cCWSatchelCharge::Term();
     }
 
-    bool cProxMine::vf413()
+    bool cProxMine::Trigger(unsigned char)
     {
         if (!m_bStuck)
         {

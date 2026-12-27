@@ -48,7 +48,7 @@ namespace Equip
         // CD2: cFlakCannon's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x8263ACD0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x8263ACD0
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8263A9E8
         // RuffKing's; TickUpdate calls CD2 0x8263AA20 after the weapon's update.
         void Animate(float fDeltaTime_secs);

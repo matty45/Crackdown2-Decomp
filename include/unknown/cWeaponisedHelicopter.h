@@ -41,10 +41,10 @@ namespace unknown
         virtual const char *RetClassName() const;
         // The other slots CD2's table (0x82135668) overrides; the three below only forward to cHelicopter's.
         virtual Fun_Runtime::RetVal Term();                                    // 6: 0x826E1CE0
-        virtual void Slot13();                                                 // 13: 0x826E1B68
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *pSpawner);       // 18: 0x826E1C78
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                                 // 13: 0x826E1B68
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *pPrototype);       // 18: 0x826E1C78
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826E1D80
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *pSpawner); // 38: 0x826E1D40
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &mTransform); // 38: 0x826E1D40
         virtual Fun_Runtime::RetVal TermForReuse();                            // 39: 0x826E1D10
         // CD2 0x826E1DB0, after a successful-or-not base Init/Reinitialise: creates the prototype's two pintle weapons
         // at the given location and attaches them to m_aTurrets. The name is ours.

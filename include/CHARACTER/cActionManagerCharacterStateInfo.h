@@ -25,6 +25,8 @@ namespace CHARACTER
         // RuffKing's (out of line there); CD2 expands it (cChaseBehaviour reads the character's +0x1700). Defined in
         // Vehicle/cVehicle.h, after cVehicle: the conversion needs the complete class.
         inline Vehicle::cVehicle *RetVehicle() const;
+        // RuffKing's (out of line there); CD2 expands it (cPlayerTargeting::DoTargetingTrace reads the character's +0x1744).
+        cGameBase *RetInteractionProp() { return m_pInteractionProp; }
     private:
         unsigned char m_nDamageLocation;
         unsigned char m_nDamageDirection;

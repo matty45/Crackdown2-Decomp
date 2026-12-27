@@ -4,6 +4,8 @@
 
 namespace VFX
 {
+    cSkyDome *cSkyDome::ms_pSkyDome;
+
     const char *cSkyDome::RetClassName() const
     {
         return "cSkyDome";

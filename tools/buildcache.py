@@ -10,10 +10,10 @@ is unchanged:
         a record names its set by its hash, and the set is stored once however many records share it
 The LTCG gate's link results (tools/verify_ltcg.py) and the source policy's results (`cd2.py lint`) are kept the same
 way, each under its own key, through entry(), lookup() and store().
-Entries live in build/cd2/cache (ignored by git), at most CD2_CACHE_MB megabytes (default 2048; the least recently
-used go first, when a process that added entries exits). CD2_NO_CACHE=1 turns every cache off for this process and
-the gates it starts: `cd2.py review` always runs without them, so a maintainer's judgement never depends on a cached
-result.
+Entries live in build/cd2/cache (ignored by git), at most CD2_CACHE_MB megabytes (default 6144, which holds every
+gate's results for a few states of the tree; the least recently used go first, when a process that added entries exits).
+CD2_NO_CACHE=1 turns every cache off for this process and the gates it starts: `cd2.py review` always runs without them,
+so a maintainer's judgement never depends on a cached result.
 
 A hit puts the entry's files in place as hard links, so nothing is copied; nothing may then write into a file in a
 working folder (run_tool removes a command's outputs before it runs it). `cd2.py verify` runs its gates at once, and
@@ -32,6 +32,9 @@ TOOL_ENV = ('CL', '_CL_', 'LINK', '_LINK_')  # options cl.exe and link.exe read 
 JOBS = max(1, min(64, int(os.environ.get('CD2_JOBS') or os.cpu_count() or 4)))
 BIG_JOBS = max(1, min(64, int(os.environ.get('CD2_BIG_JOBS') or 2)))
 _memo, _lock, _names, _sets, _touched = {}, threading.Lock(), {}, {}, set()
+_validated, _touched_bases = set(), set()  # records already validated / touched by this process
+_folders = {}  # folder path -> name hash
+_records = {}  # base path -> (record file stamp, parsed record)
 stats = dict(hits=0, misses=0, ltcg_hits=0, ltcg_misses=0, lint_hits=0, lint_misses=0, whole_hits=0, whole_misses=0,
              sizes_hits=0, sizes_misses=0)
 
@@ -49,10 +52,16 @@ def sha(b):
     return hashlib.sha256(b).hexdigest()
 
 
+_norm_memo = {}
+
+
 def norm(path):
     """One spelling of a file's path (/showIncludes mixes separators and letter case), so that a file is hashed once
     and a dependency set lists it once"""
-    return os.path.normcase(os.path.abspath(path))
+    hit = _norm_memo.get(path)
+    if hit is None:
+        hit = _norm_memo[path] = os.path.normcase(os.path.abspath(path))
+    return hit
 
 
 def file_sha(path):
@@ -60,8 +69,7 @@ def file_sha(path):
     path = norm(path)
     st = os.stat(path)
     stamp = (st.st_mtime_ns, st.st_size)
-    with _lock:
-        hit = _memo.get(path)
+    hit = _memo.get(path)
     if hit and hit[0] == stamp:
         return hit[1]
     h = hashlib.sha256()
@@ -69,9 +77,11 @@ def file_sha(path):
         for block in iter(lambda: fh.read(1 << 20), b''):
             h.update(block)
     h = h.hexdigest()
-    with _lock:
-        _memo[path] = (stamp, h)
+    _memo[path] = (stamp, h)
     return h
+
+
+_DEFAULT_FILE_SHA = file_sha
 
 
 def header_names(directory):
@@ -88,14 +98,19 @@ def header_names(directory):
 
 
 def folder_names(directory):
-    """SHA-256 of the names in one folder (not below it)"""
-    try:
-        return sha('\n'.join(sorted(os.listdir(directory))).encode())
-    except OSError:
-        return ''
+    """SHA-256 of the names in one folder (not below it), once per process"""
+    hit = _folders.get(directory)
+    if hit is None:
+        try:
+            hit = sha('\n'.join(sorted(os.listdir(directory))).encode())
+        except OSError:
+            hit = ''
+        _folders[directory] = hit
+    return hit
 
 
 _toolchain = []
+_common = {}
 
 
 def common(env, folder):
@@ -103,10 +118,14 @@ def common(env, folder):
     environment, and the header names a #include could find (folder: the source's own folder)"""
     if not _toolchain:
         _toolchain.append(open(os.path.join(ROOT, 'config', 'toolchain.txt'), 'rb').read().decode('latin-1'))
-    return dict(toolchain=_toolchain[0],
-                include=env.get('INCLUDE', ''), tool_env=[env.get(k) for k in TOOL_ENV],
-                headers=[header_names(os.path.join(ROOT, 'include')), header_names(os.path.join(ROOT, 'src'))],
-                folder=folder_names(folder))
+    tool_env = tuple(env.get(k) for k in TOOL_ENV)
+    ck = (folder, env.get('INCLUDE', ''), tool_env)
+    hit = _common.get(ck)
+    if hit is None:
+        hit = _common[ck] = dict(toolchain=_toolchain[0], include=ck[1], tool_env=list(tool_env),
+                                 headers=[header_names(os.path.join(ROOT, 'include')), header_names(os.path.join(ROOT, 'src'))],
+                                 folder=folder_names(folder))
+    return hit
 
 
 def digest(parts):
@@ -154,19 +173,62 @@ def dependency_set(i):
     return deps
 
 
+def _deps_unchanged(deps):
+    """Whether every file of a dependency set still has the recorded hash (the fast path skips file_sha's call and
+    lock once a file's stat stamp is known; the self-tests' patched file_sha takes the general path)"""
+    if file_sha is not _DEFAULT_FILE_SHA:
+        try:
+            return all(file_sha(p) == h for p, h in deps)
+        except OSError:
+            return False
+    memo = _memo
+    for p, h in deps:
+        try:
+            st = os.stat(p)
+        except OSError:
+            return False
+        hit = memo.get(p)
+        if hit is not None and hit[0] == (st.st_mtime_ns, st.st_size):
+            if hit[1] != h:
+                return False
+        elif file_sha(p) != h:
+            return False
+    return True
+
+
 def lookup(base):
     """The record of an entry (its .json) when every file it depends on is unchanged, else None. A hit marks the entry
     (and its dependency set, once per process) as recently used."""
     try:
-        with open(base + '.json') as fh:
-            rec = json.load(fh)
-        deps = rec['deps'] if 'deps' in rec else dependency_set(rec['deps_id'])
-        if deps is not None and all(os.path.exists(p) and file_sha(p) == h for p, h in deps):
-            _touch(base + '.json')  # least recently used goes first
-            if 'deps_id' in rec and rec['deps_id'] not in _touched:
-                _touched.add(rec['deps_id'])
-                _touch(entry('deps', rec['deps_id']) + '.json')
-            return rec
+        rpath = base + '.json'
+        st = os.stat(rpath)
+        stamp = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size)
+        cached = _records.get(rpath)
+        if cached is not None and cached[0] == stamp:
+            rec = cached[1]
+        else:
+            with open(rpath) as fh:
+                rec = json.load(fh)
+            if len(_records) > 12000:
+                _records.clear()
+            _records[rpath] = (stamp, rec)
+        did = rec.get('deps_id')
+        deps = rec['deps'] if 'deps' in rec else dependency_set(did)
+        if deps is not None:
+            if did is not None and file_sha is _DEFAULT_FILE_SHA and did in _validated:
+                unchanged = True
+            else:
+                unchanged = _deps_unchanged(deps)
+                if unchanged and did is not None and file_sha is _DEFAULT_FILE_SHA:
+                    _validated.add(did)
+            if unchanged:
+                if base not in _touched_bases:
+                    _touched_bases.add(base)
+                    _touch(base + '.json')  # least recently used goes first
+                if did is not None and did not in _touched:
+                    _touched.add(did)
+                    _touch(entry('deps', did) + '.json')
+                return rec
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
@@ -373,7 +435,7 @@ def prune(limit=None):
     hit touches it); files without a record (a store a killed process left behind) go by their own time. Sizes and
     times come from the directory listings (os.scandir, which on Windows needs no call per file). A dependency set
     is touched by its records' hits, so it goes after them."""
-    limit = limit if limit is not None else int(os.environ.get('CD2_CACHE_MB', 2048)) << 20
+    limit = limit if limit is not None else int(os.environ.get('CD2_CACHE_MB', 6144)) << 20
     groups, total = {}, 0  # base path -> [time, size, files]
 
     def walk(d):

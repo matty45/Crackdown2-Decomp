@@ -33,7 +33,7 @@ namespace Vehicle
         // destructor slot holds cCar's folded copy: the class declares no destructor.
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x826FBF40
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826FBDA8
-        virtual void vf85();                                    // 85: 0x826FBDF0
+        virtual void ApplyCollisionDamageEffect(Damage::cDamage &);                                    // 85: 0x826FBDF0
         virtual void ReplicateInitialFields();                  // cReplicatedClass 8: 0x826FC570
         virtual void ReplicateFields();                         // cReplicatedClass 9: 0x826FC5B0
         virtual unsigned int GetMaxReplicatedFields() const;    // cReplicatedClass 23: 0x82889198

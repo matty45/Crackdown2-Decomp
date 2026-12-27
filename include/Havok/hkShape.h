@@ -4,10 +4,15 @@
 #ifndef HAVOK_HKSHAPE_H
 #define HAVOK_HKSHAPE_H
 #include "Havok/hkReferencedObject.h"
+#include "Havok/hkShapeType.h"
 
 class hkShape : public hkReferencedObject
 {
 public:
+    // Slot 2, called through the table at +8 by CD2's cRayCast::FillInResults (0x82274678) and
+    // cShapeHelper::GetMoppSubPartNumber (0x82703838). RuffKing's getAabb, getMaximumProjection, castRay and
+    // castRayWithCollector follow in slots 3 to 6; nothing here calls them yet.
+    virtual hkShapeType getType() const = 0;
     int m_userData; // 0x8
     CD2_LAYOUT_CHECKS(hkShape,
         CD2_SIZE(hkShape, 0xC)

@@ -49,19 +49,19 @@ namespace Prop
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x82732110
         virtual bool EnterPhysicalState(); // 7: 0x8224BF78
-        virtual void Slot13(); // 13: 0x82732350
-        virtual void Slot14(); // 14: 0x82732028
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82732350
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x82732028
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x82730F50
         virtual void TickUpdate(float fDeltaTime); // 23: 0x82732358
-        virtual void Slot24(); // 24: 0x82732458
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x82732458
         virtual void Slot64(); // 63: 0x82732148
         virtual void vf68(); // 68: 0x82732030
-        virtual void vf92(); // 92: 0x82732A00
-        virtual int vf147(); // 147: 0x82730BC0
-        virtual void vf148(); // 148: 0x82730BB8
+        virtual void ApplyBlastDamageEffect(Damage::cDamage &, bool); // 92: 0x82732A00
+        virtual PHYSICS::cColData *RetCollisionData(); // 147: 0x82730BC0
+        virtual void SetPtrCollisionData(PHYSICS::cColData *pData); // 148: 0x82730BB8
         virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); // 156: 0x8288F788
         virtual void EnterGhostState(); // 271: 0x82732200
-        virtual void vf272(); // 272: 0x827322C0
+        virtual void LeaveGhostState(); // 272: 0x827322C0
         virtual bool ShouldHaveObjectPathPhantom(); // 288: 0x82732A18
         virtual void OnSpawnedAsFragment(cGameBase *pParent); // 317: 0x82731120
         virtual void vf327(); // 327: 0x82730BA0
@@ -74,7 +74,7 @@ namespace Prop
 
     public:
         // CD2 table 0x82011120 differs from cProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x827320B8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x827320B8
 
     protected:
         // RuffKing's type; CD2's destructor (0x8234EC90) restores 0x82155680 here and unlinks the node.
@@ -83,7 +83,10 @@ namespace Prop
         // passes it to cGameBase's slot-15 body (0x82323C98).
         GOM::cObjectPrototype *m_pVehiclePrototype;              // 0xE40
     private:
-        unsigned char m_unknownE44[0xEC0 - 0xE44];
+        unsigned char m_unknownE44[0xEB4 - 0xE44];
+        // RuffKing's name, 0x70 below its offset as m_pVehicle; Init (0x827320B8) sets it to -1.
+        unsigned int m_nLastValidOwnerID;                       // 0xEB4
+        unsigned char m_unknownEB8[0xEC0 - 0xEB8];
         // Descriptive name is ours: the constructor (0x82731E40) and Term (0x82732110) clear this word.
         int m_nFieldEC0;
         unsigned char m_unknownEC4[0xED0 - 0xEC4];
@@ -92,6 +95,7 @@ namespace Prop
             CD2_SIZE(cVehicleDamageProp, 0xED0)
             CD2_OFFSET(cVehicleDamageProp, m_pVehicle, 0xE30)
             CD2_OFFSET(cVehicleDamageProp, m_pVehiclePrototype, 0xE40)
+            CD2_OFFSET(cVehicleDamageProp, m_nLastValidOwnerID, 0xEB4)
             CD2_OFFSET(cVehicleDamageProp, m_nFieldEC0, 0xEC0))
     };
 }

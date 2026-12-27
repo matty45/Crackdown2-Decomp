@@ -6,6 +6,12 @@
 
 namespace ZoneManager
 {
+    cPlayerTriggerBase::cPlayerTriggerBase(bool bAllowDeadCharacters)
+        : m_eType(eTZT_DetectLocalPlayerOnly), m_bAllowDeadCharacters(bAllowDeadCharacters), m_bDoCollision(false)
+    {
+        m_vContainedPlayers.reserve(1);
+    }
+
     bool cPlayerTriggerBase::IsVehicleWithin(const Vehicle::cVehicle *vehicle) const
     {
         return IsWithin(vehicle->RetPosition());

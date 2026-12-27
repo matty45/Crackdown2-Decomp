@@ -94,9 +94,9 @@ namespace AI
     {
     }
 
-    Fun_Runtime::RetVal cMissionCriticalProp::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cMissionCriticalProp::Init(GOM::cObjectPrototype *pPrototype)
     {
-        return Prop::cProp::Init(spawner);
+        return Prop::cProp::Init(pPrototype);
     }
 
     unsigned int cMissionCriticalProp::RetInteractionAnimID() const
@@ -104,11 +104,11 @@ namespace AI
         return static_cast<cMissionCriticalPropPrototype *>(m_pPrototype)->m_nInteractionAnimID;
     }
 
-    void cMissionCriticalProp::vf226()
+    void cMissionCriticalProp::OnApproachedByLocalPlayer()
     {
         if (m_bInteractable)
         {
-            Prop::cProp::vf226();
+            Prop::cProp::OnApproachedByLocalPlayer();
             if (RetMCPSpawner())
             {
                 cMissionCriticalPropSpawnPoint *spawner = RetMCPSpawner();

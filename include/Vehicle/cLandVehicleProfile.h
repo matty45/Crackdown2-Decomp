@@ -7,6 +7,7 @@
 
 #include "PHYSICS/cRigidBodyProfile.h"
 #include "cd2/layout.h"
+#include "fun_runtime/vec3.h"
 
 namespace Vehicle
 {
@@ -15,10 +16,28 @@ namespace Vehicle
     __declspec(align(16)) class cLandVehicleData
     {
     public:
+        cLandVehicleData();
         ~cLandVehicleData();
 
     private:
-        unsigned char m_unmodelled[0x5E0];
+        unsigned char m_unmodelled0[0x440];
+    public:
+        // The load bay of a truck (cLoadBay.h): cTruck reads the flag (0x8224FB80, 0x8221B638) and builds the bay's box
+        // from the size and position (0x8232EBA8). In neither reference build; the names are ours.
+        bool m_bHasLoadBay;                     // 0x440
+    private:
+        unsigned char m_unmodelled441[0x450 - 0x441];
+    public:
+        Fun_Runtime::Vec3 m_vLoadBaySize;       // 0x450
+        Fun_Runtime::Vec3 m_vLoadBayPosition;   // 0x460
+    private:
+        unsigned char m_unmodelled470[0x5E0 - 0x470];
+
+        CD2_LAYOUT_CHECKS(cLandVehicleData,
+            CD2_SIZE(cLandVehicleData, 0x5E0)
+            CD2_OFFSET(cLandVehicleData, m_bHasLoadBay, 0x440)
+            CD2_OFFSET(cLandVehicleData, m_vLoadBaySize, 0x450)
+            CD2_OFFSET(cLandVehicleData, m_vLoadBayPosition, 0x460))
     };
 
     class cLandVehicleProfile : public cLandVehicleData, public PHYSICS::cRigidBodyProfile

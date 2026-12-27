@@ -6,6 +6,9 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
+#include "Audio/GameAudioUtil.h"
+#include "Audio/cAmbienceZoneGameObject.h"
+#include "PLAYER/cPlayer.h"
 #include "rws/classfactory.h"
 #include "ZoneManager/cAmbienceZone.h"
 #include "cd2/memory.h"
@@ -51,6 +54,32 @@ namespace ZoneManager
             }
         }
         InitTriggerZone();
+    }
+
+    void cAmbienceZone::OnPlayerEnter(CHARACTER::cCharacter *pCharacter)
+    {
+        if (pCharacter == PLAYER::RetLocalPlayerCharacter())
+        {
+            const wchar_t *pName = m_strName.c_str();
+            {
+                Audio::ScopedProfile profile("PostEnterEvent");
+                Audio::cAmbienceZoneGameObject::PostEnterEvent(pName, m_bIndoor);
+            }
+            m_bPreviouslyEntered = true;
+        }
+    }
+
+    void cAmbienceZone::OnPlayerLeave(CHARACTER::cCharacter *pCharacter)
+    {
+        if (pCharacter == PLAYER::RetLocalPlayerCharacter())
+        {
+            const wchar_t *pName = m_strName.c_str();
+            {
+                Audio::ScopedProfile profile("PostExitEvent");
+                Audio::cAmbienceZoneGameObject::PostExitEvent(pName);
+            }
+            m_bPreviouslyLeft = true;
+        }
     }
 
     static RWS::CClassFactory::CRegistrar cAmbienceZoneRegistrar(

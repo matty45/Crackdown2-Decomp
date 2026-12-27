@@ -22,6 +22,7 @@
 #include "gom/non_game_base.h"
 #include "PHYSICS/cDynamicBody.h"
 #include "Vehicle/cHelicopter.h"
+#include "VEHICLE_CONTROL/CRouteData.h"
 
 // Globals cHelicopterController.cpp uses; their real owners and names are not known (the names are ours).
 extern float g_fCrossLimit;         // 0x83207580
@@ -61,7 +62,7 @@ namespace VEHICLE_CONTROL
         };
 
         cVehicleController();
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);   // 0x82245930
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);   // 0x82245930
         virtual Fun_Runtime::RetVal Term()
         {
             cNonGameBase::Term();
@@ -72,7 +73,9 @@ namespace VEHICLE_CONTROL
         // base bodies agree (float getters share 0x82781A90, setters and DrawDebugGraph are empty, IsTraining returns
         // false), as do CCarController's overrides. Slots 79/80 (RuffKing's two ClearSpeedBuffer overloads) stay
         // unnamed.
-        virtual void vf68();
+        // RuffKing's cVehicleController::Reset, its first own virtual. CCarController's override (0x8277EE60) resets the speed
+        // limit, then calls the base (0x82781D30), which hands the RetVal back through the hidden pointer.
+        virtual Fun_Runtime::RetVal Reset();
         virtual void AssignVehicle(Vehicle::cVehicle *);
         virtual void vf70();
         virtual void vf71();
@@ -134,15 +137,6 @@ namespace VEHICLE_CONTROL
     struct Vec4f { float x, y, z, w; };
     struct Vec3f { float x, y, z; };
 
-    // Stand-in: fixed array of 96 points plus a count at 0x600 (F42).
-    class cPointArray
-    {
-    public:
-        Vec4f m_aPts[96];
-        unsigned short m_nCount;
-        Vec4f GetPoint(int idx) const;
-    };
-
     // Stand-in: vector of 16-byte points, begin/end at +4/+8 (F48).
     class cPointVector
     {
@@ -160,8 +154,6 @@ namespace VEHICLE_CONTROL
     class cPosRef { public: void *m_pad; cPosOwner *m_pOwner; };
     Fun_Runtime::Vec3 GetOwnerPosition(const cPosRef *ref);
 
-    float ClampedCross2D(const float *a, const float *b);
-    void Flatten2D(const float *in, float *out, bool normalise);
 
     class cHelicopterController : public cVehicleController
     {
@@ -213,7 +205,7 @@ namespace VEHICLE_CONTROL
         cHelicopterController();
         virtual const char *RetClassName() const;
         virtual Fun_Runtime::RetVal Term();
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
         virtual void SetSpeedLimit(float);
         virtual float GetSpeedLimit();
         virtual void ResetSpeedLimit();

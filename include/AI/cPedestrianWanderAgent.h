@@ -24,6 +24,10 @@ namespace AI
         }
         virtual const char *RetAgentName();
         virtual unsigned short RetAgentClassID();
+        // 21: 0x82417C08, the first virtual CD2's class adds. It picks its start from the first argument (a vertex of
+        // the navigation graph) and reads none of the others; the float takes the register between the bool and the
+        // last argument, which cCharacterEntityIF::Wander passes as zero. Nothing names it.
+        virtual void vf21(int nVertex, int nArg1, bool bArg2, float fArg3, bool bArg4);
 
     private:
         unsigned char m_unmodelledA0[0x140 - 0xA0];

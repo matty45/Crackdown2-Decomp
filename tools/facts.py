@@ -22,7 +22,7 @@ function in config/matched_functions.json, facts from which a match can be confi
 `verify` compiles every file with the pinned compiler and reaches the same verdicts as tools/verify_src.py and
 tools/verify_ltcg.py. A function whose relocations moved, or a new entry, needs `record` again (with the game).
 """
-import concurrent.futures, hashlib, json, os, re, shutil, struct, sys, tempfile
+import bisect, concurrent.futures, hashlib, json, os, re, shutil, struct, sys, tempfile
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, TOOLS)
@@ -32,8 +32,8 @@ import cvtypes  # noqa: E402
 import relocs  # noqa: E402
 import verify_ltcg  # noqa: E402
 from verify_src import (ROOT, XDK, BIN, EXPECTED_ENTRY, DATA_PLANTS, game_image, check_toolchain, plain_command,  # noqa: E402
-                        file_flags, ltcg_built, plant_copy, symbol_matches, vtable_fact, vtable_slot_problem,
-                        compile_z7, game_tables, game_data_check, data_coverage, coverage_figures, data_splits, work_dir)
+                        file_flags, ltcg_built, plant_copy, SymbolIndex, vtable_fact, vtable_slot_problem,
+                        compile_z7, compile_sizes, game_tables, game_data_check, data_coverage, coverage_figures, data_splits, work_dir)
 
 FACTS = os.path.join(ROOT, 'config', 'target_facts.json')
 MANIFEST = os.path.join(ROOT, 'config', 'matched_functions.json')
@@ -48,19 +48,36 @@ def env():
                 INCLUDE=os.path.join(XDK, 'include', 'xbox') + ';' + os.path.join(ROOT, 'include'))
 
 
-def compile_plain(src, d, path=None):
+_PLAIN_SIZES = {}
+
+
+def compile_plain(src, d, path=None, sizes_only=False):
     """Compile the repository file src (or a modified copy at path, with src's directory on the include path), and
-    beside it its /Z7 build, whose records give the sizes of its data (object_sizes)."""
+    beside it its /Z7 build, whose records give the sizes of its data (object_sizes). sizes_only: take the sizes from
+    the cached /Z7 build (compile_sizes) without keeping the /Z7 object."""
     obj = os.path.join(d, os.path.basename(src) + '.obj')
     r = buildcache.compile(plain_command(src, obj, path), env())
     if r.returncode:
         raise SystemExit('%s: compile error\n%s' % (src, r.stdout + r.stderr))
-    compile_z7(src, d, env(), path)
+    if sizes_only:
+        sizes = compile_sizes(src, d, env(), path)
+        st = os.stat(obj)
+        _PLAIN_SIZES[os.path.abspath(obj)] = ((st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns), sizes)
+    else:
+        compile_z7(src, d, env(), path)
     return obj
 
 
 def object_sizes(obj):
     """{symbol: size} of the data of a compile_plain object, from its /Z7 build ({} if it has none)"""
+    hit = _PLAIN_SIZES.get(os.path.abspath(obj))
+    if hit is not None:
+        try:
+            st = os.stat(obj)
+            if (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns) == hit[0]:
+                return hit[1]
+        except OSError:
+            pass
     z7 = obj[:-len('.obj')] + '.z7.obj'
     return cvtypes.data_sizes(z7) if os.path.exists(z7) else {}
 
@@ -88,7 +105,7 @@ def ltcg_hash(ws, start, absolute_offsets=()):
 
 FACTS_VERSION = 8  # 2: the vtable fact; 3: relocated words keep their registers in the plain hash; 4: data facts;
 # 5: exact data sizes, the zero check, anchors, table lengths, whole strings; 6: the LTCG models' escapes; 7: each
-# registered constant's kind and CD2 address (verify_ltcg.direct_constants), and the whole-program model's constants;
+# registered constant's kind and CD2 address (verify_ltcg.model_constants), and the whole-program model's constants;
 # 8: the /OPT:REF models' reference plan and function escapes (verify_ltcg.reference_plan, function_escapes)
 
 
@@ -267,7 +284,7 @@ def record(read, references=None):
     def build(src):
         d = os.path.join(tmp, re.sub(r'\W', '_', os.path.splitext(src)[0]))
         os.makedirs(d, exist_ok=True)
-        obj = compile_plain(src, d)
+        obj = compile_plain(src, d, sizes_only=True)
         return obj, object_sizes(obj)
     with concurrent.futures.ThreadPoolExecutor(max_workers=verify_ltcg.WORKERS) as pool:
         builds = dict(zip(man['files'], pool.map(build, man['files'])))
@@ -281,10 +298,12 @@ def record(read, references=None):
         compiled = list(coff.functions(obj))
         robj = relocs.Obj(obj, sizes)
         file_objs.append((src, robj))
-        consts = verify_ltcg.direct_constants(read, funcs)
+        deps = verify_ltcg.dependencies(src, obj, os.path.dirname(obj), env(), man) if ltcg_built(src) else ()
+        consts = verify_ltcg.model_constants(read, funcs, deps, man)
         facts['files'][src] = dict(direct_constants=[[op, struct.pack('>d', v).hex(), kind, a] for op, v, kind, a in consts])
         if ltcg_built(src):  # the functions whose address the file's /OPT:REF models take: CD2's code decides
             facts['files'][src]['function_escapes'] = verify_ltcg.function_escapes(funcs, obj, read, man)
+        compiled_index = SymbolIndex(compiled, 0)
         for f in funcs:
             va, size = int(f['address'], 16), f['size']
             target = read(va, size)
@@ -311,7 +330,7 @@ def record(read, references=None):
                             strings['0x%08X' % addr] = sha(cs)
                 e['ltcg'].update(refs=[[i, kind, '0x%08X' % addr, op] for i, kind, addr, op in refs], floats=floats,
                                  strings=strings)
-            found = [(n, c, rl) for n, c, rl in compiled if symbol_matches(f['symbol'], n)]
+            found = compiled_index.matching(f['symbol'])
             if found:
                 name, code, rl = found[0]
                 if f.get('matching', True):
@@ -354,7 +373,7 @@ def record(read, references=None):
     def ltcg_reached(src):
         res = verify_ltcg.check_file(src, man['files'][src], read, env(),
                                      os.path.join(tmp, 'ltcg_' + re.sub(r'\W', '_', os.path.splitext(src)[0])),
-                                     out=lambda m: None)
+                                     out=lambda m: None, manifest=man)
         return res['reached'] if res else []
     ltcg_all = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=verify_ltcg.WORKERS) as pool:
@@ -374,14 +393,15 @@ def record(read, references=None):
     # the whole-program model's constants: which are laid out, and which copy of a value, depend on every file's code
     facts['whole_constants'] = [[op, struct.pack('>d', v).hex(), kind, a]
                                 for op, v, kind, a in verify_ltcg.whole_constants(read, man)]
-    json.dump(facts, open(FACTS, 'w', newline='\n'), indent=1, sort_keys=True)
+    with open(FACTS, 'w', newline='\n') as fh:
+        fh.write(json.dumps(facts, indent=1, sort_keys=True))
     return facts
 
 
 # ---------------------------------------------------------------------------------------------------- verify
 
 def recorded_constants(entries):
-    """verify_ltcg.direct_constants' entries from their recorded form [op, value as a double's hex, kind, address]"""
+    """verify_ltcg.model_constants' entries from their recorded form [op, value as a double's hex, kind, address]"""
     return [(e[0], struct.unpack('>d', bytes.fromhex(e[1]))[0]) + tuple(e[2:]) for e in entries]
 
 
@@ -390,13 +410,14 @@ def plain_file(src, funcs, obj, sizes, facts):
     total, pending, nfuncs, entries (the references of its exact functions), problems, known, contents (the constants
     and strings they reach, as recorded), robj). It depends on nothing but the file's build and the recorded facts."""
     compiled = list(coff.functions(obj))
+    compiled_index = SymbolIndex(compiled, 0)
     robj = relocs.Obj(obj, sizes)
     r = dict(lines=[src], ok=0, total=0, pending=0, nfuncs=0, entries=[], problems=[], known={}, contents={}, robj=robj)
     out, entries, problems, known, contents = r['lines'].append, r['entries'], r['problems'], r['known'], r['contents']
     for f in funcs:
         va, size, tracked = int(f['address'], 16), f['size'], f.get('matching', True)
         fe = facts['functions'].get(f['address'])
-        found = [(n, c, rl) for n, c, rl in compiled if symbol_matches(f['symbol'], n)]
+        found = compiled_index.matching(f['symbol'])
         if found and tracked:
             known[relocs.known_key(src, found[0][0], robj)] = va
             vp = vtable_slot_problem(found[0][0], (fe or {}).get('vtable'))
@@ -493,7 +514,7 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         if src not in override and ('build', src) in shared:
             return shared[('build', src)]
         d = own_dir(src, 'plain')
-        obj = compile_plain(src, d, override.get(src))
+        obj = compile_plain(src, d, override.get(src), sizes_only=True)
         res = obj, object_sizes(obj)
         if src not in override:
             shared[('build', src)] = res
@@ -564,17 +585,20 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         funcs = man['files'][src]
         syms = names.symbols
         file_entries = []
+        fs_index = SymbolIndex(fs, 1)
+        fs_starts = [x for x, _ in fs]
         for f in funcs:
             if not f.get('matching', True):
                 continue
             ltcg_total += 1
             fe = facts['functions'].get(f['address'])
-            lt = [a for a, n in fs if symbol_matches(f['symbol'], n)]
+            lt = [r[0] for r in fs_index.matching(f['symbol'])]
             if not fe or not lt:
                 continue
             a = lt[0]
-            nxt = [x for x, _ in fs if x > a]
-            lw = verify_ltcg.words(lread(a, (nxt[0] if nxt else a + f['size'] + 64) - a))
+            k = bisect.bisect_right(fs_starts, a)
+            nxt = fs_starts[k] if k < len(fs_starts) else None
+            lw = verify_ltcg.words(lread(a, (nxt if nxt else a + f['size'] + 64) - a))
             while lw and lw[-1] == 0:
                 lw.pop()
             n = f['size'] // 4
@@ -634,7 +658,11 @@ def verify(override=None, ltcg=True, out=print, shared=None):
         wescapes = {g for src in verify_ltcg.whole_sources() for g in facts['files'].get(src, {}).get('escapes', ())}
         wfn = {src: facts['files'][src]['function_escapes'] for src in verify_ltcg.whole_sources()
                if 'function_escapes' in facts['files'].get(src, {})}
-        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge, escapes=wescapes,
+
+        def cd2_references(f):
+            rec = facts['functions'].get(f['address'], {}).get('ltcg', {})
+            return [(i, k, int(x, 16), op) for i, k, x, op in rec.get('refs', [])]
+        whole = verify_ltcg.check_whole(env(), os.path.join(tmp, 'whole'), man, wconsts, judge, cd2_references, escapes=wescapes,
                                         fn_escapes=wfn)
         tracked = [r for r in whole['rows'] if r['tracked']]
         whole_total, whole_ok = len(tracked), sum(1 for r in tracked if r['whole'])

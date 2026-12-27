@@ -55,23 +55,23 @@ namespace Vehicle
         // Primary table 0x8201A950 (495 slots).
         virtual Fun_Runtime::RetVal Term();                     // 6: 0x826B6880
         virtual bool EnterPhysicalState();                      // 7: 0x822963E0
-        virtual void Slot13();                                  // 13: 0x826B6940
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x826B6038
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                  // 13: 0x826B6940
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x826B6038
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x826B6F40
-        virtual void Slot24();                                  // 24: 0x826B6FA0
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x826B6FA0
         // 27: 0x826B7538 is a tail call to cVehicle's (0x826D2890). The derived overrides (cTransformingCar,
         // cAgencySports) call cVehicle's implementation directly, as CD2's relocations show.
         virtual void LeavePhysicalState();
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826B6740
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);    // 38: 0x826B67A8
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);    // 38: 0x826B67A8
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826B68E0
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint);                                   // 122: 0x826B7540
         virtual unsigned char RetNumPointsOfInterest();                                   // 123: 0x8230E310
-        virtual void vf124();                                   // 124: 0x826B75B8
-        virtual void vf125();                                   // 125: 0x821D0CE0
-        virtual void vf126();                                   // 126: 0x8288FB78
-        virtual void vf127();                                   // 127: 0x82294340
-        virtual void vf140();                                   // 140: 0x826B6CE8
+        virtual bool IsPointOfInterestVisible(int nPoint, Fun_Runtime::Mtx const &ViewPoint, PHYSICS::cBody const *pIgnoreObject);                                   // 124: 0x826B75B8
+        virtual char RetPointOfInterestTier(int nPoint);                                   // 125: 0x821D0CE0
+        virtual bool IsUsingTieredPointsOfInterest();                                   // 126: 0x8288FB78
+        virtual void SetUpPointsOfInterest();                                   // 127: 0x82294340
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826B6CE8
         virtual bool vf322();                                   // 322: 0x826B6CB0
         virtual void vf323();                                   // 323: 0x826B6ED0
         virtual void vf334();                                   // 334: 0x826B70C0

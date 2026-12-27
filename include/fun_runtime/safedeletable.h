@@ -22,7 +22,7 @@ namespace Fun_Runtime
     class cSafeDeletablePointerBase : public cLinkedListItem
     {
     public:
-        cSafeDeletablePointerBase() : m_pPtr(0) {}
+        __forceinline cSafeDeletablePointerBase() : m_pPtr(0) {}
         cSafeDeletablePointerBase(cSafeDeletable *pointer);
         virtual ~cSafeDeletablePointerBase();
         // Payload storage; the typed safe-pointer constructor performs list insertion.
@@ -40,26 +40,31 @@ namespace Fun_Runtime
     public:
         Fun_Runtime::cSafeDeletablePointerBase m_SafeDeletablePointerListHead;
 
-        // CD2 inlines the circular sentinel setup in both faction and audio profiles.
-        cSafeDeletable()
-        {
-            m_SafeDeletablePointerListHead.m_pNext = &m_SafeDeletablePointerListHead;
-            m_SafeDeletablePointerListHead.m_pPrev = &m_SafeDeletablePointerListHead;
-        }
+        // CD2 inlines the circular sentinel setup in both faction and audio profiles. It is the head's Clear(): with
+        // the two links stored here directly, cGangInfo's constructor (0x826779A8) saves `this` one instruction early.
+        cSafeDeletable() { m_SafeDeletablePointerListHead.Clear(); }
         virtual ~cSafeDeletable();
 
-        void NullifySafeDeletablePointers();
+        // RuffKing's; its release copy is out of line (0x8273B650). CD2 expands this walk in cNonGameBase::Term
+        // (0x826538B8): each pointer in the list loses its object, then the list is empty.
+        void NullifySafeDeletablePointers()
+        {
+            for (cLinkedListItem *p = m_SafeDeletablePointerListHead.m_pNext; p != &m_SafeDeletablePointerListHead;
+                 p = p->m_pNext)
+                static_cast<cSafeDeletablePointerBase *>(p)->m_pPtr = 0;
+            m_SafeDeletablePointerListHead.Clear();
+        }
 
         CD2_LAYOUT_CHECKS(cSafeDeletable,
             CD2_SIZE(cSafeDeletable, 0x14)
             CD2_OFFSET(cSafeDeletable, m_SafeDeletablePointerListHead, 0x4))
     };
 
-    inline cSafeDeletablePointerBase::cSafeDeletablePointerBase(cSafeDeletable *pointer) : m_pPtr(pointer)
+    __forceinline cSafeDeletablePointerBase::cSafeDeletablePointerBase(cSafeDeletable *pointer) : m_pPtr(pointer)
     {
     }
 
-    inline cSafeDeletablePointerBase::~cSafeDeletablePointerBase()
+    __forceinline cSafeDeletablePointerBase::~cSafeDeletablePointerBase()
     {
     }
 }

@@ -10,6 +10,11 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cCrouchAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cCrouchAnimationProfile(attr);
+    }
+
     void cCrouchAnimationProfile::HandleAttributes(const RWS::CAttributePacket &packet)
     {
         cSpecificAnimationProfile::HandleAttributes(packet);

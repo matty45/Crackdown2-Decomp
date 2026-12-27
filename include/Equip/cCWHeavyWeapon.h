@@ -4,6 +4,7 @@
 #ifndef EQUIP_CCWHEAVYWEAPON_H
 #define EQUIP_CCWHEAVYWEAPON_H
 #include "Equip/cCWWeapon.h"
+#include "fun_runtime/string.h"
 namespace Equip
 {
     class cCWHeavyWeapon : public cCWWeapon
@@ -21,16 +22,45 @@ namespace Equip
         class cCWHeavyWeaponPrototype : public cCWWeapon::cCWWeaponPrototype
         {
         public:
+            // CD2 0x82630920: after cCWWeaponPrototype's constructor, clears both floats, builds the name from "" and
+            // clears the five levels.
             cCWHeavyWeaponPrototype(const RWS::CAttributePacket &);
+            // CD2 0x826309F8 (out of line: its deleting destructor and three others call it): destroys the name, then
+            // calls ~cCWWeaponPrototype.
+            virtual ~cCWHeavyWeaponPrototype();
             // CD2 own prototype table 0x82128168 overrides both packet handlers.
             virtual void HandleAttributes(const RWS::CAttributePacket &); // 1: 0x82630A78
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &); // 5: 0x82630C88
 
-        private:
-            unsigned char m_unmodelled3E0[0x410 - 0x3E0];
+            // RuffKing's command ids (cCWHeavyWeapon::LoadParameterTypes); CD2's HandleAttributes (0x82630A78) switches
+            // on the same eight.
+            enum LoadParameterTypes
+            {
+                CMD_Explosive_Level1 = 0,
+                CMD_Explosive_Level2 = 1,
+                CMD_Explosive_Level3 = 2,
+                CMD_Explosive_Level4 = 3,
+                CMD_Explosive_Level5 = 4,
+                CMD_PROJECTILE_VELOCITY = 5,
+                CMD_PROJ_PROTO_NAME = 6,
+                CMD_WeaponSoundVolume = 7
+            };
+
+            // The explosion level at the owner's explosives skill (1 to 5); accessor name ours.
+            unsigned char RetExplosiveLevel(unsigned char nSkillLevel) const { return m_nExplosiveLevel[nSkillLevel - 1]; }
+
+        protected:
+            // RuffKing's members, in its order, 0x30 higher in CD2 (its base ends at 0x3E0 here, 0x3B0 there).
+            float m_fInitProjectileVel;                 // 0x3E0
+            float m_fWeaponSoundVolume;                 // 0x3E4
+            Fun_Runtime::cString m_sProjectileName;     // 0x3E8
+            unsigned char m_nExplosiveLevel[5];         // 0x404
 
             CD2_LAYOUT_CHECKS(cCWHeavyWeaponPrototype,
-                CD2_SIZE(cCWHeavyWeaponPrototype, 0x410))
+                CD2_SIZE(cCWHeavyWeaponPrototype, 0x410)
+                CD2_OFFSET(cCWHeavyWeaponPrototype, m_fInitProjectileVel, 0x3E0)
+                CD2_OFFSET(cCWHeavyWeaponPrototype, m_sProjectileName, 0x3E8)
+                CD2_OFFSET(cCWHeavyWeaponPrototype, m_nExplosiveLevel, 0x404))
         };
 
         // CD2 factory 0x8262FC88 forwards only this, without a prototype argument.
@@ -44,15 +74,22 @@ namespace Equip
         virtual bool IsA(const Fun_Runtime::cClass &c) const;
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // RuffKing's (out of line there); CD2 expands it in IsTargetTooClose (0x82630658), IsTargetAreaClear
+        // (0x826306F0) and the projectile launch (0x826301C8).
+        unsigned char RetExplosiveLevelForOwner(const cNonGameBase *pOwner) const
+        {
+            unsigned char nSkillLevel = RetExplosivesSkillLevel(pOwner);
+            return static_cast<cCWHeavyWeaponPrototype *>(m_pPrototype)->RetExplosiveLevel(nSkillLevel);
+        }
     private:
         unsigned char m_unmodelledA10[0xA20 - 0xA10];
         // CD2: cCWHeavyWeapon's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         // Slot 18 holds cCWWeapon's Init (0x82608168): inherited, not declared here.
-        virtual void vf276(); // 276: 0x82630658
-        virtual void vf277(); // 277: 0x826306F0
-        virtual void vf279(); // 279: 0x82630770
+        virtual bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 276: 0x82630658
+        virtual bool IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 277: 0x826306F0
+        virtual bool IsTargetBlocked(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, Fun_Runtime::Vec3 &vecHitPosition, cGameBase *&pBlocker, unsigned char &nCollisionFilterIndex) const; // 279: 0x82630770
     private:
         CD2_LAYOUT_CHECKS(cCWHeavyWeapon, CD2_SIZE(cCWHeavyWeapon, 0xA20))
 
@@ -61,7 +98,7 @@ namespace Equip
     protected:
         virtual bool BeginAttack(); // slot 378: 0x82630030
     public:
-        virtual void vf404(); // slot 404: 0x8262FF10
+        virtual bool GetTargetAttackPoint(Fun_Runtime::Vec3 &vTargetAttackPoint); // slot 404: 0x8262FF10
     };
 }
 #endif

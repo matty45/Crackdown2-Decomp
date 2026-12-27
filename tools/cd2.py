@@ -367,11 +367,43 @@ def file_functions(splits, syms):
     return out
 
 
+_owner_index = None
+
+
+def _split_owners(splits):
+    """Index splits for owner(): sorted text ranges and the hot/init/atexit addresses, with each file's order so that
+    overlaps still pick the first file as the linear scan did"""
+    global _owner_index
+    if _owner_index is not None and _owner_index[0] is splits:
+        return _owner_index[1]
+    ranges, points = [], {}
+    for i, (f, e) in enumerate(splits.items()):
+        if e['text']:
+            ranges.append((e['text'][0], e['text'][1], i, f))
+        for kind in ('hot', 'init', 'atexit'):
+            for a in e[kind]:
+                if a not in points or i < points[a][0]:
+                    points[a] = (i, f)
+    ranges.sort()
+    starts, maxends, reach = [], [], -1
+    for s, end, _, _ in ranges:
+        starts.append(s)
+        reach = max(reach, end)
+        maxends.append(reach)
+    _owner_index = (splits, (starts, maxends, ranges, points))
+    return _owner_index[1]
+
+
 def owner(addr, splits):
-    for f, e in splits.items():
-        if (e['text'] and e['text'][0] <= addr < e['text'][1]) or addr in e['hot'] + e['init'] + e['atexit']:
-            return f
-    return None
+    starts, maxends, ranges, points = _split_owners(splits)
+    best = points.get(addr)
+    i = bisect.bisect_right(starts, addr) - 1
+    while i >= 0 and maxends[i] > addr:
+        s, end, order, f = ranges[i]
+        if s <= addr < end and (best is None or order < best[0]):
+            best = (order, f)
+        i -= 1
+    return best[1] if best else None
 
 
 def mapped(file, man=None, cl=None):
@@ -478,11 +510,54 @@ POLICY_ERRORS = [
     (r'_cast\s*<[^<>;]*\*\s*>\s*\(\s*(?:0x0*[1-9A-Fa-f][0-9A-Fa-f]*|[1-9]\d*)\s*\)', 'a hard-coded address'),
     (r'\(\s*(?:const\s+)?[\w:]+(?:\s+\w+)?\s*\*+\s*\)\s*\(?\s*0x[0-9A-Fa-f]{5,}', 'a hard-coded address'),
     # an address computed from an integer, or raw memory indexed through a cast
-    (r'reinterpret_cast\s*<[^<>;]*\*\s*>\s*\([^()]*[-+][^()]*\)', 'an address computed with integer arithmetic'),
+    # (the - of a -> is not arithmetic)
+    (r'reinterpret_cast\s*<[^<>;]*\*\s*>\s*\([^()]*(?:\+|-(?!>))[^()]*\)', 'an address computed with integer arithmetic'),
     (r'_cast\s*<[^<>;]*\*\s*>\s*\([^()]*\)\s*\[', 'raw memory indexed through a cast'),
     (r'\(\s*\(\s*(?:const\s+)?[\w:]+\s*\*\s*\)\s*OPERAND\s*\)\s*\[', 'raw memory indexed through a cast'),
 )]
 PRAGMA_ALLOWED = ('pack', 'warning', 'once')
+# The one exception, for one file and one exact directive (approved by the maintainer, 2026-12-24). CD2 compiled
+# cGrappler.cpp without optimization from StaticCreateClass (0x82631B40) on: every function from there stores its values
+# to the stack and loads them back, while the functions before it and the file's header constants are optimized. A/B:
+# normal flags break the first half, /Od for the whole file the second, and only the pragma between them gives both.
+PRAGMA_EXCEPTIONS = {'src/cgrappler.cpp': '#pragma optimize("", off)'}
+# Two inlines of Havok's own headers that R4 forbids (approved by the maintainer, 2026-12-24): {repository header:
+# {the function's name: its body as Havok wrote it}}. Only these bodies, in these headers, are exempt; a finding
+# anywhere else in the header, or on another text, still counts. Game code never gets such an entry.
+HAVOK_INLINES = {
+    'include/havok/hkpropertyvalue.h': {
+        'getPtr': 'void *getPtr() const { return reinterpret_cast<void *>(static_cast<hkUlong>(m_data)); }'},
+    'include/havok/hkcollidable.h': {
+        'getOwner': 'void *getOwner() const { return const_cast<char *>(reinterpret_cast<const char *>(this) + '
+                    'm_ownerOffset); }'}}
+# Havok's timer macros, whose own body R4 forbids (approved by the maintainer, 2026-12-26): {a use, as the source has it: what
+# it expands to}, %s being the function's name in the timer string. The macro advances the thread's stream (RuffKing's
+# and Burn's char *m_ptr[4]) by one typed command. Only a line that is nothing but such a use, and that the preprocessor
+# turns into exactly this text, is exempt.
+HAVOK_TIMER = ('if (hkMonitorStream::memoryAvailable()) { hkMonitorStream::TimerCommand *h = '
+               'reinterpret_cast<hkMonitorStream::TimerCommand *>(hkMonitorStream::end()); h->m_commandAndMonitor = %s; '
+               'h->setTime(); hkMonitorStream::end() = reinterpret_cast<char *>(h + 1); };')
+HAVOK_MACROS = {'HK_TIMER_BEGIN("%s", 0);': HAVOK_TIMER % '"Tt" "%s"', 'HK_TIMER_END();': HAVOK_TIMER % '"Et"'}
+# Single lines of ours that a matching rule forbids and CD2's bytes require (approved by the maintainer, 2026-12-25):
+# {repository file: [(rule, the function, its first line, the exempt lines)]}. An entry exempts exactly these lines, in
+# that function's body, from that one rule; the same text elsewhere, another text there, or another rule still counts.
+# Evidence, beside each in the source: RenderWare's published loop is the only one of 19 with which three functions are
+# exact; a shader without an ID gets its own address as one; a locked texture's rows are a byte pitch apart; and
+# SpawnBolt, compiled unoptimized, stores a local it never reads.
+LINE_EXCEPTIONS = {
+    'include/rw/rwmem.h': [
+        ('R4', 'RwMemNative32', 'inline void *RwMemNative32(void *mem, unsigned int size)', ('memInt++;',))],
+    'include/vfx/cshader.h': [
+        ('R4', 'MakeID', 'int MakeID() const { return reinterpret_cast<int>(this) / 4; }',
+         ('int MakeID() const { return reinterpret_cast<int>(this) / 4; }',))],
+    'src/vfx/cdeityray.cpp': [
+        ('R4', 'InitShaders', 'void cDeityRay::InitShaders()', (
+            'unsigned short *pRow1 = reinterpret_cast<unsigned short *>(pBits + rect.Pitch);',
+            'unsigned short *pRow2 = reinterpret_cast<unsigned short *>(pBits + rect.Pitch * 2);',
+            'unsigned short *pRow3 = reinterpret_cast<unsigned short *>(pBits + rect.Pitch * 3);'))],
+    'src/cgrappler.cpp': [
+        ('R17', 'SpawnBolt', 'Equip::cHarpoonBolt *cGrappler::SpawnBolt()',
+         ('CHARACTER::cCharacter *pOwnerCharacter = (RetOwner()',))]}
 LINE_DIRECTIVE = re.compile(r'#line (\d+) "(.*)"')  # the preprocessor's record of where the lines after it come from
 OFFSETOF = '(size_t)&reinterpret_cast<const volatile char&>('  # what offsetof (CD2_LAYOUT_CHECKS) expands to
 
@@ -893,16 +968,79 @@ def function_spans(src, symbols):
     return out
 
 
-def rules(src, extra_roots=(), roots=None, include=None, symbols=(), waivers=None, opened=None):
+def repository_name(f, roots=()):
+    """The key of the file f (as rel() names it) in the tables of exemptions: its repository path in lower case. A
+    benchmark workspace has the repository's layout, so a file under one of roots outside the repository goes by its
+    path in that root."""
+    if os.path.isabs(f):
+        p = os.path.normcase(os.path.abspath(f))
+        root = next((r for r in map(os.path.normcase, map(os.path.abspath, roots)) if p.startswith(r + os.sep)), None)
+        f = os.path.relpath(p, root) if root else f
+    return f.replace('\\', '/').lower()
+
+
+def havok_inline(f, line, table=None, roots=()):
+    """The name of the HAVOK_INLINES function whose approved body is exactly the text of line of the repository header f
+    (its layout aside), or None. roots: repository_name's."""
+    bodies = (HAVOK_INLINES if table is None else table).get(repository_name(f, roots))
+    if not bodies:
+        return None
+    text = open(os.path.join(ROOT, f), errors='replace').read().splitlines()
+    text = ' '.join(text[line - 1].split('//', 1)[0].split()) if 0 < line <= len(text) else ''
+    return next((name for name, body in bodies.items() if text == body), None)
+
+
+def havok_macro(f, line, text):
+    """The name of the HAVOK_MACROS macro that line of the repository file f uses and nothing else, or None. text: the
+    preprocessed line, which must be exactly the approved expansion."""
+    source = open(os.path.join(ROOT, f), errors='replace').read().splitlines()
+    source = ' '.join(source[line - 1].split('//', 1)[0].split()) if 0 < line <= len(source) else ''
+    for use, expansion in HAVOK_MACROS.items():
+        m = re.fullmatch(re.escape(use).replace('%s', r'([\w:]+)'), source)
+        if m and ' '.join(text.split()) == expansion.replace('%s', ''.join(m.groups())):
+            return use.split('(')[0]
+    return None
+
+
+def line_exception(f, line, rule, table=None, roots=()):
+    """The name of the LINE_EXCEPTIONS function that exempts line of the repository file f from rule, or None: the line's
+    text (comments and layout aside) is one of the entry's, and lies in the body of the function whose first line the
+    entry gives. roots: repository_name's."""
+    entries = (LINE_EXCEPTIONS if table is None else table).get(repository_name(f, roots))
+    if not entries:
+        return None
+    text = [' '.join(t.split('//', 1)[0].split())
+            for t in open(os.path.join(ROOT, f), errors='replace').read().splitlines()]
+    if not 0 < line <= len(text):
+        return None
+    for r, name, first, lines in entries:
+        if r != rule or text[line - 1] not in lines:
+            continue
+        for k in range(line - 1, -1, -1):  # up to the function's first line, whose body must still be open here
+            if text[k] == first:
+                depth, closed = 0, False
+                for c in ''.join(text[k:line - 1]):
+                    depth += (c == '{') - (c == '}')
+                    closed |= c == '}' and depth == 0
+                if k == line - 1 or (depth > 0 and not closed):
+                    return name
+                break
+    return None
+
+
+def rules(src, extra_roots=(), roots=None, include=None, symbols=(), waivers=None, opened=None, exempt=None,
+          lines=None):
     """The source policy and the matching rules for one file: dict(hard=[...] (file-level errors: the policy cannot
     vouch for anything), findings=[dict(rule, file, line, message)] ([match] rules), advisory=[...],
     exceptions=[...]). symbols: the file's function symbol prefixes, for telling locals from members. A finding that
     config/middleware.txt waives (a middleware library's original source, under src/middleware/) is listed among the
     exceptions instead of the findings; waivers replaces that table (the self-test). opened (a list) receives every file
-    the preprocessor opened, for the lint cache."""
+    the preprocessor opened, for the lint cache. exempt (the self-test): (PRAGMA_EXCEPTIONS, HAVOK_INLINES) to use;
+    lines (the self-test): the LINE_EXCEPTIONS to use."""
     hard, advisory, exceptions = [], [], []
     findings = []
-    e_text, w = policy(src, extra_roots, roots, include, _structured=True, opened=opened)
+    pragmas, inlines = exempt or (PRAGMA_EXCEPTIONS, HAVOK_INLINES)
+    e_text, w = policy(src, extra_roots, roots, include, _structured=True, opened=opened, exempt=(pragmas, inlines))
     hard, structured, pwarn = e_text
     advisory += pwarn
     findings += structured
@@ -924,6 +1062,7 @@ def rules(src, extra_roots=(), roots=None, include=None, symbols=(), waivers=Non
         findings.append(dict(rule=r, file=rel(f), line=ln, message=m))
     seen, uniq = set(), []
     for x in findings:
+        text = x.pop('text', '')  # the preprocessed line
         k = (x['rule'], x['file'], x['line'], x['message'])
         if k in seen:
             continue
@@ -931,6 +1070,16 @@ def rules(src, extra_roots=(), roots=None, include=None, symbols=(), waivers=Non
         if waived(x['file'], x['rule'], waivers):
             exceptions.append('%s:%d: %s waived for this library (config/middleware.txt): %s'
                               % (x['file'], x['line'], x['rule'], x['message']))
+        elif x['rule'] == 'R4' and havok_inline(x['file'], x['line'], inlines, rts):
+            exceptions.append("%s:%d: R4 exempt, Havok's own inline %s (HAVOK_INLINES): %s"
+                              % (x['file'], x['line'], havok_inline(x['file'], x['line'], inlines, rts), x['message']))
+        elif x['rule'] == 'R4' and havok_macro(x['file'], x['line'], text):
+            exceptions.append("%s:%d: R4 exempt, Havok's own macro %s (HAVOK_MACROS): %s"
+                              % (x['file'], x['line'], havok_macro(x['file'], x['line'], text), x['message']))
+        elif line_exception(x['file'], x['line'], x['rule'], lines, rts):
+            exceptions.append('%s:%d: %s exempt in %s (LINE_EXCEPTIONS): %s'
+                              % (x['file'], x['line'], x['rule'],
+                                 line_exception(x['file'], x['line'], x['rule'], lines, rts), x['message']))
         else:
             uniq.append(x)
     return dict(hard=hard, findings=uniq, advisory=advisory, exceptions=exceptions)
@@ -953,14 +1102,15 @@ def finding_text(x):
     return '%s:%d: %s (%s): %s' % (x['file'], x['line'], x['rule'], MATCH_RULES[x['rule']], x['message'])
 
 
-def policy(src, extra_roots=(), roots=None, include=None, _structured=False, waivers=None, opened=None):
+def policy(src, extra_roots=(), roots=None, include=None, _structured=False, waivers=None, opened=None, exempt=None,
+           lines=None):
     """(errors, warnings) of the source policy for one file. Checked on the preprocessed source, so macros cannot hide
     anything; only lines that come from this repository count, and every included file must come from the repository
     or the XDK. extra_roots: more directories that count as the repository (for the self-test). roots and include
     replace the repository's src/ and include/ (a benchmark workspace counts only itself).
     Errors are file-level problems plus every [match]-rule finding (see rules()); the benchmark rejects on either."""
     if not _structured:
-        r = rules(src, extra_roots, roots, include, waivers=waivers)
+        r = rules(src, extra_roots, roots, include, waivers=waivers, exempt=exempt, lines=lines)
         return r['hard'] + [finding_text(x) for x in r['findings']], r['advisory']
     errors, warnings, structured = [], [], []
     repo_files = set()
@@ -1013,9 +1163,11 @@ def policy(src, extra_roots=(), roots=None, include=None, _structured=False, wai
         for pat, what in POLICY_ERRORS:
             if pat.search(text):
                 rule = 'R4' if what.startswith('pointer arithmetic') else 'R18'
-                structured.append(dict(rule=rule, file=origin_rel, line=lineno, message=what))
+                structured.append(dict(rule=rule, file=origin_rel, line=lineno, message=what, text=text))
         pm = re.match(r'\s*#\s*pragma\s+(\w+)', text)
-        if pm and pm.group(1) not in PRAGMA_ALLOWED:
+        if pm and pm.group(1) not in PRAGMA_ALLOWED and not (
+                origin == own_path and ' '.join(text.split()) ==
+                (PRAGMA_EXCEPTIONS if exempt is None else exempt[0]).get(repository_name(origin_rel, roots))):
             errors.append('%s: #pragma %s (allowed: %s)' % (where, pm.group(1), ', '.join(PRAGMA_ALLOWED)))
         if re.search(r'\bgoto\b', text):
             warnings.append('%s: goto (needs review: rarely what the original source did)' % where)
@@ -1027,8 +1179,8 @@ def policy(src, extra_roots=(), roots=None, include=None, _structured=False, wai
         at += len(text) + 1
     joined = '\n'.join(text for _, text, _, _ in own)
     for off, what in spread_pointer_arithmetic(joined):
-        _, _, f, ln = own[bisect.bisect_right(starts, off) - 1]
-        x = dict(rule='R4', file=f, line=ln, message='pointer arithmetic: ' + what)
+        _, text, f, ln = own[bisect.bisect_right(starts, off) - 1]
+        x = dict(rule='R4', file=f, line=ln, message='pointer arithmetic: ' + what, text=text)
         if x not in structured:
             structured.append(x)
     for off, what in member_address_moves(joined):
@@ -1069,12 +1221,12 @@ def compare_file(src, funcs, ltcg=False):
     known = {}
     lt = None
     if ltcg:
-        consts = verify_ltcg.direct_constants(read, funcs)
         d = scratch_dir('ltcg', os.path.basename(src))
         try:
-            lt = verify_ltcg.build_model(os.path.join(ROOT, src), obj, funcs, read, consts, d, env(), sizes,
-                                         extra_flags=file_flags(src), deps=verify_ltcg.dependencies(src, obj, d, env(), man),
-                                         src=src, manifest=man)[0]
+            deps = verify_ltcg.dependencies(src, obj, d, env(), man)
+            lt = verify_ltcg.build_model(os.path.join(ROOT, src), obj, funcs, read,
+                                         verify_ltcg.model_constants(read, funcs, deps, man), d, env(), sizes,
+                                         extra_flags=file_flags(src), deps=deps, src=src, manifest=man)[0]
         except RuntimeError as e:
             raise Fail('%s: %s' % (src, str(e)[-3000:]))
     for f in funcs:
@@ -2427,6 +2579,13 @@ def policy_self_test():
         ('hard-coded address', 'int f() { return *reinterpret_cast<const int *>(0x83803420); }\n', True),
         ('address from integer arithmetic', 'int f(unsigned int p) { return *reinterpret_cast<const int *>(p + 0x9C); }\n',
          True),
+        ('address from a member through ->', 'struct S { char *m_p; int m_n; };\n'
+                                             'float f(S *s) { return *reinterpret_cast<float *>(&s->m_p[s->m_n]); }\n', False),
+        ('address from integer arithmetic through ->', 'struct S { unsigned int m_u; int m_n; };\n'
+                                                       'float f(S *s) { return *reinterpret_cast<float *>(s->m_u + s->m_n); }\n',
+         True),
+        ('address moved down through ->', 'struct S { unsigned int m_u; };\n'
+                                          'float f(S *s) { return *reinterpret_cast<float *>(s->m_u - 8); }\n', True),
         ('raw memory indexed through a cast', 'int f(unsigned int p) { return reinterpret_cast<const int *>(p)[1]; }\n',
          True),
         # the same, spread over statements (seen in agents' code once the one-line forms were rejected)
@@ -2505,6 +2664,92 @@ def policy_self_test():
         src = os.path.join(d, 'waiver%d.cpp' % k)
         open(src, 'w').write(text)
         errors, _ = policy(rel(src), extra_roots=[d], waivers=table)
+        good = bool(errors) == bad
+        ok &= good
+        out.append(dict(case=what, expected='rejected' if bad else 'accepted', result='rejected' if errors else 'accepted',
+                        ok=good))
+    # PRAGMA_EXCEPTIONS and HAVOK_INLINES: only the exact text in the named file is exempt
+    off = '#pragma optimize("", off)'
+    owner = HAVOK_INLINES['include/havok/hkcollidable.h']['getOwner']
+    for k, (what, text, named, bad) in enumerate([
+            ('pragma exception: its file', off + '\nint f(int a) { return a; }\n', True, False),
+            ('pragma exception: another file', off + '\nint f(int a) { return a; }\n', False, True),
+            ('pragma exception: another directive', '#pragma optimize("g", off)\nint f(int a) { return a; }\n', True, True),
+            ('pragma exception: another pragma', '#pragma inline_depth(0)\nint f(int a) { return a; }\n', True, True),
+            ('Havok inline: its header', 'struct S { int m_ownerOffset;\n%s\n};\n' % owner, True, False),
+            ('Havok inline: another header', 'struct S { int m_ownerOffset;\n%s\n};\n' % owner, False, True),
+            ('Havok inline: another body', 'struct S { int m_ownerOffset;\n%s\n};\n'
+             % owner.replace('m_ownerOffset', '0x14'), True, True),
+            ('Havok inline: more code on its line', 'struct S { int m_ownerOffset;\n%s int n;\n};\n' % owner, True, True),
+            ('Havok inline: a second finding beside it', 'struct S { int m_ownerOffset;\n%s\n'
+             'int g() const { return *(const int *)((const char *)this + 4); } };\n' % owner, True, True)]):
+        src = os.path.join(d, 'exempt%d.cpp' % k)
+        open(src, 'w').write(text)
+        me = rel(src).replace('\\', '/').lower() if named else 'src/other.cpp'
+        errors, _ = policy(rel(src), extra_roots=[d], exempt=({me: off}, {me: {'getOwner': owner}}))
+        good = bool(errors) == bad
+        ok &= good
+        out.append(dict(case=what, expected='rejected' if bad else 'accepted', result='rejected' if errors else 'accepted',
+                        ok=good))
+    # HAVOK_MACROS: only a line that is one whole use of the macro, and only when it expands to the approved text
+    stream = ('struct hkMonitorStream {\n  struct TimerCommand { const char *m_commandAndMonitor; int m_time; void setTime(); };\n'
+              '  static char *&end();\n  static bool memoryAvailable(); };\n')
+    begin, end = ['#define %s %s\n' % (n, HAVOK_TIMER[:-1] % s) for n, s in (('HK_TIMER_BEGIN(NAME, OBJECT)', '"Tt" NAME'),
+                                                                          ('HK_TIMER_END()', '"Et"'))]
+    timed = stream + begin + end + 'void f(int a)\n{\n    HK_TIMER_BEGIN("cRayCast::f", 0);\n    %s\n}\n'
+    for k, (what, text, bad) in enumerate([
+            ('Havok macro: its uses', timed % 'HK_TIMER_END();  // why', False),
+            ('Havok macro: another expansion', (timed % 'HK_TIMER_END();').replace('(h + 1)', '(h + 2)'), True),
+            ('Havok macro: more code on its line', timed % 'HK_TIMER_END(); a++;', True),
+            ('Havok macro: its text without the macro', timed % (HAVOK_TIMER % '"Et"'), True),
+            ('Havok macro: another macro', (timed % 'HK_TIMER_STOP();').replace('HK_TIMER_END()', 'HK_TIMER_STOP()'), True),
+            ('Havok macro: another finding in its function', timed % (
+                'HK_TIMER_END();\n    *(int *)((char *)&a + 4) = 0;'), True)]):
+        src = os.path.join(d, 'macro%d.cpp' % k)
+        open(src, 'w').write(text)
+        errors, _ = policy(rel(src), extra_roots=[d])
+        good = bool(errors) == bad
+        ok &= good
+        out.append(dict(case=what, expected='rejected' if bad else 'accepted', result='rejected' if errors else 'accepted',
+                        ok=good))
+    # LINE_EXCEPTIONS: only the exact line, in its function, in its file, from its rule
+    unread, moved = 'int b = a;', 'return *(const int *)((const char *)this + 4);'
+    body = 'int f(int a)\n{\n    %s\n    return a;\n}\n'
+    other = body.replace('int f', 'int g')
+    member = 'struct S { int a, b;\nint f(int a)\n{\n%s\n} };\n' % moved
+    for k, (what, text, rule, line, named, bad) in enumerate([
+            ('line exception: its line', body % (unread + '  // why'), 'R17', unread, True, False),
+            ('line exception: another file', body % unread, 'R17', unread, False, True),
+            ('line exception: another function', other % unread, 'R17', unread, True, True),
+            ('line exception: after its function', body % 'a++;' + other % unread, 'R17', unread, True, True),
+            ('line exception: another text', body % 'int c = a;', 'R17', unread, True, True),
+            ('line exception: more code on its line', body % (unread + ' int c = a;'), 'R17', unread, True, True),
+            ('line exception: a second finding beside it', body % (unread + '\n    int c = a;'), 'R17', unread, True, True),
+            ('line exception: R4 on its line', member, 'R4', moved, True, False),
+            ('line exception: another rule', member, 'R17', moved, True, True)]):
+        src = os.path.join(d, 'line%d.cpp' % k)
+        open(src, 'w').write(text)
+        me = rel(src).replace('\\', '/').lower() if named else 'src/other.cpp'
+        errors, _ = policy(rel(src), extra_roots=[d], lines={me: [(rule, 'f', 'int f(int a)', (line,))]})
+        good = bool(errors) == bad
+        ok &= good
+        out.append(dict(case=what, expected='rejected' if bad else 'accepted', result='rejected' if errors else 'accepted',
+                        ok=good))
+    # a benchmark workspace outside the repository: the exemptions of the files it copies, by their path in it
+    space = os.path.join(outside, 'workspace')
+    os.makedirs(os.path.join(space, 'src'))
+    exempted = dict(exempt=({'src/f.cpp': off}, {'src/f.cpp': {'getOwner': owner}}),
+                    lines={'src/f.cpp': [('R17', 'f', 'int f(int a)', (unread,))]})
+    for what, name, text, bad in [
+            ('workspace: an exempt pragma', 'f', off + '\n' + body % 'a++;', False),
+            ('workspace: an exempt inline', 'f', 'struct S { int m_ownerOffset;\n%s\n};\n' % owner, False),
+            ('workspace: an exempt line', 'f', body % unread, False),
+            ('workspace: another text', 'f', body % 'int c = a;', True),
+            ('workspace: another file', 'g', body % unread, True),
+            ('workspace: another file, a pragma', 'g', off + '\n' + body % 'a++;', True)]:
+        src = os.path.join(space, 'src', name + '.cpp')
+        open(src, 'w').write(text)
+        errors, _ = policy(src, roots=[space], include=[], **exempted)
         good = bool(errors) == bad
         ok &= good
         out.append(dict(case=what, expected='rejected' if bad else 'accepted', result='rejected' if errors else 'accepted',

@@ -23,6 +23,8 @@ namespace Activity
     public:
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcSquadMemberSpawnPointBaseClass;
+        // RuffKing's.
+        cSquadSpawnPoint *RetSquadSpawnPoint() const { return m_pSquadSpawn; }
 
     protected:
         virtual void HandleAttributes(const RWS::CAttributePacket &attr);

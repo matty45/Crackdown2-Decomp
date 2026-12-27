@@ -17,6 +17,7 @@
 #include "AudioLogic/cAudioBaseProfile.h"
 #include "cd2/memory.h"
 #include "fun_runtime/retval.h"
+#include "rws/msg.h"
 
 // CD2 calls the external wide-string assign instantiation at 0x82438418 with
 // offset/count arguments; local LTCG specialization otherwise removes them.
@@ -52,6 +53,12 @@ namespace AudioLogic
     cAudioBaseProfile::cAudioBaseProfile()
     {
         m_bReset = false;
+    }
+
+    void cAudioBaseProfile::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == m_Msg_Return_Audio_Self)
+            msg.pData = this;
     }
 
     Fun_Runtime::RetVal cAudioBaseProfile::Init(const RWS::CAttributePacket &)

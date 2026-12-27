@@ -61,9 +61,9 @@ namespace Vehicle
         return *cTruckClass;
     }
 
-    Fun_Runtime::RetVal cTruck::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cTruck::Init(GOM::cObjectPrototype *pPrototype)
     {
-        return cCar::Init(spawner);
+        return cCar::Init(pPrototype);
     }
 
     void cTruck::RemoveWedge()

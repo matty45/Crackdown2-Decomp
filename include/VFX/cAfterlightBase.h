@@ -17,7 +17,16 @@ namespace VFX
 
     // CD2 0x827FC098: builds the concrete afterlight selected by pData->m_Mode. Its body (an open task) takes only
     // these three arguments, so it is a free function in CD2, not the manager member the later reference build has.
-    void InitAfterLight(cAfterlightBase **ppAfterLight, const cLightData *pData, cGlobalLight *pGlobalLight);
+    // The name is ours.
+    void CreateAfterLight(cAfterlightBase **ppAfterLight, const cLightData *pData, cGlobalLight *pGlobalLight);
+
+    // RuffKing's name; its body there is the whole function, this test first. CD2 has the test at each of the calls and
+    // the rest out of line (0x827FC098, which does not test), so here the test is an inline function around it.
+    inline void InitAfterLight(cAfterlightBase **ppAfterLight, const cLightData *pData, cGlobalLight *pGlobalLight)
+    {
+        if (!*ppAfterLight)
+            CreateAfterLight(ppAfterLight, pData, pGlobalLight);
+    }
 
     class cAfterlightBase
     {

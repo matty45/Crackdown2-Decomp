@@ -59,9 +59,9 @@ namespace AI
         return *cSupplyValveClass;
     }
 
-    Fun_Runtime::RetVal cSupplyValve::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cSupplyValve::Init(GOM::cObjectPrototype *pPrototype)
     {
-        return Prop::cSpinningProp::Init(spawner);
+        return Prop::cSpinningProp::Init(pPrototype);
     }
 
     const Fun_Runtime::cClass *cSupplyValve::ms_pcSupplyValveClass = &cSupplyValve::StaticCreateClass();

@@ -27,6 +27,16 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/script_type_registrar.h"
 #include "rws/classfactory.h"
+#include "rw/rwmem.h"
+#include <string.h>
+#include "ExplosionManager/cExplosionManager.h"
+#include "ExplosionManager/cExplosionLevelInfo.h"
+
+// CD2 calls the shared wide-string assign at 0x82438418 with offset/count arguments.
+// Keep this external instantiation opaque, as in the audio and ambience profiles.
+extern template std::basic_string<wchar_t, std::char_traits<wchar_t>, Fun_Runtime::cAllocator<wchar_t> > &
+    std::basic_string<wchar_t, std::char_traits<wchar_t>, Fun_Runtime::cAllocator<wchar_t> >::assign(
+        const std::basic_string<wchar_t, std::char_traits<wchar_t>, Fun_Runtime::cAllocator<wchar_t> > &, size_t, size_t);
 
 namespace Equip
 {
@@ -84,9 +94,95 @@ namespace Equip
     {
     }
 
+    void cCWWeapon::HandleAttributes(GOM::cObjectPrototype *pPrototype)
+    {
+        cWeapon::HandleAttributes(pPrototype);
+    }
+
+    bool cCWHeavyWeapon::IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (!cCWWeapon::IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint) &&
+            ExplosionManager::cExplosionManager::RetExplosionManager())
+        {
+            unsigned char nLevel = RetExplosiveLevelForOwner(pOwner);
+            ExplosionManager::cExplosionLevelInfo *pInfo =
+                ExplosionManager::cExplosionManager::RetExplosionManager()->RetLevelInfo(nLevel);
+            if (pInfo)
+                return pInfo->IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint);
+        }
+        return false;
+    }
+
+    bool cCWHeavyWeapon::IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (ExplosionManager::cExplosionManager::RetExplosionManager())
+        {
+            unsigned char nLevel = RetExplosiveLevelForOwner(pOwner);
+            ExplosionManager::cExplosionLevelInfo *pInfo =
+                ExplosionManager::cExplosionManager::RetExplosionManager()->RetLevelInfo(nLevel);
+            if (pInfo)
+                return pInfo->IsTargetAreaClear(pOwner, pTarget, vecTargetFocusPoint);
+        }
+        return true;
+    }
+
     const Fun_Runtime::cScriptTypeRegistration *cCWHeavyWeapon::RetScriptTypeRegistration() const
     {
         return &cCWHeavyWeaponScriptRegistrar;
+    }
+
+    cCWHeavyWeapon::cCWHeavyWeaponPrototype::cCWHeavyWeaponPrototype(const RWS::CAttributePacket &packet)
+        : cCWWeaponPrototype(packet), m_fInitProjectileVel(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0),
+          m_fWeaponSoundVolume(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0), m_sProjectileName("")
+    {
+        m_nExplosiveLevel[0] = 0;
+        m_nExplosiveLevel[1] = 0;
+        m_nExplosiveLevel[2] = 0;
+        m_nExplosiveLevel[3] = 0;
+        m_nExplosiveLevel[4] = 0;
+    }
+
+    cCWHeavyWeapon::cCWHeavyWeaponPrototype::~cCWHeavyWeaponPrototype()
+    {
+    }
+
+    void cCWHeavyWeapon::cCWHeavyWeaponPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        cCWWeaponPrototype::HandleAttributes(packet);
+        for (RWS::CAttributeCommandIterator it(packet, "cCWHeavyWeapon"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case CMD_PROJECTILE_VELOCITY:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_fInitProjectileVel = mem; }
+                break;
+            case CMD_PROJ_PROTO_NAME:
+                m_sProjectileName = it->GetAs_char_ptr();
+                break;
+            case CMD_WeaponSoundVolume:
+                { float mem = it->GetAs_float(); RwMemNative32(&mem, 4); m_fWeaponSoundVolume = mem; }
+                break;
+            case CMD_Explosive_Level1:
+                m_nExplosiveLevel[0] = it->GetAs_UInt8();
+                break;
+            case CMD_Explosive_Level2:
+                m_nExplosiveLevel[1] = it->GetAs_UInt8();
+                break;
+            case CMD_Explosive_Level3:
+                m_nExplosiveLevel[2] = it->GetAs_UInt8();
+                break;
+            case CMD_Explosive_Level4:
+                m_nExplosiveLevel[3] = it->GetAs_UInt8();
+                break;
+            case CMD_Explosive_Level5:
+                m_nExplosiveLevel[4] = it->GetAs_UInt8();
+                break;
+            }
+        }
+        if (strcmp(m_pName, "MP_WEPGEN07_RLauncher") == 0)
+            m_nPvPKillPoints = 15;
     }
 
     Fun_Runtime::RetVal cCWHeavyWeapon::cCWHeavyWeaponPrototype::Init(const RWS::CAttributePacket &)

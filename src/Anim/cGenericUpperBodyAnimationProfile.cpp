@@ -10,9 +10,20 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cGenericUpperBodyAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cGenericUpperBodyAnimationProfile(attr);
+    }
+
     const char *cGenericUpperBodyAnimationProfile::RetClassName() const
     {
         return "cGenericUpperBodyAnimationProfile";
+    }
+
+    void cGenericUpperBodyAnimationProfile::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cSpecificAnimationProfile::HandleAttributes(attr);
+        cProfileDataGenericUpperBody::HandleAttributeData(*this, attr);
     }
 
     static RWS::CClassFactory::CRegistrar cGenericUpperBodyAnimationProfileRegistrar(

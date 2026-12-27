@@ -11,9 +11,13 @@
 
 namespace VFX
 {
+    class cShader;
+
     class cBeaconExplosionEffect : public cPostProcessEffect
     {
     public:
+        // RuffKing's name; CD2 expands it in the game's start-up code (0x825D1478, at 0x825D22B4).
+        static void Create();
         // CD2 0x828052B8: slot 1.
         virtual int Initialize();
         // CD2 0x82805320: slot 3.
@@ -40,6 +44,8 @@ namespace VFX
         float m_fDistortTimeAdd;           // 0x60
         float m_fCurrentDistortFrac;       // 0x64
         int m_nState;                      // 0x68
+
+        static cShader *ms_pPassThroughAlpha; // CD2 0x83801538
 
         CD2_LAYOUT_CHECKS(cBeaconExplosionEffect,
             CD2_SIZE(cBeaconExplosionEffect, 0x70)

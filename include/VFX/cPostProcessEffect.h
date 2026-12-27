@@ -16,7 +16,8 @@ namespace VFX
         virtual int Initialize();
         virtual void Destroy();
         virtual void OnRemove();
-        virtual int Render();
+        // CD2 takes an argument here: cPostProcessEffectsImpl::Render (0x827A5050) passes its own to this slot.
+        virtual int Render(void *pView);
         virtual int Update();
         virtual int IsEnabled();
         virtual void SetEnabled(int const bEnabled);

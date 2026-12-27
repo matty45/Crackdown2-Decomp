@@ -29,6 +29,17 @@ namespace AI
     class ScroungerSlinger : public AI::Scrounger
     {
     public:
+        // Ours: the state numbers GetState (0x824BE908) gives the Slinger's own states, by the names RetStringForState
+        // (0x824BF7D8) returns for them.
+        enum eSlingerState
+        {
+            eState_FirstSlingerState = 17,
+            eState_Slinging = 17,
+            eState_Tracking,
+            eState_Retreating,
+            eState_Lobbing,
+            eState_SlingerTotal
+        };
         // CD2 spawning initializer 0x82F94C38 names placement factory 0x824be608.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static Fun_Runtime::cClass &StaticCreateClass();
@@ -77,9 +88,14 @@ namespace AI
         // RuffKing's and Burn's Slinger-only state handlers. CD2's GetState (0x824BE908) stores them in the
         // tBehaviourState<FreakBase> objects of states 0x11..0x14, which RetStringForState (0x824BF7D8) names Slinging,
         // Tracking, Retreating and Lobbing.
+        void STATE_Enter_Slinging();            // 0x824BEC88
+        void STATE_Update_Slinging(float dt);   // 0x824BEE38
+        void STATE_Enter_Retreating();          // 0x824BED20
+        void STATE_Enter_Lobbing();             // 0x824BEB90
         void STATE_Update_Retreating(float dt); // 0x824BEDC8: state 0x13's update, calls DetermineCombatState
         void STATE_Update_Tracking(float dt);   // 0x824BEEE8 (RuffKing/Burn): faces the target, then re-evaluates
         void STATE_AnimEvent_Slinging(unsigned char nType, int nBaseState, short nEventID); // 0x824BEDD0 (Burn)
+        typedef tBehaviourState<ScroungerSlinger> SlingerState;
         void FireAcidAtTarget(); // 0x824BF608 (RuffKing/Burn)
         void DetermineCombatState(); // 0x824BF0C0
     };

@@ -10,7 +10,9 @@
 #include "fun_runtime/vec3.h"
 #include "network/cReplicatedClass.h"
 
-namespace Activity { class cSquadMemberSpawnPointBase; class cSquadSpawnPoint; }
+#include "Activity/cSquadSpawnPoint.h"
+
+namespace Activity { class cSquadMemberSpawnPointBase; }
 
 namespace AI
 {
@@ -39,15 +41,30 @@ namespace AI
         void UpdateSquadStatus(unsigned int nMapStatus);
         // RuffKing's name; CD2's IsATransitioningSquad reads the flag directly, so it is inline here.
         bool IsTransitioning() const { return m_bIsTransitioning; }
+        // RuffKing's names; cNonGameBase::SetSquad (0x82653DE8) calls them: CD2 0x824D8B78 and 0x824D8D70.
+        void AddMember(cNonGameBase *pMember);
+        void NotifyDeleting(cNonGameBase *pMember);
+        // Name ours: cNonGameBase::SetSquad reads the flag directly.
+        bool IsDeletingMembers() const { return m_bIsDeletingMembers; }
         // RuffKing's name; CD2 0x824DA6A8 counts the free AI spawn slots from the squad's masks.
         unsigned char RetFreeAISlotCount();
         // RuffKing's names; CD2 0x824D9A38 prepares the squad for deletion and asks the activity manager to delete it.
         // PrepareSquadForDelete (CD2 0x824D9AB0) is still work in progress.
         void PrepareSquadForDelete();
         void ForceDelete();
+        // RuffKing's names; CD2 0x82347C38 and 0x824DAD60, outside the files written so far.
+        void ClearSpawnList();
+        void ReGenerateSpawnList();
+        // RuffKing's; CD2 expands both into FreakBase::IsSquadTargetCompulsory (0x824AF4C8), and the first into
+        // FreakBase::SetTargetFromSquad (0x824AF538).
+        cNonGameBase *GetSquadTarget() const { return RetSquadSpawner().GetTargetProp(); }
+        bool IsSquadTargetCompulsory() const { return RetSquadSpawner().IsPropTargetCompulsory(); }
     protected:
         // RuffKing's (out of line there, asserting that the spawner is a cSquadSpawnPoint); CD2 expands it.
-        inline Activity::cSquadSpawnPoint &RetSquadSpawner();
+        Activity::cSquadSpawnPoint &RetSquadSpawner() const
+        {
+            return *static_cast<Activity::cSquadSpawnPoint *>(m_pSpawner);
+        }
         // Member order and names from RuffKing's Squad.h; CD2's constructor 0x824D8370 places every field from
         // m_vRespawnList on 0x30 below RuffKing's offsets, and its zero stores confirm them.
         Fun_Runtime::cVectorip<cNonGameBase *, 32> m_vMembers;  // 0x2B0 (15-byte ctor store: last_ = data_)
@@ -87,6 +104,14 @@ namespace AI
             CD2_OFFSET(Squad, m_bIsReTriggeringNonNW, 0x383)
             CD2_OFFSET(Squad, m_nSpawnMapStatus, 0x38E))
     };
+}
+
+namespace Activity
+{
+    inline AI::Squad *cSquadSpawnPoint::RetSpawnedSquad() const
+    {
+        return static_cast<AI::Squad *>(m_pSpawned);
+    }
 }
 
 #endif

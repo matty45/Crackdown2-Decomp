@@ -42,7 +42,7 @@ import bench  # noqa: E402
 import search  # noqa: E402
 
 INTRO = """You are taking part in a matching-decompilation benchmark. Crackdown 2 (Xbox 360, PowerPC) was compiled with \
-the Xbox 360 XDK's MSVC compiler (15.00.8153, /Ox /Ob1 /Gy /GF /GR- /GS- /fp:fast). Your task: write the C++ body of \
+the Xbox 360 XDK's MSVC compiler (15.00.8153, /Ox /Ob1 /Zp16 /Gy /GF /GR- /GS- /fp:fast). Your task: write the C++ body of \
 one function so that it compiles to exactly the game's machine code, which the task shows.
 
 """

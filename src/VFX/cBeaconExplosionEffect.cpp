@@ -12,44 +12,32 @@
 
 #include "VFX/cPostProcessEffect.h"
 #include "VFX/cBeaconExplosionEffect.h"
-#include "VFX/cBeaconExplosionState.h"
-#include "VFX/cBeaconExplosionPassThroughShader.h"
+#include "VFX/cPostProcess.h"
+#include "VFX/cBeaconExplosionShaders.h"
 
-// CD2 0x827DB630: returns the beacon-explosion singleton (0x838012E0); its name is ours.
-VFX::cBeaconExplosionState *Ext_827DB630();
+#include "cd2/memory.h"
 
 namespace VFX
 {
+    cShader *cBeaconExplosionEffect::ms_pPassThroughAlpha;
+
+    void cBeaconExplosionEffect::Create()
+    {
+        if (!ms_pPassThroughAlpha)
+            ms_pPassThroughAlpha = new cShader_PassThroughAlpha;
+    }
+
     // CD2 0x828050C8: slot 9 of the beacon-explosion tables (0x82155374/0x8215539C).
     void cPostProcessEffect::SetRemoveWhenDone(int const bDelete)
     {
         m_bRemoveWhenDone = bDelete;
     }
 
-    cBeaconExplosionPassThroughShader *cBeaconExplosionPassThroughShader::ms_pInstance;
-
-    bool cBeaconExplosionPassThroughShader::ReloadInstance(bool revert)
-    {
-        if (ms_pInstance)
-        {
-            ms_pInstance->Reload(revert);
-            cBeaconExplosionPassThroughShader *shader = ms_pInstance;
-            Ext_82B8A7B0(shader->m_pVertexShader);
-            Ext_82B8A780(shader->m_pPixelShader);
-        }
-        return true;
-    }
-
-    cShader::ReloadCallback cBeaconExplosionPassThroughShader::GetReloadCallback() const
-    {
-        return ReloadInstance;
-    }
-
     // CD2 0x828052B8: slot 1 of table 0x8215539C.
     int cBeaconExplosionEffect::Initialize()
     {
         SetRemoveWhenDone(1);
-        m_dwSavedSlot = Ext_827DB630()->m_nSavedSlotIndex;
+        m_dwSavedSlot = cPostProcess::GetInstance()->GetActiveSlot();
         SetEnabled(1);
         return 1;
     }
@@ -58,12 +46,6 @@ namespace VFX
     void cBeaconExplosionEffect::OnRemove()
     {
         SetEnabled(0);
-        unsigned long savedSlot = m_dwSavedSlot;
-        cBeaconExplosionState *pState = Ext_827DB630();
-        if (savedSlot <= 4)
-        {
-            pState->m_nSavedSlotIndex = savedSlot;
-            pState->m_nSavedSlotMode = 1;
-        }
+        cPostProcess::GetInstance()->SetActiveSlot(m_dwSavedSlot);
     }
 }

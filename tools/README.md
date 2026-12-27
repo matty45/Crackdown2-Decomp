@@ -32,7 +32,7 @@ gate reuses a file's linked model (`verify_ltcg.build_ltcg`, keyed also by the g
 objects) and the source policy reuses a file's result (`cd2.py lint_file`, keyed also by the rules' own code); the
 self-tests prove a reused result equals a fresh one and is dropped when a header changes. `CD2_NO_CACHE=1` turns them
 all off; `cd2.py review` always runs without them (its `--record-facts` too). Their size is capped by `CD2_CACHE_MB`
-(default 2048).
+(default 6144).
 
 What the caches keep, and how they hand it over, is chosen to write as little as possible:
 - A hit puts the cached file in place as a hard link: nothing is copied. Nothing may then write into a file in a

@@ -6,10 +6,19 @@
 
 #include "TGT/cTargeting.h"
 
+namespace PHYSICS { class cBody; }
+
 namespace TGT
 {
+    // Burn's name and type (its cPlayerTargeting.obj defines it); CD2 0x83801C40.
+    extern Fun_Runtime::Vec3 G_ReticuleOffset;
+
     class cPlayerTargeting : public cTargeting
     {
+    public:
+        // RuffKing's name and signature; CD2 0x827796B8, called with these three arguments by cSucknBlowGun (0x82636868).
+        bool DoTargetingTrace(Fun_Runtime::Vec3 *pHitPosition, cGameBase **pHitTarget, PHYSICS::cBody *pIgnoreBody);
+
     private:
         unsigned char m_pad08[0x7C0 - 0x8];
 

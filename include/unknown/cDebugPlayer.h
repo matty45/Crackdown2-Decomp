@@ -65,7 +65,7 @@ namespace unknown
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x82715470
         virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x82715070
         virtual bool HandleDataInNewDesignBuild(); // 9: 0x8288FB78
-        virtual void Slot51(); // 50: 0x82715908
+        virtual void GetActivityVolumeAttachMtx(Fun_Runtime::Mtx &mAttach); // 50: 0x82715908
         virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x82715208
     private:

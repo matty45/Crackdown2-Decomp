@@ -102,6 +102,37 @@ namespace Equip
         return &cGrenadeScriptRegistrar;
     }
 
+    void cGrenade::STATE_Detonating::BeginState(Fun_Runtime::cStateMachine *machine)
+    {
+        static_cast<cGrenade *>(machine)->BeginDetonation();
+    }
+
+    void cGrenade::STATE_Detonating::Process(Fun_Runtime::cStateMachine *machine)
+    {
+        static_cast<cGrenade *>(machine)->ProcessDetonation();
+    }
+
+    void cGrenade::STATE_Detonating::EndState(Fun_Runtime::cStateMachine *machine)
+    {
+        static_cast<cGrenade *>(machine)->EndDetonation();
+    }
+
+    inline Fun_Runtime::State *cGrenade::StaticRetSTATE_Detonating()
+    {
+        static STATE_Detonating s_State;
+        return &s_State;
+    }
+
+    Fun_Runtime::State *cGrenade::RetSTATE_Detonating() const
+    {
+        return StaticRetSTATE_Detonating();
+    }
+
+    Fun_Runtime::State *cGrenade::RetSTATE_Detonating()
+    {
+        return StaticRetSTATE_Detonating();
+    }
+
     cGrenade::~cGrenade()
     {
         if (m_pTrailVFX)
@@ -113,9 +144,9 @@ namespace Equip
         }
     }
 
-    void cGrenade::Slot13()
+    void cGrenade::HandleAttributes(GOM::cObjectPrototype *pPrototype)
     {
-        cWeapon::Slot13();
+        cWeapon::HandleAttributes(pPrototype);
         m_nFuseTime_msec = static_cast<cGrenadePrototype *>(m_pPrototype)->RetMaxFuseTime_msec();
     }
 
@@ -143,7 +174,7 @@ namespace Equip
         m_bTrailFadeOut = true;
     }
 
-    void cGrenade::vf421()
+    void cGrenade::EndDetonation()
     {
         vf416(0);
     }
@@ -181,6 +212,14 @@ namespace Equip
     void cGrenade::BeginFuseDelay()
     {
         m_bStartTimer = true;
+    }
+
+    bool cGrenade::IsTargetInRange(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (cWeapon::IsTargetInRange(pOwner, pTarget, vecPos, vecTargetFocusPoint))
+            return cDynamicBody::IsTargetInRange(pOwner, pTarget, vecPos, vecTargetFocusPoint);
+        return false;
     }
 
     bool cGrenade::CanReleaseNetOwnershipOnInitMsg() const

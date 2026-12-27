@@ -66,6 +66,26 @@ class JumpTableTests(unittest.TestCase):
         self.assertNotIn(0, relocation)
         self.assertEqual(relocation.absolute, set())
 
+    @staticmethod
+    def switch(start, before, cases):
+        """A switch with `before` words ahead of it, its table right behind the bctr, then one `li r3, k; blr` per case"""
+        table = start + 4 * (before + 6)
+        code = [0x60000000] * before + [0x3D800000 | (table + 0x8000) >> 16, 0x5460103A, 0x398C0000 | table & 0xFFFF,
+                                        0x7C0C002E, 0x7C0903A6, 0x4E800420]
+        first = table + 4 * len(cases)
+        return code + [first + 8 * c for c in cases] + [w for k in range(len(cases)) for w in (0x38600000 | k, 0x4E800020)]
+
+    def test_a_table_moved_by_link_time_code_is_found(self):
+        plain = {24, 28, 32}  # with no word ahead of the switch
+        ours, game = self.switch(0x82010000, 1, [0, 1, 2]), self.switch(0x8260FFA8, 1, [0, 1, 2])
+        self.assertEqual(verify_ltcg.table_offsets(ours, 0x82010000, plain), {28, 32, 36})
+        self.assertEqual(verify_ltcg.masked(ours, 0x82010000, plain), verify_ltcg.masked(game, 0x8260FFA8, plain))
+        other = self.switch(0x8260FFA8, 1, [0, 2, 1])
+        self.assertNotEqual(verify_ltcg.masked(ours, 0x82010000, plain), verify_ltcg.masked(other, 0x8260FFA8, plain))
+
+    def test_a_table_no_switch_names_keeps_its_offsets(self):
+        self.assertEqual(verify_ltcg.table_offsets([0x60000000] * 9, 0x82010000, {24, 28, 32}), {24, 28, 32})
+
     def test_correct_label_is_accepted(self):
         obj, _, target = self.make_object()
         resolved, problems = relocs.resolve(obj, self.name, target, self.address)

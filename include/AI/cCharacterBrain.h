@@ -20,6 +20,8 @@
 
 namespace AI
 {
+    class cCharacterEntityIF;
+
     class cCharacterBrain
     {
     public:
@@ -71,6 +73,8 @@ namespace AI
             }
             return pAgent;
         }
+        // RuffKing's (out of line there); the agents expand it (cFollowAgent::OnEnter, 0x8240DA20).
+        cCharacterEntityIF *RetCharacterEntityIF() const { return m_pCharacterEntityIF; }
         // RuffKing's (out of line there); CD2's callers (cCharacterEntityIF slots 105/106) expand it.
         cAgent *RetActiveAgent() const { return m_pActiveAgent; }
         // RuffKing's (out of line there); the "ClearBrainState" script method (0x823F47D8) expands it.
@@ -106,7 +110,9 @@ namespace AI
         unsigned char m_unmodelled26[0x38 - 0x26];
         cAgent *m_pActiveAgent;         // 0x38
         unsigned int m_nActiveAgentChanges; // 0x3C
-        unsigned char m_unmodelled40[0x74 - 0x40];
+        unsigned char m_unmodelled40[0x6C - 0x40];
+        cCharacterEntityIF *m_pCharacterEntityIF; // 0x6C (RuffKing +0x38)
+        unsigned char m_unmodelled70[0x74 - 0x70];
         Fun_Runtime::cVector<tAgentCacheBlock> m_vpAgentCache; // 0x74
 
         CD2_LAYOUT_CHECKS(cCharacterBrain,
@@ -117,6 +123,7 @@ namespace AI
             CD2_OFFSET(cCharacterBrain, m_bCanJump, 0x25)
             CD2_OFFSET(cCharacterBrain, m_pActiveAgent, 0x38)
             CD2_OFFSET(cCharacterBrain, m_nActiveAgentChanges, 0x3C)
+            CD2_OFFSET(cCharacterBrain, m_pCharacterEntityIF, 0x6C)
             CD2_OFFSET(cCharacterBrain, m_vpAgentCache, 0x74))
     };
 }

@@ -25,6 +25,12 @@ namespace unknown
         GangManager::cGangInfo *RetGangInControl() const;
         void SetGangInControl(GangManager::cGangInfo *);
         void SetInitialGangInControl(GangManager::cGangInfo *);
+        // CD2 script methods registered by RegisterMethods (0x8280C128); bodies not written yet. Their invokes read the
+        // argument types (0x8280CC58 an object, 0x8280CCD8 two bytes, a number and a string); parameter names ours.
+        void SetCivilianGang(GangManager::cGangInfo *pGang);                                            // 0x8280C870
+        void SetupCivPedestrian(unsigned char nIndex, unsigned char nSlot, float fWeight, const char *sName); // 0x8280C898
+        void SetupCivVehicle(unsigned char nIndex, unsigned char nSlot, float fWeight, const char *sName);    // 0x8280C9B0
+        void ClearPopData();                                                                            // 0x8280CAE0
         // CD2 0x8280C068: cScriptHost slot 1; descriptive method name is ours.
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         // CD2 0x8280BFF8: registered-class virtual slot 0 reads this class descriptor.
@@ -39,6 +45,7 @@ namespace unknown
         unsigned char m_unmodelled50[4];
         GangManager::cGangInfo *m_pInitialGangInControl;
         GangManager::cGangInfo *m_pGangInControl;
+        unsigned char m_unmodelled5C[0x150 - 0x5C];
         // CD2: cPopulationZone's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
@@ -46,6 +53,7 @@ namespace unknown
         virtual bool AllocatedFromFixedPool(); // 10: 0x8288FB78
     private:
         CD2_LAYOUT_CHECKS(cPopulationZone,
+            CD2_SIZE(cPopulationZone, 0x150)
             CD2_OFFSET(cPopulationZone, m_pInitialGangInControl, 0x54)
             CD2_OFFSET(cPopulationZone, m_pGangInControl, 0x58))
     };

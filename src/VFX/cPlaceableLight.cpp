@@ -26,6 +26,14 @@ namespace VFX
         return *cPlaceableLightClass;
     }
 
+    // CD2 0x82801E18: the factory returns null, not the light it made.
+    RWS::CAttributeHandler *cPlaceableLight::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        cPlaceableLight *pLight = new cPlaceableLight;
+        pLight->HandleAttributes(packet);
+        return 0;
+    }
+
     const Fun_Runtime::cClass *cPlaceableLight::ms_pcPlaceableLightClass = &cPlaceableLight::StaticCreateClass();
 
     static Fun_Runtime::cInheritanceRegistrar cPlaceableLightcSpawnPointInheritRegistrar(

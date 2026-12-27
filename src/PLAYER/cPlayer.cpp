@@ -39,11 +39,17 @@
 #include <math.h>
 #include <new>
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/static_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "GMan/cGameManager.h"
 #include "AI/AIUtil.h"
 #include "Input/cGameControlManager.h"
 #include "Input/InputInitialisation.h"
 #include "Trigger/cTriggerManager.h"
+#include "CHARACTER/cGlobalControlsProfile.h"
+#include "fun_runtime/interpolators.h"
 #include "AI/cPlayerAIBreakoutAttemptEvent.h"
 #include "AI/cDeadPlayerEvent.h"
 #include "AI/cReincarnatedEvent.h"
@@ -66,6 +72,29 @@ namespace GameManagement { struct cEntityManager; }
 GameManagement::cEntityManager *Ext_82760628();
 void Ext_8275B990();
 void Ext_82767258();
+
+namespace Fun_Runtime
+{
+    // CD2 0x8271F230: cPlayer's script methods.
+    template <>
+    void cScriptTypeRegistrar<PLAYER::cPlayer>::RegisterMethods()
+    {
+        m_lStaticMethods.push_back(CreateStaticScriptMethod("RetLocalPlayer", m_pName, &PLAYER::cPlayer::RetLocalPlayer));
+        m_lMethods.push_back(CreateScriptMethod("SetAIActive", &PLAYER::cPlayer::SetAIActive));
+        m_lMethods.push_back(CreateConstScriptMethod("IsAIActive", &PLAYER::cPlayer::IsAIActive));
+        m_lMethods.push_back(CreateScriptMethod("SetAITargeting", &PLAYER::cPlayer::SetAITargeting));
+        m_lMethods.push_back(CreateConstScriptMethod("IsAITargeting", &PLAYER::cPlayer::IsAITargeting));
+        m_lMethods.push_back(CreateScriptMethod("SetAutomaticAIBreakout", &PLAYER::cPlayer::SetAutomaticAIBreakout));
+        m_lMethods.push_back(CreateConstScriptMethod("IsAutomaticAIBreakout", &PLAYER::cPlayer::IsAutomaticAIBreakout));
+        m_lMethods.push_back(CreateConstScriptMethod("RetAutomaticAIBreakoutFlags",
+            &PLAYER::cPlayer::RetAutomaticAIBreakoutFlags));
+        m_lMethods.push_back(CreateScriptMethod("GatherNearestObjects", &PLAYER::cPlayer::GatherNearestObjects));
+        m_lMethods.push_back(CreateScriptMethod("RetGatheredNearestObject",
+            &PLAYER::cPlayer::RetGatheredNearestObject));
+        m_lMethods.push_back(CreateConstScriptMethod("RetCameraPtr", &PLAYER::cPlayer::RetCameraPtr));
+        m_lMethods.push_back(CreateConstScriptMethod("IsPlayingAMiniGame", &PLAYER::cPlayer::IsPlayingAMiniGame));
+    }
+}
 
 namespace PLAYER
 {
@@ -99,6 +128,14 @@ namespace AI
 
 namespace PLAYER
 {
+    // CD2 0x8271F698: steps through one set of controls' response curve; only the calls are left of what it did with the
+    // values. HandleControls (0x8223F520, 0x8224FF60) calls it when a debug flag (0x83800F7F) is set. The name is ours.
+    void SampleControlCurve(int nControls)
+    {
+        for (float fInput = 0.0f; fInput <= 300.0f; fInput += 5.0f)
+            Fun_Runtime::TimeInterp(fInput / 300.0f, CHARACTER::g_pGlobalControlsProfile->m_eCurveFunc[nControls]);
+    }
+
     // CD2 0x8271F720 (cPlayer::FilterInput_Squared): the stick dead-zone curve's breakpoints and the
     // squared output at each. Descriptive names/values are ours; the values come from the target data.
     float cPlayer::FilterInput_Squared(float fInput)
@@ -256,7 +293,7 @@ namespace PLAYER
     }
 
     // CD2 0x82723D50: primary slot 22 forwards the frame update to MainUpdate.
-    void cPlayer::Slot22()
+    void cPlayer::PreTickUpdate(float fDeltaTime)
     {
         MainUpdate();
     }
@@ -347,7 +384,7 @@ namespace PLAYER
         return m_bIsAITargeting;
     }
 
-    void cPlayer::SetAutomaticAIBreakout(bool enabled, unsigned int flags)
+    void cPlayer::SetAutomaticAIBreakout(bool enabled, int flags)
     {
         m_bAutomaticAIBreakout = enabled;
         m_nAutomaticAIBreakoutFlags = flags;
@@ -363,14 +400,14 @@ namespace PLAYER
         return m_nAutomaticAIBreakoutFlags;
     }
 
-    void *cPlayer::RetCameraPtr() const
+    unknown::cVirtualCamera *cPlayer::RetCameraPtr() const
     {
         return m_pCamera;
     }
 
     // CD2 0x82724928: only the local player can be playing a mini-game, and only when the current session was
     // started as one. RuffKing's names.
-    bool cPlayer::IsPlayingAMiniGame()
+    bool cPlayer::IsPlayingAMiniGame() const
     {
         if (this == g_pLocalPlayer)
         {
@@ -384,7 +421,7 @@ namespace PLAYER
         return false;
     }
 
-    void cPlayer::Slot24()
+    void cPlayer::PostTickUpdate(float fDeltaTime)
     {
         if (m_bGatheredObjectsValid)
         {
@@ -393,15 +430,15 @@ namespace PLAYER
         }
     }
 
-    void *cPlayer::RetGatheredNearestObject(float fIndex)
+    cNonGameBase *cPlayer::RetGatheredNearestObject(float fIndex)
     {
-        void *pGathered;
+        cNonGameBase *pGathered;
         if (!m_bGatheredObjectsValid)
             pGathered = 0;
         else if (fIndex < 1.0f)
             pGathered = 0;
         else if (!(fIndex > (float)(m_vGatheredObjects.size() + 1)))
-            pGathered = m_vGatheredObjects.begin()[(int)fIndex - 1];
+            pGathered = m_vGatheredObjects[(int)fIndex - 1];
         else
             pGathered = 0;
         return pGathered;

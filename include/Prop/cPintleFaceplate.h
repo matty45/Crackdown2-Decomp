@@ -26,7 +26,7 @@ namespace Prop
         virtual bool EnterPhysicalState(); // 7: 0x82745578
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822C2DF0
         virtual void EnterGhostState(); // 271: 0x82745490
-        virtual void vf272(); // 272: 0x827454F8
+        virtual void LeaveGhostState(); // 272: 0x827454F8
     };
 }
 

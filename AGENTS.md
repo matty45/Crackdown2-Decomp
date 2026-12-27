@@ -22,7 +22,10 @@ search for either.
    it. A function whose bytes match but that breaks a rule is `MATCH-PENDING`: it does not count, and `verify` fails
    while the manifest lists it. The rules (numbered as in the decomp-code-rules catalogue) and what `check` looks for:
    - **R18, assembly is not source:** no inline assembly, `__emit`, `__declspec(naked)` or `__declspec(allocate)`.
-     Also never `#line` or a `#pragma` other than `pack`, `warning` or `once` (these fail the whole file).
+     Also never `#line` or a `#pragma` other than `pack`, `warning` or `once` (these fail the whole file). The one
+     exception is `#pragma optimize("", off)` in `src/cGrappler.cpp`, whose second half CD2 built unoptimized;
+     `lint` rejects it anywhere else. (The few lines the maintainers exempt from another rule are listed with their
+     evidence in `tools/cd2.py`: `HAVOK_INLINES`, `HAVOK_MACROS`, `LINE_EXCEPTIONS`. Never write a new line that needs one.)
    - **R4, typed members, not offsets: no pointer arithmetic to reach memory.** No cast to `char *` plus an offset, no
      pointer turned into an integer, no hard-coded address, no raw memory indexed through a cast. When CD2 reads offset
      0x50C of an object, declare the member at 0x50C in the class's header (with its `CD2_OFFSET` check) and use it by

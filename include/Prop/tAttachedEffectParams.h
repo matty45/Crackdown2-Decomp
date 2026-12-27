@@ -17,7 +17,19 @@ namespace Prop
 
     struct tAttachedEffectParams
     {
-        tAttachedEffectParams();
+        // RuffKing's values, member for member. Inline: CD2 expands it into cProp's SpawnH2HVFX (0x8272C490).
+        tAttachedEffectParams()
+            : m_fPriotity(0.0f), m_nTurnOffFlags(0), m_eAttachType(eAT_None), m_bCullable(false)
+        {
+        }
+        // Descriptive name ours. CD2 expands it in cProp::UnAttachEffects (0x8272C5A0), which computes the result as a
+        // bool before it tests the instance: the two returns leave that bool, one `return ... != 0` does not.
+        bool IsTurnedOffBy(unsigned char nTurnOffFlags) const
+        {
+            if (m_nTurnOffFlags & nTurnOffFlags)
+                return true;
+            return false;
+        }
         Fun_Runtime::Mtx m_Offset;
         cFrame m_Frame;
         float m_fPriotity; // Reference spelling.

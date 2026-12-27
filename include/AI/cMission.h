@@ -5,9 +5,21 @@
 #define AI_CMISSION_H
 #include "AI/cMissionBase.h"
 #include "AI/cMissionCompletionZone.h"
+#include "AI/cMissionManager.h"
+#include "AI/cMissionTier.h"
 #include "AI/cSecondaryObjectivesInfo.h"
+#include "Editor/guid_event_handler.h"
+#include <list>
+#include "fun_runtime/allocator.h"
+#include "GangManager/tARZoneData.h"
+#include "GangManager/cAgressiveResponseManager.h"
 namespace AI
 {
+    // 0x8264FA50 (name from its address): a 5000 ms game-time test on one of the time manager's records. Its body never
+    // reads r3, and cMission::SetGlobalMissionState (0x82459A60) calls it without setting one; a completed mission skips
+    // its completion VOA (and cAUMission its extra bookkeeping) while the test reports recent activity.
+    bool Ext_8264FA50();
+
     class cMission : public cMissionBase
     {
     public:
@@ -21,6 +33,14 @@ namespace AI
         };
         static Fun_Runtime::cClass &StaticCreateClass();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // RuffKing's attribute IDs; CD2's HandleAttributes (0x824596C8) switches over these four.
+        enum LoadParameterTypes
+        {
+            CMD_CriticalProps = 0,
+            CMD_AssociatedARZones = 1,
+            CMD_MissionLocName = 2,
+            CMD_SecondaryObjectives = 3
+        };
         // RuffKing names these overrides; CD2 primary slots 0/1 read 0x8381C38C.
         static const Fun_Runtime::cClass *ms_pcMissionClass;
         virtual const Fun_Runtime::cClass &RetClass() const;
@@ -53,7 +73,40 @@ namespace AI
         void SetGlobalMissionState(etGlobalMissionState, bool bAutoSave);
         // RuffKing name; CD2 0x8245A1A0 scans the completion mask and the info's objective array in place.
         cSecondaryObjectivesInfo::eObjectiveType RetFirstUncompletedSecondaryObjective() const;
-        // RuffKing's name; CD2 0x8245A390 (outside the scaffolded files), called by cDocksMission's Activate/Deactivate.
+        // RuffKing's names and signatures (out of line there); CD2 has no copy of these two: SetAssociatedZonesEnabled
+        // (0x8245A390) expands both, looking each zone up by GUID once, then counting its enabled links.
+        GangManager::tARZoneData *RetAssociatedARZone(unsigned int nIdx)
+        {
+            if (m_nNumAssociatedARZones > 0 && nIdx <= m_nNumAssociatedARZones && !m_apAssociatedARZone[nIdx])
+                m_apAssociatedARZone[nIdx] = GangManager::cAgressiveResponseManager::RetAgressiveResponseManager()->
+                    RetZoneDataForGuid(m_aAssociatedZoneGUIDs[nIdx]);
+            return m_apAssociatedARZone[nIdx];
+        }
+        void TrySetZoneEnabled(unsigned int zoneIdx, bool bEnabled)
+        {
+            GangManager::tARZoneData *pZone = RetAssociatedARZone(zoneIdx);
+            if (pZone)
+            {
+                int nLinks;
+                if (bEnabled)
+                {
+                    pZone->m_bEnabled = true;
+                    nLinks = pZone->m_nEnabledLinks + 1;
+                }
+                else
+                {
+                    nLinks = pZone->m_nEnabledLinks - 1;
+                    if (nLinks <= 0)
+                    {
+                        nLinks = 0;
+                        pZone->m_bEnabled = false;
+                    }
+                }
+                pZone->m_nEnabledLinks = nLinks;
+                m_abAssociatedZonesEnabled[zoneIdx] = bEnabled;
+            }
+        }
+        // RuffKing's name; CD2 0x8245A390, called by cDocksMission's Activate/Deactivate.
         void SetAssociatedZonesEnabled(bool bEnabled);
         // Descriptive names ours. CD2 0x8248CF1C sets the completion flag after
         // completing a tactical objective; 0x8248CFFC sets the reset flag after
@@ -72,6 +125,12 @@ namespace AI
         virtual void Destruct();
         virtual void EnableCompletion();
         virtual bool IsComplete() const;
+        // RuffKing's (out of line there, 0x8239B600); CD2 expands it into cTrainingMission::IsInTraining (0x824852C8).
+        bool IsInCurrentTier() const
+        {
+            const cMissionTier *pTier = cMissionManager::ms_pMissionManager->RetCurrentMissionTier();
+            return pTier && m_nMissionTier == pTier->RetMissionTierIndex();
+        }
         virtual bool IsCompletable() const;
         virtual void OnChildMissionCompleted(cMission *);
         virtual bool ArePrerequisitesComplete() const;
@@ -90,6 +149,21 @@ namespace AI
         virtual void OnMissionUnlocked();
         virtual void GetSaveStateForMissionState(unsigned char &, unsigned char &);
     public:
+        // RuffKing's list types; its cList adds nothing to the std::list it derives from.
+        typedef std::list<cMission *, Fun_Runtime::cAllocator<cMission *> > tMissionList;
+        typedef std::list<cMissionCriticalPropSpawnPoint *, Fun_Runtime::cAllocator<cMissionCriticalPropSpawnPoint *> > tMCPropList;
+        // RuffKing's (out of line there); CD2 expands it into AddChildMission.
+        bool SetParentMission(cMission *pParentMission)
+        {
+            if (!m_pParentMission)
+            {
+                m_pParentMission = pParentMission;
+                return true;
+            }
+            return false;
+        }
+        // RuffKing's; CD2 0x8245A470.
+        bool AddChildMission(cMission *pChildMission);
         virtual void InitReplication();
         virtual void TermReplication();
         // cLoadSaveObject overrides: the table CD2's constructor installs at +0x260 (0x82104564) holds 0x82459CF0 and
@@ -103,15 +177,15 @@ namespace AI
         unsigned int m_SecondaryObjectiveCompletionStatus;
         bool m_bLocallyBlocked;
         unsigned short m_nBlockedNodes;
-        unsigned int m_lChildMissions[3];         // RuffKing: cList<cMission *>; not modelled
+        tMissionList m_lChildMissions;
         cMission *m_pParentMission;
-        unsigned int m_lMissionCriticalProps[3];  // RuffKing: cList<cMissionCriticalPropSpawnPoint *>; not modelled
+        tMCPropList m_lMissionCriticalProps;
         cMissionCompletionZone *m_pCompletionZone;
         unsigned char m_eMissionState;
         int m_nMissionTier;
-        unsigned int m_EventHandler[5];           // RuffKing: Editor::cGUIDEventHandler<cMission>; not modelled
-        void *m_aAssociatedZoneGUIDs;              // RuffKing: RWS::RWSGUID *
-        void *m_apAssociatedARZone;                // RuffKing: GangManager::tARZoneData **
+        Editor::cGUIDEventHandler<cMission> m_EventHandler;
+        RWS::RWSGUID *m_aAssociatedZoneGUIDs;
+        GangManager::tARZoneData **m_apAssociatedARZone;
         bool *m_abAssociatedZonesEnabled;
         unsigned int m_nNumAssociatedARZones;
         unsigned int m_nLocNameID;

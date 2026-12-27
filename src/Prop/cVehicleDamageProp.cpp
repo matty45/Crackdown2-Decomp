@@ -21,6 +21,7 @@
 #include "gom/proto_registrar.h"
 #include "rws/classfactory.h"
 #include "Prop/cVehicleDamageProp.h"
+#include "GameRenderer/cLODClump.h"
 #include "Vehicle/cVehicle.h"
 #include <new>
 #include "fun_runtime/inheritance_registrar.h"
@@ -90,25 +91,39 @@ namespace Prop
         return cGameBase::HandleRenderableResources(m_pVehiclePrototype);
     }
 
+    bool cVehicleDamageProp::HandlePhysicalResources(GOM::cObjectPrototype *)
+    {
+        return cProp::HandlePhysicalResources(m_pVehiclePrototype);
+    }
+
+    Fun_Runtime::RetVal cVehicleDamageProp::Init(GOM::cObjectPrototype *pPrototype)
+    {
+        Fun_Runtime::RetVal ret = cProp::Init(pPrototype);
+        if (m_pClump)
+            m_pClump->m_LODType = GameRenderer::cLODClump::LODTYPE_VEHICLE;
+        m_nLastValidOwnerID = 0xFFFFFFFF;
+        return ret;
+    }
+
     Fun_Runtime::RetVal cVehicleDamageProp::Term()
     {
         m_nFieldEC0 = 0;
         return cProp::Term();
     }
 
-    void cVehicleDamageProp::Slot13()
+    void cVehicleDamageProp::HandleAttributes(GOM::cObjectPrototype *pPrototype)
     {
-        cProp::Slot13();
+        cProp::HandleAttributes(pPrototype);
     }
 
-    void cVehicleDamageProp::Slot24()
+    void cVehicleDamageProp::PostTickUpdate(float fDeltaTime)
     {
-        cProp::Slot24();
+        cProp::PostTickUpdate(fDeltaTime);
     }
 
-    void cVehicleDamageProp::vf92()
+    void cVehicleDamageProp::ApplyBlastDamageEffect(Damage::cDamage &Damage, bool bExplosive)
     {
-        cProp::vf92();
+        cProp::ApplyBlastDamageEffect(Damage, bExplosive);
     }
 
     Fun_Runtime::RetVal cVehicleDamageProp::cVehicleDamagePropPrototype::Init(const RWS::CAttributePacket &)

@@ -15,6 +15,13 @@ namespace PHYSICS
 {
     int cPickupProfile::m_aEffectID[28];
     cPickupProfile::tPickupCollisionData cPickupProfile::ms_aPickupColData[28];
+    float cPickupProfile::ms_fBounceFraction = 0.5f;
+    float cPickupProfile::ms_fMinBounceVelocity = 2.0f;
+    float cPickupProfile::ms_fCantPickupTime = 0.5f;
+    unsigned int cPickupProfile::ms_nPURespawnTime = 45000;
+    float cPickupProfile::ms_fPowerupVFXScale = 2.0f;
+    unsigned int cPickupProfile::ms_nExtraPURespawnTime = 30000;
+    float cPickupProfile::ms_fExtraPowerupVFXScale = 5.0f;
 
     __forceinline cPickupProfile::cPickupProfile(const RWS::CAttributePacket &)
     {

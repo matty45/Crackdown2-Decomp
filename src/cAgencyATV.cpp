@@ -100,17 +100,17 @@ namespace unknown
         return Ret_OK;
     }
 
-    Fun_Runtime::RetVal cAgencyATV::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyATV::Init(GOM::cObjectPrototype *pPrototype)
     {
-        cCar::Init(spawner);
+        cCar::Init(pPrototype);
         SetupTurret();
         m_nResetStateField = 0;
         return Ret_OK;
     }
 
-    Fun_Runtime::RetVal cAgencyATV::Reinitialise(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyATV::Reinitialise(const Fun_Runtime::Mtx &mTransform)
     {
-        cCar::Reinitialise(spawner);
+        cCar::Reinitialise(mTransform);
         SetupTurret();
         m_nResetStateField = 0;
         return Ret_OK;
@@ -147,8 +147,8 @@ namespace unknown
     void cAgencyATV::ReplicateInitialFields()
     {
         cCar::ReplicateInitialFields();
-        _AllocateUInt8Bits(m_ucReplicatedBits, 0x17, 3, sReplicatedField::Normal);
-        _AllocateUInt8(m_ucReplicatedValue, 0x18, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateUInt8Bits(m_ucReplicatedBits, 0x17, 3, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateUInt8(m_ucReplicatedValue, 0x18, sReplicatedField::Normal);
         m_Turret.ReplicateInitialFields();
     }
 

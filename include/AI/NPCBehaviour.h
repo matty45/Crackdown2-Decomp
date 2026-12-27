@@ -72,6 +72,9 @@ namespace AI
         // CD2 0x824A87A0 creates the named runtime descriptor.
         static Fun_Runtime::cClass &StaticCreateClass();
 
+        // RuffKing's; CD2 0x824A8AB8.
+        bool GetReactResupplyPoint(Fun_Runtime::Vec3 &vPointToFill) const;
+
     protected:
         cAiPlayer *m_pHost;
         bool m_bReactResupplyPointSet;

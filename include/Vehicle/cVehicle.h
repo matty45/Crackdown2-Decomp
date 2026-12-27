@@ -31,6 +31,7 @@
 #include "fun_runtime/stringc.h"
 #include "fun_runtime/string.h"
 #include "Vehicle/cVehicleTurret.h"
+#include "VFX/cGlobalLightManager.h"
 #include "PHYSICS/cBuoyancyAction.h"
 #include "PHYSICS/cVehicleControls.h"
 #include "Audio/cPhysicsBodyGameObject.h"
@@ -56,26 +57,19 @@ namespace Vehicle
     void Ext_826DA7C0(cVehicle *pVehicle);
     // CD2 0x825FC7A8: cDamageMorphManager's out-of-line reset; unscaffolded, address name ours.
     void Ext_825FC7A8(Damage::cDamageMorphManager *pManager);
-    // CD2 0x82815260: the network event sender vf381 calls; unscaffolded, address name ours.
-    void Ext_82815260(int nObjectID, int nA, int nB, unsigned char nNodeID, int nC, int nD);
     // CD2 0x822F0668: the network-mode predicate vf430 tests; unscaffolded, address name ours.
     bool Ext_822F0668();
     // CD2 0x82296A48: the shared component-frame setup every class's slot-14 body calls (cDynamicBody's
     // slot 14 at 0x82685850 is a one-line call to it); unscaffolded, address name ours.
     void Ext_82296A48(cGameBase *pObject, GameRenderer::cLODClump *pClump);
-    // CD2 0x8264EC40: the bounded formatted-string helper FindFirePoints uses. Address name ours.
-    int Ext_8264EC40(char *pcBuffer, unsigned int nSize, const char *pcFormat, ...);
     // CD2 0x82BD1588: Havok helper linking a rigid body to a collision listener; cTransformingCar::vf16 calls it.
     void Ext_82BD1588(hkRigidBody *pBody, Damage::cCollisionDamageListener *pListener);
 
-    // CD2's per-type object-registry table begins at 0x83801580: the vehicle registry is its word at +0xC (CD2 loads
-    // it as `addi base, ...; lwz 0xC(base)`), so the table is modelled as an array of registry pointers. Its by-id hash
-    // lookup is 0x82821108. Address-derived names, ours; RetObjectFromID (0x826DD928) is this file's accessor.
-    extern void *g_83801580[];
-    void *Ext_82821108(void *pRegistry, unsigned int nUniqueID);
+    // CD2 0x826DD928, name ours: the vehicle with that network ID.
     void *RetObjectFromID(unsigned int nUniqueID);
 
-    extern float g_8373BB18;
+    // The name is ours: CD2 0x8373BB18, which cVehicle::RetHardLockTargetDelay (0x826DAA30) returns.
+    extern float g_fVehicleHardLockTargetDelay;
 
     // CD2 0x8377AC80: the four {health threshold, effect id} entries SetupInitiallyDamaged scans (UpdateVFXDamage
     // reads the same table). Unscaffolded global; the address-derived name and the entry layout are ours.
@@ -200,6 +194,8 @@ namespace Vehicle
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // CD2 0x826CC798, registered as the script method "SetIsBeingHiJackedByAI".
         void SetIsBeingHiJackedByAI(bool bHiJacked);
+        // CD2 script method; its out-of-line copy is 0x823EBDF8.
+        bool RetIsBeingHiJackedByAI() { return m_bIsBeingHiJackedByAI; }
 
         // CD2 slot 197 reads the reference-named 16-bit collision-system group.
         virtual unsigned short RetCollisionSystemGroup();
@@ -207,16 +203,19 @@ namespace Vehicle
         int RetNumberOfSeats();
         // RuffKing's inline count; CD2's RetPtrPassenger (0x826D4FC8) compares it signed.
         int RetNumberofVehicleSeats() const { return m_VehicleSeats.size(); }
-        // RuffKing's (out of line there); CD2 inlines it into HandleTryToCloseAlterantiveDoorPermissionQuery.
+        // RuffKing's (out of line there); CD2 expands it in RetSwapSeat (0x826D6F48, twice) and in
+        // HandleTryToCloseAlterantiveDoorPermissionQuery (0x826DEA30). Both compute the vector's address before they read
+        // its end: the count is taken through a reference (a count of the member itself reads the end at its offset).
         cVehicleSeat *RetVehicleSeat(int nSeat)
         {
-            if (nSeat < 0 || RetNumberofVehicleSeats() <= nSeat)
+            const Fun_Runtime::cVectorip<cVehicleSeat *, 6> &seats = m_VehicleSeats;
+            if (nSeat < 0 || static_cast<int>(seats.size()) <= nSeat)
                 return 0;
             return m_VehicleSeats[nSeat];
         }
         // RuffKing's inline (its out-of-line copy 0x822D3850 tests the seat vector for empty, then returns the first
         // seat's occupant); CD2 expands it in cAgencySquadChopper::HandleEvents (0x826EFC90).
-        CHARACTER::cCharacter *RetDriver()
+        CHARACTER::cCharacterInterface *RetDriver()
         {
             if (m_VehicleSeats.empty())
                 return 0;
@@ -225,7 +224,9 @@ namespace Vehicle
         // RuffKing's; CD2 0x826D6F48.
         unsigned int RetSwapSeat(unsigned int nSeat);
         // CD2 script methods "RetPtrPassenger" (0x826D4FC8; RuffKing's RetPassenger) and "IsSeatOccupied" (0x826D6940).
-        CHARACTER::cCharacter *RetPtrPassenger(int nSeat);
+        CHARACTER::cCharacterInterface *RetPtrPassenger(int nSeat);
+        // RuffKing's name and signature; a CD2 script method (0x823A1928, in the order-list region).
+        Fun_Runtime::Vec3 RetGetClearPosition(Fun_Runtime::OldVec3 vPosition, float fRadius);
         bool IsSeatOccupied(unsigned int nSeat);
         // CD2 0x826D6990 (11 callers) is RuffKing's IsSeatOccupied body (seat index from 0, same signature); CD2's
         // script registration gives that name to the 1-based form above, so this name is ours.
@@ -279,11 +280,14 @@ namespace Vehicle
         virtual unsigned char vf328(); virtual unsigned char vf329(); virtual unsigned char vf330(); virtual float vf331();
         virtual short vf332(); virtual void vf333(); virtual void vf334(); virtual void vf335(int); virtual void vf336(); virtual unsigned char vf337();
         virtual void vf338(); virtual void vf339(unsigned char); virtual void vf340(); virtual void vf341(); virtual unsigned char RetNumWheels(); virtual void vf343();
-        virtual void SetEngineState(const etEngineStatus eNewState); virtual void StartEngine(); virtual void StopEngine(); // CD2's vf348 receives the clump, the transform level and the names its callers pass (the transforming car/truck
-        // CreateParts override 0x826B2490 calls it with m_pClump and vf147()); the base slot had no recovered signature.
-        virtual bool IsFunctionallyDamaged(); virtual bool vf348(GameRenderer::cLODClump *pClump, int nLevel, const char **, unsigned short); virtual bool LocateParts(const char **, unsigned short);
+        virtual void SetEngineState(const etEngineStatus eNewState); virtual void StartEngine(); virtual void StopEngine(); // CD2's vf348 receives the clump, its collision data and the names its callers pass (the transforming car/truck
+        // CreateParts override 0x826B2490 calls it with m_pClump and RetCollisionData()); the base slot had no recovered signature.
+        virtual bool IsFunctionallyDamaged(); virtual bool vf348(GameRenderer::cLODClump *pClump, PHYSICS::cColData *pColData, const char **, unsigned short); virtual bool LocateParts(const char **, unsigned short);
         virtual bool CreateParts(const char **, unsigned short); virtual void vf351(); virtual void vf352(); virtual void SetSteeringAngle(float); virtual float RetRoofCover(); virtual void vf355();
-        virtual void vf356(); virtual void vf357(); virtual float RetSteeringAngle(); virtual float RetSteeringMaxAngle();
+        virtual void vf356(); virtual void vf357(); virtual float RetSteeringAngle();
+        // Slot 359, CD2 0x826B8928, which its table 0x82015B40 also holds as slot 364: inline, since the linker expanded
+        // it into cLandVehicle's (0x826C4900) and kept the copy of cHelicopter's object.
+        virtual float RetSteeringMaxAngle() { return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1; }
         virtual float RetTheoreticalMaxMPH();   // slot 360, CD2 0x826CC788
         // 361 and 362 follow RetTheoreticalMaxMPH as RuffKing's UpdateFunctionalDamage and UpdateVFXDamage do;
         // SpawnAttachedVFX (0x826D2F68) calls 362 when not on fire, as RuffKing's calls UpdateVFXDamage.
@@ -298,8 +302,8 @@ namespace Vehicle
         virtual unsigned char GetForceOpenMask(); virtual void vf380(); virtual void vf381(unsigned char nNodeID); virtual bool IsLightActive(VFX::cGlobalLight *pLight, unsigned char nLightType, unsigned char nIndex); virtual void vf383(); virtual void Hide();
         virtual void Show(); virtual Damage::cVehicleDamageManager *RetVehicleDamageManager(); virtual void vf387(); virtual void vf388(); virtual PHYSICS::cNetDynamicBody::eArbitrationResult ArbitrateOwnership(unsigned char nNodeID, unsigned int TimeStamp); virtual void vf390();
         virtual void HandleDeathDamage(cGameBase *, CHARACTER::cCharacterInterface *, unsigned char); virtual void vf392(); virtual void vf393(); virtual void vf394(); virtual void vf395(); virtual void vf396();
-        virtual void vf397(); virtual void vf398(); virtual unsigned int RetNumberOfOccupants(); virtual unsigned int RetSeatsInUse(); virtual void vf401(); virtual void vf402();
-        virtual void vf403(); virtual bool IsDrivenByAI(); virtual void vf405(); virtual bool IsTyreInflated(unsigned char nWheel); virtual bool AllTyresInflated(); virtual void ActivatePoliceLights(bool bActivate);
+        virtual void vf397(); virtual void vf398(); virtual unsigned int RetNumberOfOccupants(); virtual unsigned int RetSeatsInUse(); virtual void vf401(); virtual int RetFirstAvailableSeat();
+        virtual bool IsVehicleOccupied(); virtual bool IsDrivenByAI(); virtual void vf405(); virtual bool IsTyreInflated(unsigned char nWheel); virtual bool AllTyresInflated(); virtual void ActivatePoliceLights(bool bActivate);
         virtual bool CanActivatePoliceLights(); virtual bool IsAPoliceVehicle(); virtual bool RetPoliceLightsActivated(); virtual bool vf412(); virtual void vf413(); virtual void vf414();
         virtual void vf415(); virtual bool MustStop(); virtual void SetMustStop(bool); virtual bool IsOkToInteract();
         // Slots 419 (six arguments) and 420 (four), RuffKing's IsNearDoor pair; declared in reverse, as IsNearTurret.
@@ -435,71 +439,71 @@ private:
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x826CDBA8
         virtual bool EnterPhysicalState(); // 7: 0x826D2618
-        virtual void Slot13(); // 13: 0x826CE428
-        virtual void Slot14(); // 14: 0x826D1DB0
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x826CD290
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x826CE428
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x826D1DB0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x826CD290
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822D2598
-        virtual void Slot24(); // 24: 0x822FAE98
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x822FAE98
         virtual void LeavePhysicalState(); // 27: 0x826D2890
         virtual void Slot30(); // 30: 0x826D2610
         virtual bool EnterRenderableState(eResourcesType); // 31: 0x826D2A18
         virtual Fun_Runtime::RetVal Slot37(); // 37: 0x822ED9B8
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *); // 38: 0x826CD740
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &); // 38: 0x826CD740
         virtual Fun_Runtime::RetVal TermForReuse(); // 39: 0x82303020
-        virtual void Slot61(); // 60: 0x826CD9F8
+        virtual bool TestIsWithinRadius(Fun_Runtime::Vec2 vPos, float fRadiusSq); // 60: 0x826CD9F8
         virtual bool IsAIEntityOwner(Kaim::CEntity *pEntity); // 61: 0x8272C3E8
         virtual void vf72(); // 72: 0x826D0C18
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x823BA1C0
-        virtual void vf86(); // 86: 0x826D02C0
-        virtual void vf87(); // 87: 0x823B7280
-        virtual void vf91(); // 91: 0x826D0910
-        virtual void vf92(); // 92: 0x821F2308
-        virtual void vf93(); // 93: 0x821D71C0
+        virtual void ApplyFirearmsDamageEffect(Damage::cDamage &); // 86: 0x826D02C0
+        virtual void ApplyFightingDamageEffect(Damage::cDamage &); // 87: 0x823B7280
+        virtual void ApplyUVLightDamageEffect(Damage::cDamage &); // 91: 0x826D0910
+        virtual void ApplyBlastDamageEffect(Damage::cDamage &, bool); // 92: 0x821F2308
+        virtual void ApplyAcidDamageEffect(Damage::cDamage &); // 93: 0x821D71C0
         virtual bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial); // 96: 0x826D1748
-        virtual void vf114(); // 114: 0x822EFF00
-        virtual float vf132(); // 132: 0x826DAA30
-        virtual void vf140(); // 140: 0x826D3098
+        virtual void UpdateSimDetails(); // 114: 0x822EFF00
+        virtual float RetHardLockTargetDelay() const; // 132: 0x826DAA30
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826D3098
         virtual void vf142(); // 142: 0x822849D0
-        virtual void vf145(); // 145: 0x822849F8
+        virtual bool HandlePriorityCollision(PHYSICS::cBody *pOtherBody); // 145: 0x822849F8
         virtual void CreateHavokPhysics(); // 153: 0x821D0CD0
         virtual void DeleteHavokPhysics(); // 154: 0x826AB0F0
         virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); // 156: 0x826D93F0
         virtual void CollisionEvent(float fDamage, PHYSICS::cBody *pOtherObject); // 157: 0x826D4948
-        virtual void vf163(); // 163: 0x822F2B50
-        virtual void vf164(); // 164: 0x8226AB60
-        virtual bool vf167(); // 167: 0x826D9308
-        virtual void vf183(); // 183: 0x8228E650
+        virtual CHARACTER::cCharacterInterface *RetSelfActivator(); // 163: 0x822F2B50
+        virtual unsigned char RetSelfActivationType(); // 164: 0x8226AB60
+        virtual bool IsSelfActivated(); // 167: 0x826D9308
+        virtual bool SetCollisionFilter(int nNewFilter, bool bUpdateWorld, bool bUpdateDamageManager); // 183: 0x8228E650
         virtual unsigned char RetCollisionLayer(); // 196: 0x826D4DB0
         virtual void SetRecentlyAffectedByExplosion(bool); // 211: 0x822B2E88
-        virtual void vf212(); // 212: 0x8229C2B8
-        virtual void vf213(); // 213: 0x826DA4B0
-        virtual void vf215(); // 215: 0x826DA108
-        virtual void vf217(); // 217: 0x826CFEC8
+        virtual void ContactPointAdded(hkContactPointAddedEvent &event, PHYSICS::cCustomMaterial *pMaterial, float fVelocity, PHYSICS::cBody *pOtherBody); // 212: 0x8229C2B8
+        virtual void ContactPointRemoved(hkContactPointRemovedEvent &event); // 213: 0x826DA4B0
+        virtual void ContactProcess(hkContactProcessEvent &event); // 215: 0x826DA108
+        virtual bool LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData); // 217: 0x826CFEC8
         virtual float RetFwdMPH(); // 240: 0x826B8918
-        virtual void vf241(); // 241: 0x826AB178
-        virtual void vf242(); // 242: 0x826AB0E8
-        virtual void vf243(); // 243: 0x822AEAA8
+        virtual Damage::eDamageSubType RetDamageSubType(); // 241: 0x826AB178
+        virtual unsigned char RetCollisionPriority(); // 242: 0x826AB0E8
+        virtual void SetCollisionPriority(unsigned char nPriority); // 243: 0x822AEAA8
         virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); // 254: 0x826D4A40
         virtual void ImpactAudio(float fDeltaVelocity); // 258: 0x823B0A90
         virtual void ScrapeAudio(float fRelativeVelocity); // 259: 0x821FF1F8
         virtual void PickUpAudio(); // 260: 0x826DD358
         virtual void WaterEntryAudio(float); // 261: 0x826DD370
         virtual void WaterExitAudio(float); // 262: 0x826DD3C8
-        virtual bool HandleInteraction(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData); // 263: 0x826D7EB8
-        virtual void vf264(); // 264: 0x826D7FA0
-        virtual void vf265(); // 265: 0x826D86A0
+        virtual bool ShouldWeGiveInteractPermission(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData); // 263: 0x826D7EB8
+        virtual void HandleInteraction(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData); // 264: 0x826D7FA0
+        virtual void HandleInteractionFinished(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData); // 265: 0x826D86A0
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump); // 266: 0x826D20E8
         virtual void EnterGhostState(); // 271: 0x826D4990
         // The explosive's IsInDangerZone test against the vehicle's own position (CD2 0x826DA608 calls 0x823B8418).
         virtual bool vf280(const Fun_Runtime::Vec3 &vecPos); // 280: 0x826DA608
         virtual void vf281(); // 281: 0x826DA678
         virtual void vf282(); // 282: 0x826AB170
-        virtual void vf283(); // 283: 0x826DECE0
+        virtual bool CanBeCarriedBy(CHARACTER::cCharacter *pCharacter); // 283: 0x826DECE0
         virtual bool ShouldHaveObjectPathPhantom(); // 288: 0x82311E28
         virtual void CreateObjectPathPhantom(); // 290: 0x826D9408
         virtual void SpawnAttachedVFX(); // 295: 0x826D2F68
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x826D2CF8
-        virtual void vf298(); // 298: 0x8288FB78
+        virtual bool CanDoViewFrustumCheck(); // 298: 0x8288FB78
         virtual void EndInterpolationOptional(); // 304: 0x826DAA40
         virtual void SetDeletingReason(char); // 309: 0x826AB150
         virtual char GetDeletingReason(); // 310: 0x826AB158
@@ -572,6 +576,13 @@ private:
         void AddVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount, char nType); // CD2 0x826DDE40
         void TurnOnVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount, eVehicleLightType eType);
         void TurnOffVehicleLights(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount);
+        // RuffKing's, out of line there; CD2 expands it nine times in cLandVehicle::RemoveVehicleLights (0x826C2288) and
+        // keeps no copy (every caller of ReturnLight is another function).
+        void RemoveVehicleLight(VFX::cGlobalLight **paLight, unsigned char nCount)
+        {
+            for (unsigned char i = 0; i < nCount; ++i)
+                VFX::cGlobalLightManager::ReturnLight(&paLight[i]);
+        }
         // Burn's name; CD2 0x826DE038. The transforming car's and truck's UpdateLightVFX (0x826AF600,
         // 0x826B4578) call it for their two light sets and the tail, reverse and brake sets.
         void UpdateVehicleLight(VFX::cGlobalLight **paLight, tMarkerInfo *aInfo, unsigned char nCount);

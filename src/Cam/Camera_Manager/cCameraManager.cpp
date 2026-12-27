@@ -27,6 +27,9 @@
 #include "PLAYER/cPlayer.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/static_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 
 namespace Cam
 {
@@ -41,6 +44,31 @@ namespace Cam
     {
         return sm_pInstance;
     }
+}
+
+namespace CHARACTER
+{
+    // RuffKing's cCharacterInterface::IsInGodMode. CD2 expands it in this object's camera functions and keeps the copy that
+    // the script method registration (0x823063B4) names here, at 0x8252C048.
+    bool cCharacterInterface::IsInGodMode() const
+    {
+        return RetCharacter()->IsInGodMode();
+    }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<Cam::cCameraManager>::RegisterMethods()
+    {
+        m_lStaticMethods.push_back(CreateStaticScriptMethod("RetCameraManager", m_pName, &Cam::cCameraManager::RetInstance));
+        m_lMethods.push_back(CreateScriptMethod("Ret1stPlayerCamera", &Cam::cCameraManager::Ret1stPlayerCamera));
+        m_lMethods.push_back(CreateScriptMethod("GetDebugCamera", &Cam::cCameraManager::GetDebugCamera));
+    }
+}
+
+namespace Cam
+{
 
     unknown::cVirtualCamera *cCameraManager::GetDebugCamera()
     {
@@ -53,17 +81,40 @@ namespace Cam
         return 0;
     }
 
-    unknown::cVirtualCamera *cCameraManager::RetLocalPlayerCamera()
+    inline unknown::cVirtualCamera *cCameraManager::FindLocalPlayerCamera()
     {
-        cCameraManager *pManager = sm_pInstance;
-        for (Fun_Runtime::cListNode *pNode = pManager->m_Cameras.begin(); pNode != pManager->m_Cameras.end();
-             pNode = pNode->m_pNext)
+        for (Fun_Runtime::cListNode *pNode = m_Cameras.begin(); pNode != m_Cameras.end(); pNode = pNode->m_pNext)
         {
             unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
             if (pCamera->RetInUseFlag() && pCamera->RetTargetPlayer() == PLAYER::cPlayer::g_pLocalPlayer)
                 return pCamera;
         }
         return 0;
+    }
+
+    unknown::cVirtualCamera *cCameraManager::RetLocalPlayerCamera()
+    {
+        return sm_pInstance->FindLocalPlayerCamera();
+    }
+
+    void cCameraManager::ActivateLocalPlayerCamera()
+    {
+        cCameraManager *pManager = sm_pInstance;
+        for (Fun_Runtime::cListNode *pNode = pManager->m_Cameras.begin(); pNode != pManager->m_Cameras.end();
+             pNode = pNode->m_pNext)
+        {
+            unknown::cVirtualCamera *pCamera = static_cast<unknown::cVirtualCamera *>(pNode->m_pValue);
+            if (pCamera->RetCameraState() != 0)
+            {
+                pCamera->SetCameraState(0);
+                pCamera->SetDebugVolume(false);
+            }
+        }
+
+        unknown::cVirtualCamera *pLocalCamera = pManager->FindLocalPlayerCamera();
+        pLocalCamera->SetCameraState(3);
+        pLocalCamera->SetDebugVolume(true);
+        pManager->m_pCurrentCamera = pLocalCamera;
     }
 
     unknown::cVirtualCamera *cCameraManager::Ret1stPlayerCamera()

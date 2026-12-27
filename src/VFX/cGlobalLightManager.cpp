@@ -1,26 +1,27 @@
 // src/VFX/cGlobalLightManager.cpp
 //
-// Class: cGlobalLightManager (namespace: VFX). Set up automatically: no function is matched yet. The address range and
-// the evidence for it are in config/splits.txt; RuffKing's object for it is cGlobalLightManager.obj.
+// Class: cGlobalLightManager (namespace: VFX). The address range and the evidence for it are in config/splits.txt;
+// RuffKing's object for it is cGlobalLightManager.obj.
 //
 // Reference layout from a later build of the same codebase (a starting point, not CD2's: verify it against CD2's code;
 // refs/ is not in the public repository: maintainers provide it on request; see AGENTS.md):
 // refs/ruffking_pdb_ref/DevBranches/Kingdoms/Source/Code/Libraries/Shared/VFX/cGlobalLightManager.h.
 //
-// Declare the class in a header under include/, marked as a stand-in with its evidence, and reuse the shared headers in
-// include/ for any of its bases already declared there; read docs/matching-notes.md first. The open functions:
+// The open functions:
 //     py -I tools/cd2.py tasks src/VFX/cGlobalLightManager.cpp
 
 #include "fun_runtime/inheritance_registrar.h"
 #include "gom/non_game_base.h"
 #include "rws/classfactory.h"
 #include "VFX/cGlobalLightManager.h"
-#include "VFX/cGlobalLightManagerShader.h"
+#include "VFX/cGlobalLightShaders.h"
 #include "VFX/cGlobalLightPool.h"
 #include "VFX/cAfterlightRounded.h"
 #include "VFX/cAfterlightSearchlight.h"
 #include "VFX/cAfterlightSpherical.h"
 #include "VFX/cLightData.h"
+#include "VFX/VFXTexture.h"
+#include "Renderer/Display.h"
 #include "cd2/memory.h"
 
 namespace VFX
@@ -61,9 +62,7 @@ namespace VFX
             cGlobalLightManager::ms_pSingleton->RemoveOccludedLight(this);
     }
 
-    // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state. Both cases reach the light
-    // data through the vector's iterator: its inlined pointer is a variable the register allocator colours, which
-    // gives CD2's registers; operator[] leaves the scaled index a scratch temporary (r4 where CD2 has r10).
+    // CD2 0x827FB598: switches the light on/off and reinitializes its afterlight state.
     void cGlobalLight::SetMode(unsigned char nMode)
     {
         switch (nMode)
@@ -71,17 +70,16 @@ namespace VFX
         case 1:
             m_nFlags |= eLP_On;
             {
-                const cLightData *pData = *(cGlobalLightManager::m_vLightData.begin() + m_nType);
+                const cLightData *pData = cGlobalLightManager::m_vLightData[m_nType];
                 if (pData->m_bPulse)
                     m_fPulseScale = (float)cGlobalLightManager::ms_RandGen.Rand() * 0.000030518509f;
-                if (!m_pAfterLightBase)
-                    InitAfterLight(&m_pAfterLightBase, pData, this);
+                InitAfterLight(&m_pAfterLightBase, pData, this);
             }
             break;
         case 0:
             m_nFlags &= ~eLP_On;
             cGlobalLightManager::ms_pSingleton->TermAfterLight(
-                &m_pAfterLightBase, *(cGlobalLightManager::m_vLightData.begin() + m_nType));
+                &m_pAfterLightBase, cGlobalLightManager::m_vLightData[m_nType]);
             break;
         }
     }
@@ -91,13 +89,10 @@ namespace VFX
     {
         if (m_nType == nType)
             return;
-        const cLightData *pOldData = cGlobalLightManager::m_vLightData[m_nType];
         cGlobalLightManager *pManager = cGlobalLightManager::ms_pSingleton;
-        pManager->TermAfterLight(&m_pAfterLightBase, pOldData);
+        pManager->TermAfterLight(&m_pAfterLightBase, cGlobalLightManager::m_vLightData[m_nType]);
         m_nType = nType;
-        const cLightData *pNewData = cGlobalLightManager::m_vLightData[m_nType];
-        if (!m_pAfterLightBase)
-            InitAfterLight(&m_pAfterLightBase, pNewData, this);
+        InitAfterLight(&m_pAfterLightBase, cGlobalLightManager::m_vLightData[m_nType], this);
     }
 
     void cGlobalLight::SetColour(unsigned char r, unsigned char g, unsigned char b)
@@ -132,11 +127,6 @@ namespace VFX
         return "cGlobalLightManager";
     }
 
-    cShader::ReloadCallback cGlobalLightManagerShader::GetReloadCallback() const
-    {
-        return ReloadInstance;
-    }
-
     Fun_Runtime::cClass &cGlobalLightManager::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cGlobalLightManagerClass = new Fun_Runtime::cClass(0x1F97F, "cGlobalLightManager", 0x5AE0);
@@ -144,6 +134,30 @@ namespace VFX
     }
 
     D3DVertexDeclaration *CreateRopeVertexDecl(const D3DVERTEXELEMENT9 *);
+
+    cGlobalLightManager *g_pGlobalLightManager;
+
+    cGlobalLightManager::cGlobalLightManager()
+        : m_bNightTime(false), m_nToDTransitionTime(0)
+    {
+        ms_pSingleton = this;
+        g_pGlobalLightManager = this;
+        InitializeCriticalSection(&m_blEntry);
+        D3DDevice *pDevice = g_Display.GetDevice();
+        m_pShader = new cShader_GlobalLights;
+        InitializeOcclusionVertexDecl();
+        LoadVFXTexture(pDevice, "d:\\Textures\\Lights.dds", &m_pTexture);
+        AcquireDevice();
+        for (int i = 0; i < 512; ++i)
+        {
+            m_aOcclusionData[i].m_bIssued = false;
+            m_aOcclusionData[i].m_bUsed = false;
+            m_aOcclusionData[i].m_bReady = false;
+            m_aOcclusionData[i].m_fFractionVisible = 0.0f;
+            pDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &m_aOcclusionData[i].m_pQuery);
+        }
+        ReleaseDevice();
+    }
 
     // CD2 0x827FBC88: builds the five-entry occlusion vertex declaration (name ours).
     void cGlobalLightManager::InitializeOcclusionVertexDecl()
@@ -182,7 +196,6 @@ namespace Equip
 
 namespace VFX
 {
-
     void cGlobalLightManager::TermAfterLight(cAfterlightBase **ppAfterLight, const cLightData *pData)
     {
         if (*ppAfterLight)
@@ -218,7 +231,47 @@ namespace VFX
         return true;
     }
 
-    void cGlobalLightManager::InitOccludedLight(cGlobalLight **pLight, char)
+    // CD2 0x827FC3B0 keeps the result in a register of its own, which it sets before it leaves the critical section.
+    bool cGlobalLightManager::RemoveOccludedLight(cGlobalLight *pLightToRemove)
+    {
+        bool bRemoved = false;
+        cGlobalLight **const last = m_vOccludedLights.end();
+        for (cGlobalLight **it = m_vOccludedLights.begin(); it != last; ++it)
+        {
+            cGlobalLight *pLight = *it;
+            if (pLight == pLightToRemove)
+            {
+                RtlEnterCriticalSection(&m_blEntry);
+                m_vOccludedLights.erase(it);
+                ReturnOccludedLightIndex(pLight->m_nOcclusionIndex);
+                pLight->m_nOcclusionIndex = -1;
+                bRemoved = true;
+                RtlLeaveCriticalSection(&m_blEntry);
+                break;
+            }
+        }
+        return bRemoved;
+    }
+
+    void cGlobalLightManager::GetLight(cGlobalLight **pLight, char nType)
+    {
+        cGlobalLight *pNewLight = cGlobalLightPool::GetOne();
+        *pLight = pNewLight;
+        if (pNewLight)
+        {
+            pNewLight->Reset();
+            (*pLight)->SetType(nType);
+        }
+    }
+
+    void cGlobalLightManager::InitOccludedLight(cGlobalLight **pLight, char nType)
+    {
+        GetLight(pLight, nType);
+        if (*pLight)
+            ms_pSingleton->AddOccludedLightOrFree(pLight);
+    }
+
+    void cGlobalLightManager::AddOccludedLightOrFree(cGlobalLight **pLight)
     {
         if (!AddOccludedLight(*pLight))
         {
@@ -232,8 +285,7 @@ namespace VFX
     {
         const cLightData *pData = cGlobalLightManager::m_vLightData[m_nType];
         cGlobalLightManager *pManager = cGlobalLightManager::ms_pSingleton;
-        if (!m_pAfterLightBase)
-            InitAfterLight(&m_pAfterLightBase, pData, this);
+        InitAfterLight(&m_pAfterLightBase, pData, this);
         pManager->m_vLights.push_back(this);
         return true;
     }
@@ -261,8 +313,7 @@ namespace VFX
             cGlobalLight *pCandidate = *it;
             if (pCandidate == pLight)
             {
-                pManager->TermAfterLight(
-                    &pCandidate->m_pAfterLightBase, cGlobalLightManager::m_vLightData[pCandidate->m_nType]);
+                pManager->TermAfterLight(&pCandidate->m_pAfterLightBase, pManager->RetLightData(pCandidate->m_nType));
                 RtlEnterCriticalSection(&pManager->m_blEntry);
                 pManager->m_vLights.erase(it);
                 RtlLeaveCriticalSection(&pManager->m_blEntry);
@@ -276,7 +327,7 @@ namespace VFX
     void cGlobalLightManager::RemoveAllLights()
     {
         for (cGlobalLight **it = m_vLights.begin(); it != m_vLights.end(); ++it)
-            TermAfterLight(&(*it)->m_pAfterLightBase, m_vLightData[(*it)->m_nType]);
+            TermAfterLight(&(*it)->m_pAfterLightBase, RetLightData((*it)->m_nType));
 
         for (int i = 0; i < 512; ++i)
         {

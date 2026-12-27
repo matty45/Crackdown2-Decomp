@@ -49,6 +49,13 @@ namespace AI
 
     Scrounger::Scrounger() : m_nUnknown120(13) {}
 
+    void Scrounger::EnterStateCold(unsigned char nState)
+    {
+        if (nState >= 16)
+            nState = 5;
+        FreakBase::EnterStateCold(nState);
+    }
+
     // CD2 0x82F94310: runtime class inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar ScroungerFreakBaseInheritRegistrar(
         AI::Scrounger::StaticCreateClass(), AI::FreakBase::StaticCreateClass());

@@ -90,9 +90,9 @@ namespace unknown
         return m_pTransformData->m_aFloats[(nLevel + 5) * 9];
     }
 
-    int cTransformingTruck::vf146(int nIndex)
+    PHYSICS::cColData *cTransformingTruck::RetCollisionData(int nIndex)
     {
-        return m_anField3C[nIndex];
+        return m_apColData[nIndex];
     }
 
     cTransformingTruck::~cTransformingTruck()
@@ -181,7 +181,7 @@ namespace unknown
 
     bool cTransformingTruck::CreateParts(const char **ppNames, unsigned short nCount)
     {
-        return vf348(m_pClump, vf147(), ppNames, nCount);
+        return vf348(m_pClump, RetCollisionData(), ppNames, nCount);
     }
 
     Vehicle::cVehicle::tRenderableInfo cTransformingTruck::vf492()
@@ -194,9 +194,9 @@ namespace unknown
         Vehicle::cTruck::vf340();
     }
 
-    void cTransformingTruck::Slot13()
+    void cTransformingTruck::HandleAttributes(GOM::cObjectPrototype *pPrototype)
     {
-        Vehicle::cTruck::Slot13();
+        Vehicle::cTruck::HandleAttributes(pPrototype);
     }
 
     void cTransformingTruck::GetLocalAABB(hkAabb *pAabb) const

@@ -17,6 +17,7 @@ namespace AI
         // Burn's Reaper states, after FreakBase's. CD2's state helpers enter these values directly.
         enum eReaperState
         {
+            eState_FirstReaperState = 16,
             eState_Tracking = 16,
             eState_MovingNearTarget = 17,
             eState_FiringAcid = 18,
@@ -174,10 +175,20 @@ namespace AI
         virtual void EnterStateCold(unsigned char); // 102: 0x824BACF0
         virtual void STATE_Enter_Idle(); // 106: 0x824BB7B8
         // CD2's cSafeDeletable table 0x82001740 differs from FreakBase's (0x82109FBC) at this slot.
-        virtual void Slot2(); // cSafeDeletable 2: 0x824B73C8
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824B73C8
 
     protected:
+        typedef tBehaviourState<Reaper> ReaperState;
         // RuffKing/Burn's Reaper states and helpers; CD2's code lines up with their signatures and behavior.
+        // GetState (CD2 0x824B4D38) puts all of these in its table. The first two are empty (0x82580578).
+        void STATE_Enter_Tracking();
+        void STATE_Enter_MovingNearTarget();
+        void STATE_Enter_LobbingAcid();                 // 0x824B4080
+        void STATE_Enter_Barge();                       // 0x824B44B0
+        void STATE_Enter_PropPickup();                  // 0x824B46D8
+        void STATE_Update_JumpInAir(float fDeltaTime);  // 0x824B41E0
+        void STATE_Update_PropPickup(float fDeltaTime); // 0x824B4810
+        void STATE_AnimEvent_JumpInAir(unsigned char nType, int nBaseState, short nEventID); // 0x824B42F0
         void STATE_Enter_FiringAcid();
         void STATE_Update_FiringAcid(float);
         void STATE_AnimEvent_FiringAcid(unsigned char nType, int nBaseState, short nEventID);

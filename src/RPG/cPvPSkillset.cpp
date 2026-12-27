@@ -27,6 +27,11 @@ namespace RPG
         return "cPvPLevelSetup";
     }
 
+    RWS::CAttributeHandler *cPvPSkillsetProfile::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cPvPSkillsetProfile(packet);
+    }
+
     const char *cPvPSkillsetProfile::RetClassName() const
     {
         return "cPvPSkillsetProfile";

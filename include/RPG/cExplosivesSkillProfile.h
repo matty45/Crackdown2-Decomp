@@ -24,7 +24,8 @@ namespace RPG
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual ~cExplosivesSkillProfile();
-        cExplosivesSkillProfile(const RWS::CAttributePacket &);
+        // CD2's MakeNew (0x827530D0) expands it, which needs __forceinline here (docs/matching-notes.md, "Inlining").
+        __forceinline cExplosivesSkillProfile(const RWS::CAttributePacket &) : m_fAbsorbedExplosionPercent(100.0f) {}
         virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
         virtual Fun_Runtime::RetVal Term();
         // RuffKing declares this inline; CD2 primary slot 9 shares the true-return stub.

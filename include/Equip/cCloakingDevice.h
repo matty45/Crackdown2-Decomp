@@ -59,7 +59,7 @@ namespace Equip
 
     public:
         // CD2 table 0x82014720 differs from cGrenade at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // slot 18: 0x8260B430
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x8260B430
         virtual bool BeginAttack(); // slot 378: 0x8260B8C8
         virtual void ProcessAttack(); // slot 379: 0x8260B788
         virtual void EndAttack(); // slot 380: 0x8260B978

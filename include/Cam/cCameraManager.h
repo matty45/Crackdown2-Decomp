@@ -43,6 +43,8 @@ namespace Cam
         // CD2 0x8252C628: the camera following the local player (descriptive name ours).
         static unknown::cVirtualCamera *RetLocalPlayerCamera();
     private:
+        // Ours: the search of 0x8252C628, which ActivateLocalPlayerCamera (0x8252C6D0) has expanded.
+        unknown::cVirtualCamera *FindLocalPlayerCamera();
         static cCameraManager *sm_pInstance;
     public:
         // CD2 0x8252C028: cScriptHost slot 1; descriptive method name is ours.

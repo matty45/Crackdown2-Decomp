@@ -5,8 +5,11 @@
 // destructor (0x8237A748) is out of line: cPhysicsBodyGameObject's inline destructor calls it from the vehicle's
 // (0x826CE0E8); its body counts Burn's Audio::ScopedProfile references (0x838015E0) around RuffKing's IsRegistered/
 // Unregister. cLandVehicle's destructor (0x826C2458) has that body expanded for its wheels, which only cross-module
-// LTCG inlining of the out-of-line copy explains (an inline definition is expanded in the vehicle's too). Only the ID
-// at +8 and the 64-bit field at +0x10 are modelled. CD2's object is 0x90 bytes: every derived class's own fields start
+// LTCG inlining of the out-of-line copy explains (an inline definition is expanded in the vehicle's too). The fields
+// after the ID are read from slot 4 (0x82377B68), which posts an object's whole state again: the switches whose byte
+// offsets the zero-terminated array at +0xC lists (cPhysicsBodyGameObject's constructor stores 0x820E48C4 there), the
+// RTPC values whose bits are set in +0x18 (28 of them, from +0x1C) and the loops of the 64-bit field at +0x10; those
+// names are ours. CD2's object is 0x90 bytes: every derived class's own fields start
 // there (cPhysicsBodyGameObject's type at +0x90, cPickupGameObject's loop at +0x90, cWorldGameObject's attribute
 // interface at +0x90, which its factory 0x82837608 converts to).
 #ifndef AUDIO_CGAMEOBJECT_H
@@ -60,6 +63,11 @@ namespace Audio
     class cGameObject
     {
     public:
+        // Inline: CD2 expands it in every derived constructor, in this order of stores.
+        cGameObject(const int *pSwitchOffsets = 0)
+            : m_id((unsigned int)-1), m_pSwitchOffsets(pSwitchOffsets), m_nLoopsOn(0), m_nRTPCsSet(0)
+        {
+        }
         virtual ~cGameObject();
         virtual eGameObjectType RetType() const;
         virtual void vf2();
@@ -75,15 +83,18 @@ namespace Audio
         // The 64-bit member below gives the class 8-byte alignment, so the compiler pads the vptr to 8: CD2's
         // constructors store nothing at +4.
         unsigned int m_id;      // 0x8 (RuffKing's name)
-        unsigned char m_unmodelledC[4];
+        const int *m_pSwitchOffsets;    // 0xC
         // RuffKing's one 64-bit member. The constructors CD2 expands (cPhysicsBodyGameObject's 0x82832DB0,
         // cPickupGameObject's in cRenegadeOrb's 0x827570B0) clear it with one std at +0x10.
         unsigned long long m_nLoopsOn;
-        unsigned char m_unmodelled18[0x90 - 0x18];
+        unsigned int m_nRTPCsSet;       // 0x18
+        float m_afRTPCValues[28];       // 0x1C
 
         CD2_LAYOUT_CHECKS(cGameObject,
             CD2_OFFSET(cGameObject, m_id, 8)
+            CD2_OFFSET(cGameObject, m_pSwitchOffsets, 0xC)
             CD2_OFFSET(cGameObject, m_nLoopsOn, 0x10)
+            CD2_OFFSET(cGameObject, m_nRTPCsSet, 0x18)
             CD2_SIZE(cGameObject, 0x90))
     };
 }

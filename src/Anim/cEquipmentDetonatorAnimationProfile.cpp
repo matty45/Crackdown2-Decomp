@@ -10,9 +10,20 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cEquipmentDetonatorAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cEquipmentDetonatorAnimationProfile(attr);
+    }
+
     const char *cEquipmentDetonatorAnimationProfile::RetClassName() const
     {
         return "cEquipmentDetonatorAnimationProfile";
+    }
+
+    void cEquipmentDetonatorAnimationProfile::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cSpecificAnimationProfile::HandleAttributes(attr);
+        cProfileDataEquipmentDetonator::HandleAttributeData(*this, attr);
     }
 
     static RWS::CClassFactory::CRegistrar cEquipmentDetonatorAnimationProfileRegistrar(

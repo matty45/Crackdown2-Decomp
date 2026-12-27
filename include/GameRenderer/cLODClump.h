@@ -15,12 +15,35 @@
 
 #include "cd2/layout.h"
 #include "fun_runtime/mtx.h"
+#include "GameRenderer/cClumpInfo.h"
+#include "GameRenderer/cFrame.h"
 
 class cGameBase;
 
 namespace GameRenderer
 {
-    class cFrameData;
+    class cClump;
+
+    // STAND-IN: RuffKing's node of a clump, 12 bytes smaller here: CD2's cGameBase::FindPartialNamedFrame (0x823C04A0)
+    // reads the clump at 0x54 and the node index at 0x5E.
+    class cFrameData
+    {
+    public:
+        const Fun_Runtime::Mtx &RetGameTransform() const { return m_Transform; }
+        inline const cNodeInfo *RetPtrNodeInfo() const;
+
+    protected:
+        Fun_Runtime::Mtx m_Transform;                       // 0x0
+        unsigned char m_unknown40[0x54 - 0x40];
+        cClump *m_pClump;                                   // 0x54
+        unsigned char m_unknown58[0x5E - 0x58];
+        unsigned char m_nNodeIndex;                         // 0x5E
+
+        CD2_LAYOUT_CHECKS(cFrameData,
+            CD2_SIZE(cFrameData, 0x60)
+            CD2_OFFSET(cFrameData, m_pClump, 0x54)
+            CD2_OFFSET(cFrameData, m_nNodeIndex, 0x5E))
+    };
 
     // RuffKing's name and type (cTestRenderer.cpp): the buffer the game side writes.
     extern unsigned int g_nGameIndex;
@@ -45,17 +68,38 @@ namespace GameRenderer
         bool m_bVisible;                                    // 0x58
         char m_nForceLOD;                                   // 0x59: cLOD4Environment's LockLOD (0x82807FC8)
     private:
-        unsigned char m_unknown5A[0x118 - 0x5A];
+        unsigned char m_unknown5A[0x64 - 0x5A];
     public:
+        cClumpInfo *m_pClumpInfo;                           // 0x64
+    private:
+        unsigned char m_unknown68[0x118 - 0x68];
+    public:
+        // RuffKing's name. FindPartialNamedFrame's signed test of the pointer is that of an accessor's result.
+        cClumpInfo *RetPtrClumpInfo() { return m_pClumpInfo; }
         cFrameData *m_Frames[130];                          // 0x118
+
+        // RuffKing's name; CD2 expands it into cFrame::RetGameTransform.
+        cFrameData *RetPtrFrame(unsigned int nFrame)
+        {
+            if (nFrame >= m_nNumFrames)
+                return 0;
+            return m_Frames[nFrame];
+        }
 
         CD2_LAYOUT_CHECKS(cClump,
             CD2_SIZE(cClump, 0x320)
             CD2_OFFSET(cClump, m_nRootNode, 0x48)
             CD2_OFFSET(cClump, m_bVisible, 0x58)
             CD2_OFFSET(cClump, m_nForceLOD, 0x59)
+            CD2_OFFSET(cClump, m_pClumpInfo, 0x64)
             CD2_OFFSET(cClump, m_Frames, 0x118))
     };
+
+    // RuffKing's (out of line there); CD2 expands it into FindPartialNamedFrame.
+    inline const cNodeInfo *cFrameData::RetPtrNodeInfo() const
+    {
+        return &m_pClump->m_pClumpInfo->m_pNodes[m_nNodeIndex];
+    }
 
     class cLODClump
     {
@@ -86,6 +130,17 @@ namespace GameRenderer
             eDF_HUD_Update = (1 << 20),
             eDF_SetEmissive = (1 << 21),
             eDF_cLODClump_SetForceLOD = (1 << 22),
+        };
+
+        // RuffKing's; CD2's cVehicleDamageProp::Init (0x827320B8) stores LODTYPE_VEHICLE in its clump.
+        enum LODType
+        {
+            LODTYPE_DEFAULT = 0,
+            LODTYPE_ENVIRONMENT,
+            LODTYPE_VEHICLE,
+            LODTYPE_CHARACTER,
+            LODTYPE_PROP,
+            LODTYPE_MAX,
         };
 
         void SetDirty(eDirtyFlags eFlag)
@@ -122,7 +177,11 @@ namespace GameRenderer
         cGameBase *m_pGameBase;                             // 0x4
         unsigned int m_nDirtyFlags;                         // 0x8
     private:
-        unsigned char m_unknownC[0x68 - 0xC];
+        unsigned char m_unknownC[0x10 - 0xC];
+    public:
+        LODType m_LODType;                                  // 0x10
+    private:
+        unsigned char m_unknown14[0x68 - 0x14];
     public:
         // RuffKing's name, 0x20 above its 0x48 like m_LODClumps below; CD2 cProp::NotifyDetonation (0x8272BE40)
         // stores 1.0 here when the prop detonates.
@@ -134,9 +193,37 @@ namespace GameRenderer
 
         CD2_LAYOUT_CHECKS(cLODClump,
             CD2_OFFSET(cLODClump, m_nDirtyFlags, 0x8)
+            CD2_OFFSET(cLODClump, m_LODType, 0x10)
             CD2_OFFSET(cLODClump, m_fBurntFraction, 0x68)
             CD2_OFFSET(cLODClump, m_LODClumps, 0x80))
     };
+}
+
+inline GameRenderer::cClump &cFrame::RetGameClump() const
+{
+    return m_pLODClump->m_LODClumps[GameRenderer::g_nGameIndex];
+}
+
+// RuffKing's inlines (no copy there either). Force-inline, both: CD2 expands them in every caller (cProp's AttachVFX
+// 0x822C33E8, InitAttachedLights 0x8272C058 and SpawnH2HVFX 0x8272C490), more calls than the compiler expands unasked.
+__forceinline bool cFrame::IsValid() const
+{
+    if (!m_pLODClump)
+        return false;
+    const GameRenderer::cClump &clump = m_pLODClump->m_LODClumps[GameRenderer::g_nGameIndex];
+    if (m_nIndex < clump.m_nRootNode)
+        return false;
+    return m_nIndex - clump.m_nRootNode < clump.m_nNumFrames;
+}
+
+inline const Fun_Runtime::Mtx &cFrame::RetGameTransform()
+{
+    return RetGameClump().RetPtrFrame(m_nIndex - RetGameClump().m_nRootNode)->RetGameTransform();
+}
+
+__forceinline Fun_Runtime::Mtx cFrame::RetWorldSpaceTransform()
+{
+    return RetGameTransform() * RetGameClump().m_BaseMatrix;
 }
 
 #endif // GAMERENDERER_CLODCLUMP_H

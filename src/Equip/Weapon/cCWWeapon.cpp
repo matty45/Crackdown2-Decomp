@@ -27,6 +27,10 @@
 #include "Equip/cCWWeapon.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
+#include "CHARACTER/cCharacterInterface.h"
 
 // CD2 0x82608298 lies in this object: cDynamicBody's inline override forwards to cGameBase.
 namespace PHYSICS
@@ -39,15 +43,15 @@ namespace PHYSICS
 
 namespace Equip
 {
-    Fun_Runtime::RetVal cCWWeapon::Init(const GOM::cSpawner *pSpawner)
+    Fun_Runtime::RetVal cCWWeapon::Init(GOM::cObjectPrototype *pPrototype)
     {
-        if (cWeapon::Init(pSpawner) == Ret_OK)
+        if (cWeapon::Init(pPrototype) == Ret_OK)
         {
-            const cCWWeaponPrototype *pPrototype = static_cast<const cCWWeaponPrototype *>(m_pPrototype);
-            m_fAIAccuracyCone = pPrototype->m_fAIAccuracyCone;
-            m_fAIPathClearCone = pPrototype->m_fAIPathClearCone;
-            m_fAIInitialAccuracyCone = pPrototype->m_fAIInitialAccuracyCone;
-            m_uiAINumberOfShotsToReachFullAccuracy = pPrototype->m_uiAINumberOfShotsToReachFullAccuracy;
+            const cCWWeaponPrototype *pWeaponPrototype = static_cast<const cCWWeaponPrototype *>(m_pPrototype);
+            m_fAIAccuracyCone = pWeaponPrototype->m_fAIAccuracyCone;
+            m_fAIPathClearCone = pWeaponPrototype->m_fAIPathClearCone;
+            m_fAIInitialAccuracyCone = pWeaponPrototype->m_fAIInitialAccuracyCone;
+            m_uiAINumberOfShotsToReachFullAccuracy = pWeaponPrototype->m_uiAINumberOfShotsToReachFullAccuracy;
             m_uiShotCount = 0;
             return Ret_OK;
         }
@@ -63,6 +67,13 @@ namespace Equip
     {
         SetCurrentAmmoCount(static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_nMaxClipAmmo);
         SetCurrentStoredAmmo(static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_nMaxStoredAmmo);
+    }
+
+    bool cCWWeapon::IsTargetPathClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        return !pOwner->m_pController->IsFriendInCone(vecPos, vecTargetFocusPoint,
+            m_fAIPathClearCone * CHARACTER::fDEG_TO_RAD, pTarget);
     }
 
     float cCWWeapon::RetAIAccuracyCone() const { return m_fAIAccuracyCone; }
@@ -83,6 +94,35 @@ namespace Equip
     {
         return static_cast<const cCWWeaponPrototype *>(m_pPrototype)->IsTurretWeapon();
     }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<Equip::cCWWeapon>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateConstScriptMethod("RetAIAccuracyCone", &Equip::cCWWeapon::RetAIAccuracyCone));
+        m_lMethods.push_back(CreateConstScriptMethod("RetAIInitialAccuracyCone", &Equip::cCWWeapon::RetAIInitialAccuracyCone));
+        m_lMethods.push_back(CreateConstScriptMethod("RetAIPathClearCone", &Equip::cCWWeapon::RetAIPathClearCone));
+        m_lMethods.push_back(CreateConstScriptMethod("RetAINumberOfShotsToFullAccuracy",
+            &Equip::cCWWeapon::RetAINumberOfShotsToFullAccuracy));
+        m_lMethods.push_back(CreateConstScriptMethod("RetNumberOfShotsTaken", &Equip::cCWWeapon::RetNumberOfShotsTaken));
+        m_lMethods.push_back(CreateScriptMethod("SetAIAccuracyCone", &Equip::cCWWeapon::SetAIAccuracyCone));
+        m_lMethods.push_back(CreateScriptMethod("SetAIInitialAccuracyCone", &Equip::cCWWeapon::SetAIInitialAccuracyCone));
+        m_lMethods.push_back(CreateScriptMethod("SetAIPathClearCone", &Equip::cCWWeapon::SetAIPathClearCone));
+        m_lMethods.push_back(CreateScriptMethod("SetAINumberOfShotsToFullAccuracy",
+            &Equip::cCWWeapon::SetAINumberOfShotsToFullAccuracy));
+        m_lMethods.push_back(CreateScriptMethod("RevertAIAccuracyCone", &Equip::cCWWeapon::RevertAIAccuracyCone));
+        m_lMethods.push_back(CreateScriptMethod("RevertAIInitialAccuracyCone", &Equip::cCWWeapon::RevertAIInitialAccuracyCone));
+        m_lMethods.push_back(CreateScriptMethod("RevertAIPathClearCone", &Equip::cCWWeapon::RevertAIPathClearCone));
+        m_lMethods.push_back(CreateScriptMethod("RevertAINumberOfShotsToFullAccuracy",
+            &Equip::cCWWeapon::RevertAINumberOfShotsToFullAccuracy));
+        m_lMethods.push_back(CreateScriptMethod("ResetNumberOfShotsTaken", &Equip::cCWWeapon::ResetNumberOfShotsTaken));
+    }
+}
+
+namespace Equip
+{
 
     const Fun_Runtime::cClass *cCWWeapon::ms_pcCWWeaponClass = &cCWWeapon::StaticCreateClass();
 

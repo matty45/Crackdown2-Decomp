@@ -17,13 +17,18 @@ namespace Equip
         virtual ~cCharacterInventory();
         cEquipment *RetItemWithEquipmentID(unsigned int); // CD2 0x82614A58
         cEquipment *RetPrimary() { return m_pPrimary; }
+        cEquipment *RetTurret() { return m_pTurret; }
     private:
         unsigned char m_unmodelled4[0x350 - 4];
         Fun_Runtime::cSafeDeletablePointer<cEquipment> m_pPrimary;
-        unsigned char m_unmodelled360[0x390 - 0x360];
+        Fun_Runtime::cSafeDeletablePointer<cEquipment> m_pExplosive;
+        Fun_Runtime::cSafeDeletablePointer<cEquipment> m_pTurret;
+        unsigned char m_unmodelled380[0x390 - 0x380];
         CD2_LAYOUT_CHECKS(cCharacterInventory,
             CD2_SIZE(cCharacterInventory, 0x390)
-            CD2_OFFSET(cCharacterInventory, m_pPrimary, 0x350))
+            CD2_OFFSET(cCharacterInventory, m_pPrimary, 0x350)
+            CD2_OFFSET(cCharacterInventory, m_pExplosive, 0x360)
+            CD2_OFFSET(cCharacterInventory, m_pTurret, 0x370))
     };
 }
 

@@ -21,6 +21,8 @@
 #include "gom/non_game_base.h"
 #include "rws/classfactory.h"
 #include "PHYSICS/cWaterProfile.h"
+#include "PHYSICS/cWave.h"
+#include "rw/rwmem.h"
 #include "cd2/memory.h"
 
 namespace PHYSICS
@@ -53,6 +55,92 @@ namespace PHYSICS
     RWS::CAttributeHandler *cWaterProfile::MakeNew(const RWS::CAttributePacket &packet, bool)
     {
         return new cWaterProfile(packet);
+    }
+
+    void cWaterProfile::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        cNonGameBase::HandleAttributes(packet);
+
+        for (RWS::CAttributeCommandIterator it(packet, "cWaterProfile"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case CMD_WATER_LEVEL:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaterLevel = value;
+                }
+                break;
+            case CMD_WAVE_AMPLITUDE:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaveAmplitude = value * 0.5f;
+                }
+                break;
+            case CMD_WAVE_FREQUENCY:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaveFrequency = value;
+                }
+                break;
+            case CMD_WAVE_LENGTH:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaveLength = value;
+                }
+                break;
+            case CMD_WAVE_GRADIENT:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaveGradient = value * 0.01f;
+                }
+                break;
+            case CMD_WATER_LINEAR_DAMPING:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaterLinearDamping = value;
+                }
+                break;
+            case CMD_WATER_ANGULAR_DAMPING:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaterAngularDamping = value;
+                }
+                break;
+            case CMD_WATER_FWD_LINEAR_DAMPING:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fWaterLinearFwdDamping = value;
+                }
+                break;
+            case CMD_USING_BUOYANCY:
+                m_WaterInfo.bUsingBuoyancy = true;
+                break;
+            case CMD_GROUND_LEVEL:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fGroundLevel = value;
+                }
+                break;
+            case CMD_MAX_HEIGHT_LEVEL:
+                {
+                    float value = it->GetAs_float();
+                    RwMemNative32(&value, sizeof(value));
+                    m_WaterInfo.fMaxHeightLevel = value;
+                }
+                break;
+            }
+        }
+        cWave::Setup(m_WaterInfo);
     }
 
     static RWS::CClassFactory::CRegistrar cWaterProfileRegistrar(

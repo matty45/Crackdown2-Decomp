@@ -83,6 +83,21 @@ namespace Equip
     static Fun_Runtime::cInheritanceRegistrar cExplosiveGrenadecGrenadeInheritRegistrar(
         cExplosiveGrenade::StaticCreateClass(), cGrenade::StaticCreateClass());
 
+    bool cExplosiveGrenade::IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (!cGrenade::IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint) &&
+            ExplosionManager::cExplosionManager::RetExplosionManager())
+        {
+            unsigned char nLevel = RetExplosiveLevelForOwner(pOwner);
+            ExplosionManager::cExplosionLevelInfo *pInfo =
+                ExplosionManager::cExplosionManager::RetExplosionManager()->RetLevelInfo(nLevel);
+            if (pInfo)
+                return pInfo->IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint);
+        }
+        return false;
+    }
+
     const Fun_Runtime::cClass &cExplosiveGrenade::RetClass() const
     {
         return *ms_pcExplosiveGrenadeClass;
@@ -115,6 +130,20 @@ namespace Equip
             m_pExplosive->SetLevel(nLevel);
     }
 
+    bool cExplosiveGrenade::IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (ExplosionManager::cExplosionManager::RetExplosionManager())
+        {
+            unsigned char nLevel = RetExplosiveLevelForOwner(pOwner);
+            ExplosionManager::cExplosionLevelInfo *pInfo =
+                ExplosionManager::cExplosionManager::RetExplosionManager()->RetLevelInfo(nLevel);
+            if (pInfo)
+                return pInfo->IsTargetAreaClear(pOwner, pTarget, vecTargetFocusPoint);
+        }
+        return true;
+    }
+
     float cExplosiveGrenade::RetDamageRadius() const
     {
         unsigned char nLevel = RetExplosiveLevel();
@@ -123,6 +152,12 @@ namespace Equip
         if (pInfo)
             return pInfo->RetDamageRadius();
         return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+    }
+
+    unsigned char cExplosiveGrenade::RetExplosiveLevelForOwner(const cNonGameBase *pOwner) const
+    {
+        unsigned char nSkillLevel = RetExplosivesSkillLevel(pOwner);
+        return static_cast<cExplosiveGrenadePrototype *>(m_pPrototype)->RetExplosiveLevel(nSkillLevel);
     }
 
     Fun_Runtime::RetVal cExplosiveGrenade::cExplosiveGrenadePrototype::Init(const RWS::CAttributePacket &)

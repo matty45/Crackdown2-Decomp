@@ -14,12 +14,16 @@ namespace Audio
     class cPickupGameObject : public cGameObject
     {
     public:
+        // RuffKing's (out of line there, with its own value 61).
+        cPickupGameObject() : m_eLoop(eLE_None) {}
         virtual ~cPickupGameObject() {}
         virtual eGameObjectType RetType() const;
         // RuffKing's name. CD2's 0x822C0F08 takes the position as the 12-byte ZeroVec at 0x8383A850.
         void Update(bool bAudible, const Fun_Runtime::OldVec3 &rPosition, int nType, bool bRenegade, bool bMoving);
 
     private:
+        // The enumerator's name is ours: 0x40, the number of entries in the loop table 0x820E55D0, stands for no loop.
+        enum { eLE_None = 0x40 };
         int m_eLoop;    // RuffKing's eLoopingEvent
 
         CD2_LAYOUT_CHECKS(cPickupGameObject,

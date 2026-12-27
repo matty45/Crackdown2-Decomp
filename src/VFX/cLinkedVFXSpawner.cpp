@@ -35,6 +35,16 @@ namespace VFX
         }
     }
 
+    void cLinkedVFXSpawner::ForceStop()
+    {
+        if (m_bInPlay)
+        {
+            m_bInPlay = false;
+            cAmbientVFXManager::RetInstancePtr()->UnRegisterAmbientVFXSpawner(this);
+            ReleaseVFX();
+        }
+    }
+
     bool cLinkedVFXSpawner::CanSpawn() const
     {
         if (!m_nPlayCount)

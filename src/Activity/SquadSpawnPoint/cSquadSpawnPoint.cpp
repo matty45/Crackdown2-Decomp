@@ -14,6 +14,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "rws/classfactory.h"
 #include "Activity/cSquadSpawnPoint.h"
+#include "AI/Squad.h"
 #include "cd2/memory.h"
 
 namespace Activity
@@ -39,6 +40,20 @@ namespace Activity
         cSquadSpawnPoint *point = new cSquadSpawnPoint;
         point->HandleAttributes(packet);
         return 0;
+    }
+
+    void cSquadSpawnPoint::SetSpawnPointDisabledByMission()
+    {
+        if (RetSpawnedSquad())
+            RetSpawnedSquad()->ClearSpawnList();
+        SetInPlay(false);
+        m_bSquadDisabledByMission = true;
+    }
+
+    void cSquadSpawnPoint::SetSpawnPointEnabledByMission()
+    {
+        ResetToInPlay();
+        m_bSquadDisabledByMission = false;
     }
 
     const Fun_Runtime::cClass *cSquadSpawnPoint::ms_pcSquadSpawnPointClass = &cSquadSpawnPoint::StaticCreateClass();

@@ -46,8 +46,23 @@ namespace Network
         return true;
     }
 
-    // RuffKing's name; CD2 0x82812AF8 (outside the scaffolded files).
-    unsigned char RetLocalNodeID();
+    // RuffKing's names (out of line there); CD2 expands the function and reads 0x8380151E.
+    extern bool m_bIsMigratingHost;
+    inline bool IsMigratingHost()
+    {
+        return m_bIsMigratingHost;
+    }
+
+    // RuffKing's names; bodies in src/Network/netcrackdown.cpp.
+    unsigned char RetLocalNodeID();                     // CD2 0x82812AF8
+    unsigned char RetHostNodeID();                      // CD2 0x8281B4B8
+    unsigned char RetNumNodes();                        // CD2 0x8281B508
+    unsigned char RetNumConnectedNodes();               // CD2 0x8281B590
+    bool IsNetworkGame();                               // CD2 0x8281B258
+    bool IsSinglePlayerGame();                          // CD2 0x8281B2B0
+    bool IsNetworkOnlyPlayerInGame();                   // CD2 0x8281B2F8
+    bool IsLocalNodeInGame();                           // CD2 0x8281B3B0
+    bool CanSendGameMessages();                         // CD2 0x8281B400
 
     // RuffKing's three (out of line there); CD2 expands them in cBeaconMission::ReplicateFields (0x824648D0).
     inline bool IsValidSharedTime()
@@ -57,7 +72,9 @@ namespace Network
 
     inline unsigned int GetSharedTime()
     {
-        return gNetGlobalDataVar.GetSharedTime();
+        if (IsValidSharedTime())
+            return gNetGlobalDataVar.GetSharedTime();
+        return 0;
     }
 
     inline void UpdateSharedTimeFromPacketTimestamp(unsigned int nTimeStamp)

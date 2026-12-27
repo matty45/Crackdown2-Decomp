@@ -10,6 +10,11 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cLandVehicleAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cLandVehicleAnimationProfile(attr);
+    }
+
     const char *cLandVehicleAnimationProfile::RetClassName() const
     {
         return "cLandVehicleAnimationProfile";

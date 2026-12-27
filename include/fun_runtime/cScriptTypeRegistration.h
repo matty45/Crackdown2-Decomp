@@ -15,8 +15,11 @@ namespace Fun_Runtime
         cScriptTypeRegistration(const char *name, const char *parentName);
         virtual ~cScriptTypeRegistration(); // CD2 0x827728E0
         virtual void RegisterMethods() = 0;
-    private:
+        // Name ours: cScriptHost::CreateInstance (0x8276F4B0) passes the type's name to its Lua "Create" function.
+        const char *RetName() const { return m_pName; }
+    protected:
         const char *m_pName;
+    private:
         const char *m_pParentName;
         // List storage is observed in the constructor; element types are unrecovered.
     protected:
@@ -24,15 +27,16 @@ namespace Fun_Runtime
         // method. The factory is called there directly: through a helper every factory instance would have that one
         // caller, and CD2 expands an instance only where a registrar uses it once.
         cPointerList<cScriptMethod *> m_lMethods;
-    private:
-        // The second list's element protocol remains unrecovered.
-        unsigned char m_unmodelledLists[0xC];
+        // Second list (name ours): the static functions. cScriptManager's RegisterMethods (0x827702B0) pushes a 16-byte
+        // descriptor for each (its own table, the name, this registration's type name and the function) into +0x18
+        // through the same push_back (0x827FAF00).
+        cPointerList<cScriptMethod *> m_lStaticMethods;
         CD2_LAYOUT_CHECKS(cScriptTypeRegistration,
             CD2_SIZE(cScriptTypeRegistration, 0x24)
             CD2_OFFSET(cScriptTypeRegistration, m_pName, 4)
             CD2_OFFSET(cScriptTypeRegistration, m_pParentName, 8)
             CD2_OFFSET(cScriptTypeRegistration, m_lMethods, 0xC)
-            CD2_OFFSET(cScriptTypeRegistration, m_unmodelledLists, 0x18))
+            CD2_OFFSET(cScriptTypeRegistration, m_lStaticMethods, 0x18))
     };
 }
 #endif

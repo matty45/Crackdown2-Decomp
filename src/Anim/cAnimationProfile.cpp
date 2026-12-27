@@ -10,9 +10,7 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "Anim/cSpecificAnimationProfile.h"
 #include "Anim/cAnimationProfile.h"
-
-extern template Anim::cAnimSequence &std::map<int, Anim::cAnimSequence, std::less<int>,
-    Fun_Runtime::cAllocator<std::pair<int, Anim::cAnimSequence> > >::operator[](const int &);
+#include "fun_runtime/allocator_impl.h"
 
 namespace Anim
 {
@@ -119,4 +117,13 @@ namespace Anim
         return 0;
     }
 
+    cSpecificAnimationProfile *cAnimationProfile::RetSpecificAnimationProfile(etAnimHandlers handler)
+    {
+        if (m_pSpecificProfiles[handler])
+            return m_pSpecificProfiles[handler];
+        if (m_pParent)
+            return const_cast<cSpecificAnimationProfile *>(
+                static_cast<const cAnimationProfile *>(m_pParent)->RetSpecificAnimationProfile(handler));
+        return 0;
+    }
 }

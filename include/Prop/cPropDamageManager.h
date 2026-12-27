@@ -23,6 +23,9 @@ namespace Prop
     public:
         cPropDamageManager();
         virtual void Init(cProp *pProp);
+        // RuffKing's (out of line there); CD2 expands it into cProp's ShouldDisplayHealthBar (0x8272C2F8). Defined in
+        // Prop/cProp.h, which has the prototype it reads.
+        bool HasFragmentableParts();
 
         CD2_LAYOUT_CHECKS(cPropDamageManager,
             CD2_SIZE(cPropDamageManager, 0x1A4)

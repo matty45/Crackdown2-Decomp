@@ -11,6 +11,7 @@
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
 #include "PLAYER/cPlayer.h"
+#include "rws/time.h"
 #include "AI/cGameDirectionManager.h"
 
 namespace AI
@@ -65,6 +66,47 @@ namespace AI
         if (m_eMissionState < eCSMS_Complete && m_pContainmentZone && m_pContainmentZone->IsInTriggerZone(pCharacter)
             && cGameDirectionManager::ms_pGameDirectionManager)
             cGameDirectionManager::ms_pGameDirectionManager->SetCurrentCSMission(this);
+    }
+
+    void cCellStrongholdMission::Update()
+    {
+        if (m_eMissionState == eCSMS_Complete)
+            return;
+
+        switch (m_eMissionState)
+        {
+        case eCSMS_Inactive:
+            if (m_pContainmentZone && m_pContainmentZone->RetNumContainedPlayers() != 0)
+                SetMissionState(eCSMS_Within, true);
+            break;
+        case eCSMS_Within:
+        {
+            bool bComplete = true;
+            for (cMission **it = m_vMissions.begin(); it != m_vMissions.end(); ++it)
+            {
+                if (!(*it)->IsComplete())
+                {
+                    bComplete = false;
+                    break;
+                }
+            }
+            if (m_pContainmentZone && m_pContainmentZone->RetNumContainedPlayers() == 0)
+            {
+                if (m_fCurrResetTime < m_fResetTimer)
+                    m_fCurrResetTime += RWS::Time::RetDeltaTimeSecs();
+                if (m_fCurrResetTime >= m_fResetTimer)
+                {
+                    m_fCurrResetTime = 0.0f;
+                    SetMissionState(eCSMS_Inactive, true);
+                }
+            }
+            else
+                m_fCurrResetTime = 0.0f;
+            if (bComplete)
+                SetMissionState(eCSMS_Complete, true);
+            break;
+        }
+        }
     }
 
     void cCellStrongholdMission::OnLeaveGlobalMissionState(etGlobalMissionState nState)

@@ -15,16 +15,16 @@ namespace Fun_Runtime
     template <class T> class cSafeDeletablePointer : public cSafeDeletablePointerBase
     {
     public:
-        cSafeDeletablePointer() {}
+        __forceinline cSafeDeletablePointer() {}
         // CD2 initializes the payload before the typed vptr, then inserts the fully typed node into the list.
         // Linking in the base constructor leaves redundant base/derived vptr stores when the pointer escapes.
-        cSafeDeletablePointer(T *pointer) : cSafeDeletablePointerBase(pointer)
+        __forceinline cSafeDeletablePointer(T *pointer) : cSafeDeletablePointerBase(pointer)
         {
             Link();
         }
         cSafeDeletablePointer(const cSafeDeletablePointer &other) : cSafeDeletablePointerBase(other.m_pPtr) { Link(); }
 
-        virtual ~cSafeDeletablePointer()
+        __forceinline virtual ~cSafeDeletablePointer()
         {
             if (m_pPtr)
             {
@@ -46,19 +46,19 @@ namespace Fun_Runtime
                 cSafeDeletablePointerBase *head = &m_pPtr->m_SafeDeletablePointerListHead;
                 m_pPrev = head;
                 m_pNext = head->m_pNext;
-                head->m_pNext = this;
+                m_pPrev->m_pNext = this;
                 m_pNext->m_pPrev = this;
             }
             return *this;
         }
 
-        operator T *() const
+        __forceinline operator T *() const
         {
             return static_cast<T *>(m_pPtr);
         }
 
         // RuffKing's specialization declares operator-> alongside the conversion (csafedeletablepointer.h).
-        T *operator->() const
+        __forceinline T *operator->() const
         {
             return static_cast<T *>(m_pPtr);
         }
@@ -69,14 +69,14 @@ namespace Fun_Runtime
         bool operator!=(T *pointer) { return m_pPtr != pointer; }
 
     private:
-        void Link()
+        __forceinline void Link()
         {
             if (m_pPtr)
             {
                 cSafeDeletablePointerBase *head = &m_pPtr->m_SafeDeletablePointerListHead;
                 m_pPrev = head;
                 m_pNext = head->m_pNext;
-                head->m_pNext = this;
+                m_pPrev->m_pNext = this;
                 m_pNext->m_pPrev = this;
             }
         }

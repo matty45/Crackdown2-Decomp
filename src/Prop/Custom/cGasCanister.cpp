@@ -145,7 +145,7 @@ namespace Prop
     void cGasCanister::ReplicateInitialFields()
     {
         cProp::ReplicateInitialFields();
-        _AllocateUInt32Bits(m_nCState, 16, 2,
+        g_pActiveReplicationClass->_AllocateUInt32Bits(m_nCState, 16, 2,
             static_cast<sReplicatedField::etReplicatedFieldState>(
                 sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
     }

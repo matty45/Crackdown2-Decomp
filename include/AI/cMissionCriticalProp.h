@@ -49,7 +49,7 @@ namespace AI
         virtual const char *RetClassName() const;
         // CD2 0x8245B1E0.
         virtual ~cMissionCriticalProp();
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
     private:
         // RuffKing name; CD2 constructor 0x8245B0C8 stores one at +0xE30.
         bool m_bInteractable;
@@ -63,7 +63,7 @@ namespace AI
         virtual void vf78(); // 78: 0x8288FB78
         virtual void vf79(); // 79: 0x8245B428
         virtual void vf83(); // 83: 0x8245B570
-        virtual void vf226(); // 226: 0x8245B5F8
+        virtual void OnApproachedByLocalPlayer(); // 226: 0x8245B5F8
         virtual unsigned int RetInteractionAnimID() const; // 335: 0x8245B5E8
         // RuffKing's helper name; CD2 0x8245B638 tests its pointer result signed.
         cMissionCriticalPropSpawnPoint *RetMCPSpawner() const
@@ -75,7 +75,7 @@ namespace AI
         // CD2: cMissionCriticalProp's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
     private:
         CD2_LAYOUT_CHECKS(cMissionCriticalProp,
             CD2_SIZE(cMissionCriticalProp, 0xE40)

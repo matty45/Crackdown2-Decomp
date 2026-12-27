@@ -10,9 +10,20 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cGenericFullBodyAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cGenericFullBodyAnimationProfile(attr);
+    }
+
     const char *cGenericFullBodyAnimationProfile::RetClassName() const
     {
         return "cGenericFullBodyAnimationProfile";
+    }
+
+    void cGenericFullBodyAnimationProfile::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cSpecificAnimationProfile::HandleAttributes(attr);
+        cProfileDataGenericFullBody::HandleAttributeData(*this, attr);
     }
 
     static RWS::CClassFactory::CRegistrar cGenericFullBodyAnimationProfileRegistrar(

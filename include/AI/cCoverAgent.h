@@ -8,12 +8,12 @@
 #ifndef AI_CCOVERAGENT_H
 #define AI_CCOVERAGENT_H
 
+#include "AI/cCoverPoint.h"
 #include "AI/cFaceAndPrimaryFireAgent.h"
 
 namespace AI
 {
     class cCharacterEntityIF;
-    class cCoverPoint;
 
     // The table is not modelled (its overrides live in other objects), so the class must not emit a vftable into this
     // object; the CreateAgent instantiation that SetCoverAttributes calls is not matched (docs/matching-notes.md,
@@ -36,6 +36,13 @@ namespace AI
             m_nMaxGrenade = nMaxGrenade;
             m_nMinLookOut = nMinLookOut;
             m_nMaxLookOut = nMaxLookOut;
+        }
+        // RuffKing's (out of line there); CD2 expands it in ActivateAgent: the old cover point is let go first.
+        void SetCoverPoint(cCoverPoint *pCoverPoint)
+        {
+            if (m_pCoverPoint)
+                m_pCoverPoint->Unlock();
+            m_pCoverPoint = pCoverPoint;
         }
         // RuffKing's static; CD2 0x823F3B58 creates the agent, points it at the cover and activates it.
         static void ActivateAgent(cCharacterEntityIF *pNPC, cCoverPoint *pCoverPoint);

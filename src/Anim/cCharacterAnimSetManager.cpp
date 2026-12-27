@@ -29,6 +29,13 @@
 
 namespace Anim
 {
+    cCharacterAnimSetManager *g_pCharAnimMgr; // CD2 0x83800A1C
+
+    cCharacterAnimSetManager *RetAnimMgr()
+    {
+        return g_pCharAnimMgr;
+    }
+
     const char *cCharacterAnimSetManager::RetClassName() const
     {
         return "cCharacterAnimSetManager";

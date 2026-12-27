@@ -153,7 +153,7 @@ namespace AI
         virtual void OnUpdateChasing(float); // 109: 0x824CAA60
         virtual void OnUpdateHolding(float); // 112: 0x824CAC70
         virtual void OnTargetAcquired(); // 118: 0x824CB938
-        virtual void Slot2(); // cSafeDeletable 2: 0x824CBAA0
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824CBAA0
 
         cAIEventSubscription *m_pSubscription;           // 0x100: cAIEventManager::Unsubscribe in OnExit
         cAIEventSubscription *m_pSubscription2;          // 0x104: cAIEventManager::Unsubscribe in OnExit

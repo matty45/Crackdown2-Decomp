@@ -15,9 +15,8 @@
 
 namespace CHARACTER
 {
-    // Descriptive identity remains unrecovered: CD2 0x8253BC08 loads this
-    // shared float from 0x8373BB20 for primary virtual slot 132.
-    extern float g_8373BB20;
+    // The name is ours: CD2 0x8373BB20, which cCwTransCharacter::RetHardLockTargetDelay (0x8253BC08) returns.
+    extern float g_fTransCharacterHardLockTargetDelay;
 
     class cCwTransCharacter : public cCharacter
     {
@@ -170,22 +169,22 @@ namespace CHARACTER
         virtual Fun_Runtime::Vec3 RetGroundPositionForMoveTo() const;
         virtual void TriggerEnterWater(float fWaterLevel); // 0x82538880
         virtual void TriggerExitWater(float fWaterLevel); // 0x82538888
-        virtual float vf132(); // CD2 0x8253BC08; inherited slot's purpose remains unrecovered.
+        virtual float RetHardLockTargetDelay() const; // CD2 0x8253BC08; inherited slot's purpose remains unrecovered.
         // The other primary slots where CD2's table (0x82018BE8, 453 slots) holds an address cCharacter's (0x821130C8)
         // does not; names and signatures are the bases'.
         virtual bool EnterPhysicalState();                      // 7: 0x8253BA58
         // CD2 0x8253B9D8: non-virtual (three direct callers, no table slot); the other two state overrides call it.
         bool CanEnterPhysicalAndRenderableState();
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x823710A0
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *);// 18: 0x825383A0
-        virtual void Slot22();                                  // 22: 0x8230E470
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);// 18: 0x825383A0
+        virtual void PreTickUpdate(float fDeltaTime);                                  // 22: 0x8230E470
         virtual void TickUpdate(float fDeltaTime);              // 23: 0x825388C8
-        virtual void Slot24();                                  // 24: 0x823981A0
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x823981A0
         virtual void LeavePhysicalState();                      // 27: 0x8253B8F0
         virtual bool EnterRenderableState(eResourcesType);      // 31: 0x8253BAB0
         virtual void LeaveRenderableState();                    // 32: 0x82380970
         virtual Fun_Runtime::RetVal Slot37();                   // 37: 0x82539B40
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *); // 38: 0x82539A48
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &); // 38: 0x82539A48
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x82538428
         virtual bool IsManagedByActivityManager();              // 62: 0x82548AB8
         virtual void Slot64();                                  // 63: 0x82580578
@@ -211,7 +210,7 @@ namespace CHARACTER
         virtual void vf410();                                   // 410: 0x82538660
         virtual void vf411();                                   // 411: 0x825387F0
         virtual void vf412();                                   // 412: 0x825385D8
-        virtual void vf415();                                   // 415: 0x8253B080
+        virtual void ActivatePowerUp(ePowerUp nPowerUp, unsigned int nTime_ms, bool);                                   // 415: 0x8253B080
         virtual void vf416();                                   // 416: 0x8253B298
         virtual void vf417();                                   // 417: 0x8253B3F8
         virtual void vf418();                                   // 418: 0x8253B500

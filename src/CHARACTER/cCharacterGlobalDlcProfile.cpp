@@ -8,6 +8,40 @@
 
 namespace CHARACTER
 {
+    inline cCharacterGlobalDlcProfile::cCharacterGlobalDlcProfile()
+    {
+        g_pCharGlobalDlcProfile = this;
+        SetDefaults();
+    }
+
+    inline cCharacterGlobalDlcProfile::~cCharacterGlobalDlcProfile()
+    {
+        g_pCharGlobalDlcProfile = 0;
+    }
+
+    inline void cCharacterGlobalDlcProfile::SetDefaults()
+    {
+        m_fKickDistance = 40.0f;
+        m_fThrowDistance = 40.0f;
+        m_fSuperSwimTopSpeed = 125.0f * fMPH_TO_METRES;
+        m_fSuperSwimAccelPerSec = 20.0f;
+        m_fSuperSpeedTopSpeed = 125.0f * fMPH_TO_METRES;
+        m_fSuperSpeedAccelPerSec = 20.0f;
+        m_fSuperSpeedMaxFOVIncrease = 30.0f;
+        m_fSuperSpeedMaxFovIncresePerSecond = 10.0f;
+        m_fSuperSpeedMaxFovDecreasePerSecond = 10.0f;
+        m_fSuperSpeedTimeToDefaultFOV = 1.5f;
+        m_fSuperSpeedTimeToDefaultFOVStopped = 0.3f;
+        m_fJumpLargeHeight = 16.0f;
+        m_fJumpFallDistanceToDeath = 150.0f;
+        m_pRocketProto = 0;
+    }
+
+    RWS::CAttributeHandler *cCharacterGlobalDlcProfile::MakeNew(const RWS::CAttributePacket &, bool)
+    {
+        return new cCharacterGlobalDlcProfile;
+    }
+
     const char *cCharacterGlobalDlcProfile::RetClassName() const
     {
         return "cCharacterGlobalDlcProfile";

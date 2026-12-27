@@ -3,7 +3,8 @@
 #define CD2_PHYSICS_CIGNITABLE_H
 #include "fun_runtime/vec3.h"
 #include "cd2/layout.h"
-namespace CHARACTER { class cCharacter; }
+class cGameBase;
+namespace CHARACTER { class cCharacter; class cCharacterInterface; }
 namespace PHYSICS
 {
     class cIgnitable
@@ -14,6 +15,9 @@ namespace PHYSICS
         bool IsOnFire() const { return m_bIsOnFire; }
         virtual ~cIgnitable();
         virtual float RetCatchFireTime() const;
+        // RuffKing's name and signature; CD2 0x8230F6E8 takes the time in f1 after the byte arguments in r6 and r7.
+        void SetOnFire(cGameBase *pInstigator, CHARACTER::cCharacterInterface *pAttacker, unsigned char nDamageActivator,
+            bool bStartEffect, float fDuration);
     protected:
         virtual void UpdateIgnitable(float);
         virtual void PostTickIgnitable(float);

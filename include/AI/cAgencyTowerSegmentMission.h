@@ -33,6 +33,9 @@ namespace AI
         // CD2: cAgencyTowerSegmentMission's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
+        // CD2 0x8245CB90 (out of line: the deleting destructor 0x8245C958 calls it; it unregisters the mission's event handlers
+        // and destroys its members before ~cMission). Not written yet.
+        virtual ~cAgencyTowerSegmentMission();
         virtual void Activate(); // cRegisteredClass 2: 0x8245CD58
         virtual void Deactivate(); // cRegisteredClass 3: 0x8245E238 (folded with cAUMission's identical body)
         virtual void ResetMission(); // cRegisteredClass 4: 0x8245C798

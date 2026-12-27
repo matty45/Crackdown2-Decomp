@@ -45,7 +45,7 @@ namespace unknown
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8260AE90
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x8260B430
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x8260B430
         virtual Fun_Runtime::cClass const & RetClass() const; // cBody 0: 0x8260B138
         virtual bool IsA(Fun_Runtime::cClass const &) const; // cBody 1: 0x8260B140
         // Replication slots 8 and 9 hold cGrenade's overrides (0x8261F5F0, 0x82396118): inherited, not declared here.

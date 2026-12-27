@@ -26,6 +26,8 @@
 
 namespace Activity
 {
+    const char pcLongDistancePropManagerClassID[] = "cLongDistancePropManager";
+
     const Fun_Runtime::cClass &cLongDistancePropManager::RetClass() const
     {
         return *ms_pcLongDistancePropManagerClass;
@@ -49,6 +51,19 @@ namespace Activity
     const char *cLongDistancePropManager::RetClassName() const
     {
         return "cLongDistancePropManager";
+    }
+
+    void cLongDistancePropManager::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cNonGameBase::HandleAttributes(attr);
+        for (RWS::CAttributeCommandIterator it(attr, pcLongDistancePropManagerClassID); !it.IsFinished(); ++it)
+        {
+            if (it->GetCommandId() == CMD_MAXPROPS)
+            {
+                m_nMaxProps = it->GetAs_Int32();
+                m_vpSpawnPoints.reserve(m_nMaxProps);
+            }
+        }
     }
 
     Fun_Runtime::cClass &cLongDistancePropManager::StaticCreateClass()

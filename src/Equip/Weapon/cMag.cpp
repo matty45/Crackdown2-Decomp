@@ -101,10 +101,10 @@ namespace Equip
     void cMag::ReplicateInitialFields()
     {
         cCWSatchelCharge::ReplicateInitialFields();
-        _AllocateUInt32Bits(m_nReplicatedNextLinkID, 0x1F, 0x16,
+        g_pActiveReplicationClass->_AllocateUInt32Bits(m_nReplicatedNextLinkID, 0x1F, 0x16,
             static_cast<sReplicatedField::etReplicatedFieldState>(
                 sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
-        _AllocateUInt32Bits(m_nReplicatedPrevLinkID, 0x20, 0x16,
+        g_pActiveReplicationClass->_AllocateUInt32Bits(m_nReplicatedPrevLinkID, 0x20, 0x16,
             static_cast<sReplicatedField::etReplicatedFieldState>(
                 sReplicatedField::WriteReliable | sReplicatedField::WriteFastOnChange));
     }

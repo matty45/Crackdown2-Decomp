@@ -16,6 +16,7 @@ namespace PHYSICS
     class cDynamicPickup : public cPickup, public cReplicatedClass
     {
     public:
+        cDynamicPickup();                                                  // CD2 0x8270ACC8
         virtual ~cDynamicPickup();
         static Fun_Runtime::cClass &StaticCreateClass();
         // CD2 initializer 0x82FF0728 stores this pointer at 0x83849534.
@@ -36,7 +37,7 @@ namespace PHYSICS
         virtual void SetPingedFieldStatesForNode(unsigned char) {}         // 20: shared empty 0x82580578
         virtual SNetworkHeader::etNetworkDataType GetReplicatedObjectType() const // 22: 0x8288AAD0
         {
-            return static_cast<SNetworkHeader::etNetworkDataType>(7);
+            return SNetworkHeader::eNDT_DynamicPickup;
         }
         virtual unsigned int GetMaxReplicatedFields() const { return 2; }  // 23: 0x8288F780
         // 4: the base's 0x827E56A8 returns false; CD2's table slot holds 0x8288FB78 (return true).
@@ -56,7 +57,16 @@ namespace PHYSICS
             eRP_Max,
         };
 
-    protected:
+        // Names ours, after RuffKing's fields.
+        unsigned char RetPickupState() const { return m_nPickupState; }
+        void SetPickupState(unsigned char nState) { m_nPickupState = nState; }
+        Fun_Runtime::cQNode<cDynamicPickup> *RetNode() const { return m_pNode; }
+        unsigned int RetNodeID() const { return m_nNodeID; }
+
+        // RuffKing's name; CD2 0x8270A708.
+        void UpdatePosition();
+
+        // Public in RuffKing: the pickup manager sets them (0x8270C1D0).
         Fun_Runtime::Vec3 m_vVelocity;                                     // 0x380
         bool m_bMotionActive;                                              // 0x390
         float m_fCantPickupTimer;                                          // 0x394

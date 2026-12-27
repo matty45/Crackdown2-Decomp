@@ -58,7 +58,7 @@ namespace AI
 
     public:
         // CD2 table 0x82102438 differs from cSpinningProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x82457ED0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x82457ED0
 
     protected:
         // CD2 primary table 0x82102438, slot 357: return false at 0x827E56A8,

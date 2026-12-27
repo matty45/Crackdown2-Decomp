@@ -24,6 +24,9 @@ namespace Equip
         cPulse();
         virtual ~cPulse();
         bool IsActive() const { return m_bActive; }
+        // RuffKing's name and first six parameters; CD2 0x8260F030 takes the excluded body after them.
+        void Start(Fun_Runtime::Vec3 vPosition, Fun_Runtime::Vec3 vDirection, tPulseProfile *pProfile,
+            CHARACTER::cCharacter *pInstigator, bool bAuthority, bool bRender, PHYSICS::cBody *pExcludedBody);
         void Update(); // CD2 0x8260F378
         void Stop(); // CD2 0x8260F400
     private:

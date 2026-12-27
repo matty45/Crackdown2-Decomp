@@ -55,6 +55,11 @@ namespace AI
         return *ScroungerKamikazeClass;
     }
 
+    void ScroungerKamikaze::STATE_Enter_Alerted()
+    {
+        ChangeState(7);
+    }
+
     // CD2 0x82F94748: runtime class inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar ScroungerKamikazeScroungerInheritRegistrar(
         AI::ScroungerKamikaze::StaticCreateClass(), AI::Scrounger::StaticCreateClass());

@@ -26,6 +26,8 @@
 #include "Equip/cEquipment.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "Activity/cActivityManager.h"
 #include "Activity/cCampaignWeaponSpawnPoint.h"
 #include "rws/time.h"
@@ -34,6 +36,25 @@
 #include "Havok/hkRigidBody.h"
 #include "GameRenderer/cLODClump.h"
 #include "network/SNetGlobalData.h"
+#include "Damage/cDamage.h"
+
+namespace Fun_Runtime
+{
+    // The category is pushed as its integer value.
+    template <> struct tScriptResult<Equip::EQUIP_CATEGORY> : tScriptResult<int> {};
+
+    // CD2 0x82604928: cEquipment's script methods.
+    template <>
+    void cScriptTypeRegistrar<Equip::cEquipment>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateConstScriptMethod("GetID", &Equip::cEquipment::GetID));
+        m_lMethods.push_back(CreateConstScriptMethod("GetCategory", &Equip::cEquipment::GetCategory));
+        m_lMethods.push_back(CreateConstScriptMethod("RetNumHands", &Equip::cEquipment::RetNumHands));
+        m_lMethods.push_back(CreateConstScriptMethod("RetEquipmentType", &Equip::cEquipment::RetEquipmentType));
+        m_lMethods.push_back(CreateConstScriptMethod("RetWeaponPriority", &Equip::cEquipment::RetWeaponPriority));
+        m_lMethods.push_back(CreateConstScriptMethod("RetOwner", &Equip::cEquipment::RetOwner));
+    }
+}
 
 namespace Equip
 {
@@ -312,9 +333,9 @@ namespace Equip
         }
     }
 
-    void cEquipment::vf217()
+    bool cEquipment::LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData)
     {
-        PHYSICS::cDynamicBody::vf217();
+        return PHYSICS::cDynamicBody::LocateCollisionModel(pConstructInfo, pData);
     }
 
     void cEquipment::CreateHavokPhysics()
@@ -339,12 +360,20 @@ namespace Equip
         return &m_POI;
     }
 
+    void cEquipment::SetUpPointsOfInterest()
+    {
+        const Fun_Runtime::tAABB &LocalAABB = m_pPrototype->m_LocalAABB;
+        Fun_Runtime::Mtx mtxTransform;
+        mtxTransform.SetPos((LocalAABB.vecMin + LocalAABB.vecMax) * 0.5f);
+        m_POI.Setup(this, mtxTransform, 0, 0, 0.5f, 0.2f, 0.0f, 0.0f);
+    }
+
     unsigned int cEquipment::GetID() const
     {
         return static_cast<const cEquipmentPrototype *>(m_pPrototype)->GetID();
     }
 
-    eEquipmentType cEquipment::RetEquipmentType() const
+    unsigned int cEquipment::RetEquipmentType() const
     {
         return static_cast<const cEquipmentPrototype *>(m_pPrototype)->RetEquipmentType();
     }
@@ -356,6 +385,31 @@ namespace Equip
         SetOwner(0);
         SetCarriedByCharacter(0);
         m_EquipmentStatus = STATUS_FREE;
+    }
+
+    void cEquipment::ApplyBlastDamageEffect(Damage::cDamage &Damage, bool)
+    {
+        if (IsAuthority() && Ret_pRB() && HasNGBFlags(1) && m_EquipmentStatus == STATUS_FREE)
+            ApplyPointImpulse(Damage.RetDirection() * (Damage.RetForceLength() * RetMass() * 0.05f), Damage.RetLocation());
+    }
+
+    void cEquipment::ApplyUVLightDamageEffect(Damage::cDamage &Damage)
+    {
+        if (Damage.RetDamageImpactType() == Damage::eDamageImpactType_HighImpact)
+            RemoveTrajectoryAction();
+        ApplyPointImpulse(Damage.RetForce(), Damage.RetLocation());
+    }
+
+    void cEquipment::ApplyFirearmsDamageEffect(Damage::cDamage &Damage)
+    {
+        if (IsAuthority() && Ret_pRB() && HasNGBFlags(1) && m_EquipmentStatus == STATUS_FREE)
+            ApplyPointImpulse(Damage.RetDirection() * (Damage.RetForceLength() * RetMass() * (1.0f / 60.0f)), Damage.RetLocation());
+    }
+
+    void cEquipment::ApplyFightingDamageEffect(Damage::cDamage &Damage)
+    {
+        if (IsAuthority() && Damage.RetAttacker())
+            ApplyPointImpulse(Damage.RetForce() * 0.5f, Damage.RetLocation());
     }
 
     // RuffKing's name for the unlink-and-respawn step; CD2 0x82605F70 clears the campaign pickup and releases

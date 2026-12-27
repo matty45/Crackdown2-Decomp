@@ -57,8 +57,10 @@ namespace Fun_Runtime
         }
         // RuffKing's name: the list the pool reports to (fun_runtime/qlist.h).
         void SetOwner(cPoolParentBase *pOwner) { m_pOwner = pOwner; }
+        // CD2 0x821E9BC0 (the pickups' pool) destroys the object first; the other pools' objects have no destructor.
         void ReturnOne(T *p)
         {
+            p->~T();
             m_pAvailable[m_nPutI] = p;
             ++m_nPutI;
             --m_nUsedCount;

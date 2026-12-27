@@ -1,6 +1,6 @@
 // AI::SquadPrototype (Crackdown 2): RuffKing declares it in its own header, AI::SquadPrototype :
 // cNonGameBase::cNonGameBasePrototype, 112 bytes. CD2's Squad::MakeNew (0x824D81A0) allocates 0x70, calls
-// GOM::cObjectPrototype's constructor (0x82654118) and stores this class's vptrs, so its constructor is inline.
+// cNonGameBasePrototype's constructor (0x82654118) and stores this class's vptrs, so its constructor is inline.
 #ifndef AI_SQUADPROTOTYPE_H
 #define AI_SQUADPROTOTYPE_H
 

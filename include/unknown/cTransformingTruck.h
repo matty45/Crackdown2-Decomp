@@ -34,7 +34,7 @@ namespace unknown
         static Fun_Runtime::cClass &StaticCreateClass();
 
         // Vehicle-side table 0x82133CF0: slots holding an address cTruck's table (0x8201C850) does not.
-        virtual void Slot13();                                  // 13: 0x826B2318
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                  // 13: 0x826B2318
         virtual void vf340();                                   // 340: 0x826B1C40
         // CD2 0x826B1C90: cTransforming slot 14 override that forwards to the base.
         virtual void vf338();
@@ -44,19 +44,19 @@ namespace unknown
         // The vehicle-side slots (table 0x82133CF0) whose CD2 address is not cCar's (0x8201A950). Names and signatures are
         // the bases'. Several bodies are shared with cTransformingCar by identical-code folding
         // (config/symbol_aliases.txt).
-        virtual void Slot14();                                  // 14: 0x826ABDB0
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x826ABDB0
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x826B2410
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // 18: 0x826B2128
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x826B2128
         virtual void TickUpdate(float fDeltaTime);              // 23: 0x826B24E0
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826ABB30
         virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826B55D0
-        virtual void vf140();                                   // 140: 0x826B4650
-        virtual int vf146(int);                                 // 146: 0x826B1CF0
-        virtual int vf147();                                    // 147: 0x826AB6C0
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826B4650
+        virtual PHYSICS::cColData *RetCollisionData(int nIndex);                                 // 146: 0x826B1CF0
+        virtual PHYSICS::cColData *RetCollisionData();                                    // 147: 0x826AB6C0
         virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x826B4768
         virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x826B0CE8
-        virtual void vf192();                                   // 192: 0x826B5840
-        virtual void vf223();                                   // 223: 0x826B5860
+        virtual bool CanBeDamaged(cGameBase *pDamager);                                   // 192: 0x826B5840
+        virtual bool ProcessSpecialCollisionDamage(PHYSICS::cBody *pBodyA, PHYSICS::cBody *pBodyB, hkContactPointAddedEvent &event);                                   // 223: 0x826B5860
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x826B3DE0
         virtual void vf339(unsigned char);                      // 339: 0x826AB6B8
         virtual bool CreateParts(const char **, unsigned short); // 350: 0x826B2490

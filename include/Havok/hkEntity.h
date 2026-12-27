@@ -17,6 +17,8 @@ public:
     // hkCollisionListener subobject to these two operations.
     void addCollisionListener(hkCollisionListener *);
     void removeCollisionListener(hkCollisionListener *);
+    // CD2 0x82BD1460: wakes the entity's simulation island (RuffKing's and Havok's name).
+    void activate();
     virtual hkMotionState *getMotionState();
     virtual void deallocateInternalArrays();
 protected:

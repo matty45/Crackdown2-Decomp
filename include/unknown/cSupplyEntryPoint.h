@@ -32,7 +32,7 @@ namespace unknown
             // Names of the fields at 0xE0/0xE2/0xE4 are ours; HandleAttributes sets each from a command id.
             unsigned char m_bE0; // 0xE0: command 0, rwSwap32(value) != 0
             unsigned char m_bPrototypeStateFlag; // 0xE1: command 1; slot 145 getter reads it
-            char m_bE2; // 0xE2: command 3, first byte of the value minus one; signedness is ours
+            unsigned char m_bE2; // 0xE2: command 3, first byte of the value minus one
             int m_nE4;           // 0xE4: command 2, VFX::cParticleEffectManager::RetEffectId of the name
 
             CD2_LAYOUT_CHECKS(cSupplyEntryPointPrototype,

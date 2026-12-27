@@ -5,6 +5,7 @@
 #include "Equip/cLightAttachmentData.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
+#include "rws/msg.h"
 
 namespace Equip
 {
@@ -20,5 +21,11 @@ namespace Equip
     {
         UnLinkMsg(m_RetrieveLightData);
         UnRegisterMsg(m_RetrieveLightData);
+    }
+
+    void cLightAttachmentData::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == m_RetrieveLightData)
+            msg.pData = this;
     }
 }

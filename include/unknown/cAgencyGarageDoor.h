@@ -3,6 +3,7 @@
 #define unknown_cAgencyGarageDoor_H
 
 #include "rws/attributes.h"
+#include "fun_runtime/oldvec3.h"
 #include "Prop/cPrismaticProp.h"
 #include "Prop/cSlidingDoor.h"
 #include "fun_runtime/class.h"
@@ -52,13 +53,13 @@ namespace unknown
         // signatures are the bases'. 76 holds a shared float getter body (folded).
         virtual ~cAgencyGarageDoor(); // 0: 0x82733000
         virtual bool EnterPhysicalState(); // 7: 0x82733128
-        virtual void Slot13(); // 13: 0x82734890
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82734890
         virtual void TickUpdate(float dt); // 23: 0x827338E8
         virtual bool EnterRenderableState(eResourcesType eResources); // 31: 0x827331E0
         virtual void LeaveRenderableState(); // 32: 0x827332E0
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x82457958
-        virtual void vf140(); // 140: 0x827333B8
-        virtual void vf158(); // 158: 0x827331C8
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x827333B8
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x827331C8
 
     private:
         // The constructor (0x82732F00) stores this in the first and clears the second; the destructor (0x82733050) clears
@@ -69,10 +70,10 @@ namespace unknown
         int m_nUnknownF00;
         VFX::cParticleEffectInstance *m_pParticleEffect; // 0xF04: LeaveRenderableState releases it
         unsigned char m_unknownF08[0xF10 - 0xF08];
-        float m_fUnknownF10;
-        float m_fUnknownF14;
-        float m_fUnknownF18;
-        unsigned char m_unknownF1C[0xF21 - 0xF1C];
+        // Three floats and a pad word: the constructor clears x, y and z as OldVec3's default constructor does, and
+        // 0x82733DC0 copies them to a Vec3 with w = 1.0f, which is Vec3(const OldVec3 &). The name is ours.
+        Fun_Runtime::OldVec3 m_vUnknownF10;
+        unsigned char m_unknownF20;
         bool m_bUnknownF21;
         float m_fUnknownF24;
 
@@ -80,7 +81,7 @@ namespace unknown
             CD2_SIZE(cAgencyGarageDoor, 0xF30)
             CD2_OFFSET(cAgencyGarageDoor, m_nUnknownF00, 0xF00)
             CD2_OFFSET(cAgencyGarageDoor, m_pParticleEffect, 0xF04)
-            CD2_OFFSET(cAgencyGarageDoor, m_fUnknownF10, 0xF10)
+            CD2_OFFSET(cAgencyGarageDoor, m_vUnknownF10, 0xF10)
             CD2_OFFSET(cAgencyGarageDoor, m_bUnknownF21, 0xF21)
             CD2_OFFSET(cAgencyGarageDoor, m_fUnknownF24, 0xF24))
     };

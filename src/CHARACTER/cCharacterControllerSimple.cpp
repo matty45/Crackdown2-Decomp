@@ -105,6 +105,11 @@ namespace CHARACTER
         m_vLastAIVelocity.Zero();
     }
 
+    void cCharacterControllerSimple::AddEffectsVelocity(const Fun_Runtime::Vec3 &impulse)
+    {
+        SetEffectsVelocity(m_EffectVelocity + impulse);
+    }
+
     const Fun_Runtime::Vec3 & cCharacterControllerSimple::RetEffectsVelocity()
     {
         return m_EffectVelocity;

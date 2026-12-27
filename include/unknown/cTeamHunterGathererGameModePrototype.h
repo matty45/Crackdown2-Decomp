@@ -20,7 +20,7 @@ namespace unknown
         virtual void vf16(); // 16: 0x8288FB78
         virtual void vf24(); // 24: 0x8288FB78
         virtual void vf26(); // 26: 0x8288AD98
-        virtual void vf40(); // 40: 0x82881BA8
+        virtual GameManagement::cGameMode *CreateGameMode(GameManagement::cGameModeSession *pGameModeSession); // 40: 0x82881BA8
     };
 }
 

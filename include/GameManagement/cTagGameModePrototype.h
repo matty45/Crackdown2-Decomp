@@ -50,6 +50,10 @@ namespace GameManagement
     public:
         // Reference field m_nOrbCarrierMMColour; CD2 cTagParticipant::RetParticipantColour (0x82854720) loads it at 0x1D4.
         unsigned int RetOrbCarrierMMColour() const { return m_nOrbCarrierMMColour; }
+        // Names after RuffKing's fields; cTagGameMode reads them (0x82852CD0, 0x82852DA0).
+        float RetCarryScoreDuration() const { return m_fCarryScoreDuration; }
+        float RetOrbRespawnDuration() const { return m_fOrbRespawnDuration; }
+        unsigned int RetPickupInvulnTime_ms() const { return m_nPickupInvulnTime_ms; }
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x828521B8
         virtual GameManagement::etGameModeType RetType() const; // 14: 0x8288F788
         virtual void vf15(); // 15: 0x8288FB78
@@ -61,7 +65,7 @@ namespace GameManagement
         virtual void vf24(); // 24: 0x8288FB78
         virtual void vf25(); // 25: 0x82889A60
         virtual void vf26(); // 26: 0x8288D5C0
-        virtual void vf40(); // 40: 0x828520F0
+        virtual cGameMode *CreateGameMode(cGameModeSession *pGameModeSession); // 40: 0x828520F0
     protected:
         CD2_LAYOUT_CHECKS(cTagGameModePrototype,
             CD2_SIZE(cTagGameModePrototype, 0x1D8)

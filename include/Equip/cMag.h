@@ -47,7 +47,7 @@ namespace Equip
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8260BED8
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8260C3B8
         virtual void UpdateRenderMatrix(); // 26: 0x8260DA18
-        virtual void vf158(); // 158: 0x8260D498
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x8260D498
         virtual void NotifyTracked(cEquipment *pLastTracked); // 342: 0x8260CEF0
         virtual unsigned char RetExplosiveLevelForOwner(const cNonGameBase *) const; // 427: 0x8288FB78
         virtual void NowStuck(); // 432: 0x8260D118

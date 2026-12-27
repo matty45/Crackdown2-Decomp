@@ -11,6 +11,8 @@ namespace AI
     class cDiedEvent : public cAIEvent
     {
     public:
+        // CD2 constructor 0x823EC790 (RuffKing's: source, killer, damage location).
+        cDiedEvent(Fun_Runtime::cScriptHost *pSource, cCharacterEntityIF *pKiller, int eDamageLocationEnum);
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         virtual bool ApplyFilter(cAIEventSubscription &);
     protected:

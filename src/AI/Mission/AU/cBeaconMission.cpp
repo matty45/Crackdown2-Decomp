@@ -13,6 +13,8 @@
 #include "SaveGame/cLoadStream.h"
 #include "SaveGame/cSaveStream.h"
 #include "Crowd/cCrowdCD2.h"
+#include "Crowd/cCrowdZoneRuntime.h"
+#include "ExplosionManager/tExplosionData.h"
 #include "PLAYER/cPlayer.h"
 #include "CHARACTER/cCharacter.h"
 #include "gom/game_base.h"
@@ -97,6 +99,15 @@ namespace AI
 
 static RWS::CClassFactory::CRegistrar cBeaconMissionRegistrar(
     "cBeaconMission", AI::cBeaconMission::MakeNew, 0x2300, false);
+
+namespace ExplosionManager
+{
+    tExplosionData::tExplosionData()
+        : nLevel(0), bVisible(false), pInstigator(0), pAttacker(0), nActivationType(0), eDT(eDT_Explosion),
+          nMaterialId(0), nChainLength(0), bApplyDecal(true), bHEExplosion(false), m_word78(3)
+    {
+    }
+}
 
 namespace AI
 {
@@ -286,6 +297,30 @@ namespace AI
                 return true;
         }
         return false;
+    }
+
+    bool cBeaconMission::IsLocalPlayerInContainmentZone()
+    {
+        if (PLAYER::RetLocalPlayerCharacter())
+        {
+            Fun_Runtime::Vec3 vPlayerPos = PLAYER::RetLocalPlayerCharacter()->RetScriptPosition();
+            return IsPosInMissionZone(Fun_Runtime::Vec3(vPlayerPos.x, vPlayerPos.y, vPlayerPos.z));
+        }
+        return false;
+    }
+
+    void cBeaconMission::SetBeaconZones(int numDaysPassed)
+    {
+        if (Network::IsHost())
+        {
+            for (Fun_Runtime::cVector<RWS::RWSGUID>::iterator it = m_vAffectedZones.begin();
+                 it != m_vAffectedZones.end(); ++it)
+            {
+                cCrowdZoneRuntime *pZone = CrowdZoneFindZone(*it);
+                pZone->SetZoneNextDensity(numDaysPassed, m_nDaysToReset);
+                pZone->SetLinkedBeaconMission(this);
+            }
+        }
     }
 
     void cBeaconMission::TickJumpPadActivation()

@@ -78,11 +78,11 @@ namespace WorldManager
 }
 
 // CD2 folds the shared base implementation into this translation unit.
-void cGameBase::TickUpdate(float)
+void cGameBase::TickUpdate(float fDeltaTime)
 {
     if (m_nNGBFlags & 1)
         ++m_nTickCount;
-    vf138();
+    UpdateCameraAlphaFading(fDeltaTime);
 }
 
 namespace WorldManager
@@ -150,9 +150,19 @@ namespace WorldManager
         {
             m_nNGBFlags &= ~2;
             if (m_pOwner)
-                m_pOwner->Slot33(this);
+                m_pOwner->LeaveChildRenderableState(this);
             Ext_826629C8(m_pClump);
         }
+    }
+
+    // CD2 0x828094D8: each priority only grows. The comparison is a subtraction (docs/matching-notes.md, "Float selection").
+    void cStaticEnvironment::SetInstancePriority(float nNewPriority, bool bRenderable)
+    {
+        if (bRenderable)
+            m_fRenderStreamingPriority = m_fRenderStreamingPriority - nNewPriority >= 0.0f ? m_fRenderStreamingPriority
+                                                                                          : nNewPriority;
+        else
+            m_fStreamingPriority = m_fStreamingPriority - nNewPriority >= 0.0f ? m_fStreamingPriority : nNewPriority;
     }
 
     void cStaticEnvironment::SetVisibility(bool bVisibility)

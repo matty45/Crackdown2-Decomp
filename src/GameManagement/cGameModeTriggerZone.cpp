@@ -26,7 +26,7 @@ namespace GameManagement
     cGameModeTriggerZone::cGameModeTriggerZone()
         : cPlayerTriggerZone(false), m_pCheckPointVFX(0), m_bRenderCheckpoint(false),
           m_fFadeTimer(0.0f), m_fVFXHeightModifier(0.0f),
-          m_eGameType(eGMT_Invalid), m_nCheckpointType(0)
+          m_eGameType(eGM_Invalid), m_nCheckpointType(0)
     {
     }
 
@@ -63,7 +63,7 @@ namespace GameManagement
         // CD2 deliberately dispatches the prototype getter again after the null test.
         if (RetGameModePrototype())
             return RetGameModePrototype()->RetType();
-        return eGMT_Invalid;
+        return eGM_Invalid;
     }
 
     const cGameModeStartZone *cGameModeTriggerZone::RetStartZone() const

@@ -17,6 +17,15 @@ namespace AI
 {
     class cAIEventSubscription;
 
+    // RuffKing's names; CD2's values where its code shows them. 0x1A: cGrenadeSoundEvent's constructor (0x8261E030). The
+    // other two: FreakBase::TrySoundReaction (0x824AD568), whose switch is RuffKing's with CD2's numbers.
+    enum EventType
+    {
+        AIE_EXPLOSION_SOUND = 0x19,
+        AIE_GRENADE_SOUND = 0x1A,
+        AIE_AGENT_LAND = 0x92
+    };
+
     class cAIEvent : public Fun_Runtime::cScriptHost, public Fun_Runtime::cLinkedListItem
     {
     public:
@@ -26,15 +35,17 @@ namespace AI
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const char *RetName() const;
-        virtual void Slot5(); // CD2 0x8243E310 registers this event's script methods
+        virtual Fun_Runtime::cString RetDebugString(); // CD2 0x8243E310
         virtual bool ApplyFilter(cAIEventSubscription &);
         virtual bool IsValid() { return m_pSource != 0; }
         virtual int vf8(); // CD2 0x82604740 returns -1; purpose unrecovered
 
         Fun_Runtime::cScriptHost *RetSource() const;
+        // RuffKing's; CD2 expands it into FreakBase::TrySoundReaction (0x824AD568).
+        EventType RetType() const { return m_eEventType; }
 
     protected:
-        unsigned int m_eEventType;
+        EventType m_eEventType;
         Fun_Runtime::cSafeDeletablePointer<Fun_Runtime::cScriptHost> m_pSource;
         cAIEventSubscription *m_pSubscription;
         unsigned int m_nTimeStamp;

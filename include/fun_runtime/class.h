@@ -58,6 +58,8 @@ namespace Fun_Runtime
             return ((g_GlobalConstants.CONST_INT_1 << (c.m_nBitID & 7)) & m_bitIDsForParents[c.m_nBitID >> 3])
                 != g_GlobalConstants.CONST_INT_0;
         }
+        // RuffKing's; cNonGameBase::Term (0x826538B8) compares a runtime class with cClass_NONE this way.
+        bool operator==(const cClass &c) const { return m_nID == c.m_nID; }
         bool IsA(const cClass &c) const
         {
             return c.m_nID == m_nID || HasAncestor(c);
@@ -70,6 +72,9 @@ namespace Fun_Runtime
             CD2_OFFSET(cClass, m_bitIDsForParents, 0x2D)
             CD2_OFFSET(cClass, m_nBitID, 0x58))
     };
+
+    // RuffKing's name (cClass.cpp); CD2 0x831F6700, whose ID, the first word, is -1.
+    extern cClass cClass_NONE;
 
     // The RetClass/IsA interface of game objects (cNonGameBase, at 0x30). Both are pure in CD2's own vtable
     // (0x820FF0CC) and every game class's copy holds its RetClass and IsA. RuffKing's and Burn's class is the vptr

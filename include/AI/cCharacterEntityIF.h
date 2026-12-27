@@ -23,47 +23,39 @@
 #include "AI/cCharacterEntity.h"
 #include "AI/cCharacterBrain.h"
 #include "AI/cAiTargetCache.h"
+#include "AI/cAiManager.h"
 #include "fun_runtime/vectorip.h"
 
 namespace AI
 {
     class cAnimParams;
 
-    // CD2's point-lock query. 0x83800958 holds a pointer to this manager; its +0x78 is the spatial query tree the
-    // two out-of-line helpers search. Names and layout are ours except the address evidence.
-    struct cPointLockQueryManager
-    {
-        unsigned char m_pad00[0x78];
-        void *m_pQueryTree;                    // 0x78
-        // CD2 0x824AE038/0x824AE5C0 pass these words as the point-lock query slot; names are ours.
-        unsigned char m_pad7C[0xE8 - 0x7C];
-        int m_nIdleQuerySlot;                  // 0xE8
-        unsigned char m_padEC[0xF0 - 0xEC];
-        int m_nCirclingQuerySlot;              // 0xF0
-        CD2_LAYOUT_CHECKS(cPointLockQueryManager,
-            CD2_OFFSET(cPointLockQueryManager, m_pQueryTree, 0x78)
-            CD2_OFFSET(cPointLockQueryManager, m_nIdleQuerySlot, 0xE8)
-            CD2_OFFSET(cPointLockQueryManager, m_nCirclingQuerySlot, 0xF0))
-    };
-    extern cPointLockQueryManager *g_83800958;
     extern float g_830AF730;
     // CD2 helpers outside the scaffolded files: first cell within fRadiusSq of pPos, then the next cell.
     Kaim::CEntity **Ext_82C63D38(void *pTree, Fun_Runtime::Vec3 *pPos, float fRadiusSq);
     Kaim::CEntity **Ext_82C632E8(void *pTree);
     // CD2 0x823F4CA0: the point test CanLeanOverWall forwards to (still open; the name is ours). Called by character
-    // code with two positions; the script wrapper passes the queried point and the candidate position.
-    bool Ext_823F4CA0(Fun_Runtime::Vec3 const &vPoint, Fun_Runtime::Vec3 const &vCandidate);
+    // code; the script wrapper passes the rooftop point (its position comes first) and the candidate position.
+    bool Ext_823F4CA0(void *pRooftopPoint, Fun_Runtime::Vec3 const &vCandidate);
 
     class cCharacterEntityIF : public CHARACTER::cCharacterInterface
     {
     public:
-        // Reference overloads; CD2's script wrapper 0x823F0638 calls 0x822F14D8 with a local timestamp.
-        bool IsVisible(cGameBase *);
-        bool IsVisible(cGameBase *, float &visibilityDate);
+        // Reference overloads; CD2's script wrapper 0x823F0638 calls 0x822F14D8 with a local timestamp. The object is
+        // its script host: 0x822F14D8 compares it with this + 0x1C and tests its registered class at +0x14, and the
+        // script invoke (0x823FBDB8, shared with IsInViewCone's) passes the host unconverted. The one-argument form is
+        // in-class: nothing in CD2 calls its copy 0x823F0638, which exists for the script registration's address, and
+        // cAiPlayer::IsSoundSuspicious (0x823EB278) expands it.
+        bool IsVisible(Fun_Runtime::cScriptHost *pObject)
+        {
+            float visibilityDate;
+            return IsVisible(pObject, visibilityDate);
+        }
+        bool IsVisible(Fun_Runtime::cScriptHost *, float &visibilityDate);
         // CD2 script name; forwards the reference character's profile-index setter.
-        void SetCharacterStateProfileFromID(unsigned int);
+        void SetCharacterStateProfileFromID(int);
         // CD2 script method "SetCharacterState" (0x823F32E8): forwards to the character's state setter when it differs.
-        void SetCharacterState(unsigned int nState);
+        void SetCharacterState(int nState);
     private:
         unsigned char m_padC0[0x480 - 0xC0];
     protected:
@@ -75,8 +67,9 @@ namespace AI
         cAiTargetCache m_TargetCache;           // 0x4E0
     public:
         // CD2-only field (absent from RuffKing and Burn): the constructor 0x823EF240 installs a safe-pointer
-        // vtable at 0x4E8 and clears its payload at 0x4F4. The name is ours; IsCorpseSuspicious reads it.
-        Fun_Runtime::cSafeDeletablePointer<cCharacterEntityIF> m_pLinkedEntity; // 0x4E8
+        // vtable at 0x4E8 and clears its payload at 0x4F4. The script method "RetKiller" (0x823E77B0) returns it;
+        // IsCorpseSuspicious reads it.
+        Fun_Runtime::cSafeDeletablePointer<cCharacterEntityIF> m_pKiller; // 0x4E8
     protected:
         int m_n4F8;                             // 0x4F8..0x500: written by cAiPlayer's slot 125 (0x823E92B8);
         int m_n4FC;                             // nothing names them
@@ -87,7 +80,7 @@ namespace AI
     private:
         unsigned char m_pad510[0x51C - 0x510];
     protected:
-        unsigned int m_nMaxAiToAiVisibilityLevel;
+        int m_nMaxAiToAiVisibilityLevel;
     private:
         unsigned char m_pad520[0x524 - 0x520];
     protected:
@@ -98,15 +91,15 @@ namespace AI
         // Public: cChaseBehaviour::OnEnter stores it directly (0x824CE750), as RuffKing's does.
         unsigned char m_nPerceptionOptions;     // 0x533
     protected:
-        unsigned char m_bCheckingTargetTooClose;
-        unsigned char m_bCheckingTargetAreaClear;
-        unsigned char m_bCheckingTargetPathClear;
-        unsigned char m_bCheckingTargetBlocked;
+        bool m_bCheckingTargetTooClose;
+        bool m_bCheckingTargetAreaClear;
+        bool m_bCheckingTargetPathClear;
+        bool m_bCheckingTargetBlocked;
     private:
         unsigned char m_bRooftopPointSet;      // 0x538: written by SetRooftopPoint/ClearRooftopPoint; name ours
     protected:
-        unsigned char m_bBulletSoundLODDeafnessEnabled;
-        unsigned char m_bBreakTrafficLaws;      // 0x53A
+        bool m_bBulletSoundLODDeafnessEnabled;
+        bool m_bBreakTrafficLaws;      // 0x53A
     private:
         unsigned char m_pad53B[0x540 - 0x53B];
 
@@ -117,7 +110,7 @@ namespace AI
         cCharacterEntityIF();
         virtual ~cCharacterEntityIF();
         // RuffKing: cCharacterEntityIFPrototype : cCharacterInterface::cCharacterInterfacePrototype, 0x70 bytes. CD2's
-        // MakeNew (0x823EBE90) allocates 0x70 bytes, calls GOM::cObjectPrototype's constructor (0x82654118) with the
+        // MakeNew (0x823EBE90) allocates 0x70 bytes, calls cNonGameBasePrototype's constructor (0x82654118) with the
         // packet and installs the vtables 0x820FBEF4 (at 0) and 0x821327A4 (at 0x18, shared by every prototype).
         class cCharacterEntityIFPrototype : public CHARACTER::cCharacterInterface::cCharacterInterfacePrototype
         {
@@ -132,8 +125,10 @@ namespace AI
         };
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
-        void *RetUpperbodyAnimationParams();
-        void *RetFullbodyAnimationParams();
+        // Script methods; their shared invoke (0x8254FBC0) pushes the result as a script host without adjusting it, and
+        // cAnimationParams starts with that base.
+        Anim::cAnimationParams *RetUpperbodyAnimationParams();
+        Anim::cAnimationParams *RetFullbodyAnimationParams();
         // Copy the prepared parameters into the character's live animation state and set the channel bit.
         // Names are ours; CD2 0x823F2D50 / 0x823F3080.
         void ApplyFullBodyAnimation();
@@ -147,41 +142,44 @@ namespace AI
         void ClearRooftopPoint(bool bClear);
         // CD2 script method "IsPointLocked" (0x823F4E80): whether another AI entity owns this point.
         bool IsPointLocked(Fun_Runtime::OldVec3 vPosition);
-        // CD2 script method "CanLeanOverWall" (0x823EC170): forwards the queried point and the candidate position to
-        // the shared point test at 0x823F4CA0. It does not read the script object, and CD2 keeps its incoming r3, so it
-        // is a static method whose first parameter is the script object. Parameter names are ours.
-        static bool CanLeanOverWall(cCharacterEntityIF *pSelf, Fun_Runtime::Vec3 const &vWallPoint,
-            Fun_Runtime::OldVec3 vPosition);
+        // CD2 script method "CanLeanOverWall" (0x823EC170): forwards the rooftop point, which the script holds as a
+        // light userdata (invoke 0x823FC1B8), and the candidate position to the shared point test at 0x823F4CA0.
+        // Parameter names are ours.
+        bool CanLeanOverWall(void *pRooftopPoint, Fun_Runtime::OldVec3 vPosition);
         // CD2 0x823EC030 forwards to the owning AI entity's cone test.
         bool IsInViewCone(Fun_Runtime::cScriptHost *object);
         unsigned char RetMovementType() const;
-        unsigned int RetCharacterState(); // CD2 script wrapper 0x823EC048 calls character slot 371.
+        int RetCharacterState(); // CD2 script wrapper 0x823EC048 calls character slot 371.
         // CD2 script methods "AddEquipment" (0x823EC070) and "AddEquipmentDontEquip" (0x823EC0E8): the interface's
         // by-name AddEquipment, equipping or not.
         Equip::cEquipment *AddEquipment(const char *sProtoName);
         Equip::cEquipment *AddEquipmentDontEquip(const char *sProtoName);
-        unsigned int RetMaxAiToAiVisibilityLevel() const;
-        void SetMaxAiToAiVisibilityLevel(unsigned int value);
-        void SetCheckTargetTooClose(unsigned char value);
-        void SetCheckTargetAreaClear(unsigned char value);
-        void SetCheckTargetPathClear(unsigned char value);
-        void SetCheckTargetBlocked(unsigned char value);
-        unsigned char IsCheckingTargetTooClose() const;
-        unsigned char IsCheckingTargetAreaClear() const;
-        unsigned char IsCheckingTargetPathClear() const;
-        unsigned char IsCheckingTargetBlocked() const;
-        void SetBulletSoundLODDeafnessEnabled(unsigned char value);
+        int RetMaxAiToAiVisibilityLevel() const;
+        void SetMaxAiToAiVisibilityLevel(int value);
+        void SetCheckTargetTooClose(bool value);
+        void SetCheckTargetAreaClear(bool value);
+        void SetCheckTargetPathClear(bool value);
+        void SetCheckTargetBlocked(bool value);
+        bool IsCheckingTargetTooClose() const;
+        bool IsCheckingTargetAreaClear() const;
+        bool IsCheckingTargetPathClear() const;
+        bool IsCheckingTargetBlocked() const;
+        // RuffKing's name and signature; CD2 0x823F4FD0 (its later flag word is a bool here).
+        bool IsTargetBlocked(PHYSICS::cDynamicBody *pWeapon, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+            const Fun_Runtime::Vec3 &vecTargetFocusPoint, Fun_Runtime::Vec3 &vecHitPosition, cGameBase *&pBlocker,
+            unsigned char &nCollisionFilterIndex);
+        void SetBulletSoundLODDeafnessEnabled(bool value);
         // CD2 0x823EBF28: cScriptHost slot 1; descriptive method name is ours.
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
         virtual const char *RetClassName() const;
         // CD2 0x823EBE20 / 0x823EBE30: the registered-class pair, at the start of this object's code.
         virtual const Fun_Runtime::cClass &RetClass() const;
-        void *RetHeadDirection() const;
-        void *RetEyePosition() const;
+        const Fun_Runtime::Vec3 &RetHeadDirection() const;
+        const Fun_Runtime::Vec3 &RetEyePosition() const;
         float RetViewingDistance() const;
         float RetThreatObjectViewingDistance() const;
         float RetHearingAcuteness() const;
-        unsigned char IsSpawnedByCrowdSystem() const;
+        bool IsSpawnedByCrowdSystem() const;
         float RetViewingAngle() const;
         float RetHeight();
         void SetPerceptionOptions(unsigned int nPerceptionOptions);
@@ -190,7 +188,7 @@ namespace AI
         void SetThreatObjectViewingDistance(float fViewingDistance);
         void SetHearingAcuteness(float fHearingAcuteness);
         void SetViewingAngle(float fViewingAngle);
-        void SetBreakTrafficLaws(unsigned char value);
+        void SetBreakTrafficLaws(bool value);
         void DropImmediately();
         void ExitVehicleImmediately();
         void CrouchImmediately();
@@ -228,7 +226,9 @@ namespace AI
         void SetIntelliFleeLookBehindAnim(bool bUse, int nLookAnimID, int nTurnAnimID, float fMinTime, float fMaxTime);
         void SetIntelliFleeCowerAnim(int nStartAnimID, int nLoopAnimID, int nEndAnimID);
         void SetIntelliFleePanicAnim(int nAnimID);
-        void SetWanderFleeAvoidPosition(const Fun_Runtime::OldVec3 &vPosition);
+        // By value: its invoke (0x823FAF08) builds the Vec3 in the slot its member pointer has left, as for the other
+        // by-value vectors; a reference parameter gets a slot of its own.
+        void SetWanderFleeAvoidPosition(Fun_Runtime::Vec3 vPosition);
         void SetWanderFleeAvoidObject(cGameBase *pObject);
         void SetWanderFleeUpperBodyAnim(bool bUse, int nAnimID);
         void SetWanderFleeLookBehindAnim(bool bUse, int nLookAnimID, int nTurnAnimID, float fMinTime, float fMaxTime);
@@ -271,6 +271,39 @@ namespace AI
         void Uncrouch();
         void EnterVehicle(Vehicle::cVehicle *pVehicle, int nSeatID);
         void ExitVehicle();
+        // The other script methods CD2's RegisterMethods (0x823ECDF0) registers under these names, with the parameters
+        // their invokes read. A script object's class is not visible in an invoke, only that it holds its script host at
+        // +0x1C: where the body does not show the class either, the type below is the least its use needs. Parameter
+        // names are ours.
+        void MoveToAndEnterVehicle(PHYSICS::cBody *pVehicle, int nSeatID);
+        void MoveToAndPickUpItem(PHYSICS::cBody *pItem);
+        void Flee(bool bUseRadius, Fun_Runtime::OldVec3 vecCentrePosition, float fRadius, float fDistance,
+            bool bFiringEnabled, bool bFaceTargetWhenNotFiring);
+        void WanderFlee(bool bRequestUpdate, bool bUseTimeout, float fTimeout);
+        void Panic(bool bUseRadius, Fun_Runtime::OldVec3 vecCentrePosition, float fRadius);
+        void Wander(bool bRequestUpdate);
+        // Both registered at 0x82580578, the linker's one empty function: their bodies are gone in CD2.
+        void SetAdditionalDriveParrams(float, float, float, float, float, float, float) {}
+        void SetDriveStyles(bool, bool, bool, bool, bool, bool, bool) {}
+        // CD2 script method "SetScaledMovementSpeed" (0x823F3398): scales the speed with the target's distance (the
+        // arguments' names are ours) and picks the movement type that speed needs.
+        void SetScaledMovementSpeed(float fNearDistance, float fFarDistance, float fVariation);
+        // CD2 0x823F3808, called by the two methods above with the speed they settle on. The name is ours.
+        void SetMovementSpeed(float fSpeed);
+        void EquipItem(PHYSICS::cBody *pItem, float fTolerance);
+        cAiTargetInfo *RetTargetInfo() { return m_TargetCache.RetTargetInfo(); }
+        cCharacterEntityIF *RetNearestVisibleEnemy(float, float);
+        PHYSICS::cBody *RetNearestCarriableObject(float fDistance);
+        cGameBase *RetNearestObjectOfType(float fDistance, const char *sTypeName);
+        Fun_Runtime::OldVec3 RetPosFromYaw(float fDistance, float fYaw);
+        Fun_Runtime::OldVec3 RetPosFromDirection(float fDistance, Fun_Runtime::OldVec3 vecDirection);
+        Fun_Runtime::OldVec3 RetPosAwayFromObject(cGameBase *pObject);
+        cCharacterEntityIF *RetKiller() { return m_pKiller; }
+        void SetRooftopPoint(void *pRooftopPoint);
+        void TeleportToNamedLocation(const char *sName);
+        void InflictHandToHandDamage(cGameBase *pTarget, Fun_Runtime::Vec3 vecPosition, Fun_Runtime::Vec3 vecDirection,
+            float fDamage, int, int, int);
+        Vehicle::cVehicle *RetVehicleForJacking(float, float);
         void Face(float fTolerance);
         void ChaseAndReload();
         void Intercept();
@@ -297,7 +330,7 @@ namespace AI
         // 120, 122 and 123 are named by the script methods "IsTrafficClear", "RetRadius" and "IsVehicleOperable",
         // whose registered addresses are this class's vcall thunks for those slots (0x823FCBC8, 0x823FCBF0, 0x823FCBB8).
         virtual bool IsTrafficClear(); virtual void vf121(); virtual float RetRadius();
-        virtual unsigned char IsVehicleOperable(Vehicle::cVehicle *pVehicle);
+        virtual bool IsVehicleOperable(Vehicle::cVehicle *pVehicle);
         // CD2 slot 124's cPlayer override (0x82723C80) copies the script host's position into an out parameter.
         // The parameter types are ours, from that body.
         virtual bool vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut);
@@ -305,7 +338,7 @@ namespace AI
         // CD2: cCharacterEntityIF's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void SetGameImportance(eGameImportance nGI); // 51: 0x823F0300
+        virtual void SetGameImportance(int nGI); // 51: 0x823F0300
         virtual bool IsAIEntityOwner(Kaim::CEntity *pEntity); // 61: 0x823F4828
         virtual void vf75(); // 75: 0x8224C0C0
         virtual void vf76(); // 76: 0x82360140
@@ -325,7 +358,7 @@ namespace AI
             CD2_OFFSET(cCharacterEntityIF, m_upperbodyAnimationParams, 0x480)
             CD2_OFFSET(cCharacterEntityIF, m_fullbodyAnimationParams, 0x4B0)
             CD2_OFFSET(cCharacterEntityIF, m_TargetCache, 0x4E0)
-            CD2_OFFSET(cCharacterEntityIF, m_pLinkedEntity, 0x4E8)
+            CD2_OFFSET(cCharacterEntityIF, m_pKiller, 0x4E8)
             CD2_OFFSET(cCharacterEntityIF, m_n4F8, 0x4F8)
             CD2_OFFSET(cCharacterEntityIF, m_pAIEntity, 0x504)
             CD2_OFFSET(cCharacterEntityIF, m_pCharacterBrain, 0x508)

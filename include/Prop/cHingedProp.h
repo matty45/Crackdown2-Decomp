@@ -160,11 +160,11 @@ namespace Prop
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8273EE70
-        virtual void Slot13(); // 13: 0x82738208
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82738208
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8222F568
-        virtual bool vf167(); // 167: 0x82738708
+        virtual bool IsSelfActivated(); // 167: 0x82738708
         virtual void EnterGhostState(); // 271: 0x82737A00
-        virtual void vf283(); // 283: 0x82737A80
+        virtual bool CanBeCarriedBy(CHARACTER::cCharacter *pCharacter); // 283: 0x82737A80
         virtual void Breakoff(bool bForce); // 314: 0x827379D0
         virtual void OnSpawnedAsFragment(cGameBase *pParent); // 317: 0x82737A40
         virtual void vf320(); // 320: 0x827E56A8
@@ -184,7 +184,7 @@ namespace Prop
 
     public:
         // CD2 table 0x8213E830 differs from cPivotBasedProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x82737750
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x82737750
     };
 }
 

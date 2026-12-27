@@ -105,10 +105,10 @@ class IdenticalCopiesTests(unittest.TestCase):
     copies of its exact size (LTCG's inlined HasAncestor, StopEmitters, cFaceAgent constructor and cRandGen::FRandx
     read one object's g_GlobalConstants each)."""
     name = '?g_GlobalConstants@Fun_Runtime@@3UtGlobalConstants@1@A'
-    shared, shared2, shared3, shared4 = relocs.LTCG_SHARED_COPIES[name]
-    memory = {shared: words(0, 1, 2, 100), shared2: words(0, 1, 2, 100), shared3: words(0, 1, 2, 100),
-              shared4: words(0, 1, 2, 100), 0x2000: words(0, 1, 2, 100),
-              0x3000: words(0, 1, 2, 101), 0x4000: words(0, 1, 2, 100)}
+    copies = relocs.LTCG_SHARED_COPIES[name]
+    shared, shared2, shared3, shared4, shared5, shared6, shared7, shared8 = copies[:8]
+    memory = {a: words(0, 1, 2, 100) for a in copies + (0x2000, 0x4000)}
+    memory[0x3000] = words(0, 1, 2, 101)
 
     class Obj:
         def __init__(self, internal, size, exact=True, name=None):
@@ -140,6 +140,22 @@ class IdenticalCopiesTests(unittest.TestCase):
 
     def test_own_copy_and_the_fourth_shared_copy_are_one_datum(self):
         self.assertFalse(self.problems(self.shared4, 0x2000))
+
+    def test_own_copy_and_the_fifth_shared_copy_are_one_datum(self):
+        self.assertFalse(self.problems(self.shared5, 0x2000))
+
+    def test_own_copy_and_each_script_invoke_copy_are_one_datum(self):
+        for copy in (self.shared6, self.shared7, self.shared8):
+            self.assertFalse(self.problems(copy, 0x2000))
+            self.assertTrue(self.problems(copy, 0x3000))
+            self.assertTrue(self.problems(copy, 0x2000, 0x4000))
+
+    def test_own_copy_and_each_expanded_function_copy_are_one_datum(self):
+        self.assertEqual(self.copies[8:], (0x83200650, 0x830B81D8, 0x830B0BA0, 0x831FED58))
+        for copy in self.copies[8:]:
+            self.assertFalse(self.problems(copy, 0x2000))
+            self.assertTrue(self.problems(copy, 0x3000))
+            self.assertTrue(self.problems(copy, 0x2000, 0x4000))
 
     def test_own_copy_and_both_shared_copies_are_one_datum(self):
         self.assertFalse(self.problems(self.shared, self.shared2, 0x2000))

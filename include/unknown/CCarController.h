@@ -1,6 +1,7 @@
 // CD2 constructor 0x8277EFF0 confirms the shared base constructor chain.
 #include "VEHICLE_CONTROL/cHelicopterController.h"
 #include "gom/object_prototype.h"
+#include "VEHICLE_CONTROL/CSpeedCalculator.h"
 #include "rws/attributes.h"
 // unknown::CCarController (Crackdown 2): STAND-IN: constructor-confirmed base; remaining instance fields are not modelled.
 // StaticCreateClass (0x8277ED80) builds cClass(0x929, "CCarController", 0xA30); 0xA30 is the size its registrar gives.
@@ -37,6 +38,9 @@ namespace unknown
         static const Fun_Runtime::cClass *ms_pCCarControllerClass;
         static Fun_Runtime::cClass &StaticCreateClass();
 
+        virtual Fun_Runtime::RetVal Term();                     // 6: 0x8277EE20
+        virtual Fun_Runtime::RetVal Reset();                    // 68: 0x8277EE60
+
         // cVehicleController overrides; CD2 slot numbers. The names are RuffKing's (slot + 34 there).
         virtual void SetSpeedLimit(float);                      // 76
         virtual float GetSpeedLimit();                          // 77
@@ -44,6 +48,8 @@ namespace unknown
         virtual bool IsTraining();                              // 84
         virtual void EnableTraining();                          // 85
         virtual void DisableTraining();                         // 86
+        // CD2's slot 89 (0x8277ED68) tail-calls GetSpeed (0x8277F4D8, three callers).
+        virtual float GetBrakeOptimalSpeed(int iWaypoint);      // 89
         virtual float GetTargetSpeed();                         // 90
         virtual void SetAssumedBrakingScale(float);             // 92
         virtual void SetLateralAccelScale(float);               // 93
@@ -56,13 +62,18 @@ namespace unknown
         virtual float GetMaxBrakingAccelAtSpeed(float);         // 101
         virtual float RetFrictionFactor();                      // 102
 
+        // RuffKing's non-virtual GetSpeed(iWaypointIndex): the speed calculator's brake-adjusted optimal speed.
+        float GetSpeed(int iWaypointIndex);
+
     private:
         // Fields the accessors above read and write. RuffKing's names: its block from m_fAssumedBraking (0x8E0) to
         // m_fBrakingAccel (0xA24) lies 0x30 bytes higher there, because its cVehicleController base is 0x30 larger.
         // The other fields are not recovered.
-        unsigned char m_unmodelled840[0x8B0 - 0x840];
+        unsigned char m_unmodelled840[0x8AC - 0x840];
+        float m_fBrakeResponseEstimate;         // 0x8AC (RuffKing 0x8DC; GetBrakeOptimalSpeed passes it as the braking)
         float m_fAssumedBraking;                // 0x8B0
-        unsigned char m_unmodelled8B4[0x8C0 - 0x8B4];
+        unsigned char m_unmodelled8B4[0x8BC - 0x8B4];
+        float m_fLateralEstimate;               // 0x8BC (RuffKing 0x8EC)
         float m_fLateralAccelScale;             // 0x8C0
         unsigned char m_unmodelled8C4[0x8D0 - 0x8C4];
         float m_fCarsTopSpeed;                  // 0x8D0 (ResetSpeedLimit copies it to m_fMaxSpeed)
@@ -75,14 +86,18 @@ namespace unknown
         float m_fTargetSpeed;                   // 0x944
         unsigned char m_unmodelled948[0x958 - 0x948];
         float m_fOverallSteeringResponse;       // 0x958 (GetSteeringGainEstimate returns it)
-        unsigned char m_unmodelled95C[0x9F0 - 0x95C];
+        unsigned char m_unmodelled95C[0x9A8 - 0x95C];
+        VEHICLE_CONTROL::CSpeedCalculator m_SpeedCalculator; // 0x9A8 (RuffKing 0x9D8)
+        unsigned char m_unmodelled9D0[0x9F0 - 0x9D0];
         float m_fLateralAccel;                  // 0x9F0
         float m_fBrakingAccel;                  // 0x9F4
         unsigned char m_unmodelled9F8[0xA30 - 0x9F8];
 
         CD2_LAYOUT_CHECKS(CCarController,
             CD2_SIZE(CCarController, 0xA30)
+            CD2_OFFSET(CCarController, m_fBrakeResponseEstimate, 0x8AC)
             CD2_OFFSET(CCarController, m_fAssumedBraking, 0x8B0)
+            CD2_OFFSET(CCarController, m_fLateralEstimate, 0x8BC)
             CD2_OFFSET(CCarController, m_fLateralAccelScale, 0x8C0)
             CD2_OFFSET(CCarController, m_fCarsTopSpeed, 0x8D0)
             CD2_OFFSET(CCarController, m_fFrictionFactor, 0x8DC)
@@ -90,6 +105,7 @@ namespace unknown
             CD2_OFFSET(CCarController, m_fMaxSpeed, 0x8EC)
             CD2_OFFSET(CCarController, m_fTargetSpeed, 0x944)
             CD2_OFFSET(CCarController, m_fOverallSteeringResponse, 0x958)
+            CD2_OFFSET(CCarController, m_SpeedCalculator, 0x9A8)
             CD2_OFFSET(CCarController, m_fLateralAccel, 0x9F0)
             CD2_OFFSET(CCarController, m_fBrakingAccel, 0x9F4))
     };

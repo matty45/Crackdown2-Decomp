@@ -9,6 +9,9 @@ protected:
     hkTransform m_transform;
     hkSweptTransform m_sweptTransform;
 public:
+    // RuffKing's (Havok's) inline accessors.
+    const hkTransform &getTransform() const { return m_transform; }
+    const hkSweptTransform &getSweptTransform() const { return m_sweptTransform; }
     hkVector4 m_deltaAngle;
     float m_objectRadius;
     float m_maxLinearVelocity;

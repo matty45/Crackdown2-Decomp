@@ -1,10 +1,31 @@
-#include "VFX/cSimplePostProcessShader.h"
-#include "VFX/cPostProcessShader.h"
+#include "VFX/cPostProcessShaders.h"
 #include "rws/classfactory.h"
 #include "VFX/cPostProcessControl.h"
+#include "VFX/cPostProcess.h"
+#include "cd2/memory.h"
+
+// RuffKing's (postprocess.cpp); CD2 0x8377D190, five slots that cPostProcess::Initialize resets.
+struct TPostProcessSlot
+{
+    float arrInputMinMax[2];    // 0x0
+    float arrOutputMinMax[2];   // 0x8
+    float fGamma;               // 0x10
+    float fContrast;            // 0x14
+    float fSaturation;          // 0x18
+    unsigned long TintColor;    // 0x1C
+};
+static TPostProcessSlot g_arrSlots[5];
+
+// RuffKing's name; CD2 0x838012E0.
+static VFX::cPostProcess *g_sPostProcessInstance = 0;
 
 namespace VFX
 {
+    RWS::CAttributeHandler *cPostProcessControl::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cPostProcessControl(attr);
+    }
+
     const char *cPostProcessControl::RetClassName() const
     {
         return "cPostProcessControl";
@@ -13,41 +34,49 @@ namespace VFX
     static RWS::CClassFactory::CRegistrar cPostProcessControlRegistrar(
         "cPostProcessControl", cPostProcessControl::MakeNew, 0x1c, false);
 
-    cPostProcessShader *cPostProcessShader::ms_pInstance;
-
-    bool cPostProcessShader::ReloadInstance(bool revert)
+    cPostProcess *cPostProcess::GetInstance()
     {
-        if (ms_pInstance)
+        if (g_sPostProcessInstance)
+            return g_sPostProcessInstance;
+        g_sPostProcessInstance = new cPostProcess;
+        g_sPostProcessInstance->Initialize();
+        return g_sPostProcessInstance;
+    }
+
+    // CD2 0x827DB7A8.
+    int cPostProcess::Initialize()
+    {
+        for (int i = 0; i < 5; ++i)
         {
-            ms_pInstance->Reload(revert);
-            cPostProcessShader *shader = ms_pInstance;
-            Ext_82B8A7B0(shader->m_pVertexShader);
-            Ext_82B8A780(shader->m_pPixelShader);
+            g_arrSlots[i].arrInputMinMax[0] = 0.0f;
+            g_arrSlots[i].TintColor = 0xFFFFFFFF;
+            g_arrSlots[i].arrInputMinMax[1] = 255.0f;
+            g_arrSlots[i].arrOutputMinMax[0] = 0.0f;
+            g_arrSlots[i].arrOutputMinMax[1] = 255.0f;
+            g_arrSlots[i].fSaturation = 0.0f;
+            g_arrSlots[i].fContrast = 1.0f;
+            g_arrSlots[i].fGamma = 1.0f;
         }
-        return true;
+        m_pShader = new cShader_PostProcess;
+        m_pSimpleShader = new cShader_PostProcess_Simple;
+        return 1;
     }
 
-    cShader::ReloadCallback cPostProcessShader::GetReloadCallback() const
+    cPostProcess::~cPostProcess()
     {
-        return ReloadInstance;
+        Destroy();
     }
 
-    cSimplePostProcessShader *cSimplePostProcessShader::ms_pInstance;
-
-    bool cSimplePostProcessShader::ReloadInstance(bool revert)
+    // Forced inline: CD2's deleting destructor (0x827DBE30) contains this body. As in cPostProcessEffectsControl, CD2
+    // calls GetInstance first and then tests the singleton itself, not the returned pointer.
+    __forceinline cPostProcessControl::~cPostProcessControl()
     {
-        if (ms_pInstance)
+        cPostProcess::GetInstance();
+        if (g_sPostProcessInstance)
         {
-            ms_pInstance->Reload(revert);
-            cSimplePostProcessShader *shader = ms_pInstance;
-            Ext_82B8A7B0(shader->m_pVertexShader);
-            Ext_82B8A780(shader->m_pPixelShader);
+            delete g_sPostProcessInstance;
+            g_sPostProcessInstance = 0;
         }
-        return true;
-    }
-
-    cShader::ReloadCallback cSimplePostProcessShader::GetReloadCallback() const
-    {
-        return ReloadInstance;
+        UnLinkMsg(RWS::iMsgRunningTick);
     }
 }

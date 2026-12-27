@@ -7,12 +7,15 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "AI/cTrainingMission.h"
+#include "AI/cMissionManager.h"
+#include "AI/cMissionTier.h"
 #include "rws/classfactory.h"
 #include "SaveGame/cLoadStream.h"
 #include "SaveGame/cSaveStream.h"
 
 namespace AI
 {
+    cTrainingMission *cTrainingMission::ms_pInstance;
     const Fun_Runtime::cClass *cTrainingMission::ms_pcTrainingMissionClass = &cTrainingMission::StaticCreateClass();
 
     cTrainingMission::cTrainingMission() {}
@@ -81,6 +84,11 @@ namespace AI
     void cTrainingMission::GetSaveStateForMissionState(unsigned char &, unsigned char &saveState)
     {
         saveState = 0;
+    }
+
+    bool cTrainingMission::IsInTraining()
+    {
+        return ms_pInstance && ms_pInstance->IsInCurrentTier();
     }
 }
 

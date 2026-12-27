@@ -14,6 +14,8 @@ namespace GameManagement
         cNetGamePickupSpawnPoint();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         virtual const char *RetClassName() const;
+        // CD2 table 0x8215BA18 has this override at slot 15 (0x8284C128).
+        virtual void DestroyPickup();
     private:
         unsigned char m_unmodelled80[0xA0 - 0x80];
         CD2_LAYOUT_CHECKS(cNetGamePickupSpawnPoint, CD2_SIZE(cNetGamePickupSpawnPoint, 0xA0))

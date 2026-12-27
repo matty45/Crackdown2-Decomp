@@ -22,11 +22,16 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "CHARACTER/cCharacterInterface.h"
 #include "Vehicle/cVehicle.h"
 #include "AI/cCharacterEntityIF.h"
+#include "AI/cAiPlayer.h"
+#include "AI/cAiTargetInfo.h"
 #include "AI/cStoreItemAgent.h"
 #include "AI/cIdleAgent.h"
 #include "AI/cReloadAgent.h"
@@ -62,6 +67,10 @@
 #include "AI/cSafeDistancePrimaryFireAgent.h"
 #include "AI/cSimpleDrivingAvoidanceAgent.h"
 #include "AI/cAmbientTrafficDrivingAgent.h"
+#include "AI/cChaseDrivingAgent.h"
+#include "AI/cHeliAlignForPickupAgent.h"
+#include "Vehicle/cHelicopter.h"
+#include "VEHICLE_CONTROL/cHelicopterController.h"
 #include "AI/cCoverAgent.h"
 #include "AI/cInvestigateAgent.h"
 #include "AI/cCircleAgent.h"
@@ -86,6 +95,8 @@
 #include "AI/cFaceTargetScriptRegistration.h"
 #include "rws/classfactory.h"
 #include "fun_runtime/retval.h"
+#include "fun_runtime/maths.h"
+#include "fun_runtime/randgen.h"
 #include "cd2/memory.h"
 #include "lua/lua.h"
 #include <new>
@@ -116,6 +127,187 @@ namespace AI
     bool cCharacterEntityIF::IsInViewCone(Fun_Runtime::cScriptHost *object)
     {
         return m_pAIEntity->IsInViewCone(object);
+    }
+}
+
+namespace Fun_Runtime
+{
+    // CD2 0x823ECDF0.
+    template <>
+    void cScriptTypeRegistrar<AI::cCharacterEntityIF>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("Idle", &AI::cCharacterEntityIF::Idle));
+        m_lMethods.push_back(CreateScriptMethod("MoveTo", &AI::cCharacterEntityIF::MoveTo));
+        m_lMethods.push_back(CreateScriptMethod("MoveToAndEnterVehicle",
+            &AI::cCharacterEntityIF::MoveToAndEnterVehicle));
+        m_lMethods.push_back(CreateScriptMethod("MoveToAndPickUpItem", &AI::cCharacterEntityIF::MoveToAndPickUpItem));
+        m_lMethods.push_back(CreateScriptMethod("MoveAndFace", &AI::cCharacterEntityIF::MoveAndFace));
+        m_lMethods.push_back(CreateScriptMethod("MoveAndReload", &AI::cCharacterEntityIF::MoveAndReload));
+        m_lMethods.push_back(CreateScriptMethod("MoveAndPrimaryFire", &AI::cCharacterEntityIF::MoveAndPrimaryFire));
+        m_lMethods.push_back(CreateScriptMethod("Follow", &AI::cCharacterEntityIF::Follow));
+        m_lMethods.push_back(CreateScriptMethod("Flee", &AI::cCharacterEntityIF::Flee));
+        m_lMethods.push_back(CreateScriptMethod("WanderFlee", &AI::cCharacterEntityIF::WanderFlee));
+        m_lMethods.push_back(CreateScriptMethod("IntelliFlee", &AI::cCharacterEntityIF::IntelliFlee));
+        m_lMethods.push_back(CreateScriptMethod("ResetIntelliFleeTimeout",
+            &AI::cCharacterEntityIF::ResetIntelliFleeTimeout));
+        m_lMethods.push_back(CreateScriptMethod("SetIntelliFleeUpperBodyAnim",
+            &AI::cCharacterEntityIF::SetIntelliFleeUpperBodyAnim));
+        m_lMethods.push_back(CreateScriptMethod("SetIntelliFleeLookBehindAnim",
+            &AI::cCharacterEntityIF::SetIntelliFleeLookBehindAnim));
+        m_lMethods.push_back(CreateScriptMethod("SetIntelliFleeCowerAnim",
+            &AI::cCharacterEntityIF::SetIntelliFleeCowerAnim));
+        m_lMethods.push_back(CreateScriptMethod("SetIntelliFleePanicAnim",
+            &AI::cCharacterEntityIF::SetIntelliFleePanicAnim));
+        m_lMethods.push_back(CreateScriptMethod("SetWanderFleeAvoidPosition",
+            &AI::cCharacterEntityIF::SetWanderFleeAvoidPosition));
+        m_lMethods.push_back(CreateScriptMethod("SetWanderFleeAvoidObject",
+            &AI::cCharacterEntityIF::SetWanderFleeAvoidObject));
+        m_lMethods.push_back(CreateScriptMethod("SetWanderFleeUpperBodyAnim",
+            &AI::cCharacterEntityIF::SetWanderFleeUpperBodyAnim));
+        m_lMethods.push_back(CreateScriptMethod("SetWanderFleeLookBehindAnim",
+            &AI::cCharacterEntityIF::SetWanderFleeLookBehindAnim));
+        m_lMethods.push_back(CreateScriptMethod("FaceAndPrimaryFire", &AI::cCharacterEntityIF::FaceAndPrimaryFire));
+        m_lMethods.push_back(CreateScriptMethod("SafeDistancePrimaryFire",
+            &AI::cCharacterEntityIF::SafeDistancePrimaryFire));
+        m_lMethods.push_back(CreateScriptMethod("PrimaryFire", &AI::cCharacterEntityIF::PrimaryFire));
+        m_lMethods.push_back(CreateScriptMethod("SecondaryFire", &AI::cCharacterEntityIF::SecondaryFire));
+        m_lMethods.push_back(CreateScriptMethod("Throw", &AI::cCharacterEntityIF::Throw));
+        m_lMethods.push_back(CreateScriptMethod("CloseAttack", &AI::cCharacterEntityIF::CloseAttack));
+        m_lMethods.push_back(CreateScriptMethod("SetCloseAttackStandingAttack1Anim",
+            &AI::cCharacterEntityIF::SetCloseAttackStandingAttack1Anim));
+        m_lMethods.push_back(CreateScriptMethod("SetCloseAttackStandingAttack2Anim",
+            &AI::cCharacterEntityIF::SetCloseAttackStandingAttack2Anim));
+        m_lMethods.push_back(CreateScriptMethod("SetCloseAttackRunningAnimationIDs",
+            &AI::cCharacterEntityIF::SetCloseAttackRunningAnimationIDs));
+        m_lMethods.push_back(CreateScriptMethod("SetCloseAttackStompAnimationIDs",
+            &AI::cCharacterEntityIF::SetCloseAttackStompAnimationIDs));
+        m_lMethods.push_back(CreateScriptMethod("Circle", &AI::cCharacterEntityIF::Circle));
+        m_lMethods.push_back(CreateScriptMethod("BackAway", &AI::cCharacterEntityIF::BackAway));
+        m_lMethods.push_back(CreateScriptMethod("Dodge", &AI::cCharacterEntityIF::Dodge));
+        m_lMethods.push_back(CreateScriptMethod("Panic", &AI::cCharacterEntityIF::Panic));
+        m_lMethods.push_back(CreateScriptMethod("Face",
+            static_cast<void (AI::cCharacterEntityIF::*)(float)>(&AI::cCharacterEntityIF::Face)));
+        m_lMethods.push_back(CreateScriptMethod("Brake", &AI::cCharacterEntityIF::Brake));
+        m_lMethods.push_back(CreateScriptMethod("SetAdditionalDriveParrams",
+            &AI::cCharacterEntityIF::SetAdditionalDriveParrams));
+        m_lMethods.push_back(CreateScriptMethod("SetDriveStyles", &AI::cCharacterEntityIF::SetDriveStyles));
+        m_lMethods.push_back(CreateScriptMethod("IsTrafficClear", &AI::cCharacterEntityIF::IsTrafficClear));
+        m_lMethods.push_back(CreateScriptMethod("Chase",
+            static_cast<void (AI::cCharacterEntityIF::*)(bool, cScriptHost *, OldVec3, float)>(
+                &AI::cCharacterEntityIF::Chase)));
+        m_lMethods.push_back(CreateScriptMethod("ChaseAndPrimaryFire", &AI::cCharacterEntityIF::ChaseAndPrimaryFire));
+        m_lMethods.push_back(CreateScriptMethod("ChaseAndReload", &AI::cCharacterEntityIF::ChaseAndReload));
+        m_lMethods.push_back(CreateScriptMethod("Intercept", &AI::cCharacterEntityIF::Intercept));
+        m_lMethods.push_back(CreateScriptMethod("Wander", &AI::cCharacterEntityIF::Wander));
+        m_lMethods.push_back(CreateScriptMethod("UpperBodyAnimateAndFace",
+            &AI::cCharacterEntityIF::UpperBodyAnimateAndFace));
+        m_lMethods.push_back(CreateScriptMethod("UpperBodyAnimateAndMove",
+            &AI::cCharacterEntityIF::UpperBodyAnimateAndMove));
+        m_lMethods.push_back(CreateScriptMethod("IsVehicleOperable", &AI::cCharacterEntityIF::IsVehicleOperable));
+        m_lMethods.push_back(CreateScriptMethod("SetScaledMovementSpeed",
+            &AI::cCharacterEntityIF::SetScaledMovementSpeed));
+        m_lMethods.push_back(CreateScriptMethod("SetMovementType", &AI::cCharacterEntityIF::SetMovementType));
+        m_lMethods.push_back(CreateConstScriptMethod("RetMovementType", &AI::cCharacterEntityIF::RetMovementType));
+        m_lMethods.push_back(CreateScriptMethod("StoreItem", &AI::cCharacterEntityIF::StoreItem));
+        m_lMethods.push_back(CreateScriptMethod("EquipItem", &AI::cCharacterEntityIF::EquipItem));
+        m_lMethods.push_back(CreateScriptMethod("PickUpItem", &AI::cCharacterEntityIF::PickUpItem));
+        m_lMethods.push_back(CreateScriptMethod("PickUp", &AI::cCharacterEntityIF::PickUp));
+        m_lMethods.push_back(CreateScriptMethod("Drop", &AI::cCharacterEntityIF::Drop));
+        m_lMethods.push_back(CreateScriptMethod("Crouch", &AI::cCharacterEntityIF::Crouch));
+        m_lMethods.push_back(CreateScriptMethod("Uncrouch", &AI::cCharacterEntityIF::Uncrouch));
+        m_lMethods.push_back(CreateScriptMethod("EnterVehicle", &AI::cCharacterEntityIF::EnterVehicle));
+        m_lMethods.push_back(CreateScriptMethod("ExitVehicle", &AI::cCharacterEntityIF::ExitVehicle));
+        m_lMethods.push_back(CreateScriptMethod("ProtectPosition", &AI::cCharacterEntityIF::ProtectPosition));
+        m_lMethods.push_back(CreateScriptMethod("ProtectObject", &AI::cCharacterEntityIF::ProtectObject));
+        m_lMethods.push_back(CreateScriptMethod("Reload", &AI::cCharacterEntityIF::Reload));
+        m_lMethods.push_back(CreateScriptMethod("DropImmediately", &AI::cCharacterEntityIF::DropImmediately));
+        m_lMethods.push_back(CreateScriptMethod("ExitVehicleImmediately",
+            &AI::cCharacterEntityIF::ExitVehicleImmediately));
+        m_lMethods.push_back(CreateScriptMethod("CrouchImmediately", &AI::cCharacterEntityIF::CrouchImmediately));
+        m_lMethods.push_back(CreateScriptMethod("UncrouchImmediately", &AI::cCharacterEntityIF::UncrouchImmediately));
+        m_lMethods.push_back(CreateScriptMethod("IsTryingToCrouch", &AI::cCharacterEntityIF::IsTryingToCrouch));
+        m_lMethods.push_back(CreateScriptMethod("SetAiming", &AI::cCharacterEntityIF::SetAiming));
+        m_lMethods.push_back(CreateScriptMethod("RetTargetInfo", &AI::cCharacterEntityIF::RetTargetInfo));
+        m_lMethods.push_back(CreateScriptMethod("ClearBrainState", &AI::cCharacterEntityIF::ClearBrainState));
+        m_lMethods.push_back(CreateConstScriptMethod("RetHeadDirection", &AI::cCharacterEntityIF::RetHeadDirection));
+        m_lMethods.push_back(CreateScriptMethod("RetHeadingDirection", &AI::cCharacterEntityIF::RetHeadingDirection));
+        m_lMethods.push_back(CreateConstScriptMethod("RetEyePosition", &AI::cCharacterEntityIF::RetEyePosition));
+        m_lMethods.push_back(CreateConstScriptMethod("RetViewingAngle", &AI::cCharacterEntityIF::RetViewingAngle));
+        m_lMethods.push_back(CreateConstScriptMethod("RetViewingDistance",
+            &AI::cCharacterEntityIF::RetViewingDistance));
+        m_lMethods.push_back(CreateConstScriptMethod("RetThreatObjectViewingDistance",
+            &AI::cCharacterEntityIF::RetThreatObjectViewingDistance));
+        m_lMethods.push_back(CreateConstScriptMethod("RetHearingAcuteness",
+            &AI::cCharacterEntityIF::RetHearingAcuteness));
+        m_lMethods.push_back(CreateScriptMethod("SetViewingAngle", &AI::cCharacterEntityIF::SetViewingAngle));
+        m_lMethods.push_back(CreateScriptMethod("SetViewingDistance", &AI::cCharacterEntityIF::SetViewingDistance));
+        m_lMethods.push_back(CreateScriptMethod("SetPlayerViewingDistance",
+            &AI::cCharacterEntityIF::SetPlayerViewingDistance));
+        m_lMethods.push_back(CreateScriptMethod("SetThreatObjectViewingDistance",
+            &AI::cCharacterEntityIF::SetThreatObjectViewingDistance));
+        m_lMethods.push_back(CreateScriptMethod("SetHearingAcuteness", &AI::cCharacterEntityIF::SetHearingAcuteness));
+        m_lMethods.push_back(CreateScriptMethod("SetBulletSoundLODDeafnessEnabled",
+            &AI::cCharacterEntityIF::SetBulletSoundLODDeafnessEnabled));
+        m_lMethods.push_back(CreateScriptMethod("RetNearestVisibleEnemy",
+            &AI::cCharacterEntityIF::RetNearestVisibleEnemy));
+        m_lMethods.push_back(CreateScriptMethod("RetNearestCarriableObject",
+            &AI::cCharacterEntityIF::RetNearestCarriableObject));
+        m_lMethods.push_back(CreateScriptMethod("RetNearestObjectOfType",
+            &AI::cCharacterEntityIF::RetNearestObjectOfType));
+        m_lMethods.push_back(CreateScriptMethod("IsVisible",
+            static_cast<bool (AI::cCharacterEntityIF::*)(cScriptHost *)>(&AI::cCharacterEntityIF::IsVisible)));
+        m_lMethods.push_back(CreateScriptMethod("IsInViewCone", &AI::cCharacterEntityIF::IsInViewCone));
+        m_lMethods.push_back(CreateScriptMethod("RetPosFromYaw", &AI::cCharacterEntityIF::RetPosFromYaw));
+        m_lMethods.push_back(CreateScriptMethod("RetPosFromDirection", &AI::cCharacterEntityIF::RetPosFromDirection));
+        m_lMethods.push_back(CreateScriptMethod("RetPosAwayFromObject", &AI::cCharacterEntityIF::RetPosAwayFromObject));
+        m_lMethods.push_back(CreateScriptMethod("SetCharacterState", &AI::cCharacterEntityIF::SetCharacterState));
+        m_lMethods.push_back(CreateScriptMethod("RetCharacterState", &AI::cCharacterEntityIF::RetCharacterState));
+        m_lMethods.push_back(CreateScriptMethod("SetCharacterStateProfileFromID",
+            &AI::cCharacterEntityIF::SetCharacterStateProfileFromID));
+        m_lMethods.push_back(CreateScriptMethod("SetPerceptionOptions", &AI::cCharacterEntityIF::SetPerceptionOptions));
+        m_lMethods.push_back(CreateScriptMethod("AddEquipment", &AI::cCharacterEntityIF::AddEquipment));
+        m_lMethods.push_back(CreateScriptMethod("AddEquipmentDontEquip",
+            &AI::cCharacterEntityIF::AddEquipmentDontEquip));
+        m_lMethods.push_back(CreateScriptMethod("RetKiller", &AI::cCharacterEntityIF::RetKiller));
+        m_lMethods.push_back(CreateConstScriptMethod("RetMaxAiToAiVisibilityLevel",
+            &AI::cCharacterEntityIF::RetMaxAiToAiVisibilityLevel));
+        m_lMethods.push_back(CreateScriptMethod("SetMaxAiToAiVisibilityLevel",
+            &AI::cCharacterEntityIF::SetMaxAiToAiVisibilityLevel));
+        m_lMethods.push_back(CreateScriptMethod("SetRooftopPoint", &AI::cCharacterEntityIF::SetRooftopPoint));
+        m_lMethods.push_back(CreateScriptMethod("ClearRooftopPoint", &AI::cCharacterEntityIF::ClearRooftopPoint));
+        m_lMethods.push_back(CreateScriptMethod("RetRooftopPoint", &AI::cCharacterEntityIF::RetRooftopPoint));
+        m_lMethods.push_back(CreateScriptMethod("CanLeanOverWall", &AI::cCharacterEntityIF::CanLeanOverWall));
+        m_lMethods.push_back(CreateScriptMethod("IsPointLocked", &AI::cCharacterEntityIF::IsPointLocked));
+        m_lMethods.push_back(CreateScriptMethod("TeleportToNamedLocation",
+            &AI::cCharacterEntityIF::TeleportToNamedLocation));
+        m_lMethods.push_back(CreateScriptMethod("RetRadius", &AI::cCharacterEntityIF::RetRadius));
+        m_lMethods.push_back(CreateScriptMethod("RetHeight", &AI::cCharacterEntityIF::RetHeight));
+        m_lMethods.push_back(CreateScriptMethod("RetUpperbodyAnimationParams",
+            &AI::cCharacterEntityIF::RetUpperbodyAnimationParams));
+        m_lMethods.push_back(CreateScriptMethod("RetFullbodyAnimationParams",
+            &AI::cCharacterEntityIF::RetFullbodyAnimationParams));
+        m_lMethods.push_back(CreateScriptMethod("InflictHandToHandDamage",
+            &AI::cCharacterEntityIF::InflictHandToHandDamage));
+        m_lMethods.push_back(CreateScriptMethod("SetBreakTrafficLaws", &AI::cCharacterEntityIF::SetBreakTrafficLaws));
+        m_lMethods.push_back(CreateConstScriptMethod("IsSpawnedByCrowdSystem",
+            &AI::cCharacterEntityIF::IsSpawnedByCrowdSystem));
+        m_lMethods.push_back(CreateScriptMethod("RetVehicleForJacking", &AI::cCharacterEntityIF::RetVehicleForJacking));
+        m_lMethods.push_back(CreateScriptMethod("SetCheckTargetTooClose",
+            &AI::cCharacterEntityIF::SetCheckTargetTooClose));
+        m_lMethods.push_back(CreateScriptMethod("SetCheckTargetPathClear",
+            &AI::cCharacterEntityIF::SetCheckTargetPathClear));
+        m_lMethods.push_back(CreateScriptMethod("SetCheckTargetAreaClear",
+            &AI::cCharacterEntityIF::SetCheckTargetAreaClear));
+        m_lMethods.push_back(CreateScriptMethod("SetCheckTargetBlocked",
+            &AI::cCharacterEntityIF::SetCheckTargetBlocked));
+        m_lMethods.push_back(CreateConstScriptMethod("IsCheckingTargetTooClose",
+            &AI::cCharacterEntityIF::IsCheckingTargetTooClose));
+        m_lMethods.push_back(CreateConstScriptMethod("IsCheckingTargetPathClear",
+            &AI::cCharacterEntityIF::IsCheckingTargetPathClear));
+        m_lMethods.push_back(CreateConstScriptMethod("IsCheckingTargetAreaClear",
+            &AI::cCharacterEntityIF::IsCheckingTargetAreaClear));
+        m_lMethods.push_back(CreateConstScriptMethod("IsCheckingTargetBlocked",
+            &AI::cCharacterEntityIF::IsCheckingTargetBlocked));
     }
 }
 
@@ -176,12 +368,12 @@ namespace AI
         return "eState";
     }
 
-    void *cCharacterEntityIF::RetUpperbodyAnimationParams()
+    Anim::cAnimationParams *cCharacterEntityIF::RetUpperbodyAnimationParams()
     {
         return &m_upperbodyAnimationParams;
     }
 
-    void *cCharacterEntityIF::RetFullbodyAnimationParams()
+    Anim::cAnimationParams *cCharacterEntityIF::RetFullbodyAnimationParams()
     {
         return &m_fullbodyAnimationParams;
     }
@@ -191,7 +383,7 @@ namespace AI
         return static_cast<unsigned char>(m_nMovementType);
     }
 
-    unsigned int cCharacterEntityIF::RetCharacterState()
+    int cCharacterEntityIF::RetCharacterState()
     {
         return RetCharacter()->RetCharacterState();
     }
@@ -206,57 +398,57 @@ namespace AI
         return cCharacterInterface::AddEquipment(sProtoName, false, false, 0, false);
     }
 
-    unsigned int cCharacterEntityIF::RetMaxAiToAiVisibilityLevel() const
+    int cCharacterEntityIF::RetMaxAiToAiVisibilityLevel() const
     {
         return m_nMaxAiToAiVisibilityLevel;
     }
 
-    void cCharacterEntityIF::SetMaxAiToAiVisibilityLevel(unsigned int value)
+    void cCharacterEntityIF::SetMaxAiToAiVisibilityLevel(int value)
     {
         m_nMaxAiToAiVisibilityLevel = value;
     }
 
-    void cCharacterEntityIF::SetCheckTargetTooClose(unsigned char value)
+    void cCharacterEntityIF::SetCheckTargetTooClose(bool value)
     {
         m_bCheckingTargetTooClose = value;
     }
 
-    void cCharacterEntityIF::SetCheckTargetAreaClear(unsigned char value)
+    void cCharacterEntityIF::SetCheckTargetAreaClear(bool value)
     {
         m_bCheckingTargetAreaClear = value;
     }
 
-    void cCharacterEntityIF::SetCheckTargetPathClear(unsigned char value)
+    void cCharacterEntityIF::SetCheckTargetPathClear(bool value)
     {
         m_bCheckingTargetPathClear = value;
     }
 
-    void cCharacterEntityIF::SetCheckTargetBlocked(unsigned char value)
+    void cCharacterEntityIF::SetCheckTargetBlocked(bool value)
     {
         m_bCheckingTargetBlocked = value;
     }
 
-    unsigned char cCharacterEntityIF::IsCheckingTargetTooClose() const
+    bool cCharacterEntityIF::IsCheckingTargetTooClose() const
     {
         return m_bCheckingTargetTooClose;
     }
 
-    unsigned char cCharacterEntityIF::IsCheckingTargetAreaClear() const
+    bool cCharacterEntityIF::IsCheckingTargetAreaClear() const
     {
         return m_bCheckingTargetAreaClear;
     }
 
-    unsigned char cCharacterEntityIF::IsCheckingTargetPathClear() const
+    bool cCharacterEntityIF::IsCheckingTargetPathClear() const
     {
         return m_bCheckingTargetPathClear;
     }
 
-    unsigned char cCharacterEntityIF::IsCheckingTargetBlocked() const
+    bool cCharacterEntityIF::IsCheckingTargetBlocked() const
     {
         return m_bCheckingTargetBlocked;
     }
 
-    void cCharacterEntityIF::SetBulletSoundLODDeafnessEnabled(unsigned char value)
+    void cCharacterEntityIF::SetBulletSoundLODDeafnessEnabled(bool value)
     {
         m_bBulletSoundLODDeafnessEnabled = value;
     }
@@ -266,14 +458,14 @@ namespace AI
         return "cCharacterEntityIF";
     }
 
-    void *cCharacterEntityIF::RetHeadDirection() const
+    const Fun_Runtime::Vec3 &cCharacterEntityIF::RetHeadDirection() const
     {
-        return &m_pAIEntity->m_vecHeadDirection;
+        return m_pAIEntity->m_vecHeadDirection;
     }
 
-    void *cCharacterEntityIF::RetEyePosition() const
+    const Fun_Runtime::Vec3 &cCharacterEntityIF::RetEyePosition() const
     {
-        return &m_pAIEntity->m_vecEyePosition;
+        return m_pAIEntity->m_vecEyePosition;
     }
 
     float cCharacterEntityIF::RetViewingDistance() const
@@ -291,15 +483,14 @@ namespace AI
         return m_pAIEntity->m_fHearingAcuteness;
     }
 
-    bool cCharacterEntityIF::CanLeanOverWall(cCharacterEntityIF *, const Fun_Runtime::Vec3 &vWallPoint,
-        Fun_Runtime::OldVec3 vPosition)
+    bool cCharacterEntityIF::CanLeanOverWall(void *pRooftopPoint, Fun_Runtime::OldVec3 vPosition)
     {
         Fun_Runtime::Vec3 position;
         position.Set(vPosition.x, vPosition.y, vPosition.z);
-        return Ext_823F4CA0(vWallPoint, position);
+        return Ext_823F4CA0(pRooftopPoint, position);
     }
 
-    unsigned char cCharacterEntityIF::IsSpawnedByCrowdSystem() const
+    bool cCharacterEntityIF::IsSpawnedByCrowdSystem() const
     {
         const CHARACTER::cCharacter *character = RetCharacter();
         if (character)
@@ -355,7 +546,7 @@ namespace AI
             pAgent->VehicleLeavePhysicalState();
     }
 
-    void cCharacterEntityIF::SetGameImportance(eGameImportance nGI)
+    void cCharacterEntityIF::SetGameImportance(int nGI)
     {
         RetCharacter()->SetGameImportance(nGI);
         cCharacterInterface::SetGameImportance(nGI);
@@ -401,10 +592,31 @@ namespace AI
         m_pAIEntity->m_fHearingAcuteness = fHearingAcuteness;
     }
 
-    bool cCharacterEntityIF::IsVisible(cGameBase *object)
+    // The direction of a heading given in degrees. The name is ours: CD2 expands it in RetPosFromYaw, where the vector that
+    // Ext_82297EE8 returns shares its stack slot with the function's own local, as only a function's local does.
+    inline Fun_Runtime::OldVec3 DirectionFromYaw(float fYaw)
     {
-        float visibilityDate;
-        return IsVisible(object, visibilityDate);
+        Fun_Runtime::Vec3 vecDirection = CHARACTER::Ext_82297EE8(fYaw * 0.017453f);
+        return Fun_Runtime::OldVec3(vecDirection.x, vecDirection.y, vecDirection.z);
+    }
+
+    Fun_Runtime::OldVec3 cCharacterEntityIF::RetPosFromYaw(float fDistance, float fYaw)
+    {
+        Fun_Runtime::OldVec3 vecDirection = DirectionFromYaw(fYaw);
+        return RetPosFromDirection(fDistance, vecDirection);
+    }
+
+    Fun_Runtime::OldVec3 cCharacterEntityIF::RetPosFromDirection(float fDistance, Fun_Runtime::OldVec3 vecDirection)
+    {
+        Fun_Runtime::Vec3 vecOffset;
+        vecOffset.Set(vecDirection.x, vecDirection.y, vecDirection.z);
+        return RetPosition() + vecOffset * fDistance;
+    }
+
+    Fun_Runtime::OldVec3 cCharacterEntityIF::RetPosAwayFromObject(cGameBase *pObject)
+    {
+        Fun_Runtime::Vec3 vecAway = RetPosition() - pObject->RetPosition();
+        return RetPosFromDirection(1.0f, Fun_Runtime::OldVec3(vecAway.x, vecAway.y, vecAway.z));
     }
 
     void cCharacterEntityIF::Idle()
@@ -417,6 +629,36 @@ namespace AI
         cReloadAgent *pAgent = m_pCharacterBrain->CreateAgent<cReloadAgent>();
         pAgent->SetTolerance(fTolerance);
         SetActiveAgent(pAgent);
+    }
+
+    void cChaseDrivingAgent::ActivateAgent(cCharacterEntityIF *pNPC, cGameBase *pTarget)
+    {
+        Vehicle::cVehicle *pVehicle = pNPC->RetCharacter()->RetVehicle();
+        if (pVehicle && pVehicle->RetDriver() == pNPC->RetCharacter()->RetAiPlayer()
+            && pVehicle->RetPtrVehicleController())
+        {
+            cChaseDrivingAgent *pAgent = pNPC->RetCharacterBrain()->CreateAgent<cChaseDrivingAgent>();
+            pAgent->SetTarget(pTarget);
+            pAgent->SetFollowMode(true);
+            pNPC->SetActiveAgent(pAgent);
+        }
+    }
+
+    void cHeliAlignForPickupAgent::ActivateAgent(cCharacterEntityIF *pNPC, PHYSICS::cDynamicBody *pTarget)
+    {
+        if (pNPC->RetCharacter()->RetVehicle()
+            && pNPC->RetCharacter()->RetVehicle()->IsA(*Vehicle::cHelicopter::ms_pcHelicopterClass))
+        {
+            Vehicle::cVehicle *pVehicle = pNPC->RetCharacter()->RetVehicle();
+            if (pVehicle && pVehicle->RetDriver() == pNPC->RetCharacter()->RetAiPlayer()
+                && pVehicle->RetPtrVehicleController())
+            {
+                cHeliAlignForPickupAgent *pAgent = pNPC->RetCharacterBrain()->CreateAgent<cHeliAlignForPickupAgent>();
+                pNPC->SetActiveAgent(pAgent);
+                pAgent->SetTarget(pTarget);
+                pAgent->SetAlignmentVerticalOffset(0.0f);
+            }
+        }
     }
 
     void cCharacterEntityIF::MoveTo(Fun_Runtime::OldVec3 vecPos, bool bUsePrecision, float fStuckTimeout,
@@ -514,7 +756,7 @@ namespace AI
         m_pCharacterBrain->CreateAgent<cIntelliFleeAgent>()->SetPanicAnim(nAnimID);
     }
 
-    void cCharacterEntityIF::SetWanderFleeAvoidPosition(const Fun_Runtime::OldVec3 &vPosition)
+    void cCharacterEntityIF::SetWanderFleeAvoidPosition(Fun_Runtime::Vec3 vPosition)
     {
         m_pCharacterBrain->CreateAgent<cWanderFleeAgent>()->SetAvoidPosition(vPosition);
     }
@@ -592,6 +834,14 @@ namespace AI
         SetActiveAgent(pAgent);
     }
 
+    void cCharacterEntityIF::Wander(bool bRequestUpdate)
+    {
+        cPedestrianWanderAgent *pAgent = m_pCharacterBrain->CreateAgent<cPedestrianWanderAgent>();
+        SetActiveAgent(pAgent);
+        if (bRequestUpdate)
+            pAgent->vf21(m_n4F8, m_n500, false, Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0, false);
+    }
+
     void cCharacterEntityIF::ApplyFullBodyAnimation()
     {
         CHARACTER::cCharacter *pCharacter = RetCharacter();
@@ -618,6 +868,64 @@ namespace AI
         SetActiveAgent(pAgent);
     }
 
+    // The value at x on the line from (x0, y0) to (x1, y1), held at the end values outside it. CD2 expands it in
+    // SetScaledMovementSpeed; the name is ours.
+    inline float InterpolateClamped(float x, float x0, float x1, float y0, float y1)
+    {
+        if (x < x1 && x > x0)
+            return (x - x0) / (x1 - x0) * (y1 - y0) + y0;
+        if (x >= x1)
+            return y1;
+        return y0;
+    }
+
+    void cCharacterEntityIF::SetScaledMovementSpeed(float fNearDistance, float fFarDistance, float fVariation)
+    {
+        RetCharacter()->RetMinWalkSpeed();  // CD2 makes this call, too, and drops its result
+        float fMaxWalkSpeed = RetCharacter()->RetMaxWalkSpeed();
+        float fMinRunSpeed = RetCharacter()->RetMinRunSpeed();
+        float fMaxRunSpeed = RetCharacter()->RetMaxRunSpeed();
+        float fMinSprintSpeed = RetCharacter()->RetMinSprintSpeed();
+        float fMaxSprintSpeed = RetCharacter()->RetMaxSprintSpeed();
+
+        float fMinDistance = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+        float fMaxDistance;
+        float fMinSpeed;
+        float fMaxSpeed;
+        float fDistance = sqrtf(RetTargetInfo()->RetDistanceSq());
+        if (fDistance < fNearDistance)
+        {
+            fMaxDistance = fNearDistance;
+            fMinSpeed = fMaxWalkSpeed + (fMinRunSpeed - fMaxWalkSpeed) * 0.35f;
+            fMaxSpeed = fMaxWalkSpeed + (fMinRunSpeed - fMaxWalkSpeed) * 0.55f;
+        }
+        else if (fDistance < fFarDistance)
+        {
+            fMinDistance = fNearDistance;
+            fMaxDistance = fFarDistance;
+            fMinSpeed = fMinRunSpeed;
+            fMaxSpeed = fMinSprintSpeed;
+        }
+        else
+        {
+            fMinDistance = fNearDistance;
+            fMaxDistance = fFarDistance;
+            fMinSpeed = fMinSprintSpeed;
+            fMaxSpeed = fMaxSprintSpeed;
+        }
+
+        float fSpeed = InterpolateClamped(fDistance, fMinDistance, fMaxDistance, fMinSpeed, fMaxSpeed);
+        fSpeed += Fun_Runtime::g_RandGen.FRand(-fVariation, fVariation);
+        fSpeed = Fun_Runtime::fMin(Fun_Runtime::fMax(fSpeed, fMinSpeed), fMaxSpeed);
+        if (fSpeed < fMinRunSpeed)
+            m_nMovementType = 1;
+        else if (fSpeed <= fMaxRunSpeed)
+            m_nMovementType = 2;
+        else
+            m_nMovementType = 3;
+        SetMovementSpeed(fSpeed);
+    }
+
     void cCharacterEntityIF::ActivateAmbientAnimAgent(const Fun_Runtime::cVectorip<cAnimParams *, 10> &aParams)
     {
         cAmbientAnimAgent *pAgent = m_pCharacterBrain->CreateAgent<cAmbientAnimAgent>();
@@ -626,14 +934,14 @@ namespace AI
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cAmbientAnimAgent>());
     }
 
-    void cCharacterEntityIF::SetCharacterState(unsigned int nState)
+    void cCharacterEntityIF::SetCharacterState(int nState)
     {
         if (RetCharacter()->RetCharacterState() != nState)
             RetCharacter()->SetCharacterState(nState);
         SetMovementType(static_cast<unsigned char>(m_nMovementType));
     }
 
-    void cCharacterEntityIF::SetCharacterStateProfileFromID(unsigned int profile)
+    void cCharacterEntityIF::SetCharacterStateProfileFromID(int profile)
     {
         RetCharacter()->SetCharacterStateProfileFromIndex(profile);
     }
@@ -666,6 +974,14 @@ namespace AI
     void cCharacterEntityIF::Uncrouch()
     {
         SetActiveAgent(m_pCharacterBrain->CreateAgent<cUncrouchAgent>());
+    }
+
+    void cCoverAgent::ActivateAgent(cCharacterEntityIF *pNPC, cCoverPoint *pCoverPoint)
+    {
+        cCoverAgent *pAgent = pNPC->RetCharacterBrain()->CreateAgent<cCoverAgent>();
+        pAgent->SetCoverPoint(pCoverPoint);
+        pAgent->SetTolerance(1.0f);
+        pNPC->SetActiveAgent(pAgent);
     }
 
     void cCoverAgent::SetCoverAttributes(cCharacterEntityIF *pNPC, const unsigned short &nMinGrenade,
@@ -828,14 +1144,16 @@ namespace AI
         SetActiveAgent(pAgent);
     }
 
-    void cCharacterEntityIF::SetBreakTrafficLaws(unsigned char value)
+    void cCharacterEntityIF::SetBreakTrafficLaws(bool value)
     {
         m_bBreakTrafficLaws = value;
     }
 
-    unsigned char cCharacterEntityIF::IsVehicleOperable(Vehicle::cVehicle *pVehicle)
+    bool cCharacterEntityIF::IsVehicleOperable(Vehicle::cVehicle *pVehicle)
     {
-        return pVehicle && pVehicle->IsAlive() && pVehicle->AllTyresInflated() && !pVehicle->IsUpsideDown();
+        if (pVehicle && pVehicle->IsAlive() && pVehicle->AllTyresInflated() && !pVehicle->IsUpsideDown())
+            return true;
+        return false;
     }
 
     void cCharacterEntityIF::Chase(bool bUseDefendedPosition, Fun_Runtime::cScriptHost *pDefendedObject,
@@ -845,6 +1163,14 @@ namespace AI
         Fun_Runtime::Vec3 vecPosition;
         vecPosition.Set(vecDefendedPosition.x, vecDefendedPosition.y, vecDefendedPosition.z);
         pAgent->SetDefendedPosition(bUseDefendedPosition, pDefendedObject, vecPosition, fRadius);
+        SetActiveAgent(pAgent);
+    }
+
+    void cCharacterEntityIF::Chase()
+    {
+        cChaseAgent *pAgent = m_pCharacterBrain->CreateAgent<cChaseAgent>();
+        // The shared zero vector goes in as it is: CD2 passes its own address, without a converting temporary.
+        pAgent->SetDefendedPosition(false, 0, reinterpret_cast<const Fun_Runtime::Vec3 &>(Fun_Runtime::ZeroVec), 0.0f);
         SetActiveAgent(pAgent);
     }
 
@@ -943,7 +1269,7 @@ namespace AI
     {
         Fun_Runtime::Vec3 vecPosition;
         vecPosition.Set(vPosition.x, vPosition.y, vPosition.z);
-        void *pTree = g_83800958->m_pQueryTree;
+        void *pTree = cAiManager::Instance()->m_pQueryTree;
         Kaim::CEntity *pSelf = m_pAIEntity;
         Kaim::CEntity **pCell = Ext_82C63D38(pTree, &vecPosition, g_830AF730 * g_830AF730);
         while (pCell)
@@ -954,13 +1280,16 @@ namespace AI
         }
         return false;
     }
-}
 
-// CD2 0x823F5048: slot 1 of cNonGameBasePrototype's table (0x8212CEE8, shared by every game prototype); forwards to
-// cObjectPrototype's attribute handler, as RuffKing's override does.
-void cNonGameBase::cNonGameBasePrototype::HandleAttributes(const RWS::CAttributePacket &packet)
-{
-    GOM::cObjectPrototype::HandleAttributes(packet);
+    bool cCharacterEntityIF::IsTargetBlocked(PHYSICS::cDynamicBody *pWeapon, cGameBase *pTarget,
+        const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, Fun_Runtime::Vec3 &vecHitPosition,
+        cGameBase *&pBlocker, unsigned char &nCollisionFilterIndex)
+    {
+        if (m_bCheckingTargetBlocked)
+            return pWeapon->IsTargetBlocked(RetCharacter(), pTarget, vecPos, vecTargetFocusPoint, vecHitPosition, pBlocker,
+                nCollisionFilterIndex);
+        return false;
+    }
 }
 
 namespace AI
@@ -986,6 +1315,11 @@ namespace AI
         return cAIEvent::IsValid() && m_pObject != 0;
     }
 
+    cEjectedFromVehicleEvent::cEjectedFromVehicleEvent(Fun_Runtime::cScriptHost *pSource, cCharacterEntityIF *pEjector)
+        : cAIEvent(0x2D, pSource), m_pEjector(pEjector)
+    {
+    }
+
     const Fun_Runtime::cScriptTypeRegistration *cEjectedFromVehicleEvent::RetScriptTypeRegistration() const
     {
         return &g_cEjectedFromVehicleEvent;
@@ -1009,6 +1343,11 @@ namespace AI
     const Fun_Runtime::cScriptTypeRegistration *cDamageTakenEvent::RetScriptTypeRegistration() const
     {
         return &g_cDamageTakenEvent;
+    }
+
+    cDiedEvent::cDiedEvent(Fun_Runtime::cScriptHost *pSource, cCharacterEntityIF *pKiller, int eDamageLocationEnum)
+        : cAIEvent(0xD, pSource), m_pKiller(pKiller), m_eDamageLocationEnum(eDamageLocationEnum)
+    {
     }
 
     const Fun_Runtime::cScriptTypeRegistration *cDiedEvent::RetScriptTypeRegistration() const
@@ -1046,6 +1385,76 @@ namespace AI
         return &g_cTouchedGrenadeEvent;
     }
 
+    void cMovementTypeScriptRegistration::RegisterValues(lua_State *state)
+    {
+        lua_pushliteral(state, "nNone");
+        lua_pushnumber(state, 0.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nWalk");
+        lua_pushnumber(state, 1.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nRun");
+        lua_pushnumber(state, 2.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nSprint");
+        lua_pushnumber(state, 3.0f);
+        lua_settable(state, -3);
+    }
+
+    void cPerceptionOptionsScriptRegistration::RegisterValues(lua_State *state)
+    {
+        lua_pushliteral(state, "nNone");
+        lua_pushnumber(state, 0.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nEnemy");
+        lua_pushnumber(state, 1.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nNeutral");
+        lua_pushnumber(state, 2.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nFriendly");
+        lua_pushnumber(state, 4.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nEnemyCorpse");
+        lua_pushnumber(state, 8.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nNeutralCorpse");
+        lua_pushnumber(state, 16.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nFriendlyCorpse");
+        lua_pushnumber(state, 32.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nTarget");
+        lua_pushnumber(state, 64.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nEverything");
+        lua_pushnumber(state, 127.0f);
+        lua_settable(state, -3);
+    }
+
+    // The angles behind eFaceTarget's values. CD2 has them in this order in this object's constants (0x820F7E50, just
+    // before the "cCharacterEntityIF" string) and RegisterValues loads them as variables: with literals c2 bases the
+    // four loads on 181.0f, with these on nAlways' 0.0f, as CD2 does. The names are ours.
+    static const float fFACE_TARGET_UPPER_BODY = 30.0f;
+    static const float fFACE_TARGET_NATURAL = 90.0f;
+    static const float fFACE_TARGET_NEVER = 181.0f;
+
+    void cFaceTargetScriptRegistration::RegisterValues(lua_State *state)
+    {
+        lua_pushliteral(state, "nAlways");
+        lua_pushnumber(state, 0.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nUpperBody");
+        lua_pushnumber(state, fFACE_TARGET_UPPER_BODY);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nNatural");
+        lua_pushnumber(state, fFACE_TARGET_NATURAL);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nNever");
+        lua_pushnumber(state, fFACE_TARGET_NEVER);
+        lua_settable(state, -3);
+    }
+
     void cStateScriptRegistration::RegisterValues(lua_State *state)
     {
         lua_pushliteral(state, "nNone");
@@ -1056,6 +1465,25 @@ namespace AI
         lua_settable(state, -3);
         lua_pushliteral(state, "nRetreat");
         lua_pushnumber(state, 2.0f);
+        lua_settable(state, -3);
+    }
+
+    void cAttackStateScriptRegistration::RegisterValues(lua_State *state)
+    {
+        lua_pushliteral(state, "nNone");
+        lua_pushnumber(state, 0.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nStandingAttack1");
+        lua_pushnumber(state, 1.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nStandingAttack2");
+        lua_pushnumber(state, 2.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nRunningAttack");
+        lua_pushnumber(state, 3.0f);
+        lua_settable(state, -3);
+        lua_pushliteral(state, "nStompAttack");
+        lua_pushnumber(state, 4.0f);
         lua_settable(state, -3);
     }
 

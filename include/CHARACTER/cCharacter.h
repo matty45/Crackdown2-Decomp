@@ -36,20 +36,37 @@ namespace CHARACTER
         // CD2 spawning initializer 0x82FAD7A8 names placement factory 0x822643a0.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static const Fun_Runtime::cClass *ms_pcCharacterClass;
+        // RuffKing's name. CD2's unoptimized cGrappler code (0x82631BE0 on) expands it: the class goes through a stack slot
+        // of its own before IsA, which a direct read of the static member does not need.
+        static __forceinline const Fun_Runtime::cClass &StaticRetClass() { return *ms_pcCharacterClass; }
         static Fun_Runtime::cClass &StaticCreateClass();
     private:
         unsigned char m_unmodelled11F8[0x1520 - 0x11F8];
     public:
         // RuffKing's m_pController: FreakBase::OnHeardSuspiciousSound (0x824ADBF0) passes it to IsEnemy and reads +0xAD.
         cCharacterInterface *m_pController;     // 0x1520
+        // RuffKing's inline accessor: CD2 tests its result with a signed compare (0x8263E8AC), a member read with cmplwi.
+        cCharacterInterface *RetController() const { return m_pController; }
         // RuffKing's name; CD2 0x82295DC0 returns m_pController when it is a player.
         PLAYER::cPlayer *RetPlayer() const;
+        // RuffKing's virtual takes a cCharacter; CD2 expands this in cExplosionLevelInfo::IsTargetAreaClear (0x8263E7D0):
+        // the other character's controller is tested by the caller, this one's here, and slot 109 of the interface asked.
+        // Parameter type ours. The inline body is in CHARACTER/cCharacterInterface.h, which includes this header.
+        bool IsFriend(cCharacterInterface *pController) const;
+        // RuffKing's inline accessor.
+        TGT::cTargeting *RetTargeting() const { return m_pTargeting; }
     protected:
         TGT::cTargeting *m_pTargeting;          // 0x1524
     private:
         unsigned char m_unmodelled1528[0x1530 - 0x1528];
         cActionManager m_ActionManager;
-        unsigned char m_unmodelled1B30[0x2812 - 0x1B30];
+        unsigned char m_unmodelled1B30[0x27E4 - 0x1B30];
+    protected:
+        // RuffKing's name (0x27FC there, between 0x10 and 0x18 above CD2's fields here): cSucknBlowGun::StartPulse
+        // (0x82639A00) compares it with 400 squared to decide whether to render the pulse.
+        float m_fDistToPlayerSq;                // 0x27E4
+    private:
+        unsigned char m_unmodelled27E8[0x2812 - 0x27E8];
     protected:
         unsigned char m_eLODLevel;              // 0x2812
     private:
@@ -115,6 +132,7 @@ namespace CHARACTER
         bool IsUsingInfiniteAmmo();
         bool RetIsOnFire() const { return IsOnFire(); }
         unsigned char RetLODLevel() const { return m_eLODLevel; }
+        float RetDistToPlayerSq() const { return m_fDistToPlayerSq; }
         TGT::cTargeting *RetTargeting() { return m_pTargeting; }
         cActionManager &RetActionManager() { return m_ActionManager; }
         const cActionManager &RetActionManager() const { return m_ActionManager; }
@@ -126,6 +144,8 @@ namespace CHARACTER
         {
             return m_ActionManager.RetCharacterStateInfo().RetInventory().RetPrimary();
         }
+        // RuffKing's: the equipped turret's weapon if there is one, else the primary.
+        Equip::cEquipment *RetCurrentPrimaryEquipment() { return m_ActionManager.RetEquipmentCurrentPrimary(); }
         // RuffKing's (out of line there); CD2 expands it, reading the state info's vehicle pointer at +0x1700
         // (cChaseBehaviour 0x824CEB38). Its state-info accessor is defined in Vehicle/cVehicle.h.
         Vehicle::cVehicle *RetVehicle() { return m_ActionManager.RetCharacterStateInfo().RetVehicle(); }
@@ -145,52 +165,52 @@ namespace CHARACTER
         // Inherited slots where CD2's table (0x821130C8) holds an address cCharacterMotion's (0x8200FA90) does not; names
         // and signatures are the bases'.
         virtual Fun_Runtime::RetVal Term();                     // 6: 0x82543E10
-        virtual void Slot14();                                  // 14: 0x8288FB78
-        virtual void Slot17();                                  // 17: 0x82543BE8
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x82543C60
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x8288FB78
+        virtual bool Init(GOM::cObjectPrototype *pPrototype, const Fun_Runtime::Mtx &mTransform);                                  // 17: 0x82543BE8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x82543C60
         virtual void UpdateRenderMatrix();                      // 26: 0x82233248
         virtual void Slot30();                                  // 30: 0x82545CA0
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x8226BDE8
-        virtual void Slot41();                                  // 41: 0x8239FD98
-        virtual void Slot61();                                  // 60: 0x82291510
+        virtual void ForcePosition(Fun_Runtime::Vec3 &Pos);                                  // 41: 0x8239FD98
+        virtual bool TestIsWithinRadius(Fun_Runtime::Vec2 vPos, float fRadiusSq);                                  // 60: 0x82291510
         virtual bool IsAIEntityOwner(Kaim::CEntity *pEntity);   // 61: 0x82294E88
         virtual void vf71();                                    // 71: 0x82546950
         virtual void vf72();                                    // 72: 0x82546890
         virtual void vf73();                                    // 73: 0x827E56A8
         virtual void vf77();                                    // 77: 0x82235840
         virtual void GetAimMatrix(Fun_Runtime::Mtx &);          // 98: 0x82344500
-        virtual void vf114();                                   // 114: 0x822EC870
+        virtual void UpdateSimDetails();                                   // 114: 0x822EC870
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // 122: 0x82545F60
         virtual unsigned char RetNumPointsOfInterest();         // 123: 0x82264388
-        virtual void vf125();                                   // 125: 0x82545F78
-        virtual void vf126();                                   // 126: 0x822269F0
-        virtual void vf127();                                   // 127: 0x82545F90
-        virtual void vf128();                                   // 128: 0x82327A80
-        virtual void vf130();                                   // 130: 0x823129A8
-        virtual void vf131();                                   // 131: 0x825482C8
-        virtual void vf140();                                   // 140: 0x82547838
-        virtual void vf158();                                   // 158: 0x82546170
-        virtual void vf163();                                   // 163: 0x82544D58
-        virtual bool vf167();                                   // 167: 0x8229FD40
-        virtual void vf168();                                   // 168: 0x825461C0
-        virtual void vf204();                                   // 204: 0x825444F8
-        virtual void vf205();                                   // 205: 0x822FCC90
-        virtual void vf210();                                   // 210: 0x827E56A8
+        virtual char RetPointOfInterestTier(int nPoint);         // 125: 0x82545F78
+        virtual bool IsUsingTieredPointsOfInterest();            // 126: 0x822269F0
+        virtual void SetUpPointsOfInterest();                    // 127: 0x82545F90
+        virtual float RetApparentSize(Fun_Runtime::Vec3 const &ViewPoint) const; // 128: 0x82327A80
+        virtual void EventTargeted(CHARACTER::cCharacter *pTargeter);                                   // 130: 0x823129A8
+        virtual etHardLockType RetHardLockType() const;                                   // 131: 0x825482C8
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x82547838
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint);                                   // 158: 0x82546170
+        virtual CHARACTER::cCharacterInterface *RetSelfActivator();                                   // 163: 0x82544D58
+        virtual bool IsSelfActivated();                                   // 167: 0x8229FD40
+        virtual bool IsSleeping();                                   // 168: 0x825461C0
+        virtual int GetTOIthisframe();                                   // 204: 0x825444F8
+        virtual void SetTOIthisframe(int nTOI);                                   // 205: 0x822FCC90
+        virtual bool WasRecentlyAffectedByExplosion();                                   // 210: 0x827E56A8
         virtual void SetRecentlyAffectedByExplosion(bool);      // 211: 0x82580578
-        virtual void vf216();                                   // 216: 0x82548150
-        virtual void vf244();                                   // 244: 0x82547D50
-        virtual void vf245();                                   // 245: 0x82547DC8
-        virtual void vf247();                                   // 247: 0x82544388
-        virtual void vf248();                                   // 248: 0x82544400
-        virtual void vf249();                                   // 249: 0x82544478
+        virtual bool LaunchPadLaunch(const Fun_Runtime::Vec3 &vLaunch);                                   // 216: 0x82548150
+        virtual bool HasHandle() const;                                   // 244: 0x82547D50
+        virtual PHYSICS::cDynamicBody::eObjectHandle RetHandleType() const;                                   // 245: 0x82547DC8
+        virtual void InteractionPermittionGranted(PHYSICS::cDynamicBodyInteractionData *pInteractionData);                                   // 247: 0x82544388
+        virtual void InteractionPermittionRefused(PHYSICS::cDynamicBodyInteractionData *pInteractionData);                                   // 248: 0x82544400
+        virtual void InteractionMessage(PHYSICS::cDynamicBodyInteractionData *pInteractionData);                                   // 249: 0x82544478
         virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); // 254: 0x82394258
-        virtual void vf255();                                   // 255: 0x82547E40
-        virtual void vf283();                                   // 283: 0x822EDAE8
+        virtual void CarriedObjectBeingDeleted(cGameBase *pCarriedBody);                                   // 255: 0x82547E40
+        virtual bool CanBeCarriedBy(CHARACTER::cCharacter *pCharacter);                                   // 283: 0x822EDAE8
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x82545E78
         virtual void TerminateAttachedVFX(bool bTermNonCullable); // 297: 0x82545E18
-        virtual void vf298();                                   // 298: 0x8288FB78
-        virtual void vf299();                                   // 299: 0x825446A8
-        virtual void vf300();                                   // 300: 0x8229D728
+        virtual bool CanDoViewFrustumCheck();                                   // 298: 0x8288FB78
+        virtual void UpdateActivator();                                   // 299: 0x825446A8
+        virtual bool ShouldClearActivator();                                   // 300: 0x8229D728
         virtual bool GetReplicatedPhysicalState();              // 308: 0x8254A1D8
         virtual void vf317();                                   // 317: 0x82346870
         virtual void vf318();                                   // 318: 0x82538048
@@ -236,12 +256,15 @@ namespace CHARACTER
         virtual void vf351();
         virtual void vf352();
         virtual void vf353();
-        virtual void vf354();
-        virtual void vf355();
-        virtual void vf356();
-        virtual void vf357();
-        virtual void vf358();
-        virtual void vf359();
+        // 354..359: RuffKing's six speeds, in its order (its slots 318..323; CD2's bodies return the state's
+        // floats at 0xA0, 0xA4, 0xA4, 0xAC, 0xBC and 0xC0). cCharacterEntityIF::SetMovementType (0x823F3650) reads
+        // them in pairs, as RuffKing's.
+        virtual float RetMinWalkSpeed() const;
+        virtual float RetMaxWalkSpeed() const;
+        virtual float RetMinRunSpeed() const;
+        virtual float RetMaxRunSpeed() const;
+        virtual float RetMinSprintSpeed() const;
+        virtual float RetMaxSprintSpeed() const;
         virtual void vf360();
         virtual void vf361();
         virtual void vf362();
@@ -307,7 +330,8 @@ namespace CHARACTER
         virtual void vf412();
         virtual void vf413();
         virtual bool IsPowerUpActive(ePowerUp);
-        virtual void vf415();
+        // RuffKing's name: cTagGameMode::OnPickupCollected (0x82852CD0) calls this slot with invulnerability and its time.
+        virtual void ActivatePowerUp(ePowerUp nPowerUp, unsigned int nTime_ms, bool);
         virtual void vf416();
         virtual void vf417();
         virtual void vf418();
@@ -358,6 +382,7 @@ namespace CHARACTER
             CD2_OFFSET(cCharacter, m_pController, 0x1520)
             CD2_OFFSET(cCharacter, m_pTargeting, 0x1524)
             CD2_OFFSET(cCharacter, m_ActionManager, 0x1530)
+            CD2_OFFSET(cCharacter, m_fDistToPlayerSq, 0x27E4)
             CD2_OFFSET(cCharacter, m_eLODLevel, 0x2812)
             CD2_OFFSET(cCharacter, m_flags2815, 0x2815))
     };

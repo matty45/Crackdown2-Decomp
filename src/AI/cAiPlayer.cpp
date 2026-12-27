@@ -16,6 +16,9 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/cCharacterEntityIF.h"
@@ -24,6 +27,7 @@
 #include "Vehicle/cVehicle.h"
 #include "AI/cMapStatusScriptRegistration.h"
 #include "AI/cEnemyStatusScriptRegistration.h"
+#include "UI/Map.h"
 #include "AI/cTriggerEventFlagsScriptRegistration.h"
 #include "rws/classfactory.h"
 #include "AI/AIUtil.h"
@@ -37,10 +41,47 @@
 #include "AI/cPainVocalEvent.h"
 #include "AI/cDangerVocalEvent.h"
 #include "AI/cGrenadeVocalEvent.h"
+#include "Audio/GameAudioUtil.h"
 #include "Sim/cTimeOfDay.h"
 #include "cd2/memory.h"
 #include "lua/lua.h"
 #include <new>
+
+namespace Fun_Runtime
+{
+    // CD2 0x823E7CE0: cAIPlayer's script methods.
+    template <>
+    void cScriptTypeRegistrar<AI::cAiPlayer>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("SetMapStatus", &AI::cAiPlayer::SetMapStatus));
+        m_lMethods.push_back(CreateScriptMethod("SetShotsRemaining", &AI::cAiPlayer::SetShotsRemaining));
+        m_lMethods.push_back(CreateScriptMethod("SetInterestingObjectPriority",
+            &AI::cAiPlayer::SetInterestingObjectPriority));
+        m_lMethods.push_back(CreateConstScriptMethod("RetInterestingObjectPriority",
+            &AI::cAiPlayer::RetInterestingObjectPriority));
+        m_lMethods.push_back(CreateScriptMethod("SetInterestingObjectReactionEnabled",
+            &AI::cAiPlayer::SetInterestingObjectReactionEnabled));
+        m_lMethods.push_back(CreateConstScriptMethod("IsInterestingObjectReactionEnabled",
+            &AI::cAiPlayer::IsInterestingObjectReactionEnabled));
+        m_lMethods.push_back(CreateScriptMethod("RecallDamageCaused", &AI::cAiPlayer::RecallDamageCaused));
+        m_lMethods.push_back(CreateScriptMethod("SetTriggerEventFlags", &AI::cAiPlayer::SetTriggerEventFlags));
+        m_lMethods.push_back(CreateScriptMethod("CanSwitchToEnemy", &AI::cAiPlayer::CanSwitchToEnemy));
+        m_lMethods.push_back(CreateScriptMethod("SetEnemy", &AI::cAiPlayer::SetEnemy));
+        m_lMethods.push_back(CreateScriptMethod("ClearEnemy", &AI::cAiPlayer::ClearEnemy));
+        m_lMethods.push_back(CreateScriptMethod("IsFriendlyFire",
+            static_cast<bool (AI::cAiPlayer::*)(CHARACTER::cCharacterInterface *)>(
+                &AI::cAiPlayer::IsFriendlyFire)));
+        m_lMethods.push_back(CreateScriptMethod("IsSoundSuspicious", &AI::cAiPlayer::IsSoundSuspicious));
+        m_lMethods.push_back(CreateScriptMethod("IsCorpseSuspicious", &AI::cAiPlayer::IsCorpseSuspicious));
+        m_lMethods.push_back(CreateScriptMethod("IsDamageToVehicleAnAttack",
+            &AI::cAiPlayer::IsDamageToVehicleAnAttack));
+        m_lMethods.push_back(CreateConstScriptMethod("RetOwnedVehicle", &AI::cAiPlayer::RetOwnedVehicle));
+        m_lMethods.push_back(CreateScriptMethod("SetOwnedVehicle", &AI::cAiPlayer::SetOwnedVehicle));
+        m_lMethods.push_back(CreateScriptMethod("SetFriendlyFireTolerance", &AI::cAiPlayer::SetFriendlyFireTolerance));
+        m_lMethods.push_back(CreateScriptMethod("SetCombatFriendlyFireTolerance",
+            &AI::cAiPlayer::SetCombatFriendlyFireTolerance));
+    }
+}
 
 Fun_Runtime::cScriptTypeRegistrar<AI::cAiPlayer> g_cAiPlayer("cAIPlayer", "cCharacterEntityIF");     // global at 0x83803448
 
@@ -59,11 +100,9 @@ namespace AI
           m_nShotsRemaining(0), m_bInterestingObjectReactionEnabled(true), m_nInterestingObjectPriority(2),
           m_bUnknown618(false), m_bUnknown619(false), m_bUnknown61A(false), m_nEnemyStatus(0)
     {
-        if (!Ext_82223708(0x18, this))
-            Ext_82887CB8(0x18, new cUnknown828891A0(this));
-        ++g_838015E0;
+        UI::Map::AddAiMarker(this);
+        Audio::ScopedProfile profile("cAiPlayer");
         Ext_828396F8(this);
-        --g_838015E0;
     }
 
     // CD2 0x823E78A8: the class factory builds the prototype.
@@ -158,7 +197,7 @@ namespace AI
         m_nInterestingObjectPriority = nPriority;
     }
 
-    void cAiPlayer::SetShotsRemaining(short nShots)
+    void cAiPlayer::SetShotsRemaining(unsigned short nShots)
     {
         m_nShotsRemaining = nShots;
     }
@@ -250,7 +289,7 @@ namespace AI
         m_pAIEntity->vf5();
         RetCharacter()->m_flags2815 |= 0x10;
         RetCharacter()->m_flags2815 &= ~0x40;
-        m_nGang = static_cast<cAiPlayerPrototype *>(m_pPrototype)->m_nUnknown78;
+        m_nGang = static_cast<cAiPlayerPrototype *>(m_pPrototype)->m_nGang;
     }
 
     float cAiPlayer::RecallDamageCaused(CHARACTER::cCharacter *pCharacter)
@@ -353,7 +392,7 @@ namespace AI
         }
     }
 
-    bool cAiPlayer::CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy)
+    bool cAiPlayer::CanSwitchToEnemy(CHARACTER::cCharacter *pNewEnemy, unsigned int)
     {
         return Ext_8221B138(this, pNewEnemy);
     }
@@ -383,14 +422,56 @@ namespace AI
 
     bool cAiPlayer::IsCorpseSuspicious(cCharacterEntityIF *pEntity)
     {
-        bool bSuspicious = pEntity && IsFriend(pEntity) && pEntity->m_pLinkedEntity
-            && pEntity->m_pLinkedEntity->IsAlive() && IsEnemy(pEntity->m_pLinkedEntity);
+        bool bSuspicious = pEntity && IsFriend(pEntity) && pEntity->m_pKiller
+            && pEntity->m_pKiller->IsAlive() && IsEnemy(pEntity->m_pKiller);
+        return bSuspicious;
+    }
+
+    bool cAiPlayer::IsSoundSuspicious(cCharacterEntityIF *pInstigator)
+    {
+        // The one-argument IsVisible: CD2 expands its body here (the target's conversion comes before the date's address).
+        bool bSuspicious = pInstigator && IsEnemy(pInstigator) && pInstigator->IsAlive() && !IsVisible(pInstigator);
         return bSuspicious;
     }
 
     Fun_Runtime::RetVal cAiPlayer::cAiPlayerPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
+    }
+
+    void cAiPlayer::cAiPlayerPrototype::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cNonGameBase::cNonGameBasePrototype::HandleAttributes(attr);
+        for (RWS::CAttributeCommandIterator it(attr, "cAiPlayer"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case 0:
+            {
+                RWS::RWSGUID guid = it->GetAs_RWSGUID();
+                m_pPrototype70 = GOM::FindPrototypeById(guid);
+                break;
+            }
+            case 1:
+            {
+                RWS::RWSGUID guid = it->GetAs_RWSGUID();
+                m_pPrototype74 = GOM::FindPrototypeById(guid);
+                break;
+            }
+            case 2:
+                switch (it->GetAs_Int32())
+                {
+                case 0: m_nGang = 0; break;
+                case 1: m_nGang = 1; break;
+                case 2: m_nGang = 2; break;
+                case 3: m_nGang = 3; break;
+                }
+                break;
+            case 3:
+                m_bUnknown7C = it->GetAs_bool();
+                break;
+            }
+        }
     }
 
     const char *cAiPlayer::RetName() const
@@ -405,14 +486,14 @@ namespace AI
             character->SetSpawner(pSpawner);
     }
 
-    void cAiPlayer::Slot54()
+    float cAiPlayer::RetPriority() const
     {
-        RetCharacter()->Slot54();
+        return RetCharacter()->RetPriority();
     }
 
-    void cAiPlayer::Slot60()
+    bool cAiPlayer::IsInActivityVolume(const Activity::cActivityVolume *pVolume)
     {
-        RetCharacter()->Slot60();
+        return RetCharacter()->IsInActivityVolume(pVolume);
     }
 
     bool cAiPlayer::IsManagedByActivityManager()

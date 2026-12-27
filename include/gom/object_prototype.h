@@ -1,8 +1,9 @@
 // GOM::cObjectPrototype: the prototype (spawn template) every game class's prototype derives from, and its
 // ResourceManager::cStreamingResourceClient base. Bases and size (0x70) from the RuffKing and Burn PDBs; confirmed in CD2:
-// - the constructor (0x82654118) takes only the packet (Burn's signature; RuffKing adds a bool) and stores this
-//   class's vptrs at 0 (0x8212CEE8) and 0x18 (0x821327A4);
-// - every prototype chain reaches that constructor (chase, flocket and helicopter prototypes, the last directly);
+// - the constructor (0x826546E8) takes only the packet (Burn's signature; RuffKing adds a bool) and stores this
+//   class's vptrs at 0 (0x8212CF70) and 0x18 (0x821327A4);
+// - its one caller is cNonGameBase::cNonGameBasePrototype's constructor (0x82654118), which every prototype chain
+//   reaches (chase, flocket and helicopter prototypes, the last directly);
 // - 0x821327A4 is also every derived prototype's vtable at 0x18: none overrides the client's virtuals, so the linker
 //   folded the identical copies (config/symbol_aliases.txt).
 // The client's vtable has 8 slots in CD2 where the PDBs have 6. Slots 0-2 and 5-7 carry RuffKing's names in RuffKing's
@@ -82,9 +83,13 @@ namespace GOM
         unsigned char m_pad38[0x44 - 0x38];
         unsigned char m_nResourceState;   // 0x44: HasLoadedResources (0x82655540) tests it
         unsigned char m_pad45[0x50 - 0x45];
-        Fun_Runtime::tAABB m_LocalAABB;   // 0x50: the constructor (0x82654118) stores both vectors
-
     public:
+        // Read directly by the objects (cEquipment::SetUpPointsOfInterest, 0x82605010).
+        Fun_Runtime::tAABB m_LocalAABB;   // 0x50: the constructor (0x826546E8) stores both vectors
+
+        // RuffKing's name (a class of flags there); cNonGameBase::RetResourceState (0x82653FA8) returns the byte.
+        unsigned char RetResourceState() const { return m_nResourceState; }
+        // CD2 0x826546E8, called by cNonGameBase::cNonGameBasePrototype's constructor only.
         cObjectPrototype(const RWS::CAttributePacket &);
         virtual ~cObjectPrototype();
         virtual void HandleAttributes(const RWS::CAttributePacket &);
@@ -102,7 +107,7 @@ namespace GOM
         // CD2: cObjectPrototype's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &); // 5: 0x826541A8
+        virtual Fun_Runtime::RetVal Init(RWS::CAttributePacket const &);
     public:
         CD2_LAYOUT_CHECKS(cObjectPrototype,
             CD2_SIZE(cObjectPrototype, 0x70)

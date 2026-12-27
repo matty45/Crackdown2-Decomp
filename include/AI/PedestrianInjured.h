@@ -25,6 +25,8 @@ namespace AI
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const char *RetClassName() const;
+        // CD2 0x823773E8 (Burn/RuffKing's name); vf98 enters it for ePIFlee (10).
+        void EnterPIFlee();
 
     public:
         // CD2 table 0x8200B038 differs from PedestrianGuard at these inherited slots.

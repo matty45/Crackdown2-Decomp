@@ -33,7 +33,7 @@ namespace GameManagement
         virtual void vf26(); // 26: 0x82889A60
         virtual void vf33(); // 33: 0x827E56A8
         virtual void vf39(); // 39: 0x827E56A8
-        virtual void vf40(); // 40: 0x82854998
+        virtual cGameMode *CreateGameMode(cGameModeSession *pGameModeSession); // 40: 0x82854998
     public:
         CD2_LAYOUT_CHECKS(cRooftopRaceGameModePrototype, CD2_SIZE(cRooftopRaceGameModePrototype, 0x148))
     };

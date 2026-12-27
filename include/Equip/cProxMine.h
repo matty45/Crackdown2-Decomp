@@ -61,7 +61,7 @@ namespace Equip
     public:
         // CD2 table 0x82123EF0 differs from cCWSatchelCharge at these inherited slots.
         virtual void Launched(cGameBase *pAttacker); // slot 406: 0x826202B8
-        virtual bool vf413(); // slot 413: 0x82620EB0 (CD2 returns false)
+        virtual bool Trigger(unsigned char nOrdinal); // slot 413: 0x82620EB0 (CD2 returns false)
 
     public:
         // CD2 table 0x82123EF0 differs from cCWSatchelCharge at these inherited slots.

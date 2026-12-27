@@ -38,7 +38,7 @@ namespace unknown
         virtual void vf24(); // 24: 0x8288FB78
         virtual void vf25(); // 25: 0x8288AD98
         virtual void vf26(); // 26: 0x8288D5C0
-        virtual void vf40(); // 40: 0x8287E160
+        virtual GameManagement::cGameMode *CreateGameMode(GameManagement::cGameModeSession *pGameModeSession); // 40: 0x8287E160
     private:
         CD2_LAYOUT_CHECKS(cATVAssaultGameModePrototype, CD2_SIZE(cATVAssaultGameModePrototype, 0x260))
 

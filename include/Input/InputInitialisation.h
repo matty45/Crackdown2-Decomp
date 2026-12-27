@@ -11,5 +11,9 @@ extern int GA_CHARACTER_OBJECTDROP;
 // "character_activatecamcut" / "character_entervehicle"; names ours, from those strings.
 extern int GA_CHARACTER_ACTIVATECAMCUT;
 extern int GA_CHARACTER_ENTERVEHICLE;
+// The reference builds' name; 0x8377AB30 is registered as "character_move" / "Forward/Back".
+extern int GA_CHARACTER_MOVE_FB;
+// Burn's name; 0x8377AA8C is registered as "driving_accelerate" / "Accelerate". The right trigger fires on foot.
+extern int GA_DRIVING_ACCELERATE;
 
 #endif // INPUT_INPUTINITIALISATION_H

@@ -18,6 +18,7 @@
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "cd2/memory.h"
+#include "Havok/hkVehicleDefaultSteering.h"
 #include "VFX/cAfterlightRounded.h"
 #include "VFX/cGlobalLightManager.h"
 #include "Sim/cTimeOfDay.h"
@@ -88,6 +89,26 @@ namespace Vehicle
         }
     }
 
+    void cLandVehicle::RemoveVehicleLights()
+    {
+        VFX::FreeALRounded(&m_pHeadlight[0]);
+        VFX::FreeALRounded(&m_pHeadlight[1]);
+        if (IsAPoliceVehicle())
+            ActivatePoliceLights(false);
+        if (VFX::cGlobalLightManager::ms_pSingleton)
+        {
+            RemoveVehicleLight(m_apHeadLightLargeVFX, 6);
+            RemoveVehicleLight(m_apHeadLightSmallVFX, 4);
+            RemoveVehicleLight(m_apTailLightVFX, 4);
+            RemoveVehicleLight(m_apReverseLightVFX, 4);
+            RemoveVehicleLight(m_apBreakLightVFX, 4);
+            RemoveVehicleLight(m_apPoliceLightRedVFX, 4);
+            RemoveVehicleLight(m_apPoliceLightBlueVFX, 4);
+            RemoveVehicleLight(m_apPoliceLightFrontVFX, 3);
+            RemoveVehicleLight(m_apPoliceLightBackVFX, 3);
+        }
+    }
+
     cLandVehicle::~cLandVehicle()
     {
         UnLinkMsg(iMsgTODDusk);
@@ -99,6 +120,11 @@ namespace Vehicle
         if (!IsEngineActive() || m_bBlownUp || m_DamageEffect.IsAWheelDamaged())
             return true;
         return false;
+    }
+
+    bool cLandVehicle::CanActivateVehicleLights()
+    {
+        return IsEngineActive() && RetDriver() && !Sim::cTimeOfDay::ms_pInstance->IsDayTime();
     }
 
     bool cLandVehicle::CanTurnOnPoliceLights()
@@ -136,6 +162,13 @@ namespace Vehicle
     {
         if (m_pVehicleInstance)
             m_pVehicleInstance->m_DamageTorqueEfficiencyMultiplier = modifier;
+    }
+
+    float cLandVehicle::RetSteeringMaxAngle()
+    {
+        if (m_pVehicleInstance)
+            return static_cast<hkVehicleDefaultSteering *>(m_pVehicleInstance->m_steering)->m_maxSteeringAngle;
+        return cVehicle::RetSteeringMaxAngle();
     }
 
     float cLandVehicle::RetEngineDamage()

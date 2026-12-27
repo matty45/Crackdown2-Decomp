@@ -13,13 +13,7 @@ namespace Fun_Runtime
     {
     public:
         typedef std::map<Key, T, Compare, Allocator> MyBase;
-        // CD2 keeps map construction out of line in the profile's array initializer.
-        cMap();
+        cMap() : MyBase() {}
     };
-
-    template <class Key, class T, class Compare, class Allocator>
-    cMap<Key, T, Compare, Allocator>::cMap() : MyBase()
-    {
-    }
 }
 #endif

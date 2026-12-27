@@ -31,7 +31,7 @@ namespace AI
     class Goliath : public AI::NPCBehaviourSM
     {
     public:
-        virtual void Slot2(); // cSafeDeletable slot 2: CD2 0x824B1D60
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824B1D60
 
         // CD2 spawning initializer 0x82F93B58 names placement factory 0x824b0f28.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);

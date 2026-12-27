@@ -91,16 +91,16 @@ namespace unknown
             switch (it->GetCommandId())
             {
             case 0:
-                m_bE0 = rwSwap32(it->GetAs_UInt32()) != 0;
+                m_bE0 = it->GetAs_bool();
                 break;
             case 1:
-                m_bPrototypeStateFlag = rwSwap32(it->GetAs_UInt32()) != 0;
+                m_bPrototypeStateFlag = it->GetAs_bool();
                 break;
             case 2:
                 m_nE4 = VFX::g_pParticleEffectManager->RetEffectId(it->GetAs_char_ptr());
                 // falls through
             case 3:
-                m_bE2 = (unsigned char)(it->GetAs_UInt32() >> 24) - 1;
+                m_bE2 = it->GetAs_UInt8() - 1;
                 break;
             }
         }

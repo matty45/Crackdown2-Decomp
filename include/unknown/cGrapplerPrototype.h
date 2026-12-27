@@ -12,6 +12,7 @@ namespace unknown
     public:
         // CD2 MakeNew calls this out of line; allocation is the unchanged 0x3E0-byte base size.
         cGrapplerPrototype(const RWS::CAttributePacket &);
+        virtual void HandleAttributes(const RWS::CAttributePacket &); // 1: 0x826348A0
         virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
         CD2_LAYOUT_CHECKS(cGrapplerPrototype, CD2_SIZE(cGrapplerPrototype, 0x3E0))
     };

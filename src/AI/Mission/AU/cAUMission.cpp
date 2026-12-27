@@ -155,7 +155,7 @@ namespace AI
 
     void cAUMission::OnEnterGlobalMissionState(etGlobalMissionState nState)
     {
-        if (nState == eGMS_Complete && !Ext_8264FA50(this))
+        if (nState == eGMS_Complete && !Ext_8264FA50())
         {
             GameManagement::cEntityManager *pEntityManager = Ext_82760628();
             Ext_8275CAB0(pEntityManager, this);

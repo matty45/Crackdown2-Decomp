@@ -1,6 +1,18 @@
 #include "Vehicle/cCarDamageProfile.h"
+#include "Anim/cAnimationProfile.h"
+#include "rws/msg.h"
 #include "rws/classfactory.h"
 #include "cd2/memory.h"
+
+namespace Anim
+{
+    // CD2 0x826A6528 (folded with cSpecificAnimationProfile's slot 5).
+    void cAnimationProfile::HandleEvents(RWS::CMsg &msg)
+    {
+        if (msg.Id == m_Msg_Return_Self)
+            msg.pData = this;
+    }
+}
 
 namespace Vehicle
 {

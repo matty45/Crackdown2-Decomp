@@ -25,4 +25,28 @@ namespace ORB
         return new cSkillPickupProfile;
     }
 
+    cSkillPickupProfile::cSkillPickupProfile()
+        : m_fCollectedRadSq(0.5625f), m_fCollectionAcceleration(10.0f), m_fMinDropDistance(1.0f), m_fMaxDropDistance(3.0f),
+          m_fTimeToDestinationPerMeter(0.75f), m_fOneOverK(1.3333334f), m_vecKGOver2(0.0f, -3.67875f, 0.0f),
+          m_vecGravity(0.0f, -9.81f, 0.0f), m_nAbsorbEffectId(-1), m_nSkinGlowEffectId(-1), m_nSkinGlowFadeDuration(500),
+          m_fEffectScale(0.6f)
+    {
+        ms_pSingleton = this;
+        tSkillPickupData *pData = m_aSkillPickupData;
+        for (tSkillPickupData *const pEnd = pData + 5; pData != pEnd; ++pData)
+        {
+            pData->nMaxPickups = 128;
+            pData->nEffectID = -1;
+        }
+        m_aSkillPickupData[0].nSkill = RPG::eSk_Athletics;
+        m_aSkillPickupData[1].nSkill = RPG::eSk_Driving;
+        m_aSkillPickupData[2].nSkill = RPG::eSk_Explosives;
+        m_aSkillPickupData[3].nSkill = RPG::eSk_Fighting;
+        m_aSkillPickupData[4].nSkill = RPG::eSk_FireArms;
+    }
+
+    inline cSkillPickupProfile::~cSkillPickupProfile()
+    {
+        ms_pSingleton = 0;
+    }
 }

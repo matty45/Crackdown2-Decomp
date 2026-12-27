@@ -21,7 +21,6 @@
 #include "Vehicle/cHelicopter.h"
 #include "rws/classfactory.h"
 #include "unknown/cWeaponisedHelicopter.h"
-#include "gom/cSpawner.h"
 #include "cd2/memory.h"
 #include <new>
 
@@ -93,24 +92,24 @@ namespace unknown
     }
 
     // CD2 0x826E1B68: a four-byte tail call to cHelicopter's slot-13 body.
-    void cWeaponisedHelicopter::Slot13()
+    void cWeaponisedHelicopter::HandleAttributes(GOM::cObjectPrototype *pPrototype)
     {
-        cHelicopter::Slot13();
+        cHelicopter::HandleAttributes(pPrototype);
     }
 
-    Fun_Runtime::RetVal cWeaponisedHelicopter::Init(GOM::cSpawner const *pSpawner)
+    Fun_Runtime::RetVal cWeaponisedHelicopter::Init(GOM::cObjectPrototype *pPrototype)
     {
-        Fun_Runtime::RetVal ret = cHelicopter::Init(pSpawner);
+        Fun_Runtime::RetVal ret = cHelicopter::Init(pPrototype);
         if (ret)
             SetupWeapons(RetTransform());
         return ret;
     }
 
-    Fun_Runtime::RetVal cWeaponisedHelicopter::Reinitialise(GOM::cSpawner const *pSpawner)
+    Fun_Runtime::RetVal cWeaponisedHelicopter::Reinitialise(const Fun_Runtime::Mtx &mTransform)
     {
-        Fun_Runtime::RetVal ret = cHelicopter::Reinitialise(pSpawner);
+        Fun_Runtime::RetVal ret = cHelicopter::Reinitialise(mTransform);
         if (ret)
-            SetupWeapons(pSpawner->m_mLocation);
+            SetupWeapons(mTransform);
         return ret;
     }
 }

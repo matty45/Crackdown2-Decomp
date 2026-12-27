@@ -6,11 +6,15 @@
 #include "CHARACTER/cCharacterController.h"
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
-#include "VFX/cGlobalLightShader.h"
+#include "VFX/cBeamShaders.h"
 #include "rws/classfactory.h"
 #include "VFX/cBeamData.h"
 #include "VFX/cBeamManager.h"
+#include "VFX/VFXTexture.h"
+#include "Renderer/Display.h"
 #include "cd2/memory.h"
+
+D3DVertexDeclaration *CreateRopeVertexDecl(const D3DVERTEXELEMENT9 *);
 
 namespace VFX
 {
@@ -39,25 +43,36 @@ namespace VFX
         return ms_pcBeamManagerClass->IsA(c);
     }
 
+    cBeamManager *g_pBeamManager;
+
+    cBeamManager::cBeamManager()
+        : m_nTotalNumPulses(0)
+    {
+        D3DDevice *pDevice = g_Display.GetDevice();
+        m_pBeamShader = new cShader_Beam;
+        InitVertexDecl();
+        LoadVFXTexture(pDevice, "d:\\Textures\\Cylinder_Grad.dds", &m_pBeamTexture);
+        LoadVFXTexture(pDevice, "d:\\Textures\\Spots.dds", &m_pSpotTexture);
+        LoadVFXTexture(pDevice, "d:\\Textures\\Flash_01.dds", &m_pPulseTexture);
+        g_pBeamManager = this;
+        m_vBeams.reserve(64);
+        m_vActiveBeams.reserve(64);
+    }
+
+    void cBeamManager::InitVertexDecl()
+    {
+        D3DVERTEXELEMENT9 elements[5] =
+        {
+            { 0, 0x00, D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
+            { 0, 0x0C, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0 },
+            { 0, 0x10, D3DDECLTYPE_D3DCOLOR, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 1 },
+            { 0, 0x14, D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 },
+            D3DDECL_END()
+        };
+        m_pVertexDecl = CreateRopeVertexDecl(elements);
+    }
+
     static RWS::CClassFactory::CRegistrar cBeamDataRegistrar(
         "cBeamData", cBeamData::MakeNew, 0x88, false);
 
-    cGlobalLightShader *cGlobalLightShader::ms_pInstance;
-
-    bool cGlobalLightShader::ReloadInstance(bool revert)
-    {
-        if (ms_pInstance)
-        {
-            ms_pInstance->Reload(revert);
-            cGlobalLightShader *shader = ms_pInstance;
-            Ext_82B8A7B0(shader->m_pVertexShader);
-            Ext_82B8A780(shader->m_pPixelShader);
-        }
-        return true;
-    }
-
-    cShader::ReloadCallback cGlobalLightShader::GetReloadCallback() const
-    {
-        return ReloadInstance;
-    }
 }

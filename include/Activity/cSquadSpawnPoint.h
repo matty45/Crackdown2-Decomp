@@ -9,6 +9,7 @@
 #include "fun_runtime/class.h"
 #include "rws/attributes.h"
 #include "Activity/cSpawnPointBase.h"
+#include "Activity/cSquadMemberSpawnPoint.h"
 #include "AI/cMissionCriticalPropSpawnPoint.h"
 #include "editor/guid_event_handler.h"
 #include "fun_runtime/pointer_list.h"
@@ -18,8 +19,6 @@ namespace AI { class cMissionCriticalPropSpawnPoint; class cMissionBase; }
 
 namespace Activity
 {
-    class cSquadMemberSpawnPoint;
-
     class cSquadSpawnPoint : public cSpawnPointBase
     {
     public:
@@ -32,13 +31,48 @@ namespace Activity
         // CD2 0x823DD910; MakeNew applies the packet afterwards.
         cSquadSpawnPoint();
         virtual cNonGameBase *Spawn();
-        // RuffKing's inline; CD2 inlines it into FreakBase::IsSquadTargetCompulsory (0x824AF4C8).
-        bool IsSquadTargetCompulsory() const
+        // RuffKing's (out of line there, returning a cGameBase *); CD2 expands it through Squad::GetSquadTarget.
+        cNonGameBase *GetTargetProp() const
         {
-            return m_pCurrentTarget && m_pCurrentTarget->HasSpawnedObject() && m_bPropTargetCompulsory;
+            if (m_pCurrentTarget)
+                return m_pCurrentTarget->RetSpawnedObject();
+            return 0;
         }
-        // Descriptive accessors (ours): CD2's SetTargetFromSquad (0x824AF538) reads the current target at +0xEC.
-        AI::cMissionCriticalPropSpawnPoint *RetCurrentTarget() const { return m_pCurrentTarget; }
+        // Name ours, after the member: Squad::IsSquadTargetCompulsory reads it.
+        bool IsPropTargetCompulsory() const { return m_bPropTargetCompulsory; }
+        // RuffKing's (out of line there, asserting the class); CD2 expands it.
+        AI::Squad *RetSpawnedSquad() const;
+        // RuffKing's; CD2 expands it into cMission::TickSquadSwitch (0x82459F08).
+        bool HasSpawnedMembers() const
+        {
+            cSquadMemberSpawnPoint *const *const ppEnd = m_vMembers.end();
+            if (RetSpawnedSquad())
+                return true;
+            for (cSquadMemberSpawnPoint *const *ppMember = m_vMembers.begin(); ppMember != ppEnd; ++ppMember)
+            {
+                if ((*ppMember)->RetSpawnedObject() && (*ppMember)->RetSpawnedObject()->RetNetRole() == eNR_None)
+                    return true;
+            }
+            return false;
+        }
+        // RuffKing's; CD2 expands it into SetSpawnPointEnabledByMission.
+        void ResetToInPlay()
+        {
+            SetInPlay(true);
+            cSquadMemberSpawnPoint **const ppEnd = m_vMembers.end();
+            for (cSquadMemberSpawnPoint **ppMember = m_vMembers.begin(); ppMember != ppEnd; ++ppMember)
+            {
+                (*ppMember)->SetPersistingObject(true);
+                if ((*ppMember)->RetSquadSpawnPoint())
+                    (*ppMember)->SetInPlay(true);
+            }
+        }
+        // RuffKing's; CD2 0x823DE070.
+        void SetSpawnPointEnabledByMission();
+        // RuffKing's; CD2 0x823DDF78. cTacticalObjective's two loops over its squads expand it.
+        void SetSpawnPointDisabledByMission();
+        // RuffKing's.
+        bool RetBlockInitialSpawn() const { return m_bNoInitialSpawn && m_bRespawnersAttached; }
         // Burn's name; CD2 0x824DA6A8 clamps the AI respawn count with the low byte of the word at +0x1C8.
         unsigned int RetMaxRespawn() const { return m_nMaxNumRespawn; }
 

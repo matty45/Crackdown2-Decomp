@@ -43,6 +43,10 @@ namespace Activity
         virtual const char *RetClassName() const;
         // CD2 0x823DA998, primary slot 1; RuffKing names command 0 CMD_MAXPROPS.
         virtual void HandleAttributes(const RWS::CAttributePacket &);
+        enum LoadParameterTypes
+        {
+            CMD_MAXPROPS = 0,
+        };
 
     protected:
         Fun_Runtime::cVector<cSpawnPoint *> m_vpSpawnPoints;

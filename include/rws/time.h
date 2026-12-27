@@ -7,6 +7,15 @@
 
 #include <xtl.h>
 
+// STAND-IN, all names ours: the object CD2 0x83800B0C points at. The time functions test the byte at 0xD and then count 33
+// milliseconds for a frame instead of 16.
+struct tMainLoop
+{
+    unsigned char m_unmodelled0[0xD];
+    bool m_bThirtyHertz;        // 0xD
+};
+extern tMainLoop *g_pMainLoop;
+
 namespace RWS
 {
     namespace Time
@@ -19,9 +28,13 @@ namespace RWS
         // call sites, so its build expanded both everywhere, which inline definitions reproduce.
         inline unsigned int GetTime() { return GetTickCount(); }
         inline unsigned int GetTime_msec() { return GetTime(); }
-        // RuffKing's name and signature (RWS::Time::RetDeltaTimeSecs); CD2 0x827671D0, 183 callers.
+        // CD2 0x8377ADCC, name ours: the frame's stored milliseconds, beside the stored time.
+        extern unsigned int g_nStoredDeltaTime;
+        // RuffKing's names and signatures; bodies in src/rws/extratime.cpp. The frame's milliseconds (CD2 0x82767190), its
+        // seconds (CD2 0x827671D0, 183 callers) and the game time in seconds (CD2 0x82767258; cPulse::Update calls it in
+        // RuffKing).
+        unsigned int RetDeltaTime();
         float RetDeltaTimeSecs();
-        // RuffKing's name and signature (cPulse::Update calls it there); CD2 0x82767258.
         float RetGameTimeSecs();
     }
 }

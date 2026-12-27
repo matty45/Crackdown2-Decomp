@@ -11,11 +11,14 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "Vehicle/cVehicle.h"
+#include "network/NetObjectID.h"
 #include "PHYSICS/cNetDynamicBody.h"
 #include "rws/classfactory.h"
 #include "gom/proto_registrar.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "cd2/memory.h"
 #include "VFX/cGlobalLight.h"
 #include "Vehicle/cVehicleSeat.h"
@@ -37,6 +40,7 @@
 #include "ExplosionManager/cExplosive.h"
 #include "VFX/cParticleEffectInstance.h"
 #include <new>
+#include "network/cReplicationManager.h"
 
 // CD2 0x82456188 (narrow basic_string(const char *)) and 0x82438A70 (its three-argument assign) are the shared
 // out-of-line instantiations; declaring them external keeps CreateDynamicObstacle's calls out of line.
@@ -61,6 +65,31 @@ namespace AI
     const Fun_Runtime::cScriptTypeRegistration *cHornSoundEvent::RetScriptTypeRegistration() const
     {
         return &g_cHornSoundEvent;
+    }
+}
+
+namespace Fun_Runtime
+{
+    // CD2 0x826CC8F8: cVehicle's script methods.
+    template <>
+    void cScriptTypeRegistrar<Vehicle::cVehicle>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("RetPtrDriver", &Vehicle::cVehicle::RetDriver));
+        m_lMethods.push_back(CreateScriptMethod("RetNumberOfSeats", &Vehicle::cVehicle::RetNumberOfSeats));
+        m_lMethods.push_back(CreateScriptMethod("IsSeatOccupied", &Vehicle::cVehicle::IsSeatOccupied));
+        m_lMethods.push_back(CreateScriptMethod("IsVehicleOccupied", &Vehicle::cVehicle::IsVehicleOccupied));
+        m_lMethods.push_back(CreateScriptMethod("RetNumberOfOccupants", &Vehicle::cVehicle::RetNumberOfOccupants));
+        m_lMethods.push_back(CreateScriptMethod("RetFirstAvailableSeat", &Vehicle::cVehicle::RetFirstAvailableSeat));
+        m_lMethods.push_back(CreateScriptMethod("RetPtrPassenger", &Vehicle::cVehicle::RetPtrPassenger));
+        m_lMethods.push_back(CreateScriptMethod("RetFwdMPH", &Vehicle::cVehicle::RetFwdMPH));
+        m_lMethods.push_back(CreateScriptMethod("Detonate", &Vehicle::cVehicle::Detonate));
+        m_lMethods.push_back(CreateScriptMethod("SetIsBeingHiJackedByAI", &Vehicle::cVehicle::SetIsBeingHiJackedByAI));
+        m_lMethods.push_back(CreateScriptMethod("RetIsBeingHiJackedByAI", &Vehicle::cVehicle::RetIsBeingHiJackedByAI));
+        m_lMethods.push_back(CreateScriptMethod("AllTyresInflated", &Vehicle::cVehicle::AllTyresInflated));
+        m_lMethods.push_back(CreateScriptMethod("IsTyreInflated", &Vehicle::cVehicle::IsTyreInflated));
+        m_lMethods.push_back(CreateScriptMethod("IsAPoliceVehicle", &Vehicle::cVehicle::IsAPoliceVehicle));
+        m_lMethods.push_back(CreateScriptMethod("ActivatePoliceLights", &Vehicle::cVehicle::ActivatePoliceLights));
+        m_lMethods.push_back(CreateScriptMethod("RetGetClearPosition", &Vehicle::cVehicle::RetGetClearPosition));
     }
 }
 
@@ -116,9 +145,9 @@ namespace Vehicle
         cGameBase::Slot30();
     }
 
-    float cVehicle::vf132()
+    float cVehicle::RetHardLockTargetDelay() const
     {
-        return g_8373BB18;
+        return g_fVehicleHardLockTargetDelay;
     }
 
     void cVehicle::SetIsBeingHiJackedByAI(bool bHiJacked)
@@ -201,6 +230,21 @@ namespace Vehicle
         m_pClump->SetVisibility(true);
     }
 
+    // CD2 0x826D16C8 (slot 362): the engine's effect for the worst threshold the health is at or below, unless the
+    // vehicle has blown up.
+    void cVehicle::UpdateVFXDamage()
+    {
+        const float fHealth = RetHealthFraction();
+        for (int i = 3; i >= 0; i--)
+        {
+            if (fHealth <= g_8377AC80[i].m_fHealth && !m_bBlownUp)
+            {
+                SpawnEngineVFX(g_8377AC80[i].m_nEffectId);
+                return;
+            }
+        }
+    }
+
     bool cVehicle::CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial)
     {
         pMaterial->m_AudioCollisionRef = 0;
@@ -246,15 +290,16 @@ namespace Vehicle
 
     // CD2 0x826D1DB0 (RuffKing's FindFirePoints; CD2 slot 14): set the clump's component frame, then resolve the
     // two "FIREPOINT_%d" frames into m_aFirePointFrames.
-    void cVehicle::Slot14()
+    bool cVehicle::HandlePhysicalResources(GOM::cObjectPrototype *pPrototype)
     {
         Ext_82296A48(this, m_pClump);
         for (int i = 0; i < 2; i++)
         {
             char acName[0x20];
-            Ext_8264EC40(acName, 0x20, "FIREPOINT_%d", i);
+            Fun_Runtime::StringPrintf(acName, 0x20, "FIREPOINT_%d", i);
             m_aFirePointFrames[i] = FindPartialNamedFrame(acName, m_pClump);
         }
+        return true;
     }
 
     void cVehicle::StartEngine()
@@ -392,7 +437,7 @@ namespace Vehicle
         }
     }
 
-    CHARACTER::cCharacter *cVehicle::RetPtrPassenger(int nSeat)
+    CHARACTER::cCharacterInterface *cVehicle::RetPtrPassenger(int nSeat)
     {
         if (RetNumberofVehicleSeats() <= nSeat)
             return 0;
@@ -473,6 +518,14 @@ namespace Vehicle
             pDoor->RemoveMotor();
     }
 
+    // CD2 0x826D6F48: the seat on the other side of the same row. A seat that does not exist is returned as it is.
+    unsigned int cVehicle::RetSwapSeat(unsigned int nSeat)
+    {
+        if (!RetVehicleSeat(nSeat))
+            return nSeat;
+        return RetVehicleSeat(nSeat)->m_nSeatSide == eSS_Left ? nSeat + 1 : nSeat - 1;
+    }
+
     bool cVehicle::IsOkToInteract()
     {
         return IsOnGround() && IsUpRight() && IsDoorAngleOk() && !IsSufficientlyInWater() && !IsSeatDoorLocked(0)
@@ -486,13 +539,13 @@ namespace Vehicle
             pPrototype->m_VehicleSeatEntranceXZDistTolerance, nAttachPoint, fDist);
     }
 
-    bool cVehicle::HandleInteraction(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData)
+    bool cVehicle::ShouldWeGiveInteractPermission(cNonGameBase *pNonGameBase, PHYSICS::cDynamicBodyInteractionData *pInteractionData)
     {
         bool bResult = false;
         switch (pInteractionData->m_eInteraction)
         {
         case PHYSICS::eDBIT_INTERACT:
-            bResult = PHYSICS::cDynamicBody::HandleInteraction(pNonGameBase, pInteractionData);
+            bResult = PHYSICS::cDynamicBody::ShouldWeGiveInteractPermission(pNonGameBase, pInteractionData);
             break;
         case PHYSICS::eDBIT_TRY_TO_EJECT_CHARCTER:
             HanldTryToEjectInteractPermissionQuery(pInteractionData, pNonGameBase, bResult);
@@ -538,7 +591,7 @@ namespace Vehicle
         return nMask;
     }
 
-    bool cVehicle::vf167()
+    bool cVehicle::IsSelfActivated()
     {
         return IsAlive() && RetDriver() && RetDriver()->IsAlive();
     }
@@ -671,6 +724,24 @@ namespace Vehicle
         }
     }
 
+    // CD2 0x826DEA30, slot 424: the door of the seat beside the one asked for can be closed when that seat is free.
+    void cVehicle::HandleTryToCloseAlterantiveDoorPermissionQuery(PHYSICS::cDynamicBodyInteractionData *pInteractionData,
+        cNonGameBase *pNonGameBase, bool &bInteractionResult)
+    {
+        unsigned int nSeat = RetSwapSeat(pInteractionData->m_nSubItem);
+        cVehicleSeat *pSeat = RetVehicleSeat(nSeat);
+        if (pSeat && pSeat->RetStatus() == eVSS_Unoccupied && CanSeatDoorBeClosed(nSeat) && IsUpRight())
+        {
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_CLOSE_ALTERNATIVE_DOOR;
+            bInteractionResult = true;
+        }
+        else
+        {
+            pInteractionData->m_eInteraction = PHYSICS::eDBIT_CLOSE_DOOR_FAIL;
+            bInteractionResult = false;
+        }
+    }
+
     float cVehicle::RetNetworkDoorOpenCloseSpeed(unsigned char)
     {
         return 0.1f;
@@ -680,7 +751,7 @@ namespace Vehicle
     {
         unsigned int nObjectID = RetUniqueID();
         if (nObjectID != 0 && nNodeID != 0xFF)
-            Ext_82815260(nObjectID, 0x20, 3, nNodeID, 0, 0);
+            Network::g_pReplicationManager->SendInitRequestPacket(nObjectID, 32, SNetworkHeader::eNDT_Vehicle, nNodeID, false, 0);
     }
 
     void cVehicle::PickUpAudio()
@@ -707,9 +778,7 @@ namespace Vehicle
     {
         if (nUniqueID == 0xFFFFFFFF)
             return 0;
-        void *pObject = 0;
-        if (g_83801580[3])
-            pObject = (void *)Ext_82821108(g_83801580[3], nUniqueID);
+        void *pObject = CNetHashTable::NetObjectIDFind(nUniqueID, SNetworkHeader::eNDT_Vehicle);
         if (pObject)
             return pObject;
         return 0;

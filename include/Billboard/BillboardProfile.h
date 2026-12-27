@@ -2,6 +2,7 @@
 #define Billboard_BillboardProfile_H
 
 #include "rws/attributes.h"
+#include "rws/dynamicallocationpolicy.h"
 #include "fun_runtime/vector.h"
 
 namespace Billboard
@@ -9,7 +10,7 @@ namespace Billboard
     class BillboardData;
     // STAND-IN: member names/order from RuffKing; CD2 factory 0x829128E0
     // and destructor 0x82912A10 confirm the three vectors and complete size.
-    class BillboardProfile : public RWS::CAttributeHandler
+    class BillboardProfile : public RWS::CAttributeHandler, public RWS::DynamicAllocationPolicy
     {
     public:
         BillboardProfile();

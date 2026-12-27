@@ -77,6 +77,18 @@ namespace unknown
         return 0;
     }
 
+    Fun_Runtime::RetVal CCarController::Term()
+    {
+        cVehicleController::Term();
+        return Ret_OK;
+    }
+
+    Fun_Runtime::RetVal CCarController::Reset()
+    {
+        ResetSpeedLimit();
+        return cVehicleController::Reset();
+    }
+
     void CCarController::SetAssumedBrakingScale(float fBrakeFactor)
     {
         m_fAssumedBraking = fBrakeFactor;
@@ -135,6 +147,19 @@ namespace unknown
     float CCarController::GetMaxBrakingAccelAtSpeed(float)
     {
         return m_fBrakingAccel;
+    }
+
+    // CD2 0x8277F4D8: RuffKing's GetSpeed; catch-up lifts the top speed to 1000.
+    float CCarController::GetSpeed(int iWaypoint)
+    {
+        if (IsCatchupActive())
+            return m_SpeedCalculator.GetBrakeAdjustedOptimalSpeed(iWaypoint, 1000.0f, m_fLateralEstimate, m_fBrakeResponseEstimate);
+        return m_SpeedCalculator.GetBrakeAdjustedOptimalSpeed(iWaypoint, m_fCarsTopSpeed, m_fLateralEstimate, m_fBrakeResponseEstimate);
+    }
+
+    float CCarController::GetBrakeOptimalSpeed(int iWaypoint)
+    {
+        return GetSpeed(iWaypoint);
     }
 
     float CCarController::GetTargetSpeed()

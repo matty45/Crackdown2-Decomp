@@ -11,7 +11,7 @@ usage: py -I tools/check_tu.py <packet_dir> <file.cpp> [--diff Fnn] [--ltcg] [--
   under it (see tools/verify_ltcg.py). Use it for functions whose CD2 code loads float constants through one base
   register (addi rX, anchor; lfs f, d(rX)), which a plain build can never produce. Needs the CD2_EXE environment variable
   (path to the extracted default.exe) to read the constants CD2 loads directly.
-- Flags are those of tools/verify_src.py (/Ox /Ob1 /Gy /GF /GR- /GS- /fp:fast ...). Relocated fields are masked.
+- Flags are those of tools/verify_src.py (/Ox /Ob1 /Zp16 /Gy /GF /GR- /GS- /fp:fast ...). Relocated fields are masked.
 - Every run is appended to <packet_dir>/attempts.log.
 """
 import glob, os, re, subprocess, sys, time

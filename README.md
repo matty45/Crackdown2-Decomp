@@ -13,7 +13,7 @@ cannot influence (see "How correctness is guaranteed").
 - **Your own copy of the game**: the XEX patched with the latest title update (TU5), `default_patched.xex` (SHA1
   `EC7B163617CD725F50B0CCA665AAF943F9BC6D8A`). The tools refuse any other build. To make it from your disc's
   `default.xex` and the title update, see [`docs/title-update.md`](docs/title-update.md).
-- **The Xbox 360 XDK 9328**: Its compiler must be the exact build pinned in
+- **The Xbox 360 XDK 9328**: Its compiler, linker and Direct3D library must be the exact builds pinned in
   `config/toolchain.txt`.
 - Windows with PowerShell and git.
 - Python 3.8 or later, with the `py` launcher (every command uses it).

@@ -30,6 +30,9 @@ namespace Anim
         unsigned char m_unmodelled7C[0x1400 - 0x7C];
         CD2_LAYOUT_CHECKS(cCharacterAnimSetManager, CD2_SIZE(cCharacterAnimSetManager, 0x1400))
     };
+
+    // RuffKing's accessor (0x82498F58 there, out of line) of the instance that the constructor stores at CD2's 0x83800A1C.
+    cCharacterAnimSetManager *RetAnimMgr();
 }
 
 #endif // ANIM_CCHARACTERANIMSETMANAGER_H

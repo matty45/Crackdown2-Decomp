@@ -23,6 +23,10 @@ namespace AI
             return *cTrainingMissionClass;
         }
         static const Fun_Runtime::cClass *ms_pcTrainingMissionClass;
+        // RuffKing's name; CD2 0x838009B0.
+        static cTrainingMission *ms_pInstance;
+        // RuffKing's; CD2 0x824852C8.
+        static bool IsInTraining();
 
         cTrainingMission();
         // The body (0x82206500) lies in the order-list region; its deleting wrapper (0x8247F3F8) calls it.

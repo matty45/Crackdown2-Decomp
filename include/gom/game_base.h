@@ -6,10 +6,19 @@
 #include "rws/systemcommands.h"
 #include "GameRenderer/cFrame.h"
 #include "fun_runtime/mtx.h"
+class hkCollidable;
+class cReplicatedClass;
 namespace Damage { class cDamage; }
+namespace Fun_Runtime { struct tAABB; }
 namespace GOM { class cPointOfInterest; }
 namespace CHARACTER { class cCharacter; class cCharacterInterface; }
-namespace PHYSICS { class cCustomMaterial; }
+namespace PHYSICS { class cBody; class cCustomMaterial; }
+// RuffKing's enum.
+enum etHardLockType
+{
+    eHLT_Default = 0,
+    eHLT_PrecisionAim,
+};
 __declspec(align(16)) class cGameBase : public RWS::CSystemCommands, public cNonGameBase
 {
     public:
@@ -35,7 +44,8 @@ __declspec(align(16)) class cGameBase : public RWS::CSystemCommands, public cNon
         // CD2 0x82650268 creates the named runtime descriptor.
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcGameBaseClass;
-        virtual const Fun_Runtime::cClass &RetClass() const;
+        // Inline: CD2's one copy (0x824CDC40) lies between two AI behaviour objects, not in cGameBase's own code.
+        virtual const Fun_Runtime::cClass &RetClass() const { return *ms_pcGameBaseClass; }
 
 public:
     // Reference name/signature; CD2 0x823C04A0 searches the supplied clump (or this object's clump).
@@ -67,9 +77,9 @@ public:
     // CD2 0x822C4BE0: cGameBase table 0x8212CA20 slot 1; cBody's override (0x826838B0) tail-calls it.
     virtual void HandleAttributes(const RWS::CAttributePacket &);
     virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
-    virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // CD2 0x826508E0
+    virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // CD2 0x826508E0
     virtual Fun_Runtime::RetVal Term();
-    virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);
+    virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);
     virtual Fun_Runtime::RetVal TermForReuse();
     // Primary slots 68..140: cGameBase's own virtuals. CD2's cGameBase table (0x8212CA20, stored by the constructor
     // 0x82650610) has 141 slots. Names are not recovered yet; vfN is the slot index (the SlotN names cNonGameBase
@@ -81,11 +91,21 @@ public:
     // at +0x110 and returns it, as RuffKing's does.
     virtual float TakeDamage(Damage::cDamage &Damage);
     virtual void vf77(); virtual void vf78(); virtual void vf79();
-    virtual void vf80(); virtual void vf81(); virtual void vf82(); virtual void vf83(); virtual void vf84(); virtual void vf85();
-    virtual void vf86(); virtual void vf87(); virtual void vf88(); virtual void vf89(); virtual void vf90(); virtual void vf91();
+    virtual void vf80(); virtual void vf81(); virtual void vf82(); virtual void vf83(); virtual void vf84();
+    // Slots 85..93: RuffKing's damage effects, in its order: cProp's and cEquipment's overrides of 86, 87, 91 and 92
+    // do what RuffKing's of those names do, and the acid bomblet and the SUV override 92 and 85, as theirs do.
+    virtual void ApplyCollisionDamageEffect(Damage::cDamage &);
+    virtual void ApplyFirearmsDamageEffect(Damage::cDamage &);
+    virtual void ApplyFightingDamageEffect(Damage::cDamage &);
+    virtual void ApplyWaterDamageEffect(Damage::cDamage &);
+    virtual void ApplyFallDamageEffect(Damage::cDamage &);
+    virtual void ApplyFireDamageEffect(Damage::cDamage &);
+    virtual void ApplyUVLightDamageEffect(Damage::cDamage &);
+    virtual void ApplyBlastDamageEffect(Damage::cDamage &, bool bExplosive);
+    virtual void ApplyAcidDamageEffect(Damage::cDamage &);
+    virtual void vf94(); virtual void vf95();
     // Slot 96: RuffKing's CalcHitMaterial (a cBody virtual there); cGameBase's body (0x827E56A8) returns false and
     // cVehicle's (0x826D1748) asks its damage morph manager, as RuffKing's cVehicle::CalcHitMaterial does.
-    virtual void vf92(); virtual void vf93(); virtual void vf94(); virtual void vf95();
     virtual bool CalcHitMaterial(Fun_Runtime::Vec3 &HitPos, PHYSICS::cCustomMaterial *pMaterial); virtual void vf97();
     // CD2 slot 98 (0x82651D68) copies IdentityMtx into the output, as RuffKing
     // cGameBase::GetAimMatrix (0x8274B830) does. Other vf98 declarations in the
@@ -95,14 +115,53 @@ public:
     // returns its address.
     virtual void GetTransform(Fun_Runtime::Mtx *pMatrix);
     virtual const Fun_Runtime::Mtx &RetTransform() const;
-    virtual void vf101(); virtual void vf102(); virtual void vf103();
-    virtual void vf104(); virtual void vf105(); virtual void vf106(); virtual float vf107(); virtual void vf108(); virtual void vf109(Fun_Runtime::OldVec3 const &);
-    virtual void vf110(); virtual void vf111(); virtual void vf112(); virtual void vf113(); virtual void vf114(); virtual void vf115();
-    virtual void vf116(); virtual void vf117(); virtual void vf118(); virtual void vf119(); virtual void vf120(); virtual void vf121();
-    virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); virtual unsigned char RetNumPointsOfInterest(); virtual void vf124(); virtual void vf125(); virtual void vf126(); virtual void vf127();
-    virtual void vf128(); virtual void vf129(); virtual void vf130(); virtual void vf131();         virtual float vf132(); virtual void vf133();
-    virtual void vf134(); virtual void vf135(); virtual void vf136(); virtual void vf137(); virtual void vf138(); virtual void vf139();
-    virtual void vf140();
+    // Slots 101..121: RuffKing's cGameBase virtuals after RetTransform, in its order (its RetLinearVelocity aside, which CD2
+    // has as slot 47). The code agrees: 101 copies the centre at +0x2A0, 108 stores the zero vector over both
+    // velocities, 110..113 copy, set and return them, cDynamicBody's 114 (0x82685C48) reads the rigid body's motion back,
+    // its 115 (0x8229DA48) hands the vector to slot 228, and its 120 (0x82271ED0) returns the rigid body's collidable.
+    virtual void GetCenterPosition(Fun_Runtime::Vec3 *pCenter) const;
+    virtual void GetCenterOfMass(Fun_Runtime::Vec3 *pCenter) const;
+    virtual void GetLocalAABB(Fun_Runtime::tAABB &OABB) const;
+    virtual void GetWorldAABB(Fun_Runtime::tAABB &AABB) const;
+    virtual void GetAILocalAABB(Fun_Runtime::tAABB &OABB);
+    virtual void GetAICenterPosition(Fun_Runtime::Vec3 *pCenter);
+    virtual float RetMass() const;
+    virtual void ZeroVelocities();
+    virtual void ForceLinearVelocity(Fun_Runtime::OldVec3 const &);
+    virtual void GetLinearVelocity(Fun_Runtime::Vec3 *pLinVel);
+    virtual void ForceAngularVelocity(Fun_Runtime::Vec3 const &AngVel);
+    virtual void GetAngularVelocity(Fun_Runtime::Vec3 *pAngVel);
+    virtual Fun_Runtime::Vec3 const &RetAngularVelocity() const;
+    virtual void UpdateSimDetails();
+    virtual void ApplyLinearImpulse(Fun_Runtime::Vec3 const &);
+    virtual void vf116(); // RuffKing's ApplyForce by its place; its signature here is not confirmed.
+    virtual void ApplyPointImpulse(Fun_Runtime::Vec3 const &vImpulse, Fun_Runtime::Vec3 const &vPoint);
+    virtual float RetHeight() const;
+    virtual float RetRadius() const;
+    virtual hkCollidable const *RetPtrCollidable() const;
+    virtual const bool HasCollidable() const;
+    // Slots 122..127: RuffKing's point-of-interest virtuals, in its order.
+    virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint);
+    virtual unsigned char RetNumPointsOfInterest();
+    virtual bool IsPointOfInterestVisible(int nPoint, Fun_Runtime::Mtx const &ViewPoint, PHYSICS::cBody const *pIgnoreObject);
+    virtual char RetPointOfInterestTier(int nPoint);
+    virtual bool IsUsingTieredPointsOfInterest();
+    virtual void SetUpPointsOfInterest();
+    // Slots 128..134 and 138..140: RuffKing's names, in its order. CD2's bodies agree: 132 returns 0.0f (0x82457958),
+    // 131 and 133 test the game mode and its opposite (0x822FBB98, 0x822F0B70), cNetDynamicBody's 134 (0x82457A38) returns
+    // its cReplicatedClass base, 138 (0x82650AC8) steps m_fCurrentAlpha to m_fTargetAlpha and 140 sets the alpha of the
+    // effects a class owns (cGrenade's 0x8261C148).
+    virtual float RetApparentSize(Fun_Runtime::Vec3 const &ViewPoint) const;
+    virtual bool ShouldDisplayHealthBar();
+    virtual void EventTargeted(CHARACTER::cCharacter *pTargeter);
+    virtual etHardLockType RetHardLockType() const;
+    virtual float RetHardLockTargetDelay() const;
+    virtual bool CanPrecisionAimSubTarget();
+    virtual cReplicatedClass *RetReplicatedClass();
+    virtual void vf135(); virtual void vf136(); virtual void vf137();
+    virtual void UpdateCameraAlphaFading(float dt);
+    virtual float RetAlphaForCurrentPos();
+    virtual void SetAttachedVFXAlpha(float fAlpha);
 private:
     unsigned char m_unknown7C[0x80 - 0x7C];
     // Reference name; CD2 cWaterZonePhantom::OnGameObjectEnter stores the zone ID at +0x80.
@@ -147,21 +206,21 @@ private:
     // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
 public:
     virtual char const * RetClassName() const; // 11: 0x82451430
-    virtual void Slot13(); // 13: 0x826511F8
-    virtual void Slot14(); // 14: 0x8288FB78
+    virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x826511F8
+    virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x8288FB78
     virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x82323C98
-    virtual void Slot17(); // 17: 0x82650838
+    virtual bool Init(GOM::cObjectPrototype *pPrototype, const Fun_Runtime::Mtx &mTransform); // 17: 0x82650838
     virtual void TickUpdate(float fDeltaTime); // 23: 0x82808DC8
     virtual void Slot30(); // 30: 0x82651DB0
     virtual void LeaveRenderableState(); // 32: 0x822A12E0
-    virtual void Slot40(); // 40: 0x82451458
-    virtual void Slot41(); // 41: 0x82651950
-    virtual void Slot42(); // 42: 0x82651970
-    virtual void Slot43(); // 43: 0x82651910
+    virtual Fun_Runtime::Mtx *RetTransformPtr(); // 40: 0x82451458
+    virtual void ForcePosition(Fun_Runtime::Vec3 &Pos); // 41: 0x82651950
+    virtual void Teleport(Fun_Runtime::Vec3 &Pos); // 42: 0x82651970
+    virtual void ForceTransform(const Fun_Runtime::Mtx &mTransform); // 43: 0x82651910
     virtual void Slot44(); // 44: 0x8288FB78
-    virtual void Slot45(); // 45: 0x82451460
-    virtual void Slot47(); // 47: 0x82564710
-    virtual void Slot51(); // 50: 0x82451500
+    virtual void GetPosition(Fun_Runtime::Vec3 *pPos); // 45: 0x82451460
+    virtual const Fun_Runtime::Vec3 &RetLinearVelocityRef() const; // 47: 0x82564710
+    virtual void GetActivityVolumeAttachMtx(Fun_Runtime::Mtx &mAttach); // 50: 0x82451500
     virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
     virtual bool IsA(Fun_Runtime::cClass const &) const; // cRegisteredClass 1: 0x824CDC50
     virtual Fun_Runtime::cScriptTypeRegistration const * RetScriptTypeRegistration() const; // cSafeDeletable 1: 0x82451440

@@ -78,20 +78,20 @@ namespace Vehicle
         // 123 are RuffKing's RetPointOfInterest and RetNumPointsOfInterest (its bodies are CD2's 0x826BDCC8/0x826BDCC0).
         virtual Fun_Runtime::RetVal Term(); // primary slot 6: 0x826BB898
         virtual bool EnterPhysicalState(); // primary slot 7: 0x821D9BF0
-        virtual void Slot13(); // primary slot 13: 0x8220A460
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // primary slot 18: 0x826BA050
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // primary slot 13: 0x8220A460
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // primary slot 18: 0x826BA050
         virtual void TickUpdate(float fDeltaTime); // primary slot 23: 0x8236D6D8
-        virtual void Slot24(); // primary slot 24: 0x8236FFA8
+        virtual void PostTickUpdate(float fDeltaTime); // primary slot 24: 0x8236FFA8
         virtual Fun_Runtime::RetVal Slot37(); // primary slot 37: 0x821FDD20
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *); // primary slot 38: 0x826BBCE0
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &); // primary slot 38: 0x826BBCE0
         virtual Fun_Runtime::RetVal TermForReuse(); // primary slot 39: 0x826BBAB0
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // primary slot 122: 0x826BDCC8
         virtual unsigned char RetNumPointsOfInterest(); // primary slot 123: 0x826BDCC0
         // RuffKing's name and signature (non-virtual); CD2 0x826BDCF8.
         bool CanUseSeat(short nSeatID);
-        virtual void vf127(); // primary slot 127: 0x823938C8
-        virtual void vf140(); // primary slot 140: 0x826BB3A8
-        virtual void vf143(); // primary slot 143: 0x826BE8F0
+        virtual void SetUpPointsOfInterest(); // primary slot 127: 0x823938C8
+        virtual void SetAttachedVFXAlpha(float fAlpha); // primary slot 140: 0x826BB3A8
+        virtual bool RejectThisCollision(const hkCdBody &CdBody, PHYSICS::cBody *pOtherBody, hkContactPointAddedEvent &EventIn); // primary slot 143: 0x826BE8F0
         virtual bool vf322(); // primary slot 322: 0x8222D250
         virtual void vf323(); // primary slot 323: 0x826BD950
         virtual void vf340(); // primary slot 340: 0x82387798
@@ -110,12 +110,12 @@ namespace Vehicle
         // CD2 0x826BE890 (four callers in this file); RuffKing's name: it leaves and re-enters the physical state
         // while m_bCollisionStateChanged is set.
         void RebuildPhysicsForCollisionChanges();
-        virtual bool Slot57(); // primary slot 56: 0x826BDBF0
+        virtual unsigned char RetAVCount() const; // primary slot 56: 0x826BDBF0
         virtual bool Slot58(); // primary slot 57: 0x826BDC60
-        virtual bool Slot59(); // primary slot 58: 0x826BDC28
-        virtual void vf105(); // primary slot 105: 0x826C0188
-        virtual void vf139(); // primary slot 139: 0x826BDA08
-        virtual void vf217(); // primary slot 217: 0x826BE560
+        virtual bool IsInAnyActivityVolume(); // primary slot 58: 0x826BDC28
+        virtual void GetAILocalAABB(Fun_Runtime::tAABB &OABB); // primary slot 105: 0x826C0188
+        virtual float RetAlphaForCurrentPos(); // primary slot 139: 0x826BDA08
+        virtual bool LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData); // primary slot 217: 0x826BE560
         virtual void UpdateCollisionLayer(); // primary slot 315: 0x823A9F90
         virtual void vf325(); // primary slot 325: 0x8288FB78
         virtual bool IsOnGround(); // primary slot 372: 0x826BDC98

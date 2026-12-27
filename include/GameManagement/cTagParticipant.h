@@ -35,7 +35,27 @@ namespace GameManagement
         virtual void OnEndGame() override;                      // 27
         virtual unsigned int RetParticipantColour() const override; // 33
         virtual _XMCOLOR CalcTintColour() override;             // 46
+        // RuffKing's overrides, in the slots where CD2's table 0x8215C788 differs from cGameModeParticipant's 0x8215B1C8.
+        virtual void ReplicateInitialFields() override;                         // 8: 0x82256F38
+        virtual void ReplicateFields() override;                                // 9: 0x828545D0
+        virtual unsigned int GetMaxReplicatedFields() const override;           // 23: 0x82889A60 (returns 4)
+        virtual void TickUpdate(float dT) override;                             // 30: 0x82854120
+        // RuffKing's inline (its copy 0x82A27218); CD2's 0x8287D258 returns the points.
+        virtual int RetScore() const override { return static_cast<int>(m_nPoints); } // 31
+        virtual etGameModeType RetGameModeType() const override;                // 32: 0x8288F788 (returns 3)
+        // CD2 0x82853B60: restores the tables, destroys m_WwiseGameObject and calls ~cGameModeParticipant.
+        virtual ~cTagParticipant();
         void DestroyOrbVFX();
+        // RuffKing's names. SetCarryingOrb is CD2 0x82853E20; the other two are out of line there, and CD2 expands them in
+        // cTagGameMode (0x82852B90, 0x82852CD0).
+        bool IsCarryingOrb() const { return m_bCarryingOrb; }
+        void SetCarryingOrb(bool bCarryingOrb);
+        void SetOrbScoreDuration(float fDuration)
+        {
+            m_fOrbScoreDuration = fDuration;
+            if (IsAuthority())
+                SetFieldStateForAllNodes(3);
+        }
 
         CD2_LAYOUT_CHECKS(cTagParticipant,
             CD2_SIZE(cTagParticipant, 0x310)

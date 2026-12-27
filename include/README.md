@@ -10,6 +10,7 @@
 | `fun_runtime/randgen.h` | `Fun_Runtime::cRandGen` (inline LCG) | default constructor and destructor verified via `CHARACTER::gRandGen`'s initializers; `Rand` not yet |
 | `PHYSICS/physicsconsts.h`, `CHARACTER/characterconsts.h`, `PHYSICS/physicsproject.h`, `CHARACTER/cCharacterController.h`, `AI/aiconstants.h` | the header constants every game object copies (one initializer each per object; see `docs/matching-notes.md`, "Header constants") | yes, verified via 3907 initializers in 343 files |
 | `Havok/hkVector4.h`, `hkQuaternion.h`, `hkMatrix3.h`, `hkRotation.h`, `hkTransform.h` | Havok math types (RuffKing layouts); hkVector4 builds through `__lvx` as CD2 does | yes, via physicsproject.h's initializers |
+| `Havok/hkMonitorStream.h` | Havok's timer macros `HK_TIMER_BEGIN`/`HK_TIMER_END`, expanded in every function that has a "Tt..." string | yes, verified via `cRayCast` |
 | `cd2/memory.h` | global `new`/`delete`/`delete[]` inlined to XCreateHeapBlock/XDestroyHeapBlock | yes, via `cNPCTintProfile`, `cTurretDataPrototype` |
 | `fun_runtime/retval.h` | `Fun_Runtime::RetVal` and the per-file constants `Ret_OK` (0), `Ret_FAIL` (-1) | yes, verified via `cHelicopterController` (`Init`, `Term`) |
 | `fun_runtime/safedeletable.h` | `Fun_Runtime::cSafeDeletable` (CD2's has 6 virtual slots) and its pointer-list head | yes (layout); slot names partly inferred |
@@ -40,7 +41,7 @@ function).
   - the slot count and order of the class's CD2 vtable;
   - `cl /d1reportSingleClassLayout<Class>`, which prints the compiler's own layout.
 - Beware of folded names: tiny functions in the reference builds were merged by the linker (identical COMDAT folding), so a vtable slot can carry another class's name. Example: slot 5 of `cNPCTintProfile`'s vtable is labelled `UI::cTexture::cTexture`.
-- **Do not invent a stand-in for a base that already exists.** Game classes derive from `cNonGameBase` and prototypes from `GOM::cObjectPrototype`. Recognise them by the base constructor a class's constructor chain calls (0x82653588, 0x82654118) or by their vptr offsets (0x18, 0x1C, 0x30, 0x38 for game objects). Only the part of a hierarchy that is not yet known gets a stand-in, and the stand-in derives from the shared base. A base modelled twice under different names is invisible to the byte comparison, because vtable contents are not compared; `docs/matching-notes.md` ("Shared bases") describes how to identify one.
+- **Do not invent a stand-in for a base that already exists.** Game classes derive from `cNonGameBase` and prototypes from `cNonGameBase::cNonGameBasePrototype` (a `GOM::cObjectPrototype`). Recognise them by the base constructor a class's constructor chain calls (0x82653588, 0x82654118) or by their vptr offsets (0x18, 0x1C, 0x30, 0x38 for game objects). Only the part of a hierarchy that is not yet known gets a stand-in, and the stand-in derives from the shared base. A base modelled twice under different names is invisible to the byte comparison, because vtable contents are not compared; `docs/matching-notes.md` ("Shared bases") describes how to identify one.
 - Run `tools/headers/check_headers.ps1` after every header change. It compiles `tests/headers/layout_test.cpp` with the CD2 compiler and flags, and self-tests that the checks fire.
 
 ## Verified so far

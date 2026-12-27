@@ -39,7 +39,8 @@ namespace AI
             XMemSet(m_nLastCompletedTime, 0, sizeof(m_nLastCompletedTime));
         }
         // CD2's deleting destructor (0x824898F8) clears the singleton and frees the waypoint vectors inline.
-        virtual ~cCityGliderMission()
+        // Force-inline: CD2 expands it there (its one caller) and keeps no copy of it.
+        virtual __forceinline ~cCityGliderMission()
         {
             g_pCityGliderMission = 0;
         }
@@ -56,6 +57,15 @@ namespace AI
         // Primary slot 8 (0x82261A18, a 908-byte body in the link order list's hot region); RuffKing's
         // cCityGliderMission overrides TickUpdate.
         virtual void TickUpdate(float fDeltaTime);
+        // CD2's attribute-handler table (0x82105650, stored at +0x248 by MakeNew) holds 0x824899B0 in slot 1 where
+        // cMission's (0x82102E28) holds cMission's; RuffKing's cCityGliderMission overrides HandleAttributes.
+        virtual void HandleAttributes(const RWS::CAttributePacket &packet);
+        enum LoadParameterTypes
+        {
+            CMD_Island1Waypoints = 0,
+            CMD_Island2Waypoints = 1,
+            CMD_Island3Waypoints = 2,
+        };
     protected:
         // RuffKing's fields; size 0x440 from CD2's registrar (MakeNew allocates it).
         unsigned char m_nProgress[16];                                  // 0x3C0

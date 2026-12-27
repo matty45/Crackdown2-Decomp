@@ -18,8 +18,11 @@ namespace PHYSICS
     public:
         // CD2 factory calls this constructor without a packet argument.
         cWaterZone();
-        virtual ~cWaterZone();
+        // Inline: CD2 has no copy of it, only the deleting destructor (0x827082A0), which clears the flag.
+        virtual ~cWaterZone() { m_bIsAntiWater = false; }
         virtual Fun_Runtime::RetVal Term();
+        // CD2 0x822FB438 (the attribute handler table's slot 5): builds the zone's collision data and phantom.
+        virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
         virtual void TickUpdate(float);
         bool GetIsAntiWater() { return m_bIsAntiWater; }
         // CD2 0x827081F8: primary virtual slot 11 returns the registered class name.

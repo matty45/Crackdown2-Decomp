@@ -9,13 +9,14 @@
 
 #include "cd2/layout.h"
 #include "fun_runtime/class.h"
+#include "fun_runtime/scripthost.h"
 
 namespace AI
 {
-    class cAiTargetInfo
+    // Base cScriptHost: CD2 pushes RetTargetInfo's result to Lua as a script host without adjusting the pointer (the
+    // invoke 0x8254FBC0), and the first field after the base's 0x1C bytes is RuffKing's first flag.
+    class cAiTargetInfo : public Fun_Runtime::cScriptHost
     {
-    private:
-        unsigned char m_pad0[0x1C];
     public:
         // RuffKing field name; CD2 registers the getter at 0x8244D9A0 under this name.
         bool m_bPrimaryFireInRange;             // 0x1C

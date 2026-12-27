@@ -28,6 +28,7 @@
 #include "cd2/memory.h"
 #include "Sim/cTimeOfDay.h"
 #include "Prop/cTurretBase.h"
+#include "UI/Map.h"
 
 namespace unknown
 {
@@ -165,7 +166,7 @@ namespace unknown
         TerminateVFX();
         ReleaseBladePhantom();
         unsigned int objectID = m_nObjectID;
-        RemoveObjectTypeRegistration(12, &objectID);
+        UI::Map::RemoveMarker(UI::Map::eMarkerType_Vehicle, &objectID);
         m_b2354 = false;
         return cVehicle::TermForReuse();
     }
@@ -448,9 +449,9 @@ namespace unknown
                 sReplicatedField::Normal);
         }
         g_pActiveReplicationClass->_AllocateBool(m_b1AAD, 0x22, sReplicatedField::Normal);
-        _AllocateUInt8(m_nGameImportance, 0x23, sReplicatedField::WriteReliable);
-        _AllocateUInt8(static_cast<unsigned char>(m_eEngineState), 0x24, sReplicatedField::WriteReliable);
-        _AllocateFloat(m_fEngineStateTime, 0x25, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateUInt8(m_nGameImportance, 0x23, sReplicatedField::WriteReliable);
+        g_pActiveReplicationClass->_AllocateUInt8(static_cast<unsigned char>(m_eEngineState), 0x24, sReplicatedField::WriteReliable);
+        g_pActiveReplicationClass->_AllocateFloat(m_fEngineStateTime, 0x25, sReplicatedField::Normal);
     }
 
     void cAgencySquadChopper::ReplicateFields()

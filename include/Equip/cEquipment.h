@@ -109,9 +109,19 @@ namespace Equip
         // non-const first: the compiler gives overloads their slots in reverse.
         virtual void PostAnimUpdate(float);                     // 324
         virtual bool GetVisibility();
-        // CD2 script names at 0x826050B0/0x826050C0; reference const signatures.
+        // CD2 script names at 0x826050B0/0x826050C0; reference const signatures. RetEquipmentType is an eEquipmentType
+        // in RuffKing; CD2's registrar (0x82604928) builds its script method with the unsigned factory GetID's uses.
         unsigned int GetID() const;
-        eEquipmentType RetEquipmentType() const;
+        // Script name; CD2's out-of-line copy is 0x821DAF60 (order-list region).
+        EQUIP_CATEGORY GetCategory() const
+        {
+            return static_cast<const cEquipmentPrototype *>(m_pPrototype)->RetCategory();
+        }
+        unsigned int RetEquipmentType() const;
+        // cEquipment's own (folded with the base's at 0x82604E70, among this class's functions): its registrar expands
+        // the script-method factory for it, which CD2 does only for an instance used once, and cNonGameBase's registrar
+        // expands one for the base's RetOwner.
+        cNonGameBase *RetOwner() const { return cNonGameBase::RetOwner(); }
         virtual int RetUpperAimIndex() const;
         virtual int RetUpperReloadIndex() const;
         virtual int RetUpperFireIndex() const;
@@ -189,6 +199,7 @@ namespace Equip
             virtual unsigned int RetLegKillPoints() const;      // 25
             // CD2 inlines these reference accessors into the instance's script getters.
             unsigned int GetID() const { return m_nID; }
+            EQUIP_CATEGORY RetCategory() const { return m_EquipmentCategory; }
             eEquipmentType RetEquipmentType() const { return m_EquipmentType; }
 
         protected:
@@ -307,22 +318,22 @@ namespace Equip
         virtual bool IsManagedByActivityManager(); // 62: 0x82605FD0
         virtual void Slot64(); // 63: 0x82605D20
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x822E88B0
-        virtual void vf86(); // 86: 0x826057A8
-        virtual void vf87(); // 87: 0x826058A8
-        virtual void vf91(); // 91: 0x82605710
-        virtual void vf92(); // 92: 0x82605610
+        virtual void ApplyFirearmsDamageEffect(Damage::cDamage &); // 86: 0x826057A8
+        virtual void ApplyFightingDamageEffect(Damage::cDamage &); // 87: 0x826058A8
+        virtual void ApplyUVLightDamageEffect(Damage::cDamage &); // 91: 0x82605710
+        virtual void ApplyBlastDamageEffect(Damage::cDamage &, bool); // 92: 0x82605610
         virtual GOM::cPointOfInterest *RetPointOfInterest(int nPoint); // 122: 0x82605008
         virtual unsigned char RetNumPointsOfInterest(); // 123: 0x8288FB78, unlike cNetDynamicBody's zero return.
-        virtual void vf127(); // 127: 0x82605010
+        virtual void SetUpPointsOfInterest(); // 127: 0x82605010
         virtual void CreateHavokPhysics(); // 153: 0x82604F98
         virtual void DeleteHavokPhysics(); // 154: 0x82604FA0
-        virtual void vf158(); // 158: 0x82689BF0
-        virtual void vf168(); // 168: 0x822CDDC0
-        virtual void vf244(); // 244: 0x8288FB78
-        virtual void vf245(); // 245: 0x827E56A8
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x82689BF0
+        virtual bool IsSleeping(); // 168: 0x822CDDC0
+        virtual bool HasHandle() const; // 244: 0x8288FB78
+        virtual PHYSICS::cDynamicBody::eObjectHandle RetHandleType() const; // 245: 0x827E56A8
         // Slot 254 inherits cNetDynamicBody::SetCarriedByCharacter (0x822C5A30),
         // matching the reference equipment interface, which declares no override.
-        virtual void vf257(); // 257: 0x822312B0
+        virtual void SetVisibility(bool bVisible); // 257: 0x822312B0
         // virtual void ImpactAudio(float fDeltaVelocity); // 258: 0x82608838
         // virtual void ScrapeAudio(float fRelativeVelocity); // 259: 0x82608850
         // virtual void PickUpAudio(); // 260: 0x82608868
@@ -331,7 +342,7 @@ namespace Equip
         // Reconstruction update: cEquipment table 0x82010000 slots 258..262
         // retain cDynamicBody's empty body 0x82580578. These former declarations
         // attributed later derived overrides to the equipment base.
-        virtual void vf272(); // 272: 0x827454F8
+        virtual void LeaveGhostState(); // 272: 0x827454F8
         virtual bool vf280(const Fun_Runtime::Vec3 &vecPos); // 280: 0x827E56A8
         virtual void vf281(); // 281: 0x8288FB78
         virtual void vf282(); // 282: 0x827E56A8
@@ -354,9 +365,9 @@ namespace Equip
         virtual char GetDeletingReason(); // 310: 0x827E56A8
         // Constructor 0x82604AF8's tables also differ from cNetDynamicBody's at these slots.
         virtual bool EnterPhysicalState(); // 7: 0x82605A38
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x8228C898
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x8228C898
         virtual void LeavePhysicalState(); // 27: 0x821D0000
-        virtual void vf217(); // 217: 0x82604F40
+        virtual bool LocateCollisionModel(PHYSICS::cBodyCinfo *pConstructInfo, PHYSICS::cColData *pData); // 217: 0x82604F40
         virtual void EnterGhostState(); // 271: 0x82605B90
         virtual const Fun_Runtime::cClass &RetClass() const; // cRegisteredClass 0: 0x826045E0
         virtual bool IsA(const Fun_Runtime::cClass &) const; // cRegisteredClass 1: 0x826045F0

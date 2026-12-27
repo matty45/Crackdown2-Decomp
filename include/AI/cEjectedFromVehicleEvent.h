@@ -12,6 +12,8 @@ namespace AI
     class cEjectedFromVehicleEvent : public cAIEvent
     {
     public:
+        // CD2 constructor 0x823EC468: event type 0x2D, the source, then the ejector.
+        cEjectedFromVehicleEvent(Fun_Runtime::cScriptHost *pSource, cCharacterEntityIF *pEjector);
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
     protected:
         Fun_Runtime::cSafeDeletablePointer<cCharacterEntityIF> m_pEjector;

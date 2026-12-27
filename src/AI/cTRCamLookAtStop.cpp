@@ -38,6 +38,14 @@ namespace AI
         return *descriptor;
     }
 
+    cTRCamLookAtStart::cTRCamLookAtStart()
+    {
+        m_EventType = 1;
+        m_tCamParams.vLookAt.Zero();
+        m_tCamParams.pObjectToTrack = 0;
+        m_tCamParams.fFOV = 70.0f;
+    }
+
     Fun_Runtime::cClass &cTRCamLookAtStop::StaticCreateClass()
     {
         static Fun_Runtime::cClass *cTRCamLookAtStopClass = new Fun_Runtime::cClass(g_nBehaviourClassID++, "cTRCamLookAtStop", 0x90);

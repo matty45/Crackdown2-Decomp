@@ -24,17 +24,30 @@ namespace Equip
         // Slot 411 (CD2 0x8260AAA8) returns m_bDetonated, as RuffKing's inline HasDetonated does.
         virtual bool HasDetonated(); // primary slot 411
         virtual void vf412(); // primary slot 412
-        virtual bool vf413(); // primary slot 413 (cProxMine override 0x82620EB0 returns false)
+        // RuffKing name (inline there, cGrenade.h 0x826D17C8); CD2 0x8260AAB8 passes the ordinal to slot 408 and returns true.
+        virtual bool Trigger(unsigned char nOrdinal); // primary slot 413 (cProxMine override 0x82620EB0 returns false)
         virtual void vf414(); // primary slot 414
         // Slot 415: the script method "RetDamageRadius" is registered (0x8261E148) as this slot's vcall thunk 0x8261F838;
         // cExplosiveGrenade's override (0x8261DAD0) returns a float.
         virtual float RetDamageRadius() const; // primary slot 415 (RuffKing: const)
         virtual void vf416(int); // primary slot 416
-        virtual void vf417(); // primary slot 417
-        virtual void vf418(); // primary slot 418
-        virtual void vf419(); // primary slot 419
-        virtual void vf420(); // primary slot 420
-        virtual void vf421(); // primary slot 421
+        // RuffKing's RetSTATE_Detonating pair. MSVC gives the later-declared overload the lower slot: the const one is 417,
+        // the non-const one 418 (CD2 slot 331 calls 0x688 from its non-const IsDetonating).
+        virtual Fun_Runtime::State *RetSTATE_Detonating(); // primary slot 418
+        virtual Fun_Runtime::State *RetSTATE_Detonating() const; // primary slot 417
+        // CD2 table 0x82123EA0 has exactly the three State slots; its methods are 0x8261DFD0/0x8261E010/0x8261DFF0.
+        class STATE_Detonating : public Fun_Runtime::State
+        {
+        public:
+            virtual void BeginState(Fun_Runtime::cStateMachine *);
+            virtual void EndState(Fun_Runtime::cStateMachine *);
+            virtual void Process(Fun_Runtime::cStateMachine *);
+            CD2_LAYOUT_CHECKS(STATE_Detonating, CD2_SIZE(STATE_Detonating, 8))
+        };
+        static Fun_Runtime::State *StaticRetSTATE_Detonating();
+        virtual void BeginDetonation(); // primary slot 419 (RuffKing name; CD2 0x8261DFD0 calls it)
+        virtual void ProcessDetonation(); // primary slot 420 (RuffKing name)
+        virtual void EndDetonation(); // primary slot 421 (RuffKing name)
         virtual void vf422(); // primary slot 422
         virtual void vf423(); // primary slot 423
         // Reference order: BeginFuseDelay follows SetupForDetonation, at CD2 primary slot 424.
@@ -106,20 +119,20 @@ namespace Equip
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual Fun_Runtime::RetVal Term(); // CD2 cGrenade table 0x82014DD0 slot 6: 0x822F4390.
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // Same table, slot 18: 0x8261E380.
-        virtual void Slot24(); // 24: 0x8261F1F8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // Same table, slot 18: 0x8261E380.
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x8261F1F8
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x8261F060
-        virtual void vf140(); // 140: 0x8261C148
-        virtual void vf158(); // 158: 0x82277CE8
-        virtual void vf166(); // 166: 0x827E56A8
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x8261C148 (folded with cCWSatchelCharge's identical override)
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x82277CE8
+        virtual bool CanChangeActivatorOnCollision(); // 166: 0x827E56A8
         virtual void ImpactAudio(float fDeltaVelocity); // 258: 0x8261F348
         virtual void ScrapeAudio(float fRelativeVelocity); // 259: 0x8261F360
         virtual void PickUpAudio(); // 260: 0x8261F378
         virtual void WaterEntryAudio(float); // 261: 0x8261F390
         virtual void WaterExitAudio(float); // 262: 0x8261F3E8
-        virtual void vf275(); // 275: 0x8261F528
+        virtual bool IsTargetInRange(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 275: 0x8261F528
         virtual void TriggerEnterWater(float fWaterLevel); // 284: 0x8261F1A0
-        virtual void vf300(); // 300: 0x8261F588
+        virtual bool ShouldClearActivator(); // 300: 0x8261F588
         virtual void SetStatus(Equip::cEquipment::EQUIP_STATUS); // 316: 0x8261EEF8
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x8261F5F0
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x82396118
@@ -149,7 +162,7 @@ namespace Equip
 
     public:
         // CD2 table 0x82014DD0 differs from cWeapon at these inherited slots.
-        virtual void Slot13(); // slot 13: 0x8261E5D8
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // slot 13: 0x8261E5D8
         virtual void TickUpdate(float fDeltaTime); // slot 23: 0x821D0F58
     };
 }

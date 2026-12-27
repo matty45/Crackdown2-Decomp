@@ -13,11 +13,25 @@ namespace CHARACTER
     public:
         ~cActionManager();
         bool ForceOutOfVehicle(); // CD2 0x8257B850
+        // RuffKing's name; CD2 0x8257C0A0.
+        void DropCarriedAllEquipmentImmediately(bool bDelete);
         // RuffKing's names; cCharacterInterface's slots 102/103 (0x8254F170/0x8254F190) forward to them.
         bool ForceRappel(); // CD2 0x8257B908
         bool ForceOntoTurret(Prop::cTurretBase *pTurret); // CD2 0x8257B9E8
+        bool IsAimingTurret() const; // RuffKing's name; CD2 0x822FAA08
         cActionManagerCharacterStateInfo &RetCharacterStateInfo() { return m_CharacterStateInfo; }
         const cActionManagerCharacterStateInfo &RetCharacterStateInfo() const { return m_CharacterStateInfo; }
+        // RuffKing's (out of line there); CD2 expands both in cSucknBlowGun (0x82638048), which tests the inventory's
+        // pointers at +0x370 and +0x350.
+        Equip::cEquipment *RetEquipmentCurrentTurret() { return m_CharacterStateInfo.RetInventory().RetTurret(); }
+        Equip::cEquipment *RetEquipmentCurrentPrimary()
+        {
+            if (RetEquipmentCurrentTurret() != 0)
+                return RetEquipmentCurrentTurret();
+            return m_CharacterStateInfo.RetInventory().RetPrimary();
+        }
+        // RuffKing's (out of line there); CD2 expands it in cPlayerTargeting::DoTargetingTrace (0x827796B8).
+        cGameBase *RetInteractionProp() { return m_CharacterStateInfo.RetInteractionProp(); }
         // CD2 0x82464F08 clears bit 0x80 of this byte on the local player's character; the bytes show the store
         // through an inlined cActionManager method (the caller keeps the dead `addi rX, this, 0x1530`). Name ours.
         void ClearMissionFlag() { m_nFlags5F0 &= ~0x80; }
@@ -43,7 +57,8 @@ namespace CHARACTER
         // through the character's action manager. Individual bit names are not recovered; storage is explicit.
         unsigned char m_nFlags5E5;              // 0x5E5
         unsigned char m_nFlags5E6;              // 0x5E6
-        unsigned char m_unmodelled5E7[0x5E8 - 0x5E7];
+        // cSucknBlowGun::TickUpdate (0x82635DF0) stops the gun while bit 0x80 of this byte is set. Name ours.
+        unsigned char m_nFlags5E7;              // 0x5E7
         unsigned char m_nFlags5E8;              // 0x5E8
         unsigned char m_unmodelled5E9[0x5EF - 0x5E9];
         unsigned char m_nFlags5EF;              // 0x5EF: animation-channel option bits; name ours
@@ -57,6 +72,7 @@ namespace CHARACTER
             CD2_OFFSET(cActionManager, m_nFlags5E5, 0x5E5)
             CD2_OFFSET(cActionManager, m_nFlags5E0, 0x5E0)
             CD2_OFFSET(cActionManager, m_nFlags5E6, 0x5E6)
+            CD2_OFFSET(cActionManager, m_nFlags5E7, 0x5E7)
             CD2_OFFSET(cActionManager, m_nFlags5E8, 0x5E8)
             CD2_OFFSET(cActionManager, m_nFlags5EF, 0x5EF))
     };

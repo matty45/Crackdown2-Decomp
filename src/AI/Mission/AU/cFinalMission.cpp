@@ -110,12 +110,12 @@ namespace AI
         {
             if (m_nBreachHoleStates[i] == 0)
                 SetFieldStateForCurrentNode(sReplicatedField::WriteSkipOnce, i + eRF_BreachHoleStatesN);
-            _AllocateUInt32Bits(m_nBreachHoleStates[i], i + eRF_BreachHoleStatesN, 30,
+            g_pActiveReplicationClass->_AllocateUInt32Bits(m_nBreachHoleStates[i], i + eRF_BreachHoleStatesN, 30,
                 sReplicatedField::WriteReliable);
         }
         if (m_nBreachHoleStates[nLastField] == 0)
             SetFieldStateForCurrentNode(sReplicatedField::WriteSkipOnce, nLastField + eRF_BreachHoleStatesN);
-        _AllocateUInt32Bits(m_nBreachHoleStates[nLastField], nLastField + eRF_BreachHoleStatesN,
+        g_pActiveReplicationClass->_AllocateUInt32Bits(m_nBreachHoleStates[nLastField], nLastField + eRF_BreachHoleStatesN,
             nLastFieldCount * 3, sReplicatedField::WriteReliable);
     }
 

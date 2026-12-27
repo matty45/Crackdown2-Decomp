@@ -64,7 +64,7 @@ namespace CHARACTER
         static const Fun_Runtime::cClass *ms_pcCharacterInterfaceClass;
 
         // RuffKing: cCharacterInterfacePrototype : cNonGameBase::cNonGameBasePrototype (: GOM::cObjectPrototype), 0x70
-        // bytes. CD2's MakeNew (0x8254E810) allocates 0x70 bytes, calls GOM::cObjectPrototype's constructor (0x82654118)
+        // bytes. CD2's MakeNew (0x8254E810) allocates 0x70 bytes, calls cNonGameBasePrototype's constructor (0x82654118)
         // with the packet and installs the vtables 0x82113E2C (at 0) and 0x821327A4 (at 0x18, shared by every
         // prototype): no fields of its own, and cNonGameBasePrototype adds none (only its HandleAttributes override).
         class cCharacterInterfacePrototype : public cNonGameBase::cNonGameBasePrototype
@@ -180,7 +180,10 @@ namespace CHARACTER
             return m_pCharacter;
         }
 
+        bool IsInGodMode() const;    // RuffKing's; CD2 0x8252C048 (cCameraManager.cpp)
         unsigned char RetLODLevel() const;
+        // RuffKing's name and signature; CD2 0x8254F870.
+        bool IsFriendInCone(const Fun_Runtime::Vec3 &vecApex, const Fun_Runtime::Vec3 &vecEnd, float fAngle, cGameBase *pIgnore);
         float RetHealthFraction();
         // RuffKing's cCharacterInterface::RetHeadingDirection (CD2's body 0x823F0360 is folded into
         // src/AI/cCharacterEntityIF.cpp): the character's heading as a direction vector.
@@ -198,13 +201,13 @@ namespace CHARACTER
     public:
         virtual void HandleAttributes(RWS::CAttributePacket const &); // 1: 0x827FBD60
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8254EE10
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x822A04C8
-        virtual void Slot40(); // 40: 0x822A8398
-        virtual void Slot41(); // 41: 0x822C8B18
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x822A04C8
+        virtual Fun_Runtime::Mtx *RetTransformPtr(); // 40: 0x822A8398
+        virtual void ForcePosition(Fun_Runtime::Vec3 &Pos); // 41: 0x822C8B18
         virtual void Slot44(); // 44: 0x823E7650
-        virtual void Slot45(); // 45: 0x821DB348
+        virtual void GetPosition(Fun_Runtime::Vec3 *pPos); // 45: 0x821DB348
         virtual Fun_Runtime::Vec3 RetPosition() const; // 46: 0x823E7780
-        virtual void Slot47(); // 47: 0x823E76B8
+        virtual const Fun_Runtime::Vec3 &RetLinearVelocityRef() const; // 47: 0x823E76B8
         virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
         virtual Fun_Runtime::Vec3 RetScriptPosition() const; // cSafeDeletable 3: 0x823E7660
     public:
@@ -219,6 +222,14 @@ namespace CHARACTER
             CD2_OFFSET(cCharacterInterface, m_bCanBePickedUpWhenAlive, 0xAF)
             CD2_OFFSET(cCharacterInterface, m_bAlive, 0xB0))
     };
+
+    inline bool cCharacter::IsFriend(cCharacterInterface *pController) const
+    {
+        bool bFriend = false;
+        if (m_pController)
+            bFriend = m_pController->IsFriend(pController);
+        return bFriend;
+    }
 }
 
 #endif // CHARACTER_CCHARACTERINTERFACE_H

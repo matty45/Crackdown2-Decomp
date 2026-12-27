@@ -4,12 +4,19 @@
 #define ANIM_CANIMSEQUENCE_H
 #include "Anim/animationtypes.h"
 #include "cd2/layout.h"
+#include "fun_runtime/class.h"
 namespace Anim
 {
     class cAnimSequence
     {
     public:
-        cAnimSequence();
+        // Inline in Burn, too; CD2 expands it into the map's operator[] (0x824E1318), which reads both values from the
+        // object's g_GlobalConstants.
+        cAnimSequence()
+            : m_AnimID(-1), m_nRateMultiplier(static_cast<unsigned short>(Fun_Runtime::g_GlobalConstants.CONST_FLOAT_1 * 100.0f)),
+              m_nBlendToTime(static_cast<unsigned char>(Fun_Runtime::g_GlobalConstants.CONST_INT_0)), m_nEndBehaviour(0)
+        {
+        }
         void SetAnimID(int animID) { m_AnimID = animID; }
         void SetRateMultiplier(float rate) { m_nRateMultiplier = static_cast<unsigned short>(rate * 100.0f); }
         void SetBlendToTime(float blendTime) { m_nBlendToTime = static_cast<unsigned char>(blendTime * 100.0f); }

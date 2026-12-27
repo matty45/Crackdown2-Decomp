@@ -9,10 +9,10 @@
 #include "Equip/cWeapon.h"
 #include "fun_runtime/stringc.h"
 #include "fun_runtime/randgen.h"
+#include "fun_runtime/mtx.h"
 #include "VFX/cParticleEffectInstance.h"
 #include "Audio/cPhysicsBodyGameObject.h"
 namespace Vehicle { class cPintleMount; }
-namespace Fun_Runtime { class Mtx; }
 
 namespace Equip
 {
@@ -32,6 +32,9 @@ namespace Equip
         static Fun_Runtime::cRandGen ms_Randomiser;
     public:
         virtual void NotifyAttackComplete();
+        // RuffKing's name; CD2 0x821FEE10 has no character parameter. The direction from vecStart to vecTarget, turned by a
+        // random amount up to fAccuracy.
+        static Fun_Runtime::Vec3 RetAttackVector(const Fun_Runtime::Vec3 &vecStart, const Fun_Runtime::Vec3 &vecTarget, float fAccuracy);
 
         // CD2 0x82607BD0: cScriptHost slot 1; descriptive method name is ours.
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
@@ -46,7 +49,8 @@ namespace Equip
             // CD2 0x82608A48 destroys the audio-type string, then cWeaponPrototype.
             virtual ~cCWWeaponPrototype();
 
-        private:
+        protected:
+            // RuffKing has these members protected.
             friend class cCWWeapon;
             // Reference name/type; constructor and destructor establish the
             // 28-byte string at +0x350, including its 15-character small buffer.
@@ -123,6 +127,21 @@ namespace Equip
         void SetAIPathClearCone(float);
         void SetAINumberOfShotsToFullAccuracy(unsigned int);
         void RevertAIAccuracyCone();
+        // Script-registered (CD2's RegisterMethods 0x82607CC8); their out-of-line copies (0x8220B7B8, 0x8220B7D8,
+        // 0x8220B7C8) lie in the order-list region, as COMDAT functions do: inline here. Names are the script names.
+        void RevertAIInitialAccuracyCone()
+        {
+            m_fAIInitialAccuracyCone = static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_fAIInitialAccuracyCone;
+        }
+        void RevertAIPathClearCone()
+        {
+            m_fAIPathClearCone = static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_fAIPathClearCone;
+        }
+        void RevertAINumberOfShotsToFullAccuracy()
+        {
+            m_uiAINumberOfShotsToReachFullAccuracy =
+                static_cast<const cCWWeaponPrototype *>(m_pPrototype)->m_uiAINumberOfShotsToReachFullAccuracy;
+        }
         void ResetNumberOfShotsTaken();
         // Reference member; CanAttack (0x82608440) reads the mount immediately
         // before the turret pointer, at +0x8EC in CD2.
@@ -158,19 +177,25 @@ namespace Equip
     protected:
         Prop::cTurretBase *m_pTurret;   // RuffKing name; SetTurretMounted (0x826085F8) and RetTurretMounted use 0x8F0
     private:
-        unsigned char m_unmodelled8F4[0x940 - 0x8F4];
+        unsigned char m_unmodelled8F4[0x900 - 0x8F4];
+    protected:
+        // RuffKing's name: the muzzle's transform, whose position cGrappler::SpawnBolt (0x82633FF0) fires the bolt from.
+        Fun_Runtime::Mtx m_mtxRealMuzzleTransform;                  // 0x900
+    private:
+    protected:
         Audio::cPhysicsBodyGameObject m_WeaponPhysicsAudio;         // 0x940
+    private:
         unsigned char m_unmodelledA08[0xA10 - 0xA08];
         // CD2: cCWWeapon's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x82608168 (table 0x820133D0, from the destructor)
-        virtual void Slot13(); // 13: 0x82630028
-        virtual void Slot14(); // 14: 0x826082A0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x82608168 (table 0x820133D0, from the destructor)
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82630028
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x826082A0
         virtual void TickUpdate(float fDeltaTime); // 23: 0x822AD100
-        virtual void Slot61(); // 60: 0x826086B8
-        virtual void vf257(); // 257: 0x8226CA68
-        virtual void vf278(); // 278: 0x823AF810
+        virtual bool TestIsWithinRadius(Fun_Runtime::Vec2 vPos, float fRadiusSq); // 60: 0x826086B8
+        virtual void SetVisibility(bool bVisible); // 257: 0x8226CA68
+        virtual bool IsTargetPathClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 278: 0x823AF810
         virtual int RetNumHands() const; // 315: 0x82608550
         virtual void TriggerReloadAudio(); // 319: 0x826084D0
         virtual void SetTurretMounted(Prop::cTurretBase *); // 321: 0x826085F8
@@ -194,7 +219,8 @@ namespace Equip
             CD2_OFFSET(cCWWeapon, m_pMuzzleEffect, 0x8D8)
             CD2_OFFSET(cCWWeapon, m_WeaponPhysicsAudio, 0x940)
             CD2_OFFSET(cCWWeapon, m_pPintleMount, 0x8EC)
-            CD2_OFFSET(cCWWeapon, m_pTurret, 0x8F0))
+            CD2_OFFSET(cCWWeapon, m_pTurret, 0x8F0)
+            CD2_OFFSET(cCWWeapon, m_mtxRealMuzzleTransform, 0x900))
 
     public:
         // CD2 table 0x820133D0 differs from cWeapon at these inherited slots.
@@ -206,7 +232,7 @@ namespace Equip
         virtual void PickUpAudio(); // slot 260: 0x82608868
         virtual void WaterEntryAudio(float); // slot 261: 0x82608880
         virtual void WaterExitAudio(float); // slot 262: 0x826088D8
-        virtual void vf140(); // slot 140: 0x8234A320
+        virtual void SetAttachedVFXAlpha(float fAlpha); // slot 140: 0x8234A320
         virtual void SetStatus(EQUIP_STATUS); // slot 316: 0x82237160
         virtual void vf366(); // slot 366: 0x82608300
         virtual void InitMaxAmmo(); // slot 367: 0x823789C8

@@ -22,8 +22,11 @@ namespace WorldManager
     class cWorldManager : public cNonGameBase, public GDb::cDebugPageHandler
     {
     public:
-        // Returns g_pWorldManager; getter name is ours.
+        // Returns g_pWorldManager; getter name is ours. Registered as the static script function "RetWorldManager".
         static cWorldManager *RetInstance();
+        // CD2 0x82809B40, registered as the script method "IsCollisionLoadedAt" (RegisterMethods 0x82809CD8): walks the
+        // world map's blocks around the position with TestForCollision_Callback. Body not written yet.
+        bool IsCollisionLoadedAt(Fun_Runtime::OldVec3 vPosition);
         // RuffKing's (out of line there, 0x82994CC8: std::find, then erase); CD2 expands it in cLOD4Environment's
         // destructor (0x82807A38) beside a call to ~cVectorip, where an ordinary inline is left a call by the LTCG
         // inliner: __forceinline.

@@ -30,8 +30,9 @@ namespace ORB
         float m_fMaxDropDistance;
         float m_fTimeToDestinationPerMeter;
         float m_fOneOverK;
-        Fun_Runtime::Vec3 m_vecKGOver2;
-        Fun_Runtime::Vec3 m_vecGravity;
+        // RuffKing's are Vec3s; CD2's constructor leaves both fourth words alone, as only OldVec3's does.
+        Fun_Runtime::OldVec3 m_vecKGOver2;
+        Fun_Runtime::OldVec3 m_vecGravity;
         int m_nAbsorbEffectId;
         int m_nSkinGlowEffectId;
         unsigned int m_nSkinGlowFadeDuration;

@@ -5,7 +5,15 @@
 class cBaseProxy
 {
 public:
-    virtual void ResetProxy();
+    // CD2 expands it into cPositionalProxy::ResetProxy (0x82829B60).
+    virtual void ResetProxy()
+    {
+        m_BaseProxyFlags = 0;
+        m_CurrentUpdateTime = 0xFFFFFF;
+        m_LastUpdateTime = 0xFFFFFF;
+        m_Owner = 0xFF;
+        m_Lod = 0;
+    }
     unsigned int m_BaseProxyFlags;
     unsigned int m_CurrentUpdateTime;
     unsigned int m_LastUpdateTime;

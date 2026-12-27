@@ -8,6 +8,7 @@ protected:
     char m_type;
     char m_ownerOffset;
 public:
+    int getType() const { return m_type; }
     unsigned short m_objectQualityType;
     unsigned int m_collisionFilterInfo;
     CD2_LAYOUT_CHECKS(hkTypedBroadPhaseHandle,

@@ -106,13 +106,13 @@ namespace Prop
         virtual void LeaveRenderableState(); // 32: 0x827478A8
         // RuffKing's; LeaveRenderableState calls CD2 0x82747B90 first.
         void RemoveAllLights();
-        virtual void vf326(); // 326: 0x82747C28
+        virtual void TurnOffLights(); // 326: 0x82747C28
         virtual void vf338(); // 338: 0x82747C20
     protected:
         // CD2: cTrafficLight's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
     protected:
         CD2_LAYOUT_CHECKS(cTrafficLight,
             CD2_SIZE(cTrafficLight, 0xE60)
@@ -128,7 +128,7 @@ namespace Prop
 
     public:
         // CD2 table 0x8200F530 differs from cProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x827476C8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x827476C8
     };
 }
 

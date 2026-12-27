@@ -35,6 +35,8 @@ namespace Damage
         virtual void UpdateParentPostFragmentation();
         virtual void ResetParentPhysics();
         void ClearComponents();
+        // RuffKing's (out of line there); CD2 expands it into cProp's ShouldDisplayHealthBar (0x8272C2F8).
+        bool HasFragmentableParts() { return !m_bHasBrokenApart && m_nNumComponents != 0; }
 
         CD2_LAYOUT_CHECKS(cPropFragmentationManager,
             CD2_SIZE(cPropFragmentationManager, 0x10C)

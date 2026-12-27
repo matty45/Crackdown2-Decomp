@@ -155,4 +155,87 @@ namespace Equip
         if (m_Pulse.IsActive())
             m_Pulse.Update();
     }
+
+    cPulseRifle::cPulseRiflePrototype::cPulseRiflePrototype(const RWS::CAttributePacket &packet)
+        : cCWWeapon::cCWWeaponPrototype(packet), m_fPulseAISoundRadius(30.0f)
+    {
+        memset(&m_PulseProfile, 0, sizeof(m_PulseProfile));
+        m_PulseProfile.nPulseVFXID = -1;
+        m_PulseProfile.nDamageType = Damage::eDamageType_UVLight;
+        m_PulseProfile.nDamageActivator = Damage::eDamageActivator_Firearms;
+        m_PulseProfile.fPulseDuration = 0.25f;
+        m_PulseProfile.fPulseDistance = 20.0f;
+        m_PulseProfile.fPulseConeAngle = XM_PI / 8.0f;
+        m_PulseProfile.fPulseDamage = 100.0f;
+        m_PulseProfile.bVFXTrack = false;
+        m_PulseProfile.bVFXScale = false;
+        const float fLift = tanf(XM_PI / 6.0f); // CD2's constant is this quotient, not 30.0f times the degree factor
+        m_PulseProfile.aTargetProfiles[0].fImpulse = 25.0f;
+        m_PulseProfile.aTargetProfiles[0].fImpulseDirOffsetY = fLift;
+        m_PulseProfile.aTargetProfiles[1].fImpulse = 25.0f;
+        m_PulseProfile.aTargetProfiles[1].fImpulseDirOffsetY = fLift;
+        m_PulseProfile.aTargetProfiles[2].fImpulse = 125.0f;
+        m_PulseProfile.aTargetProfiles[2].fImpulseDirOffsetY = fLift;
+        m_PulseProfile.aTargetProfiles[3].fImpulse = 50.0f;
+        m_PulseProfile.aTargetProfiles[3].fImpulseDirOffsetY = 0.0f;
+    }
+
+    void cPulseRifle::cPulseRiflePrototype::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        cCWWeapon::cCWWeaponPrototype::HandleAttributes(packet);
+        for (RWS::CAttributeCommandIterator it(packet, "cPulseRifle"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case CMD_PulseAISoundRadius:
+                m_fPulseAISoundRadius = it->GetAs_Real();
+                break;
+            case CMD_PulseDistance:
+                m_PulseProfile.fPulseDistance = it->GetAs_Real();
+                break;
+            case CMD_PulseConeAngle:
+                m_PulseProfile.fPulseConeAngle = it->GetAs_Real() * 0.0087266462f; // half of it, in radians
+                break;
+            case CMD_PulseDuration:
+                m_PulseProfile.fPulseDuration = it->GetAs_Real();
+                break;
+            case CMD_PulseDamage:
+                m_PulseProfile.fPulseDamage = it->GetAs_Real();
+                break;
+            case CMD_PulsePropImpulse:
+                m_PulseProfile.aTargetProfiles[0].fImpulse = it->GetAs_Real();
+                break;
+            case CMD_PulsePropLiftAngle:
+                m_PulseProfile.aTargetProfiles[0].fImpulseDirOffsetY = tanf(it->GetAs_Real() * 0.017453292f);
+                break;
+            case CMD_PulseVehicleImpulse:
+                m_PulseProfile.aTargetProfiles[1].fImpulse = it->GetAs_Real();
+                break;
+            case CMD_PulseVehicleLiftAngle:
+                m_PulseProfile.aTargetProfiles[1].fImpulseDirOffsetY = tanf(it->GetAs_Real() * 0.017453292f);
+                break;
+            case CMD_PulseCharacterImpulse:
+                m_PulseProfile.aTargetProfiles[2].fImpulse = it->GetAs_Real();
+                break;
+            case CMD_PulseCharacterLiftAngle:
+                m_PulseProfile.aTargetProfiles[2].fImpulseDirOffsetY = tanf(it->GetAs_Real() * 0.017453292f);
+                break;
+            case CMD_PulseEquipmentImpulse:
+                m_PulseProfile.aTargetProfiles[3].fImpulse = it->GetAs_Real();
+                break;
+            case CMD_PulseEquipmentLiftAngle:
+                m_PulseProfile.aTargetProfiles[3].fImpulseDirOffsetY = tanf(it->GetAs_Real() * 0.017453292f);
+                break;
+            case CMD_PulseVFX:
+                m_PulseProfile.nPulseVFXID = VFX::g_pParticleEffectManager->RetEffectId(it->GetAs_char_ptr());
+                break;
+            case CMD_PulseVFXTrack:
+                m_PulseProfile.bVFXTrack = it->GetAs_Int32() != 0;
+                break;
+            case CMD_PulseVFXScale:
+                m_PulseProfile.bVFXScale = it->GetAs_Int32() != 0;
+                break;
+            }
+        }
+    }
 }

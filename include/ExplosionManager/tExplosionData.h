@@ -29,7 +29,7 @@ namespace ExplosionManager
         unsigned short nMaterialId;
         unsigned short nChainLength;
         bool bApplyDecal;
-        Fun_Runtime::Vec3 vDecalPos;
+        Fun_Runtime::OldVec3 vDecalPos; // the constructor clears x, y and z in place, as this vector's own does
         bool bHEExplosion;
         unsigned int nEquipmentID; // Reference field; CD2 constructor leaves it untouched.
         unsigned int m_word78;

@@ -102,7 +102,7 @@ namespace AI
         void LockTarget(bool bLock) { m_bTargetLocked = bLock; }
 
         // cScriptHost slot 2: cChaseBehaviour's own (0x824CE808).
-        virtual void Slot2();
+        virtual void Notify(cAIEvent *pEvent);
 
     protected:
         typedef tBehaviourState<cChaseBehaviour> ChaseState;

@@ -14,12 +14,29 @@
 
 namespace AI
 {
+    // RuffKing's; the constructor's "none" value 0xB is its count in CD2 too.
+    enum eReactions
+    {
+        eExplosion = 0,
+        eGunShot,
+        eHurtAI,
+        eGrenadeBounce,
+        eAgentLanding,
+        eMagAttached,
+        eVehicleApproach,
+        eObjectApproach,
+        eCorpseApproach,
+        eBargingAgentApproach,
+        eFreakSighting,
+        eNumReactions
+    };
+
     class cReactionAgent : public cAgent
     {
     public:
         // __forceinline: CD2 expands it into CreateAgent<cReactionAgent>, which /Ob1 declines for a plain inline.
         __forceinline cReactionAgent(cCharacterBrain *pBrain)
-            : cAgent(pBrain), m_nReaction(0xB), m_nReactionState(0), m_nReactionFlags(0xF),
+            : cAgent(pBrain), m_nReaction(eNumReactions), m_nReactionState(0), m_nReactionFlags(0xF),
               m_vReactionPoint(Fun_Runtime::ZeroVec), m_bHasSourceVelocity(false), m_bForceReaction(false),
               m_fReactionChance(0.65f), m_bFinished(false), m_fInitialWait(0.0f), m_fCurrentTimer(0.0f)
         {

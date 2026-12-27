@@ -4,6 +4,7 @@
 #define CD2_PHYSICS_CDYNAMICBODY_H
 #include "PHYSICS/cBody.h"
 #include "PHYSICS/cIgnitable.h"
+#include "Damage/damage_types.h"
 #include "Havok/hkEntityActivationListener.h"
 #include "fun_runtime/stringc.h"
 #include "fun_runtime/safedeletablepointer.h"
@@ -17,6 +18,16 @@ namespace PHYSICS
     class cDynamicBody : public cBody, public cIgnitable, public hkEntityActivationListener
     {
     public:
+        // RuffKing's enum; slot 245 returns it.
+        enum eObjectHandle
+        {
+            eHANDLE_UNKNOWN = -2,
+            eHANDLE_NONE = -1,
+            eHANDLE_SMALL = 0,
+            eHANDLE_MEDIUM = 1,
+            eHANDLE_LARGE = 2,
+            eHANDLE_MAX = 3
+        };
         // CD2 0x82684BA8: placement factory.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         // CD2 0x82684BD0 registered as RetIsOnFire; cIgnitable owns the flag.
@@ -56,6 +67,8 @@ namespace PHYSICS
         // CD2 0x82684C80 creates the named runtime descriptor.
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcDynamicBodyClass;
+        // As cCharacter's: cGrappler::TickPullObject (0x826331C0) expands it.
+        static __forceinline const Fun_Runtime::cClass &StaticRetClass() { return *ms_pcDynamicBodyClass; }
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual ~cDynamicBody();
@@ -64,33 +77,96 @@ namespace PHYSICS
         virtual void entityDeactivatedCallback(hkEntity *);
         virtual void entityActivatedCallback(hkEntity *);
         // Primary slots 227..303: cDynamicBody's own virtuals. CD2's cDynamicBody table (0x8200D058, stored by the
-        // constructor 0x82685050) has 304 slots. Names are not recovered yet; vfN is the slot index.
-        virtual void vf227(); virtual void vf228(); virtual void vf229(); virtual void vf230(); virtual void vf231(); virtual void vf232();
-        virtual void vf233(); virtual void vf234(); virtual void vf235(float, Fun_Runtime::Vec3 const &); virtual void vf236(float, Fun_Runtime::Vec3 const &, Fun_Runtime::Vec3 const &); virtual void vf237(); virtual void vf238();
-        virtual void vf239(); virtual float RetFwdMPH(); virtual void vf241(); virtual void vf242(); virtual void vf243(); virtual void vf244();
-        virtual void vf245(); virtual void vf246(); virtual void vf247(); virtual void vf248(); virtual void vf249(); virtual void vf250();
+        // constructor 0x82685050) has 304 slots. Names from RuffKing, whose
+        // slots sit 29 higher; checked against the bodies in CD2's table. vfN (the slot index) marks the open ones.
+        virtual bool IsActive();
+        virtual void ApplyLinearImpulseHK(const hkVector4 &Force);
+        virtual void ApplyAngularImpulseHK(const hkVector4 &Force);
+        virtual void ApplyForceHK(float dt, const hkVector4 &Force);
+        virtual void ApplyForceHK(float dt, const hkVector4 &Force, const hkVector4 &Vector);
+        virtual void ApplyPointImpulseHK(const hkVector4 &Force, const hkVector4 &Vector);
+        virtual void AddAngularVelocity(Fun_Runtime::Vec3 &Vel);
+        virtual void ApplyAngularImpulse(const Fun_Runtime::Vec3 &Force);
+        virtual void ApplyForce(float dt, const Fun_Runtime::Vec3 &Force, const Fun_Runtime::Vec3 &Vector);
+        virtual void ApplyForce(float dt, const Fun_Runtime::Vec3 &Force);
+        virtual void SetMass(float fMass);
+        virtual float RetGravity();
+        virtual bool CanUseBuoyancyAction();
+        virtual float RetFwdMPH();
+        virtual Damage::eDamageSubType RetDamageSubType();
+        virtual unsigned char RetCollisionPriority();
+        virtual void SetCollisionPriority(unsigned char nPriority);
+        virtual bool HasHandle() const;
+        virtual eObjectHandle RetHandleType() const;
+        virtual const Fun_Runtime::Mtx RetHandle();
+        virtual void InteractionPermittionGranted(cDynamicBodyInteractionData *pInteractionData);
+        virtual void InteractionPermittionRefused(cDynamicBodyInteractionData *pInteractionData);
+        virtual void InteractionMessage(cDynamicBodyInteractionData *pInteractionData);
+        virtual bool IsCarriedByCharacter();
+        // Slots 251/252 (0x82685B98/0x82685BA0) read and write the byte at 0x3FD, which cSucknBlowGun sets while it
+        // holds the body; no reference build has them and the names are ours.
         // Reference SetCarriedByCharacter signature; cProp's 0x8272AB30 and
         // cVehicle's 0x826D4A40 compare its character argument with the local player.
-        virtual void vf251(); virtual void vf252(); virtual void vf253(); virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying); virtual void vf255(); virtual void vf256();
-        virtual void vf257(); virtual void ImpactAudio(float fDeltaVelocity); virtual void ScrapeAudio(float fRelativeVelocity); virtual void PickUpAudio(); virtual void WaterEntryAudio(float); virtual void WaterExitAudio(float);
-        virtual bool HandleInteraction(cNonGameBase *pNonGameBase, cDynamicBodyInteractionData *pInteractionData); virtual void vf264(); virtual void vf265();
+        virtual bool IsHeldBySucknBlowGun() const;
+        virtual void SetHeldBySucknBlowGun(bool bHeld);
+        virtual CHARACTER::cCharacter *RetCarriedByCharacter();
+        virtual void SetCarriedByCharacter(CHARACTER::cCharacter *pCarrying);
+        virtual void CarriedObjectBeingDeleted(cGameBase *pCarriedBody);
+        virtual void InformCarrierOfDeletion();
+        virtual void SetVisibility(bool bVisible);
+        virtual void ImpactAudio(float fDeltaVelocity);
+        virtual void ScrapeAudio(float fRelativeVelocity);
+        virtual void PickUpAudio();
+        virtual void WaterEntryAudio(float);
+        virtual void WaterExitAudio(float);
+        virtual bool ShouldWeGiveInteractPermission(cNonGameBase *pNonGameBase, cDynamicBodyInteractionData *pInteractionData);
+        virtual void HandleInteraction(cNonGameBase *pNonGameBase, cDynamicBodyInteractionData *pInteractionData);
+        virtual void HandleInteractionFinished(cNonGameBase *pNonGameBase, cDynamicBodyInteractionData *pInteractionData);
         // Reference name/signature; CD2 vehicle slot 266 searches the BODY part in this clump.
         virtual cFrame RetStartFrame(GameRenderer::cLODClump &pClump);
-        virtual void vf267(); virtual void vf268();
-        virtual void vf269(); virtual void vf270(); virtual void EnterGhostState() { m_bGhostState = true; SetRecentlyAffectedByExplosion(false); } virtual void vf272(); virtual void vf273(); virtual void vf274();
-        virtual void vf275(); virtual void vf276(); virtual void vf277(); virtual void vf278(); virtual void vf279(); virtual bool vf280(const Fun_Runtime::Vec3 &vecPos);
-        virtual void vf281(); virtual void vf282(); virtual void vf283();
+        virtual void vf267(); virtual bool IsSafePosition(hkTransform &Trans);
+        virtual bool SetOnGround(hkTransform &Trans);
+        virtual const hkShape *RetPtrShape() const;
+        virtual void EnterGhostState()
+        {
+            m_bGhostState = true;
+            SetRecentlyAffectedByExplosion(false);
+        }
+        virtual void LeaveGhostState();
+        virtual void vf273();
+        virtual Fun_Runtime::Vec3 RetAttackPosition(const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, bool bCrouching) const;
+        virtual bool IsTargetInRange(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const;
+        virtual bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const;
+        virtual bool IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const;
+        virtual bool IsTargetPathClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const;
+        virtual bool IsTargetBlocked(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, Fun_Runtime::Vec3 &vecHitPosition, cGameBase *&pBlocker, unsigned char &nCollisionFilterIndex) const;
+        virtual bool vf280(const Fun_Runtime::Vec3 &vecPos);
+        virtual void vf281(); virtual void vf282(); virtual bool CanBeCarriedBy(CHARACTER::cCharacter *pCharacter);
         // Reference names/signatures; CD2 character overrides consume the incoming water height in f1.
         virtual void TriggerEnterWater(float fWaterLevel);
         virtual void TriggerExitWater(float fWaterLevel);
         virtual void vf286();
         // 288 and 290 are RuffKing's ShouldHaveObjectPathPhantom and CreateObjectPathPhantom (consecutive there with
         // IsInObjectPathPhantom between): cVehicle's 290 (0x826D9408) stores a requested path phantom, as RuffKing's.
-        virtual void vf287(); virtual bool ShouldHaveObjectPathPhantom(); virtual void vf289(); virtual void CreateObjectPathPhantom(); virtual void vf291(); virtual bool IsInViewFrustum();
+        virtual void UpdateObjectPathPhantom();
+        virtual bool ShouldHaveObjectPathPhantom();
+        virtual bool IsInObjectPathPhantom(cGameBase *pObject);
+        virtual void CreateObjectPathPhantom();
+        virtual void DeleteObjectPathPhantom();
+        virtual bool IsInViewFrustum();
         // 295 and 296 are RuffKing's SpawnAttachedVFX and ReleaseAttachedVFX (consecutive there too): cVehicle's 295
         // (0x826D2F68) spawns the engine and fire-point effects when on fire, as RuffKing's does.
-        virtual void vf293(); virtual void vf294(); virtual void SpawnAttachedVFX(); virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); virtual void TerminateAttachedVFX(bool bTermNonCullable); virtual void vf298();
-        virtual void vf299(); virtual void vf300(); virtual void vf301(); virtual void vf302(); virtual void vf303();
+        virtual void EnterViewFrustum();
+        virtual void LeaveViewFrustum();
+        virtual void SpawnAttachedVFX();
+        virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);
+        virtual void TerminateAttachedVFX(bool bTermNonCullable);
+        virtual bool CanDoViewFrustumCheck();
+        virtual void UpdateActivator();
+        virtual bool ShouldClearActivator();
+        virtual void UpdateCarryingCharacter();
+        virtual void OnActivated();
+        virtual void OnDeactivated();
         // RuffKing's inline query; CD2 inlines it into cVehicle's IsOkToInteract (0x826D6FC8).
         bool IsInWater() { return m_bInWater; }
         // RuffKing's inline (its out-of-line copy 0x8283F218); CD2's cProp::RetCollidableQuality inlines it.
@@ -98,8 +174,15 @@ namespace PHYSICS
         {
             return m_pPrototype ? static_cast<cDynamicBodyPrototype *>(m_pPrototype)->m_bIsCritical : false;
         }
+        // RuffKing's RemoveDecal (out of line there); CD2's cProjectedDecal::Update (0x827A7498) expands it.
+        void RemoveDecal() { --m_NumDecals; }
+        // RuffKing's name (its UV-light damage effect calls it for a high impact, as CD2's 0x82605710 does); CD2 0x82686D50.
+        bool RemoveTrajectoryAction();
     private:
-        unsigned char m_unknown298[0x2DC - 0x298];
+        unsigned char m_unknown298[0x2D4 - 0x298];
+        // RuffKing's name (its offset 0x3A8 lies later in its larger class); CD2's decal code counts here.
+        unsigned int m_NumDecals;               // 0x2D4
+        unsigned char m_unknown2D8[0x2DC - 0x2D8];
     protected:
         // RuffKing's names; CD2's inlined cVehicle::IsSufficientlyInWater reads them here.
         cBuoyancyAction *m_pBuoyancyAction;     // 0x2DC
@@ -130,56 +213,56 @@ namespace PHYSICS
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x822C5828
         virtual bool EnterPhysicalState(); // 7: 0x82605A38
-        virtual void Slot13(); // 13: 0x82729CA8
-        virtual void Slot14(); // 14: 0x8272C228
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82729CA8
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x8272C228
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x82608298
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x8263ACD0
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x8263ACD0
         virtual void TickUpdate(float fDeltaTime); // 23: 0x82325CF8
-        virtual void Slot24(); // 24: 0x8272A7F8
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x8272A7F8
         virtual void LeavePhysicalState(); // 27: 0x821D0000
         virtual bool EnterRenderableState(eResourcesType); // 31: 0x822DC0B0
         // RuffKing's body (slot 296 is its ReleaseAttachedVFX); CD2's copy (0x8272A488) lies in cProp's object, as an
         // inline function's would.
         virtual void LeaveRenderableState() { cGameBase::LeaveRenderableState(); ReleaseAttachedVFX(false); } // 32
-        virtual void Slot35(); // 35: 0x82686238
-        virtual Fun_Runtime::RetVal Reinitialise(GOM::cSpawner const *); // 38: 0x82688148
+        virtual bool IsMovingEnoughForDeletion(); // 35: 0x82686238
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &); // 38: 0x82688148
         virtual Fun_Runtime::RetVal TermForReuse(); // 39: 0x82688198
         virtual Fun_Runtime::Vec3 RetPosition() const; // 46: 0x82686CE0
-        virtual void Slot55(); // 54: 0x826862F0
+        virtual bool Slot55(); // 54: 0x826862F0
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x8237D638
-        virtual void vf101(); // 101: 0x82686D08
-        virtual void vf102(); // 102: 0x82292150
-        virtual float vf107(); // 107: 0x8236E830
-        virtual void vf108(); // 108: 0x82269868
-        virtual void vf109(Fun_Runtime::OldVec3 const &); // 109: 0x82687860
-        virtual void vf111(); // 111: 0x82209A98
-        virtual void vf114(); // 114: 0x82685C48
-        virtual void vf115(); // 115: 0x8229DA48
-        virtual void vf117(); // 117: 0x8223F228
-        virtual void vf118(); // 118: 0x82457988
-        virtual void vf119(); // 119: 0x82686D20
-        virtual void vf120(); // 120: 0x82271ED0
-        virtual void vf121(); // 121: 0x82686D28
-        virtual void vf158(); // 158: 0x8272ADB0
-        virtual void vf159(); // 159: 0x826865E0
-        virtual void vf161(); // 161: 0x82686560
-        virtual void vf162(); // 162: 0x826866B0
-        virtual void vf166(); // 166: 0x8288FB78
-        virtual void vf169(); // 169: 0x82685878
-        virtual void vf170(); // 170: 0x826858C0
-        virtual void vf183(); // 183: 0x82346D60
-        virtual void vf204(); // 204: 0x824579F0
-        virtual void vf205(); // 205: 0x824579F8
-        virtual void vf206(); // 206: 0x82457A00
-        virtual void vf207(); // 207: 0x82457A08
-        virtual void vf208(); // 208: 0x82457A10
-        virtual void vf209(); // 209: 0x82457A18
-        virtual void vf210(); // 210: 0x82457A30
+        virtual void GetCenterPosition(Fun_Runtime::Vec3 *pCenter) const; // 101: 0x82686D08
+        virtual void GetCenterOfMass(Fun_Runtime::Vec3 *pCenter) const; // 102: 0x82292150
+        virtual float RetMass() const; // 107: 0x8236E830
+        virtual void ZeroVelocities(); // 108: 0x82269868
+        virtual void ForceLinearVelocity(Fun_Runtime::OldVec3 const &); // 109: 0x82687860
+        virtual void ForceAngularVelocity(Fun_Runtime::Vec3 const &AngVel); // 111: 0x82209A98
+        virtual void UpdateSimDetails(); // 114: 0x82685C48
+        virtual void ApplyLinearImpulse(Fun_Runtime::Vec3 const &); // 115: 0x8229DA48
+        virtual void ApplyPointImpulse(Fun_Runtime::Vec3 const &vImpulse, Fun_Runtime::Vec3 const &vPoint); // 117: 0x8223F228
+        virtual float RetHeight() const; // 118: 0x82457988
+        virtual float RetRadius() const; // 119: 0x82686D20
+        virtual hkCollidable const *RetPtrCollidable() const; // 120: 0x82271ED0
+        virtual const bool HasCollidable() const; // 121: 0x82686D28
+        virtual void EventCollision(cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x8272ADB0
+        virtual void SetActivator(CHARACTER::cCharacterInterface *); // 159: 0x826865E0
+        virtual void ClearActivator(); // 161: 0x82686560
+        virtual CHARACTER::cCharacterInterface *RetActivator(); // 162: 0x826866B0
+        virtual bool CanChangeActivatorOnCollision(); // 166: 0x8288FB78
+        virtual void ActivateBody(); // 169: 0x82685878
+        virtual void DeactivateBody(); // 170: 0x826858C0
+        virtual bool SetCollisionFilter(int nNewFilter, bool bUpdateWorld, bool bUpdateDamageManager); // 183: 0x82346D60
+        virtual int GetTOIthisframe(); // 204: 0x824579F0
+        virtual void SetTOIthisframe(int nTOI); // 205: 0x824579F8
+        virtual int GetHitByCarthisframe(); // 206: 0x82457A00
+        virtual void SetHitByCarthisframe(int nHitByCar); // 207: 0x82457A08
+        virtual int GetContactframe(); // 208: 0x82457A10
+        virtual void SetContactframe(bool bContact); // 209: 0x82457A18
+        virtual bool WasRecentlyAffectedByExplosion(); // 210: 0x82457A30
         // RuffKing's name; its cDynamicBody::EnterGhostState sets the ghost flag and calls this with false, as CD2's
         // (0x826862F8) calls slot 211.
         virtual void SetRecentlyAffectedByExplosion(bool); // 211: 0x822C5AB8
-        virtual void vf216(); // 216: 0x82685D20
-        virtual void vf217(); // 217: 0x82604F40
+        virtual bool LaunchPadLaunch(const Fun_Runtime::Vec3 &vLaunch); // 216: 0x82685D20
+        virtual bool LocateCollisionModel(cBodyCinfo *pConstructInfo, cColData *pData); // 217: 0x82604F40
     protected:
         // RuffKing's names and signatures; CD2 0x82685DC0 / 0x82686090 (outside the scaffolded files), which
         // cEquipment's CreateHavokPhysics/DeleteHavokPhysics call as RuffKing's do.
@@ -188,6 +271,7 @@ namespace PHYSICS
     private:
         CD2_LAYOUT_CHECKS(cDynamicBody,
             CD2_SIZE(cDynamicBody, 0x420)
+            CD2_OFFSET(cDynamicBody, m_NumDecals, 0x2D4)
             CD2_OFFSET(cDynamicBody, m_pBuoyancyAction, 0x2DC)
             CD2_OFFSET(cDynamicBody, m_bInWater, 0x2F4)
             CD2_OFFSET(cDynamicBody, m_bGhostState, 0x2FE)

@@ -103,6 +103,23 @@ namespace AI
         return nInfo;
     }
 
+    IBehaviourState *ScroungerSlinger::GetState(unsigned char stateIdx)
+    {
+        // CD2 0x824BE908: the Slinger's own states follow Scrounger's.
+        static SlingerState s_States[eState_SlingerTotal - eState_FirstSlingerState] =
+        {
+            SlingerState(&ScroungerSlinger::STATE_Enter_Slinging, &ScroungerSlinger::STATE_Update_Slinging, 0, &ScroungerSlinger::STATE_AnimEvent_Slinging, 0, 0, 0),
+            SlingerState(0, &ScroungerSlinger::STATE_Update_Tracking, 0, 0, 0, 0, 0),
+            SlingerState(&ScroungerSlinger::STATE_Enter_Retreating, &ScroungerSlinger::STATE_Update_Retreating, 0, 0, 0, 0, 0),
+            SlingerState(&ScroungerSlinger::STATE_Enter_Lobbing, 0, 0, 0, 0, 0, 0)
+        };
+        if (stateIdx >= eState_SlingerTotal)
+            return 0;
+        if (stateIdx < eState_FirstSlingerState)
+            return Scrounger::GetState(stateIdx);
+        return &s_States[stateIdx - eState_FirstSlingerState];
+    }
+
     void ScroungerSlinger::STATE_AnimEvent_Slinging(unsigned char, int, short nEventID)
     {
         if (nEventID == 7)

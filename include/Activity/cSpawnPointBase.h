@@ -51,8 +51,14 @@ namespace Activity
         // the quaternion from the supplied matrix. HandleSystemCommands calls it.
         void SetTransform(const Fun_Runtime::Mtx &);
         cNonGameBase *RetSpawnedObject() const { return m_pSpawned; }
+        // Name ours: cNonGameBase::SetSpawner (0x82653DB8) stores the object, or null, directly.
+        void SetSpawnedObject(cNonGameBase *pSpawned) { m_pSpawned = pSpawned; }
         // Descriptive name (ours): the member-read test CD2 compiles in cSquadSpawnPoint::IsSquadTargetCompulsory.
         bool HasSpawnedObject() const { return m_pSpawned != 0; }
+        // Ours: GOM::SpawnByPrototypeName (0x823D99B8) hands the flag on to the manager.
+        bool IsPersistingObject() const { return m_bPersistingObject; }
+        // Name ours: cSquadSpawnPoint::ResetToInPlay sets the flag of each member's spawn point.
+        void SetPersistingObject(bool bPersisting) { m_bPersistingObject = bPersisting; }
         // Reference name (RuffKing); bit 0 of m_nStatusBitfield. LinkToCore passes false, which CD2 compiles to the
         // bare clear.
         void SetInPlay(bool bInPlay)

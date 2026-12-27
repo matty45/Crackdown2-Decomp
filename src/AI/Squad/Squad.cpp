@@ -21,6 +21,7 @@
 #include "Activity/cSquadSpawnPoint.h"
 #include "Activity/cActivityManager.h"
 #include "fun_runtime/maths.h"
+#include "network/NetObjectID.h"
 
 namespace AI
 {
@@ -103,8 +104,8 @@ namespace AI
     bool IsATransitioningSquad(unsigned int nID)
     {
         Squad *pSquad = 0;
-        if (nID && Vehicle::g_83801580[8])
-            pSquad = static_cast<Squad *>(Vehicle::Ext_82821108(Vehicle::g_83801580[8], nID));
+        if (nID)
+            pSquad = static_cast<Squad *>(CNetHashTable::NetObjectIDFind(nID, SNetworkHeader::eNDT_Squad));
         if (pSquad && pSquad->IsAuthority())
             return pSquad->IsTransitioning();
         return false;
@@ -125,11 +126,6 @@ namespace AI
         return (unsigned char)nCount;
     }
 
-    inline Activity::cSquadSpawnPoint &Squad::RetSquadSpawner()
-    {
-        return *static_cast<Activity::cSquadSpawnPoint *>(m_pSpawner);
-    }
-
     unsigned char Squad::RetFreeAISlotCount()
     {
         unsigned char nFreeSlots = 0;
@@ -137,11 +133,9 @@ namespace AI
         {
             unsigned char nFreeSpawns = CountSetBits(m_nAISpawnMask & ~m_nDeathFlags);
             unsigned char nMaxRespawns = RetSquadSpawner().RetMaxRespawn();
-            unsigned char nRespawns = CountSetBits(m_nAIRespawnMask);
-            if (nRespawns <= nMaxRespawns)
-                nMaxRespawns = nRespawns;
+            unsigned char nRespawns = Fun_Runtime::Min(CountSetBits(m_nAIRespawnMask), nMaxRespawns);
             unsigned char nUsedRespawns = CountSetBits(m_nAIRespawnMask & m_nDeathFlags);
-            nFreeSlots = nFreeSpawns + Fun_Runtime::Max<int>(nMaxRespawns - nUsedRespawns, 0);
+            nFreeSlots = nFreeSpawns + Fun_Runtime::Max<int>(nRespawns - nUsedRespawns, 0);
         }
         return nFreeSlots;
     }

@@ -109,8 +109,8 @@ def data_sizes(path):
     # a symbol defined in a section, by (section, offset): a SECREL to a section symbol plus an offset names it too
     at = {}
     for s in obj.symbols.values():
-        if s['sec'] > 0 and not s['name'].startswith('.'):
-            at.setdefault((s['sec'], s['value']), s['name'])
+        if s.sec > 0 and not s.name.startswith('.'):
+            at.setdefault((s.sec, s.value), s.name)
     out = {}
     for sec in obj.sections:
         if sec['name'] != '.debug$S' or len(sec['data']) < 4:
@@ -129,8 +129,8 @@ def data_sizes(path):
                         si = secrel.get(r + 8)
                         sym = obj.symbols.get(si) if si is not None else None
                         if sym is not None:
-                            name = (at.get((sym['sec'], sym['value'] + value)) if sym['name'].startswith('.')
-                                    else sym['name'])
+                            name = (at.get((sym.sec, sym.value + value)) if sym.name.startswith('.')
+                                    else sym.name)
                             size = types.size(typ)
                             if name and size:
                                 out[name] = size

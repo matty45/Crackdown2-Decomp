@@ -36,6 +36,8 @@ namespace AI
         virtual void HandleEvents(RWS::CMsg &);
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         virtual ~cAgencyGarage();
+        // CD2 0x82479BD8: out of line, called by MakeNew (0x82479B80).
+        cAgencyGarage();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
 
         // CD2 layout, from constructor 0x82479BD8 (vector allocator slots are the words before each cVector's

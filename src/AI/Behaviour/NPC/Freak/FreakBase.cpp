@@ -31,6 +31,7 @@
 #include "cd2/memory.h"
 #include "AI/BehaviourClassID.h"
 #include "AI/Squad.h"
+#include "AI/cTrainingMission.h"
 #include "Activity/cSquadSpawnPoint.h"
 #include "AI/cAiTargetInfo.h"
 #include "AI/cAIEventManager.h"
@@ -39,6 +40,7 @@
 #include "AI/cBasePatrolRouteEvent.h"
 #include "CHARACTER/controllerevents.h"
 #include "Trigger/cTriggerManager.h"
+#include "Kaim/CTimeManager.h"
 #include <new>
 
 namespace AI
@@ -46,13 +48,6 @@ namespace AI
     // RuffKing's: the facing (dot product) from which a freak turning to its target starts chasing.
     static const float fSTART_CHASING_DP = 0.866f;
 
-    // CD2 0x824A8AB8 (outside the scaffolded range): copies the stored react-resupply point into pOut when it is set.
-    bool Ext_824A8AB8(FreakBase *pThis, Fun_Runtime::OldVec3 *pOut);
-    // CD2 0x82C3C550 / 0x82C3BF88 (outside the scaffolded range): the point-lock manager singleton and its slot test.
-    void *Ext_82C3C550();
-    bool Ext_82C3BF88(void *pManager, int nSlot, cCharacterEntity *pEntity);
-    // CD2 0x824852C8 (outside the scaffolded range): the mission/player state test PlayFreakVOA skips on.
-    bool Ext_824852C8();
     // CD2 0x823F0830 (outside the scaffolded range): the nearest player within a range and height delta, scanning
     // PLAYER::cPlayer::ms_pcPlayerClass's list.
     CHARACTER::cCharacterInterface *Ext_823F0830(cAiPlayer *pHost, float fMaxRange, float fMaxHeightDelta, bool bFlag);
@@ -163,14 +158,14 @@ namespace AI
         InitBehaviour();
     }
 
-    // CD2 0x824ABF20: play the prototype's VOA, unless the mission state suppresses it, as trigger event
+    // CD2 0x824ABF20: play the prototype's VOA, except during training, as trigger event
     // 298..303 (one per eFreak_VOA_Type from eRambler on).
     void FreakBase::PlayFreakVOA() const
     {
         const FreakPrototype *pPrototype = static_cast<const FreakPrototype *>(m_pPrototype);
         if (!pPrototype)
             return;
-        if (Ext_824852C8())
+        if (cTrainingMission::IsInTraining())
             return;
         int nEvent;
         switch (pPrototype->m_VOAType)
@@ -280,17 +275,49 @@ namespace AI
             OnDetectedEnemy(pSource, vPosition, 0);
     }
 
+    // CD2 0x824AD568: react to an explosion, a grenade or an agent's landing heard within its squared range.
+    void FreakBase::TrySoundReaction(CHARACTER::cCharacter *pSource, cAIEvent *pEvent, const Fun_Runtime::Vec3 &vPosition)
+    {
+        if (!pEvent || !pSource)
+            return;
+        const float fDistanceSq = Fun_Runtime::LengthSq(vPosition - m_pHost->RetScriptPosition());
+        float fMaxDistanceSq = 500.0f;
+        float fReactionChance = 0.15f;
+        eReactions nReaction;
+        switch (pEvent->RetType())
+        {
+        case AIE_EXPLOSION_SOUND:
+            nReaction = eExplosion;
+            fMaxDistanceSq = 900.0f;
+            break;
+        case AIE_GRENADE_SOUND:
+            nReaction = eGrenadeBounce;
+            fMaxDistanceSq = 700.0f;
+            break;
+        case AIE_AGENT_LAND:
+            nReaction = eAgentLanding;
+            fReactionChance = 0.4f;
+            break;
+        default:
+            return;
+        }
+        if (fDistanceSq > fMaxDistanceSq)
+            return;
+        StartReaction(pSource, vPosition, nReaction, 1, fReactionChance);
+    }
+
     // CD2 0x824AD648: enter the reaction state, then hand the heard position and tuning to a reaction agent.
-    void FreakBase::StartSoundReaction(const Fun_Runtime::Vec3 &vPosition, char nReaction, float fChance)
+    void FreakBase::StartReaction(CHARACTER::cCharacter *, const Fun_Runtime::Vec3 &vReactionPos, eReactions nReaction,
+        unsigned int nReactionFlags, float fReactionChance)
     {
         ChangeState(eState_Reaction);
         cAiPlayer *pHost = m_pHost;
         cReactionAgent *pAgent = pHost->RetCharacterBrain()->CreateAgent<cReactionAgent>();
-        pAgent->SetReactionPos(vPosition);
+        pAgent->SetReactionPos(vReactionPos);
         pAgent->SetReaction(nReaction);
-        pAgent->SetReactionFlags(1);
+        pAgent->SetReactionFlags(nReactionFlags);
         pHost->SetActiveAgent(pAgent);
-        pAgent->SetReactionChance(fChance);
+        pAgent->SetReactionChance(fReactionChance);
     }
 
     // CD2 0x824AD6C0: the squad's compulsory prop wins; otherwise take the nearest acceptable player.
@@ -334,12 +361,12 @@ namespace AI
     // CD2 0x824ADED8: move to the stored react-resupply point, raised a unit, or give up to Idle.
     void FreakBase::STATE_Enter_MoveTo()
     {
-        Fun_Runtime::OldVec3 vTarget(0.0f, 0.0f, 0.0f);
-        if (Ext_824A8AB8(this, &vTarget))
+        Fun_Runtime::Vec3 vTarget;
+        if (GetReactResupplyPoint(vTarget))
         {
-            float fY = vTarget.y + 1.0f;
+            vTarget.y += 1.0f;
             m_pHost->SetMovementType(2);
-            m_pHost->MoveTo(Fun_Runtime::OldVec3(vTarget.x, fY, vTarget.z), false, 2.0f, -1.0f);
+            m_pHost->MoveTo(Fun_Runtime::OldVec3(vTarget.x, vTarget.y, vTarget.z), false, 2.0f, -1.0f);
         }
         else
             ChangeState(eState_Idle);
@@ -364,11 +391,11 @@ namespace AI
             ChangeState(eState_MoveTo);
     }
 
-    // CD2 0x824AE038: claim the idle point-lock slot for the host, then turn to a newly acquired target.
+    // CD2 0x824AE038: when the host's idle task is due, turn to a newly acquired target.
     void FreakBase::STATE_Update_Idle(float)
     {
-        void *pPointLockQuery = Ext_82C3C550();
-        if (Ext_82C3BF88(pPointLockQuery, g_83800958->m_nIdleQuerySlot, m_pHost->RetAIEntity())
+        Kaim::CTimeManager &timeManager = Kaim::CTimeManager::GetInstance();
+        if (timeManager.RequestPeriodic(cAiManager::Instance()->m_nIdleTaskID, *m_pHost->RetAIEntity())
             && AcquireNewTarget())
             FaceTargetAndChangeState(eState_Alerted);
     }
@@ -386,11 +413,11 @@ namespace AI
         pHost->SetActiveAgent(pAgent);
     }
 
-    // CD2 0x824AE5C0: while circling, claim the circling point-lock slot and re-evaluate the target's availability.
+    // CD2 0x824AE5C0: while circling, re-evaluate the target's availability when the host's circling task is due.
     void FreakBase::STATE_Update_Circling(float)
     {
-        void *pPointLockQuery = Ext_82C3C550();
-        if (Ext_82C3BF88(pPointLockQuery, g_83800958->m_nCirclingQuerySlot, m_pHost->RetAIEntity()))
+        Kaim::CTimeManager &timeManager = Kaim::CTimeManager::GetInstance();
+        if (timeManager.RequestPeriodic(cAiManager::Instance()->m_nCirclingTaskID, *m_pHost->RetAIEntity()))
             EvaluateTargetAvailability();
     }
 
@@ -500,26 +527,26 @@ namespace AI
         AI::Squad *pSquad = pCharacter ? pCharacter->RetSquad() : 0;
         if (!pSquad)
             return false;
-        const Activity::cSquadSpawnPoint *pSpawnPoint = static_cast<const Activity::cSquadSpawnPoint *>(pSquad->RetSpawner());
-        return pSpawnPoint->IsSquadTargetCompulsory();
+        return pSquad->GetSquadTarget() && pSquad->IsSquadTargetCompulsory();
+    }
+
+    inline cNonGameBase *FreakBase::GetTargetFromSquad() const
+    {
+        CHARACTER::cCharacter *pCharacter = m_pHost->RetCharacter();
+        AI::Squad *pSquad = pCharacter ? pCharacter->RetSquad() : 0;
+        if (pSquad)
+            return pSquad->GetSquadTarget();
+        return 0;
     }
 
     // CD2 0x824AF538 (RuffKing's SetTargetFromSquad): take the squad spawn point's spawned compulsory prop as the
     // hostile target, then chase it.
     bool FreakBase::SetTargetFromSquad()
     {
-        CHARACTER::cCharacter *pCharacter = m_pHost->RetCharacter();
-        AI::Squad *pSquad = pCharacter ? pCharacter->RetSquad() : 0;
-        if (!pSquad)
-            return false;
-        const Activity::cSquadSpawnPoint *pSpawnPoint = static_cast<const Activity::cSquadSpawnPoint *>(pSquad->RetSpawner());
-        AI::cMissionCriticalPropSpawnPoint *pTarget = pSpawnPoint->RetCurrentTarget();
+        cNonGameBase *pTarget = GetTargetFromSquad();
         if (!pTarget)
             return false;
-        cNonGameBase *pSpawned = pTarget->RetSpawnedObject();
-        if (!pSpawned)
-            return false;
-        Fun_Runtime::cScriptHost *pTargetHost = static_cast<Fun_Runtime::cScriptHost *>(pSpawned);
+        Fun_Runtime::cScriptHost *pTargetHost = pTarget;
         cAiTargetCache &targetCache = m_pHost->m_TargetCache;
         targetCache.SetTarget(pTargetHost, pTargetHost->RetScriptPosition(), 0x8003);
         m_bIsTargetFromSquad = true;

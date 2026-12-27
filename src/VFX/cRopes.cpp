@@ -1,12 +1,4 @@
-// Matching update (2026-10-28): ShowRopeSegments remains WIP, 29/34 words with
-// the standard verifier. The experimental callee-model extension was discarded.
-// Matching update (2026-10-28): the constructor is strict EXACT in plain and
-// LTCG builds after correcting the debug-handler and script-host inheritance.
-// The historical constructor and RetClass/IsA thunk limitations below are superseded.
-// VFX/cRopes.cpp: rope renderer of Crackdown 2.
-// Measurement batch 1 (2026-10-23, Sonnet 5.5): 20 of the file's 25 functions byte-exact (see config/matched_functions.json).
-// Not done: Render (443 instructions, D3D/VMX128 internals), the constructor (CD2 has one extra dead addi),
-// ShowRopeSegments (stack frame 0x70 versus our 0x60) and the RetClass/IsA thunks at -0x4C.
+// VFX/cRopes.cpp: rope renderer of Crackdown 2. Its matched functions are listed in config/matched_functions.json.
 // ForceRangeInsert and ReloadShader are stand-ins that only reproduce code CD2 emits in this file.
 
 // The reserve instantiation belongs to another translation unit (CD2 0x826104B8).
@@ -19,6 +11,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "gom/non_game_base.h"
 #include "VFX/cRopes.h"
+#include "VFX/cRopeShaders.h"
 #include "rw/rwmem.h"
 #include <stdio.h>
 #include "GDb/console.h"
@@ -69,7 +62,7 @@ namespace VFX
 
     cRopes::cRopes()
     {
-        m_pSegmentShader = new cDefinedRopeShader;
+        m_pSegmentShader = new cShader_Rope;
         D3DVERTEXELEMENT9 elements[3] =
         {
             { 0, 0, 0x2A23B9, 0, 0, 0 },
@@ -139,21 +132,6 @@ namespace VFX
     void ForceRangeInsert(Fun_Runtime::cVector<RopeSegmentData *> &a, Fun_Runtime::cVector<RopeSegmentData *> &b)
     {
         a.insert(a.begin(), b.begin(), b.end());
-    }
-
-    // Shader reload callback: use the shared CD2 shader layout and cached shader setters.
-    cShader *g_pReloadable;
-
-    bool ReloadShader(bool revert)
-    {
-        if (g_pReloadable)
-        {
-            g_pReloadable->Reload(revert);
-            cShader *p = g_pReloadable;
-            Ext_82B8A7B0(p->GetVertexShader());
-            Ext_82B8A780(p->GetPixelShader());
-        }
-        return true;
     }
 
     // CD2 0x8300C078: runtime class inheritance registration.

@@ -39,6 +39,11 @@ namespace AI
         return ms_pcAgencyGarageClass->IsA(c);
     }
 
+    RWS::CAttributeHandler *cAgencyGarage::MakeNew(const RWS::CAttributePacket &, bool)
+    {
+        return new cAgencyGarage;
+    }
+
     const char *cAgencyGarage::RetClassName() const
     {
         return "cAgencyGarage";

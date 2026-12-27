@@ -56,8 +56,8 @@ both. History belongs in git, not here.
   - 0x7C bytes in all, with 68 primary slots (11 is RetClassName in every class seen).
 
   Projectiles and equipment reach it through cGameBase (constructor 0x82650610).
-- **Every prototype is a GOM::cObjectPrototype** (`include/gom/object_prototype.h`; constructor 0x82654118, which takes
-  the packet only): ResourceManager::cStreamingResourceClient at 0x18, 0x70 bytes. Its client vtable 0x821327A4 is
+- **Every prototype is a GOM::cObjectPrototype** (`include/gom/object_prototype.h`; constructor 0x826546E8, which takes
+  the packet only) through cNonGameBase::cNonGameBasePrototype (constructor 0x82654118, the first one's only caller): ResourceManager::cStreamingResourceClient at 0x18, 0x70 bytes. Its client vtable 0x821327A4 is
   shared by every derived prototype (ICF).
 - **Primary slot counts of the body chain** (from the table each CD2 constructor stores at offset 0): cNonGameBase 68,
   cGameBase 141 (0x8212CA20), cBody 227 (0x8200C938), cDynamicBody 304 (0x8200D058), cNetDynamicBody 314 (0x82131E80),
@@ -111,7 +111,7 @@ both. History belongs in git, not here.
   (`Vehicle::RetObjectFromID`, descriptive name ours) looks an object up by id. `if (!p) return 0; return p;`
   compiles to a tail `b` (31%) because the test is dead; initialising `void *p = 0`, filling it under
   `if (registry)`, then `if (p) return p; return 0;` keeps CD2's `bl` and the test (92%). CD2's registry is the
-  word at +0xC of the table at 0x83801580, so reading it as `g_83801580[3]` emits CD2's `addi base; lwz 0xC(base)`
+  word at +0xC of the table at 0x83801580, so reading it as `gpNetObjectHashTables[3]` emits CD2's `addi base; lwz 0xC(base)`
   rather than one absolute load, and checks EXACT in plain and LTCG.
 - **`- 1` stored to a byte: `char` gives `subi`, `unsigned char` gives `addi 0xFF`.** With an `unsigned char`
   destination c2 adds 255 (as CD2's `--m_nCount` sites do: lbz, `addi rX,rX,0xff`, stb); with a `char` destination
@@ -212,6 +212,12 @@ both. History belongs in git, not here.
   an `extern template std::basic_string<...>::basic_string(const char *)` in BillboardData.cpp makes
   `BillboardData::HandleAttributes` call CD2's out-of-line copy 0x82456188 instead of inlining it (15.8% -> 86.0%,
   both builds, no user regressed).
+- **Script registrars need the list's push_back body in view.** A `RegisterMethods` whose file sees only the
+  declaration of `cPointerList<T>::push_back` keeps each expanded factory's member pointer in a stack slot of its own
+  (frame 16 bytes larger) and schedules the pointer's zero adjustment word early; with
+  `fun_runtime/pointer_list_impl.h` included, the member-pointer temporaries share the result's slot as in CD2.
+  A/B: cProp's (0x827294A8, one expanded factory) 68.6% -> EXACT, cCWWeapon's (0x82607CC8) 146/192 LTCG words -> EXACT;
+  the push_back call stays out of line either way.
 - **A typed safe-pointer assignment can create a temporary.** The reference `cSafeDeletablePointer<T>` has a
   converting `T *` constructor and copy assignment, with no raw-pointer assignment overload. Thus `pAttacker = 0`
   in `AIDamageCache::Flush` constructs, assigns and destroys a temporary. The real `cLinkedListItem` base puts its
@@ -265,10 +271,13 @@ both. History belongs in git, not here.
     *pVal = v.v;`) the copy is read through the local's stack address (`addi r11, r1, 0x50`), as CD2's
     cReplicatedClass::ReplicateGlobalPosition (0x8282C328) does; `*pVal = s.Read().v` reads through the returned pointer
     in r3 instead (89.2% there, EXACT with the local).
-- **Inlining: the game code is built with `/Ob1`.** Only functions marked `inline` or defined in the class body are
-  inlined; a function defined out of line in a `.cpp` never is. So if CD2 inlined something, the original had it inline,
-  and accessors that CD2 inlines must be inline in the shared headers (several in `rws/attributes.h` are, for this
-  reason). The reverse does not hold: `/Ob1`'s heuristics still decline some inline functions.
+- **Inlining: our default is `/Ob1`; CD2 itself was probably `/Ob2`.** Under `/Ob1` only functions marked `inline` or
+  defined in the class body are inlined; a function defined out of line in a `.cpp` never is. So an accessor that CD2
+  inlines must be inline in the shared headers (several in `rws/attributes.h` are, for this reason), or its object must
+  be built `/Ob2` (below). The reverse does not hold: `/Ob1`'s heuristics still decline some inline functions. CD2 calls
+  79 functions under 80 bytes with a `bl`, RuffKing (recorded `/Ob1`) 2,938, so CD2's link expanded nearly every small
+  function, wherever it was defined. The project keeps `/Ob1` because `/Ob2` also expands bodies of ours that are still
+  stubs (a whole-tree A/B lost 35 functions to them, 2026-12-25).
   - **Where an out-of-line copy lies tells whether the function was inline.** Lab links (2026-12-04): under `/Ob1` +
     `/LTCG` a callee not declared inline stays a call at every call site, even in a loop and at `-inlT1000`; and the
     out-of-line copy of an inline function is placed with the first object, in link order, that references it
@@ -284,9 +293,15 @@ both. History belongs in git, not here.
     callers and called out of line by others, from its own object's text, comes from such an object.
     cGUIDLinkerBase::AddEntityToMap (0x82886228) is expanded into HandleAttributes tails (BillboardData 0x829115D0)
     while constructors call it; with `src/Editor/cGUIDLinker.cpp` built `/Ob2` (`config/file_flags.txt`,
-    maintainers) BillboardData::HandleAttributes is LTCG exact. A function CD2 expands at every site has no copy and
-    so no manifest entry; `config/expanded_functions.txt` (maintainers) lists it so that the per-file model still links
-    its object (SBitStream's writers, `src/Network/NetBitstreamCD2.cpp`).
+    maintainers) BillboardData::HandleAttributes is LTCG exact. cInheritanceRegistrar's constructor (0x8264AA18, in
+    `src/Fun_Runtime/cClass.cpp`) is another: expanded in every class's registrar but cGrappler's, whose code is
+    unoptimized, and never declared inline (an inline one would enlarge that caller's frame). A function CD2 expands
+    at every site has no copy and so no manifest entry; `config/expanded_functions.txt` (maintainers) lists it so
+    that the per-file model still links its object (SBitStream's writers, `src/Network/NetBitstreamCD2.cpp`).
+    A plain build can hide such a wrapper: cGameModeArena's destructor is byte-exact when it calls `UnregisterArena`,
+    but the function at that address is the `UnregisterResource` the wrapper calls, whose constant `this` LTCG
+    dropped. The relocation check then reports one address under two names. That is no fold for
+    `config/symbol_aliases.txt`: the caller gets `"ltcg": true`, since only there it calls what CD2 calls.
   - **Template helpers need `inline` under `/Ob1`**, or they stay calls.
   - **A container destructor's element loop.** cVehicle's destructor (0x826CE0E8) expands cVectorip's destructor and
     its `destroy(first, last)` loop over the turrets. Ordinary in-class inline keeps one or both as calls under `/Ob1`;
@@ -601,7 +616,7 @@ both. History belongs in git, not here.
   `g_GlobalConstants.CONST_FLOAT_1` as the min, not a runtime `(max - min)`, to keep the global 1.0 load.
   The 0x825371F0 function is LTCG-exact with this shape.
 
-- **Vector elements read through the iterator: `*(v.begin() + i)`, not `v[i]`.** c2 gives short-lived temporaries
+- **Vector elements are read through the iterator: `cVector::operator[]` is `begin()[i]`.** c2 gives short-lived temporaries
   their registers after colouring, rotating from r11 down to r3 and restarting the rotation at every basic block
   (`tools/research/compiler_re/README.md`, "Scratch-register picks on Xenon"); variables (an inlined function's
   locals and parameters, common-subexpression temporaries) are coloured instead and do not move that rotation.
@@ -609,8 +624,156 @@ both. History belongs in git, not here.
   `operator[]`'s `_Myfirst + _Pos` is a scratch temporary that takes a register and shifts every later pick in the
   block. A/B (2026-12-11): `cGlobalLight::SetMode` 51/69 LTCG words with `m_vLightData[m_nType]`, LTCG exact with
   `*(m_vLightData.begin() + m_nType)` in both cases; `~cParticleEffectResourceHolder` 90% -> exact (its loop-bottom
-  `size()` takes r11, r10, .. as CD2's); `GetRandSpawnPointInList` 87.3% -> exact. The symptom: CD2's registers in a
-  block restart at r11 (or skip one register) right where an indexed vector read sits in ours.
+  `size()` takes r11, r10, .. as CD2's); `GetRandSpawnPointInList` 87.3% -> exact; `SpawnParticleEffect` 154/162 ->
+  exact (2026-12-23). RuffKing's `cVector` declares its own `operator[]`, so the shared header now writes it that way and
+  every site uses plain `v[i]`: over the whole tree one function differed, `RemoveGlobalLight` (0x827FC650), exact again
+  with the element bound to a reference first (`cLightData *&pData = v[i];`). The symptom of the wrong form: CD2's
+  registers in a block restart at r11 (or skip one register) right where an indexed vector read sits in ours.
+
+### Float selection
+
+CD2 picks between two floats without a branch: `fcmpu; mfcr; rlwinm; rlwinm; or; lfsx` from a two-entry table (1.0f and
+-1.0f, 0x820F8CE8), then `fsel`. 271 functions hold this sequence. c2 makes it at the LTCG link from an ordinary ternary
+on `x >= 0.0f`, for example
+
+    alpha = alpha - m_MaxAlpha >= 0.0f ? m_MaxAlpha : alpha;
+
+but only when the program defines 0.0f as a constant with internal linkage (`static const float`), so that the link knows
+its value. A plain compile branches. CD2's 0.0f (0x820F7680) is such a constant: 326 functions reach it from a neighbouring
+constant's base register, and both LTCG models give it internal linkage everywhere. A comparison written the other way
+(`x < limit ? x : limit`) branches: write the subtraction.
+
+The `__fsel` intrinsic gives the same sequence under LTCG, and a plain `fsel` without it. The difference shows in what
+surrounds it: `Fun_Runtime::fClamp` (`include/fun_runtime/maths.h`) assigns `(float)__fsel(...)` to its reference
+parameter twice, which leaves a dead `fmr` that no ternary leaves (cNetworkLODSubManager::Update, 0x823C2270).
+
+### Map insertion
+
+`m_Map.insert(std::make_pair(pName, nID))` with a `const char *` name builds the key once, in place, through the pair's
+converting constructor; naming the value type builds and copies a second string. cParticleEffectManager's
+RegisterParticleEffectResource (0x827EA6E0) is exact only with make_pair.
+
+### A parameter used as a running value
+
+Copy it to a local first (`float fLowestPriority = fBelowPriority;`). The parameter's register then stays untouched, and
+under LTCG a caller keeps its value there across the call. cParticleEffectManager::TerminateLowestPriorityInstance
+(0x822BA670) and its caller show it.
+
+### Returning a matrix built in a local
+
+`return matrix;` builds the matrix in the caller's return slot. CD2's CreateOrthonormal (0x82537B50) fills a stack copy and
+then calls the matrix copy constructor; `return Mtx(matrix);` compiles to that.
+
+### Which globals the link folds
+
+Under LTCG c2 replaces a scalar global that nothing in the program writes by its value, whatever its linkage. The load
+stays, as in CD2, when the global is one of these (each measured in a two-file lab, 2026-12-25):
+
+- a member of a struct or an element of an array;
+- `volatile`;
+- a scalar whose address is taken anywhere, including by a `const float &` parameter of an inline function that is
+  expanded later;
+- a constant initialized from another constant variable (`static const float Pi2 = Pi * 2.0f`,
+  `include/fun_runtime/maths.h`): it is stored in `.data`, not as a literal.
+
+So a load of 2 pi from CD2's data section says that the source divides by `Pi2`, not by a literal or a constant of its own.
+
+### Direct3D calls are expanded from the library
+
+CD2 links the XDK's `d3d9ltcg.lib`, whose objects are `/GL` code: the link expands D3D functions into the game's, drops
+arguments that are the same at every call and hoists loads out of them. A function that calls D3D can therefore look
+unlike any call in the headers (a constant argument that is never loaded, a `LockRect` without a call). Write the plain
+D3D call. With stubs in place of the library cDeityRay::InitShaders (0x82793710) has 64 of its 163 words and
+cGodRaysManager::Render (0x82797D58) 6 of 337; with the library, and callers for its functions, both are exact.
+
+The LTCG models link that library when a file needs it, so `check --ltcg` judges such a function like any other. A small
+function of ours that the library calls (CD2's own `XMemAlloc`) is expanded into the library's code in turn.
+
+`GetData` of an occlusion query fills a `D3DOCCLUSIONSTATS` on the Xbox (ZPass, ZFail, StencilFail, Total), not a `DWORD`.
+The frame shows which.
+
+### Statics initialized with zero
+
+c2 lays out `.bss` in two parts: the variables without an initializer, file by file, then those initialized to zero
+(lab link of four files, 2026-12-26: `static int n;` stays with its file's arrays, `static int n = 0;` goes behind the
+last file's). In CD2 the two parts lie more than 0x82000 bytes apart for the game's files, too far for one base
+register. So when CD2 loads a file's static pointer with an address of its own instead of an offset from the array
+beside it, and the pointer lies in the second part (cPostProcess's array 0x8377D190, its instance 0x838012E0), write
+`= 0`.
+
+### One variable for the results of two branches
+
+`Fun_Runtime::FunMalloc` (`include/fun_runtime/heap.h`) assigns either heap's result to one local. With a `return` in
+each branch, cSaveStream::Write_Direct (0x8231E3C8), where it is expanded, numbers two registers the other way round.
+Try both shapes of an inline function when a caller differs only in register numbers.
+
+### A switch on a constant still lowers the weight of what follows
+
+FunMalloc's switch on the memory type folds away wherever the type is a constant, but c2 has already counted its
+default as rarely run, and that weight decides what is expanded there. That is why CD2 calls dlmalloc_usable_size
+(0x8264D4C8) in those places and expands it where operator new is expanded in a loop.
+
+### Members stored one by one, read as a whole
+
+c2 merges stores of constants into the elements of a vector into one vector constant only in a function that also
+reads the vector as a whole; elsewhere they stay float stores. `hkVector4()` (`include/Havok/hkVector4.h`) sets four
+elements and gives both forms: the vector in cSucknBlowGun::GetHoldPosition (0x82637D50), four stores in
+cRayCast::CastRayObject (0x82693928). A constant assigned whole gives neither.
+
+### Havok's timer macros
+
+A function that stores a string starting with "Tt" (and, at each exit, "Et"), the time base (`mftb`) and a word of a
+performance counter through a thread-local pointer uses `HK_TIMER_BEGIN` and `HK_TIMER_END`
+(`include/Havok/hkMonitorStream.h`). The text after "Tt" is the function's own name: "TtcRayCast::CastRayObject".
+
+### Two constant factors
+
+`x * 0.5f * 65535.0f` is folded into one multiplication, also when an inline function returns the first product. CD2's two
+multiplications mean that the first product was a named local (`float fHalf = x * 0.5f;`).
+
+### Copying a matrix
+
+`XMMATRIX` is aligned to 16 bytes, so its copy is a doubleword loop (`ldu`, `stdu`, `bdnz`). Copying a `D3DXMATRIX` or a
+`D3DXMATRIXA16` calls `memcpy`. The type of the pointer that is copied decides, so CD2's loop names the parameter's real
+type.
+
+### Statement order in a loop over an array of objects
+
+c2 walks such an array with one pointer, whose base is the member the loop's body stores first. When CD2's stores
+have other displacements than ours by one common amount, reorder the assignments: cGlobalLightManager's constructor
+(0x827FB998) needs its three flags before the float.
+
+### A loop that keeps an element's own address
+
+`T *p = m_aItems; for (...) ++p` keeps the element's address as the base of every access; `m_aItems[i]` bases them on
+whichever member c2 picks. When CD2's displacements are the member offsets themselves, walk the pointer
+(cNetworkLODSubManager::Update, 0x823C2270).
+
+### Locals decide operand order
+
+c2 sorts the operands of `+`, `*`, `|` and `&` by a key that it gives each variable where the function first mentions
+it. When two registers of such an instruction are the other way round, or two independent loads change places, give the
+value that CD2 has first a named local, or declare it earlier. Rewriting the expression itself changes nothing.
+SNetworkHeader::WriteHeader (0x8282DC48) counts its header bits in a local for this reason.
+
+### Unoptimized code: the frame shows the inlines
+
+In the unoptimized half of cGrappler.cpp (`#pragma optimize("", off)`) only `__forceinline` functions are expanded. A
+function that is `inline` and stays a call still reserves its own stack slots in the caller, once per call, so the
+caller's frame and every slot after the call show how the inline is written. The instructions do not. Measured with
+one-change variants of TickPullOwner (0x82632D88), TickPullObject (0x826331C0) and SpawnBolt (0x82633FF0):
+
+- The slots come in call order, the outer function's before those of what it calls: first its vectors, then its words,
+  each vector aligned to 16. A function that is not inline reserves nothing.
+- Each `__vector4` local, each intrinsic's result and each conversion to `__vector4` takes 16 bytes; each scalar,
+  pointer or reference local takes a word.
+- A scalar that an *expanded* function takes by value takes a word at the end when its argument is loaded from memory
+  (`const float &`, `*p`, `v.x`) or the function takes its address (XMVectorScale does). An argument that is a plain
+  local costs nothing.
+- To see the layout, compile with `/FAs` and give the inline `__forceinline` in a scratch copy: the listing then names
+  every slot.
+- A `bool` result tested with `cmplwi` instead of `cmpwi` was compared as an unsigned number (`!= 0u`) or a pointer. No
+  `bool` spelling gives it (`!!x`, `== true`, `?:`, casts to `bool` or `unsigned char`).
 
 ## Patterns by kind of function
 - **Header constants (the common initializer sequence).** About a thousand objects open their initializer run with
@@ -659,6 +822,9 @@ both. History belongs in git, not here.
   neighbouring objects' text), so the link-order check still places its initializers and at-exits; `setup` gives jeff
   no unit for an empty range. Evidence needed: both reference PDBs list no functions for the object beyond its
   initializers, and its run sits between its neighbours' runs in RuffKing's module order.
+  An object whose functions CD2 expanded everywhere (`src/SaveGame/cSaveGameManager.cpp`), or keeps only in the
+  order-list region (`src/Fun_Runtime/matrix.cpp`), has no main text either and gets the same empty range. Evidence
+  needed: the text of its two neighbours in RuffKing's order meets there, with no function in between.
 - **Class-factory registrar** (an initializer near 0x82F.., 76 bytes, and its at-exit destructor near 0x830..):
   `static RWS::CClassFactory::CRegistrar <Class>Registrar("<name>", <Class>::MakeNew, <size>, false);` in the class's
   namespace. The size argument is the class's size; the `MakeNew` it passes often builds the class's prototype.
@@ -814,6 +980,13 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
 - **Operand order of commutative float ops follows where the values are defined, not the source order of the
   operands.** Swapping `a * b` changes nothing. In `CalcRand*`, CD2's `fmuls f7, f8(rand), f11(max - min)` came only
   from `float r = (float)Rand(); float f = r * (max - min) * k + min;`, i.e. the conversion in its own statement.
+  c2 puts the operand with the larger expression first; only between equals does its own symbol number decide. A local
+  or a member of a local counts as less than a product, a value read through a pointer or reference at a nonzero offset
+  as more. A/B (2026-12-25, cGodRaysManager::Render, three `position + direction * distance`): with the position built
+  from `_41`, `_42`, `_43` the product comes first in all three, whatever number (0 to 32) of extra locals shifts the
+  symbols; read as `reinterpret_cast<const D3DXVECTOR3 *>(&m._41)` the first is still wrong (offset 0); read from the
+  matrix's fourth row, `m.r[3]`, all three are CD2's. To see which case you have, add unused locals in a scratch copy:
+  if the order never changes, change the operand's form, not the declarations around it.
 - **Extract versus mask for single bits.** Testing a bit in place (`(x >> 12) & 1`, `x & 0x1000`, or a bitfield read)
   gives `rlwinm rD, rS, 0, 19, 19` (mask). Converting it into a `bool` or `unsigned char` local first
   (`bool b = ((x >> 12) & 1) != 0;`) gives `extrwi rD, rS, 1, 19`.
@@ -899,7 +1072,7 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   inlined in a small link and not in a large one. CD2 was also linked `/OPT:REF`, under which c2 favours a callee with
   few references (once-referenced most), counting each callee's references in the whole program before inlining
   (`tools/research/compiler_re/README.md`, "Final model and conclusion"). Both models therefore link `/OPT:REF` at the
-  threshold that gives 128 for their size (`verify_ltcg.inline_option`, `CD2_INLT_REF`), and generated phantom callers
+  threshold that gives CD2's 80 for their size (`verify_ltcg.inline_option`, `CD2_INLT_REF`), and generated phantom callers
   give each callee the references CD2's code has beyond the program's own: the reference plan, from CD2's `b`/`bl`
   sites, which `facts record` records and `verify` checks against the game. A new match can change the plan, so run
   `facts record` before `verify` (step 7). The threshold belongs to the model link only, never to
@@ -907,6 +1080,19 @@ SDK: their proprietary implementations (including code derived from PNG, JPEG an
   times in a loop), not whole-program. A call CD2 keeps out of line that both models expand (or the reverse) is a
   question of the callee's compiled size or reference count in our source: compare the callee's body and its callers
   with CD2's before changing the caller.
+  - The models read two things from the manifest, so both must be right before a call decision means anything. A callee
+    counts CD2's references only when it has an entry (`"matching": false` is enough): add it and run `facts record`.
+    And `"ltcg": true` belongs only on a function whose plain build is not exact: the flag on dlmalloc_usable_size
+    (0x8264D4C8), exact without LTCG, took its callers' references away and broke cPostProcess::Initialize (2026-12-26).
+  - **A `for` loop makes the code behind it hot, a `while` loop does not.** c2 weighs the code that follows a `for` loop
+    five times as heavily as the code before it (25 times behind two), so a call there is expanded sooner. The same loop
+    written `while (cond) { ...; ++it; }` leaves the weight as it was, and in the plain build the two compile alike
+    (A/B with c2 traced, 2026-12-27). cStaticInterestingObject::HandleAttributes was exact either way in `check`, and
+    exact in the whole program only with `while`: behind two `for` loops a string constructor that CD2 calls was expanded.
+  - **The order of an object's functions decides what c2 knows about a callee.** It compiles the last one first. A
+    function compiled before one it calls through a pointer (an array member's constructor, which `??_H` calls) assumes
+    that every volatile register is lost, and keeps its values in saved ones. That changes its size, and with it whether
+    its own callers expand it (cNetworkLODSubManager's constructor: 76 bytes behind cLODList's, 80 in front).
 - **A Havok call CD2 makes out of line can name the derived class's function.** `hkWorldObject` declares its own
   `addReference`/`removeReference` (Havok's library copies at 0x82BD22E0 and 0x82BD2300), which hide
   `hkReferencedObject`'s inline `removeReference() const`. Called on an `hkRigidBody`, `removeReference()` must reach

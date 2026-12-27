@@ -1,6 +1,6 @@
 // src/Equip/Weapon/cCWSatchelCharge.cpp
 //
-// Class: cCWSatchelCharge (namespace: Equip). Set up automatically: no function is matched yet. The address range and
+// Class: cCWSatchelCharge (namespace: Equip). Set up automatically. The address range and
 // the evidence for it are in config/splits.txt; RuffKing's object for it is cCWSatchelCharge.obj.
 //
 // Reference layout from a later build of the same codebase (a starting point, not CD2's: verify it against CD2's code;
@@ -127,6 +127,12 @@ namespace Equip
         if (m_bStuck)
             return m_nStuckMaterialId;
         return cExplosiveGrenade::RetExplosionSurfaceID();
+    }
+
+    void cCWSatchelCharge::SetAttachedVFXAlpha(float fAlpha)
+    {
+        if (m_pTrailVFX)
+            m_pTrailVFX->SetAllAlpha(fAlpha, true);
     }
 
     void cCWSatchelCharge::LeavePhysicalState()

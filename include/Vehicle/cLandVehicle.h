@@ -124,26 +124,26 @@ namespace Vehicle
         // bases'. Primary table 0x82019A18 (484 slots; the constructor 0x826C1350 installs it).
         virtual Fun_Runtime::RetVal Term();                     // 6: 0x826C1DC0
         virtual bool EnterPhysicalState();                      // 7: 0x822EAC18
-        virtual void Slot13();                                  // 13: 0x826C2970
-        virtual void Slot14();                                  // 14: 0x8221AE60
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x826C1980
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                  // 13: 0x826C2970
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x8221AE60
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x826C1980
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x822CB330
-        virtual void Slot24();                                  // 24: 0x822ECE28
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x822ECE28
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826C1CF8
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);    // 38: 0x826C1B58
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);    // 38: 0x826C1B58
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826C1F88
         virtual float TakeDamage(Damage::cDamage &Damage);     // 76: 0x823568D0
-        virtual void vf140();                                   // 140: 0x826C5B58
-        virtual void vf143();                                   // 143: 0x82363D58
-        virtual void vf144();                                   // 144: 0x826AB238
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826C5B58
+        virtual bool RejectThisCollision(const hkCdBody &CdBody, PHYSICS::cBody *pOtherBody, hkContactPointAddedEvent &EventIn);                                   // 143: 0x82363D58
+        virtual bool IgnoresAgencySportsRamp();                                   // 144: 0x826AB238
         // CD2 slot 152 (CustomiseShapeReferenceFix): CD2 0x826C79E0 inlines hkReferencedObject::removeReference.
         virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);    // 152: 0x826C79E0
-        virtual void vf199();                                   // 199: 0x826C7A20
-        virtual void vf200();                                   // 200: 0x826AB1C0
-        virtual void vf202();                                   // 202: 0x826AB1B0
-        virtual void vf203();                                   // 203: 0x826AB1B8
+        virtual void ProcessMaterials(PHYSICS::cBody *pBodyA, PHYSICS::cBody *pBodyB, float *pfDamageA, float *pfDamageB);                                   // 199: 0x826C7A20
+        virtual bool RetRammingProcessed();                                   // 200: 0x826AB1C0
+        virtual void SetRammingTimeout(float fTimeout);                                   // 202: 0x826AB1B0
+        virtual float RetRammingTimeout();                                   // 203: 0x826AB1B8
         virtual void FullySubmergedEvent();                                   // 224: 0x826C30B0
-        virtual void vf238();                                   // 238: 0x826AB1E8
+        virtual float RetGravity();                                   // 238: 0x826AB1E8
         virtual float RetFwdMPH();                                   // 240: 0x8236E908
         virtual void SpawnAttachedVFX();                                   // 295: 0x8229D758
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);                                   // 296: 0x826C59E0

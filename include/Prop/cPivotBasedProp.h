@@ -48,8 +48,19 @@ namespace Prop
         class STATE_Base : public Fun_Runtime::State
         {
         public:
-            virtual void BeginState(Fun_Runtime::cStateMachine *pSM);
-            virtual void EndState(Fun_Runtime::cStateMachine *pSM);
+            // CD2 0x8273B408 and 0x8273B440 (out of line in RuffKing too). Inline here: CD2 expands the first into the
+            // states' own BeginState (0x8273F8D8), whose second conversion of the machine is the branch-free one that
+            // only an expanded body gives.
+            virtual void BeginState(Fun_Runtime::cStateMachine *pSM)
+            {
+                if (static_cast<cPivotBasedProp *>(pSM)->IsInPhysicalState())
+                    EnterPhysicalState(pSM);
+            }
+            virtual void EndState(Fun_Runtime::cStateMachine *pSM)
+            {
+                if (static_cast<cPivotBasedProp *>(pSM)->IsInPhysicalState())
+                    LeavePhysicalState(pSM);
+            }
             virtual void EnterPhysicalState(Fun_Runtime::cStateMachine *);
             virtual void LeavePhysicalState(Fun_Runtime::cStateMachine *);
         };
@@ -71,7 +82,7 @@ namespace Prop
         // CD2: cPivotBasedProp's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
     public:
         CD2_LAYOUT_CHECKS(cPivotBasedProp,
             CD2_SIZE(cPivotBasedProp, 0xE40))

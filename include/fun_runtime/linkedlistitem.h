@@ -13,6 +13,15 @@ namespace Fun_Runtime
     public:
         cLinkedListItem() {}
         virtual ~cLinkedListItem() {}
+
+        // RuffKing's name: an item linked to itself is an empty list. CD2 stores both links through the item's own
+        // address when it empties a safe-pointer list (cNonGameBase::Term, 0x826538B8).
+        void Clear()
+        {
+            m_pNext = this;
+            m_pPrev = this;
+        }
+
         cLinkedListItem *m_pNext;
         cLinkedListItem *m_pPrev;
 

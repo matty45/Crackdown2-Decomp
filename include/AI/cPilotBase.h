@@ -70,8 +70,10 @@ namespace AI
         cAIEventSubscription *m_pUnknownC4;     // 0xC4
     private:
         unsigned char m_unmodelledC8[0xF0 - 0xC8];
-        // vf106/vf107's state timer (CD2 0x824D3740/0x824D3790); name ours.
+    protected:
+        // vf106/vf107's state timer (CD2 0x824D3740/0x824D3790); name ours. cTrainingHeliPilot::vf120 writes it.
         float m_fCurrentTimer;                  // 0xF0
+    private:
         unsigned char m_unmodelledF4[0x13C - 0xF4];
         // Set once AirSupportUnderAttack has been notified (0x824D3610); name ours.
         bool m_bAttackedNotified;               // 0x13C
@@ -84,7 +86,7 @@ namespace AI
         // CD2: cPilotBase's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void Slot2(); // cSafeDeletable 2: 0x824D3DE0
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824D3DE0
     private:
         CD2_LAYOUT_CHECKS(cPilotBase,
             CD2_SIZE(cPilotBase, 0x140)

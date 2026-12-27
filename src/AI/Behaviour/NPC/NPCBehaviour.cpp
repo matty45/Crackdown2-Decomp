@@ -52,6 +52,16 @@ namespace AI
         return ms_pNPCBehaviourClass->IsA(c);
     }
 
+    bool NPCBehaviour::GetReactResupplyPoint(Fun_Runtime::Vec3 &vPointToFill) const
+    {
+        if (m_bReactResupplyPointSet && !m_vReactResupply.IsZero())
+        {
+            vPointToFill = m_vReactResupply;
+            return true;
+        }
+        return false;
+    }
+
     void NPCBehaviour::OnEnterReplicatedState(unsigned char)
     {
         OnEnter();

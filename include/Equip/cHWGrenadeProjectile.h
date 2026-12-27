@@ -43,8 +43,8 @@ namespace Equip
 
         // CD2 table 0x82127130 (stored by the destructor) differs from cHWProjectile's 0x82127898 at these slots too;
         // names and signatures are the bases'.
-        virtual void Slot13();                                                                     // 13: 0x82629720
-        virtual void vf158();                                                                      // 158: 0x82629C70
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                                                     // 13: 0x82629720
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint);                                                                      // 158: 0x82629C70
         virtual void ImpactAudio(float fDeltaVelocity);                                            // 258: 0x82629C50
         virtual int RetNetworkLOD(CHARACTER::cCharacter *, int);                                   // 350: 0x82629C68
         virtual void EventCollision(PHYSICS::cBody *pBody, const PHYSICS::cCustomMaterial &material,

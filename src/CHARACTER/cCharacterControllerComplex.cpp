@@ -179,6 +179,17 @@ namespace CHARACTER
         m_EffectVelocity = velocity;
     }
 
+    void cCharacterControllerComplex::AddEffectsVelocity(const Fun_Runtime::Vec3 &impulse)
+    {
+        SetEffectsVelocity(m_EffectVelocity + impulse);
+    }
+
+    void cCharacterControllerComplex::ZeroEffectsVelocity()
+    {
+        // CD2 passes the 16-byte zero vector's own address; our ZeroVec is an OldVec3 (fun_runtime/oldvec3.h).
+        SetEffectsVelocity(reinterpret_cast<const Fun_Runtime::Vec3 &>(Fun_Runtime::ZeroVec));
+    }
+
     const Fun_Runtime::Vec3 & cCharacterControllerComplex::RetEffectsVelocity()
     {
         return m_EffectVelocity;

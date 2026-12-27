@@ -20,6 +20,10 @@
 
 namespace GameManagement
 {
+    cTagParticipant::~cTagParticipant()
+    {
+    }
+
     void cTagParticipant::Term()
     {
         cGameModeParticipant::Term();
@@ -73,7 +77,7 @@ namespace GameManagement
     unsigned int cTagParticipant::RetParticipantColour() const
     {
         if (m_bCarryingOrb)
-            return static_cast<cTagGameModePrototype *>(RetGameMode()->m_pPrototype)->RetOrbCarrierMMColour();
+            return static_cast<cTagGameModePrototype *>(RetGameMode()->RetPrototype())->RetOrbCarrierMMColour();
         return cGameModeParticipant::RetParticipantColour();
     }
 

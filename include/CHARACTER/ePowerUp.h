@@ -6,6 +6,7 @@ namespace CHARACTER
 {
     enum ePowerUp
     {
+        PU_INVULNERABILITY = 1, // RuffKing's
         // Name ours: cCharacter::IsUsingInfiniteAmmo (0x82543058) tests the infinite-ammo flag or this power-up.
         ePowerUp_InfiniteAmmo = 10
     };

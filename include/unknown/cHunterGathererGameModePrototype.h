@@ -61,7 +61,7 @@ namespace unknown
         virtual void vf24(); // 24: 0x8287E968
         virtual void vf25(); // 25: 0x8288F780
         virtual void vf26(); // 26: 0x8288D5C0
-        virtual void vf40(); // 40: 0x8287E3B0
+        virtual GameManagement::cGameMode *CreateGameMode(GameManagement::cGameModeSession *pGameModeSession); // 40: 0x8287E3B0
     private:
         CD2_LAYOUT_CHECKS(cHunterGathererGameModePrototype,
             CD2_SIZE(cHunterGathererGameModePrototype, 0x198)

@@ -32,10 +32,10 @@ namespace Vehicle
         // an address its base's table does not hold there, so the class overrides it; names and signatures are the
         // bases'. Primary table 0x8201A1A8 (489 slots); cWheelGroup keeps cLandVehicle's RetClassName.
         virtual Fun_Runtime::RetVal Term();                     // 6: 0x8232CA98
-        virtual void Slot13();                                  // 13: 0x826E20D8
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x8235BD58
-        virtual void vf140();                                   // 140: 0x826E20E0
-        virtual bool vf167();                                   // 167: 0x826E2238
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                  // 13: 0x826E20D8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x8235BD58
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826E20E0
+        virtual bool IsSelfActivated();                                   // 167: 0x826E2238
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable);                                   // 296: 0x826E2178
         virtual unsigned char RetNumWheels();                   // 342: 0x826AB2D0 (RuffKing's name)
         virtual void ProcessControls(float);                    // 461: 0x822EC9E0

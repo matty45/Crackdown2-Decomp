@@ -12,8 +12,8 @@ pinned compiler and the maintainers' symbol table.
 You need:
 - your own copy of Crackdown 2's title-update XEX, `default_patched.xex` (SHA1 `EC7B1636...`; the base `default.xex`
   is refused). [`title-update.md`](title-update.md) shows how to make it from the disc's `default.xex` and the update;
-- the Xbox 360 XDK 9328, extracted (not installed). Its compiler and linker must be the exact builds in
-  `config/toolchain.txt`, or every tool refuses to run;
+- the Xbox 360 XDK 9328, extracted (not installed). Its compiler, linker and `d3d9ltcg.lib` must be the
+  exact builds in `config/toolchain.txt`, or every tool refuses to run;
 - Windows with PowerShell and git; Python 3.8+ with the `py` launcher; Rust (cargo) with the Visual Studio C++ build
   tools that rustup's installer offers.
 
@@ -115,7 +115,8 @@ one transformation it cannot undo, because C++03 has no `auto`.
 
 To measure a model or an agent before it takes real tasks, re-solve solved functions (`tools/bench.py`). The **suite**
 (`config/bench_suite.json`) is a fixed set of 20 tasks: 8 of tier 1, 8 of tier 2, and the whole of tiers 3 and 4. It
-stays fixed so that results are comparable between models and over time.
+stays fixed so that results are comparable between models and over time; a task whose function becomes `"ltcg"` (no
+task may be) is replaced alone, by one of its tier and about its size.
 
 ```
 py -I tools\cd2.py bench run --model NAME --agent AGENT [--tier N] [--limit N] [--timeout SECONDS]
@@ -261,7 +262,8 @@ idioms that must pass.
 File-level errors (the policy cannot vouch for anything in the file):
 - `#line`, which would disguise where code comes from; including files from outside the repository and the XDK;
 - any `#pragma` other than `pack`, `warning` and `once` (`#pragma optimize` or `inline_depth` would change code
-  generation for one function); a file that does not preprocess.
+  generation for one function), except the exact directive `PRAGMA_EXCEPTIONS` (tools/cd2.py) names for
+  `src/cGrappler.cpp`; a file that does not preprocess.
 
 Matching rules (on the preprocessed source, so macros cannot hide them, and on each repository file's own text):
 - **R18, assembly is not source:** inline assembly (`__asm`), `__emit`, `__declspec(naked)` and `__declspec(allocate)`,
@@ -289,7 +291,15 @@ Matching rules (on the preprocessed source, so macros cannot hide them, and on e
 
 A finding inside a function's body makes that function MATCH-PENDING; one at file scope or in a header makes every
 function of the file MATCH-PENDING. `// RULE-EXCEPTION: R<n>, <reason>` comments are listed; they record a
-byte-forced deviation from a style rule and never excuse a matching rule.
+byte-forced deviation from a style rule and never excuse a matching rule. Only the maintainers can exempt code from a
+matching rule, by its exact text, in one of three tables of tools/cd2.py; `check` and `lint` list each use:
+- `HAVOK_INLINES`: two inline functions of Havok's own headers;
+- `HAVOK_MACROS`: a line that is one use of Havok's `HK_TIMER_BEGIN` or `HK_TIMER_END`, and expands to Havok's text;
+- `LINE_EXCEPTIONS`: single lines of ours that CD2's bytes require, each in one named function of one file.
+
+A benchmark workspace's copy of a listed file has the same exemptions, by its path in the workspace.
+
+Also checked, and advisory:
 - Matched functions must be in an ordinary code section (`.text`, or the compiler's own `.text$yc`/`.text$yd` for
   static initializers and at-exit destructors).
 - Advisory (listed, never blocking): `goto`, which is rarely what the original source did; `#if 0` blocks; `!!x`;

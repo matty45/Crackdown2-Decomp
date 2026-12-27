@@ -20,10 +20,16 @@
 #include "CHARACTER/cRagdollProfile.h"
 #include "AI/aiconstants.h"
 #include "Prop/cProp.h"
+#include "fun_runtime/string.h"
 #include "Prop/cTurretBase.h"
+#include "UI/Map.h"
 #include "Activity/cSpawnPointBase.h"
+#include "Activity/cSpawnPointContainer.h"
+#include "Activity/cGlobalLightPropSpawnPoint.h"
 #include "rws/classfactory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "gom/proto_registrar.h"
 #include "cd2/memory.h"
@@ -42,6 +48,15 @@
 #include "VFX/cGlobalLight.h"
 #include "rws/time.h"
 #include "fun_runtime/randgen.h"
+#include "Damage/cDamage.h"
+#include "Havok/hkAabb.h"
+#include "PHYSICS/PhysicsConversions.h"
+#include "fun_runtime/aabb.h"
+#include "network/NetObjectID.h"
+#include "VFX/cGlobalLightManager.h"
+#include "VFX/cVFXPriorityTable.h"
+#include "VFX/cParticleEffectManager.h"
+#include "network/cReplicationManager.h"
 
 namespace Prop
 {
@@ -95,6 +110,19 @@ namespace Prop
 
     static Fun_Runtime::cInheritanceRegistrar cPropcNetDynamicBodyInheritRegistrar(
         cProp::StaticCreateClass(), PHYSICS::cNetDynamicBody::StaticCreateClass());
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<Prop::cProp>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("SetVelocity", &Prop::cProp::ForceSetVelocity));
+    }
+}
+
+namespace Prop
+{
 
     const Fun_Runtime::cClass &cProp::RetClass() const
     {
@@ -145,11 +173,32 @@ namespace Prop
         if (m_bRegisteredObjectType)
         {
             m_bRegisteredObjectType = false;
-            RemoveObjectTypeRegistration(10, this);
+            UI::Map::RemoveMarker(UI::Map::eMarkerType_Equipment, this);
         }
         if (m_bRegisteredWithHUD)
             Ext_8236AB10(this);
         m_pTargetFrame = cFrame();
+    }
+
+    void cProp::ResetHavokPhysics()
+    {
+        hkRigidBody *pRB = Ret_pRB();
+        if (pRB->getMotionType() == hkMotion::MOTION_KEYFRAMED)
+        {
+            const hkTransform &oldTransform = pRB->getTransform();
+            hkTransform transform;
+            transform = oldTransform;
+            DeleteHavokPhysics();
+            CreateHavokPhysics();
+            pRB = Ret_pRB();
+            pRB->setMotionType(hkMotion::MOTION_KEYFRAMED, 1, 0);
+            pRB->setTransform(transform);
+        }
+        else
+        {
+            DeleteHavokPhysics();
+            CreateHavokPhysics();
+        }
     }
 
     void cProp::Breakoff(bool bForce)
@@ -157,8 +206,30 @@ namespace Prop
         if (!bForce && m_nMotionType != eMT_FIXEDUNTILBROKEN)
             return;
         SetMotion(eMT_DYNAMIC);
-        vf169();
+        ActivateBody();
         vf338();
+    }
+
+    void cProp::SetMotion(eMotionType nMotionType)
+    {
+        const tPropMotionDesc &desc = s_aPropMotionDesc[nMotionType];
+        m_nMotionType = nMotionType;
+        if (IsInPhysicalState() && m_pRigidBody->getMotionType() != desc.nMotionType)
+        {
+            m_pRigidBody->setMotionType(desc.nMotionType, 1, 0);
+            m_pRigidBody->activate();
+        }
+    }
+
+    void cProp::TurnOffLights()
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            if (m_apAttachedLights[i])
+                m_apAttachedLights[i]->SetMode(0);
+        }
+        if (IsGlobalLightProp())
+            m_pGlobalLightSpawnPoint->TurnOffLights();
     }
 
     void cProp::vf338()
@@ -167,15 +238,61 @@ namespace Prop
             RetSpawner()->SetDamaged(true);
         if (m_pDynamicObstacle)
             m_pDynamicObstacle->SetDimensions(this);
-        vf326();
+        TurnOffLights();
         UnAttachEffects(4);
         bool bRegistered = m_bRegisteredObjectType;
         m_nTurnOffVFXFlags |= 4;
         if (bRegistered)
         {
             m_bRegisteredObjectType = false;
-            RemoveObjectTypeRegistration(10, this);
+            UI::Map::RemoveMarker(UI::Map::eMarkerType_Equipment, this);
         }
+    }
+
+    void cProp::ApplyFirearmsDamageEffect(Damage::cDamage &Damage)
+    {
+        hkRigidBody *pRB = Ret_pRB();
+        if (pRB && pRB->getMotionType() != hkMotion::MOTION_KEYFRAMED)
+        {
+            m_PropAudio.PostImpactEvent(pRB->getMassInv() * Damage.RetForceLength());
+            ApplyPointImpulse(Damage.RetForce(), Damage.RetLocation());
+        }
+    }
+
+    void cProp::ApplyFightingDamageEffect(Damage::cDamage &Damage)
+    {
+        if (Damage.RetAttacker())
+            ApplyPointImpulse(Damage.RetForce(), Damage.RetLocation());
+    }
+
+    void cProp::ApplyBlastDamageEffect(Damage::cDamage &Damage, bool bExplosive)
+    {
+        hkRigidBody *pRB = Ret_pRB();
+        if (pRB && pRB->getMotionType() != hkMotion::MOTION_KEYFRAMED)
+        {
+            float fForce = Damage.RetForceLength();
+            float fDivisor = 50.0f;
+            if (bExplosive && m_pExplosive && m_bInitialExplosionImpulse)
+            {
+                m_bInitialExplosionImpulse = false;
+                fDivisor = 20.0f;
+            }
+            ApplyPointImpulse(Damage.RetDirection() * (RetMass() * (fForce / fDivisor)), Damage.RetLocation());
+        }
+        if (RetPropPrototype()->m_bCanBeOnFire && bExplosive && ms_Randomiser.Rand(3) == 0)
+        {
+            float fDuration = ms_Randomiser.FRand(8.0f, 16.0f);
+            SetOnFire(Damage.RetInstigator(), Damage.RetAttacker(), Damage.RetDamageActivationType(), true, fDuration);
+        }
+    }
+
+    void cProp::ApplyUVLightDamageEffect(Damage::cDamage &Damage)
+    {
+        if (Damage.RetDamageSubType() == Damage::eDamageSubType_Explosion
+            || Damage.RetDamageSubType() == Damage::eDamageSubType_UVExplosion)
+            ApplyBlastDamageEffect(Damage, false);
+        else
+            ApplyPointImpulse(Damage.RetForce(), Damage.RetLocation());
     }
 
     void cProp::EnterGhostState()
@@ -185,10 +302,26 @@ namespace Prop
         cDynamicBody::EnterGhostState();
     }
 
-    void cProp::vf316(Fun_Runtime::OldVec3 v)
+    void cProp::ProcessTermMsg(unsigned int nID, unsigned int nNodeID, bool bForceDelete)
+    {
+        cProp *pProp = GetPropDirectFromID(nID);
+        if (!pProp && bForceDelete)
+        {
+            Activity::cSpawnPointBase *pSpawnPoint = Activity::g_pSpawnPointContainer->FindSpawnPointByID(nID);
+            if (pSpawnPoint && pSpawnPoint->RetSpawnedObject())
+                pProp = pSpawnPoint->RetSpawnedObject()->IsA(*ms_pcPropClass) ? static_cast<cProp *>(pSpawnPoint->RetSpawnedObject()) : 0;
+        }
+        if (pProp)
+        {
+            pProp->SetDeletingReason(2);
+            pProp->ProcessDynamicObjectTerm(nNodeID, bForceDelete);
+        }
+    }
+
+    void cProp::ForceSetVelocity(Fun_Runtime::OldVec3 v)
     {
         Fun_Runtime::OldVec3 local(v.x, v.y, v.z);
-        vf109(local);
+        ForceLinearVelocity(local);
     }
 
     bool cProp::vf280(const Fun_Runtime::Vec3 &vecPos)
@@ -236,6 +369,35 @@ namespace Prop
         if (eMotionType == hkMotion::MOTION_FIXED)
             return HK_COLLIDABLE_QUALITY_FIXED;
         return IsCritical() ? HK_COLLIDABLE_QUALITY_CRITICAL : HK_COLLIDABLE_QUALITY_MOVING;
+    }
+
+    void cProp::InitAttachedLights()
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            if (RetPropPrototype()->m_AttachedLightData[i].nLightType != -1)
+            {
+                char acName[20];
+                Fun_Runtime::StringPrintf(acName, sizeof(acName), "_PROPLIGHT_%d", i);
+                cFrame frame = FindPartialNamedFrame(acName, 0);
+                if (frame.IsValid())
+                {
+                    VFX::cGlobalLightManager::InitOccludedLight(&m_apAttachedLights[i],
+                        (char)RetPropPrototype()->m_AttachedLightData[i].nLightType);
+                    if (m_apAttachedLights[i])
+                    {
+                        m_apAttachedLights[i]->SetParentFrame(frame);
+                        m_apAttachedLights[i]->SetTransform(frame.RetGameTransform());
+                        m_apAttachedLights[i]->SetMode(1);
+                    }
+                }
+            }
+        }
+    }
+
+    bool cProp::ShouldDisplayHealthBar()
+    {
+        return m_PropDamageManager.HasFragmentableParts() || m_pExplosive;
     }
 
     const char *cProp::RetName() const
@@ -298,6 +460,86 @@ namespace Prop
     bool cProp::CanExplode()
     {
         return m_pExplosive && m_pExplosive->IsLive();
+    }
+
+    bool cProp::AttachVFX(unsigned int nEffectID, tAttachedEffectParams &Params, tAttachedVFXHandle *pHandle)
+    {
+        if (nEffectID == -1 || (m_nTurnOffVFXFlags & Params.m_nTurnOffFlags) != 0)
+            return false;
+
+        // The first free slot, or the cullable effect of the lowest priority.
+        int nLowest = 0;
+        int i;
+        for (i = 0; i < 6; ++i)
+        {
+            if (!m_vAttachedEffects[i].m_pInstance)
+                break;
+            if (m_vAttachedEffects[i].m_Params.m_bCullable
+                && m_vAttachedEffects[i].m_Params.m_fPriotity < m_vAttachedEffects[nLowest].m_Params.m_fPriotity)
+                nLowest = i;
+        }
+        if (i >= 6)
+        {
+            if (m_vAttachedEffects[nLowest].m_Params.m_fPriotity > Params.m_fPriotity)
+                return false;
+            m_vAttachedEffects[nLowest].Release();
+            i = nLowest;
+        }
+
+        Fun_Runtime::Mtx matrix;
+        if (Params.m_eAttachType == eAT_UseFrame && Params.m_Frame.IsValid())
+        {
+            matrix = Params.m_Offset * Params.m_Frame.RetWorldSpaceTransform();
+        }
+        else if (Params.m_eAttachType == eAT_UseParentOrientation)
+        {
+            matrix = Params.m_Offset * RetTransform();
+        }
+        else
+        {
+            matrix = Params.m_Offset;
+            Fun_Runtime::Vec3 vOffset(Params.m_Offset.GetPos());
+            vOffset = Fun_Runtime::TransVector(vOffset, RetTransform());
+            matrix.SetPos(RetScriptPosition() + vOffset);
+        }
+
+        VFX::cParticleEffectManager::SpawnParticleEffect(nEffectID, &matrix, 0, &m_vAttachedEffects[i].m_pInstance,
+            Params.m_fPriotity);
+        if (!m_vAttachedEffects[i].m_pInstance)
+            return false;
+        m_vAttachedEffects[i].m_Params = Params;
+        if (pHandle)
+        {
+            m_vAttachedEffects[i].pHandle = pHandle;
+            pHandle->m_pAttachedEffect = &m_vAttachedEffects[i];
+        }
+        return true;
+    }
+
+    void cProp::SpawnH2HVFX()
+    {
+        if (!m_H2HVFXHandle.m_pAttachedEffect && m_H2HPointFrame.IsValid())
+        {
+            tAttachedEffectParams params;
+            params.m_Frame = m_H2HPointFrame;
+            params.m_eAttachType = eAT_UseFrame;
+            params.m_fPriotity = VFX::cVFXPriorityTable::RetPriority(VFX::eVFXType_PropVFX);
+            params.m_bCullable = false;
+            AttachVFX(RetPropPrototype()->m_nH2HVFXId, params, &m_H2HVFXHandle);
+        }
+    }
+
+    void cProp::UnAttachEffects(unsigned char nTurnOffFlags)
+    {
+        for (int i = 0; i < 6; ++i)
+        {
+            bool bTurnOff = m_vAttachedEffects[i].m_Params.IsTurnedOffBy(nTurnOffFlags);
+            if (m_vAttachedEffects[i].m_pInstance && bTurnOff)
+            {
+                m_vAttachedEffects[i].Release();
+                return;
+            }
+        }
     }
 
     void tAttachedEffect::Release()
@@ -366,9 +608,37 @@ namespace Prop
             m_pProp->UnAttachEffect(this);
     }
 
-    float cProp::vf132()
+    void cProp::GetLocalAABB(Fun_Runtime::tAABB &OABB) const
     {
-        return g_8373BB1C;
+        hkAabb aabb;
+        GetLocalAABB(&aabb);
+        hkVector4ToVec3(aabb.m_min, OABB.vecMin);
+        hkVector4ToVec3(aabb.m_max, OABB.vecMax);
+    }
+
+    void cProp::GetWorldAABB(Fun_Runtime::tAABB &AABB) const
+    {
+        hkAabb aabb;
+        GetWorldAABB(&aabb);
+        hkVector4ToVec3(aabb.m_min, AABB.vecMin);
+        hkVector4ToVec3(aabb.m_max, AABB.vecMax);
+    }
+
+    float cProp::RetHardLockTargetDelay() const
+    {
+        return g_fPropHardLockTargetDelay;
+    }
+
+    void cProp::Detonate(bool bInstant)
+    {
+        if (RetNetRole() == eNR_None || RetNetRole() == eNR_Authority)
+        {
+            m_pExplosive->Detonate(this, RetActivator(), RetActivationType(), IsInRenderableState(), bInstant,
+                IsInWater() ? ExplosionManager::eDT_Water : ExplosionManager::eDT_Explosion,
+                Fun_Runtime::IdentityMtx);
+        }
+        else
+            m_pExplosive->SetLive(false);
     }
 
     void cProp::ImpactAudio(float fDeltaVelocity)
@@ -440,7 +710,18 @@ namespace Prop
     {
         unsigned int nObjectID = RetUniqueID();
         if (nObjectID != 0 && nNodeID != 0xFF)
-            Vehicle::Ext_82815260(nObjectID, 0x20, 4, nNodeID, 0, 0);
+            Network::g_pReplicationManager->SendInitRequestPacket(nObjectID, 32, SNetworkHeader::eNDT_Prop, nNodeID, false, 0);
+    }
+
+    cProp *GetPropDirectFromID(unsigned int nID)
+    {
+        if (nID != 0xFFFFFFFF)
+        {
+            cProp *pProp = static_cast<cProp *>(CNetHashTable::NetObjectIDFind(nID, SNetworkHeader::eNDT_Prop));
+            if (pProp)
+                return pProp;
+        }
+        return 0;
     }
 
     void cPropDamageManager::Init(cProp *pProp)

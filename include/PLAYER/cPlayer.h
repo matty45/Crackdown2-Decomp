@@ -91,7 +91,7 @@ namespace PLAYER
         unsigned char m_pad7F0[0x810 - 0x7F0];
         hkQuaternion m_qYaw;      // 0x810
         unsigned char m_pad820[0x858 - 0x820];
-        unsigned int m_nAutomaticAIBreakoutFlags; // 0x858
+        int m_nAutomaticAIBreakoutFlags; // 0x858
         int m_nCameraMode; // 0x85C; CD2 0x82723CD0 caches the active virtual camera's mode here; name ours
         unsigned char m_pad860[0xD90 - 0x860];
     protected:
@@ -127,8 +127,10 @@ namespace PLAYER
         unsigned char m_padF14[0xF18 - 0xF14];
         unknown::cVirtualCamera *m_pCamera; // 0xF18, returned by the script method RetCameraPtr
         unsigned char m_padF1C[0xF34 - 0xF1C];
-        // CD2 0x82724EA8 (script method "RetGatheredNearestObject") indexes this vector; name ours.
-        Fun_Runtime::cVector<void *> m_vGatheredObjects; // 0xF34
+        // The script method "GatherNearestObjects" (0x82724B60) fills this vector with characters' entities and other
+        // game objects, "RetGatheredNearestObject" (0x82724EA8) indexes it, and that method's invoke (0x82726320)
+        // converts the element to its script host at +0x1C: the type is their common base. Name ours.
+        Fun_Runtime::cVector<cNonGameBase *> m_vGatheredObjects; // 0xF34
         bool m_bGatheredObjectsValid; // 0xF44; name ours
         unsigned char m_padF45[0xF4C - 0xF45];
         // CD2 0x82723E80 calls the skill-pickup manager's update methods on this subobject; its size (0x9C) ends at
@@ -142,7 +144,7 @@ namespace PLAYER
 
     public:
         // CD2 primary slot 18 overrides the character-interface initializer.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
 
         // CD2 0x8271F140: cScriptHost slot 1; descriptive method name is ours.
         virtual const Fun_Runtime::cScriptTypeRegistration *RetScriptTypeRegistration() const;
@@ -165,15 +167,20 @@ namespace PLAYER
         // CD2 0x8252E910 reads the camera through an inline accessor (its null test is signed) and sets the
         // camera-mode dirty flag. Both names are ours.
         void *RetCamera() const { return m_pCamera; }
+        // The same with the camera's type; the name is ours.
+        unknown::cVirtualCamera *RetVirtualCamera() const { return m_pCamera; }
         // CD2 0x82534550 / 0x82534698 store the activated camera into m_pCamera. Descriptive name ours.
         void SetCamera(unknown::cVirtualCamera *pCamera) { m_pCamera = pCamera; }
         void SetCameraModeDirty() { m_bCameraModeDirty = true; }
         static const Fun_Runtime::cClass *ms_pcPlayerClass;
         // RuffKing's name; CD2 0x83800F88, read by cTacticalObjective::IsLocalPlayerNearby (0x82478A80).
         static cPlayer *g_pLocalPlayer;
-        // RuffKing's name; inline in CD2 (cBreachHoleMission::IsLocalPlayerNearby 0x82473330 expands it). It converts
+        // CD2 0x828889A8 (script method "RetLocalPlayer"); static and inline in Burn's cPlayer too.
+        // RetLocalPlayerCharacter: RuffKing's name; inline in CD2 (cBreachHoleMission::IsLocalPlayerNearby 0x82473330
+        // expands it). It converts
         // the typed safe pointer directly: one null test before the 0x1C adjustment, where RetCharacter's conditional
         // adds a register copy.
+        static cPlayer *RetLocalPlayer() { return g_pLocalPlayer; }
         static CHARACTER::cCharacter *RetLocalPlayerCharacter()
         {
             // The prop carry hook (0x8272AB30) assumes a live local player.
@@ -195,13 +202,19 @@ namespace PLAYER
         void SetAIActive(bool active);
         bool IsAIActive() const;
         bool IsAITargeting() const;
-        void SetAutomaticAIBreakout(bool enabled, unsigned int flags);
+        // The invoke (0x82726158) reads the flags as a signed number; RuffKing's flags are int too.
+        void SetAutomaticAIBreakout(bool enabled, int flags);
         bool IsAutomaticAIBreakout() const;
         int RetAutomaticAIBreakoutFlags() const;
-        void *RetCameraPtr() const;
+        unknown::cVirtualCamera *RetCameraPtr() const;
+        // CD2 0x82724B60: script method "GatherNearestObjects". Collects up to fMaxObjects objects within fRadius into
+        // m_vGatheredObjects and returns their number; the invoke (0x82726288) passes and pushes plain floats. The
+        // parameter names are ours.
+        float GatherNearestObjects(float fRadius, float fMaxObjects);
         // CD2 0x82724928: script method "IsPlayingAMiniGame" (RuffKing's name). True only for the local player and
-        // only while the current game-mode session was started as a mini-game.
-        bool IsPlayingAMiniGame();
+        // only while the current game-mode session was started as a mini-game. Const (RuffKing's is not): the registrar
+        // (0x8271F230) calls the factory it shares with the other flag getters, where a factory used once is expanded.
+        bool IsPlayingAMiniGame() const;
         // CD2 0x8232FA18 (RuffKing's name): the player's per-frame update; 0x82723D50 (Slot22) forwards to it.
         void MainUpdate();
         // RuffKing's and Burn's helper used by the camera-cut and input code: the local controller when this object
@@ -216,7 +229,7 @@ namespace PLAYER
         // virtual-camera-mode-changed message. Descriptive name is ours.
         void UpdateCameraMode();
         // CD2 0x82724EA8: script method "RetGatheredNearestObject" (1-based index).
-        void *RetGatheredNearestObject(float fIndex);
+        cNonGameBase *RetGatheredNearestObject(float fIndex);
         // CD2 0x827238F8: the focus point the targeting interface reports for this player. RuffKing's name.
         Fun_Runtime::Vec3 RetTargetFocusPoint();
         // CD2 0x82723828: the object-interaction pickup gate (grounded, controller near ground, strength level).
@@ -269,10 +282,10 @@ namespace PLAYER
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8237D410
         virtual bool EnterPhysicalState(); // 7: 0x821EE6B8
-        virtual void Slot22(); // 22: 0x82723D50 forwards to MainUpdate
+        virtual void PreTickUpdate(float fDeltaTime); // 22: 0x82723D50 forwards to MainUpdate
         virtual void TickUpdate(float fDeltaTime); // 23: 0x82723E80
-        virtual void Slot24(); // 24: 0x82723E38
-        virtual void Slot51(); // 50: 0x82721230
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x82723E38
+        virtual void GetActivityVolumeAttachMtx(Fun_Runtime::Mtx &mAttach); // 50: 0x82721230
         virtual void vf69(); // 69: 0x827240B8
         virtual void vf73(); // 73: 0x82720DC8
         virtual void vf74(); // 74: 0x823EFCD8
@@ -289,7 +302,7 @@ namespace PLAYER
         virtual void vf121(); // 121: 0x8237D1E0
         // CD2 slot 124 override (0x82723C80): copies the script host's position into the caller's vector.
         virtual bool vf124(Fun_Runtime::cScriptHost *pObj, Fun_Runtime::Vec3 *pOut);
-        virtual void Slot2(); // cSafeDeletable 2: 0x82724A30
+        virtual void Notify(AI::cAIEvent *pEvent); // cScriptHost slot 2: 0x82724A30
     public:
         CD2_LAYOUT_CHECKS(cPlayer,
             CD2_SIZE(cPlayer, 0x1160)
@@ -321,6 +334,9 @@ namespace PLAYER
         virtual void vf116(); // slot 116: 0x821F5B18
         virtual void vf117(); // slot 117: 0x82724990
     };
+    // CD2 0x8271F698, defined in cPlayer.cpp; the name is ours.
+    void SampleControlCurve(int nControls);
+
     // RuffKing declares both this namespace function and the static member.
     // Mission/zone callers test the singleton before converting its safe pointer.
     inline CHARACTER::cCharacter *RetLocalPlayerCharacter()

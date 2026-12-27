@@ -2,15 +2,25 @@
 // The reference storage is now modelled in full; CD2 hkEntity::m_motion at +0x50 confirms its extent.
 #ifndef HAVOK_HKWORLDOBJECT_H
 #define HAVOK_HKWORLDOBJECT_H
+#include "Havok/hkBool.h"
 #include "Havok/hkReferencedObject.h"
 #include "Havok/hkLinkedCollidable.h"
+#include "Havok/hkProperty.h"
 #include "Havok/hkWorldOperation.h"
 class hkWorld;
 class hkMotionState;
-struct hkProperty;
 class hkWorldObject : public hkReferencedObject
 {
 public:
+    // RuffKing's names and values. CD2 0x82274678 compares the type of a collidable's broad phase handle with 1 and 2.
+    enum BroadPhaseType
+    {
+        BROAD_PHASE_INVALID = 0,
+        BROAD_PHASE_ENTITY = 1,
+        BROAD_PHASE_PHANTOM = 2,
+        BROAD_PHASE_MAX_ID = 3
+    };
+
     virtual hkWorldOperation::Result setShape(hkShape *);
     const hkCollidable *getCollidable() const { return &m_collidable; }
     // RuffKing's hkWorldObject::getWorld() const (inline there), returning m_world at +8.
@@ -22,6 +32,9 @@ public:
     // whole-program LTCG model inlines the base's body there when the call names the base's function.
     void removeReference();
     hkCollidable *getCollidableRw() { return &m_collidable; }
+    // Havok's names; RuffKing has both out of line (0x825013E8, 0x822D8D18), CD2 only getProperty (0x82298B28).
+    inline hkBool hasProperty(unsigned int key) const;
+    inline hkPropertyValue getProperty(unsigned int key) const;
 protected:
     virtual hkMotionState *getMotionState() = 0;
 public:
@@ -38,4 +51,28 @@ protected:
         CD2_OFFSET(hkWorldObject, m_collidable, 0x14)
         CD2_OFFSET(hkWorldObject, m_properties, 0x44))
 };
+
+inline hkBool hkWorldObject::hasProperty(unsigned int key) const
+{
+    for (int i = 0; i < m_properties.getSize(); i++)
+        if (m_properties[i].m_key == key)
+            return true;
+    return false;
+}
+
+inline hkPropertyValue hkWorldObject::getProperty(unsigned int key) const
+{
+    for (int i = 0; i < m_properties.getSize(); i++)
+        if (m_properties[i].m_key == key)
+            return m_properties[i].m_value;
+    hkPropertyValue returnValue;
+    returnValue.m_data = 0;
+    return returnValue;
+}
+
+// Burn's name (Havok's): the world object that a collidable belongs to.
+inline hkWorldObject *hkGetWorldObject(const hkCollidable *collidable)
+{
+    return static_cast<hkWorldObject *>(collidable->getOwner());
+}
 #endif

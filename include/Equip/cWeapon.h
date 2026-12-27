@@ -62,7 +62,8 @@ namespace Equip
         virtual float RetReloadDuration() const; // primary slot 401
         virtual float RetMaxOptimalRange() const; // primary slot 402
         virtual float RetMinOptimalRange() const; // primary slot 403
-        virtual void vf404(); // primary slot 404
+        // RuffKing's name. CD2 0x8260A108; cGrappler::SpawnBolt tests the result and aims at the point.
+        virtual bool GetTargetAttackPoint(Fun_Runtime::Vec3 &vTargetAttackPoint); // primary slot 404
         virtual void vf405(); // primary slot 405
 
         // Reference direct State base; CD2 table 0x8211FBA8 has exactly three slots.
@@ -196,6 +197,8 @@ namespace Equip
             return 1;
         }
         unsigned char RetFirearmSkillLevel() const { return RetFirearmSkillLevel(RetOwner()); }
+        // RuffKing's name; CD2 0x82609E78 takes only the owner, in the first argument register, so it is static here.
+        static unsigned char RetExplosivesSkillLevel(const cNonGameBase *pOwner);
         virtual const Fun_Runtime::cClass &RetClass() const;
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
     protected:
@@ -211,12 +214,12 @@ namespace Equip
         // CD2: cWeapon's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        // virtual void vf140(); // 140: 0x8234A320
+        // virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x8234A320
         // Reconstruction update: cWeapon's primary table 0x8211F3C8 slot 140
         // retains the base empty body 0x82580578; 0x8234A320 is a later derived override.
-        virtual void vf274(); // 274: 0x82335618
-        virtual void vf275(); // 275: 0x82609F30
-        virtual void vf276(); // 276: 0x82609FA8
+        virtual Fun_Runtime::Vec3 RetAttackPosition(const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint, bool bCrouching) const; // 274: 0x82335618
+        virtual bool IsTargetInRange(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 275: 0x82609F30
+        virtual bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 276: 0x82609FA8
     private:
         CD2_LAYOUT_CHECKS(cWeapon,
             CD2_SIZE(cWeapon, 0x8C0)
@@ -229,7 +232,7 @@ namespace Equip
 
     public:
         // CD2 table 0x8211F3C8 differs from cEquipment at these inherited slots.
-        virtual void Slot13(); // slot 13: 0x823A7408
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // slot 13: 0x823A7408
         virtual void TickUpdate(float fDeltaTime); // slot 23: 0x82609BA8
         virtual bool ShouldHaveObjectPathPhantom(); // slot 288: 0x827E56A8
         virtual void SetStatus(EQUIP_STATUS); // slot 316: 0x82609BF0

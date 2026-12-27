@@ -96,18 +96,18 @@ namespace Equip
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8262AE08
         virtual bool EnterPhysicalState(); // 7: 0x8262C690
-        virtual Fun_Runtime::RetVal Init(GOM::cSpawner const *); // 18: 0x8262AD90
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x8262AD90
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8262B470
-        virtual void Slot24(); // 24: 0x8262BB08
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x8262BB08
         virtual void LeavePhysicalState(); // 27: 0x82580578
         virtual bool EnterRenderableState(eResourcesType); // 31: 0x8262ACC0
         virtual void LeaveRenderableState(); // 32: 0x82580578
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x8262CA98
-        virtual void vf166(); // 166: 0x827E56A8
-        virtual void vf239(); // 239: 0x827E56A8
-        virtual void vf276(); // 276: 0x8262D380
-        virtual void vf277(); // 277: 0x8262D400
-        virtual void vf300(); // 300: 0x827E56A8
+        virtual bool CanChangeActivatorOnCollision(); // 166: 0x827E56A8
+        virtual bool CanUseBuoyancyAction(); // 239: 0x827E56A8
+        virtual bool IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 276: 0x8262D380
+        virtual bool IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos, const Fun_Runtime::Vec3 &vecTargetFocusPoint) const; // 277: 0x8262D400
+        virtual bool ShouldClearActivator(); // 300: 0x827E56A8
         virtual void UpdateNetworkInterpolation(float dt, bool bEnableNewInterp); // 306: 0x8262C2D8
         virtual void ActivateNetworkInterpolation(const Fun_Runtime::Vec3 &vTargetInterpolationPosition, const Fun_Runtime::Quat &qTargetInterpolationOrientation, bool bEnableNewInterp); // 307: 0x8262C228
         virtual void SetStatus(Equip::cEquipment::EQUIP_STATUS); // 316: 0x8262AEB0

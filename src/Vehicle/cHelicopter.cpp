@@ -120,7 +120,7 @@ namespace Vehicle
     {
         unsigned char nValue = m_VehicleControls.m_nReplicatedFlag;
         SetFieldStateForCurrentNode(sReplicatedField::WriteSkip, 11);
-        _AllocateUInt8(nValue, 11, sReplicatedField::Normal);
+        g_pActiveReplicationClass->_AllocateUInt8(nValue, 11, sReplicatedField::Normal);
     }
 
     bool cHelicopter::CheckForReplicationActivation(unsigned int *nRetCode)
@@ -143,18 +143,18 @@ namespace Vehicle
         cVehicle::LeavePhysicalState();
     }
 
-    bool cHelicopter::Slot57()
+    unsigned char cHelicopter::RetAVCount() const
     {
-        if (m_nAVFlags)
-            return m_nAVFlags;
+        if (m_nAVCount)
+            return m_nAVCount;
         if (!m_b1A2C || !m_b1D6F)
             return false;
         return true;
     }
 
-    bool cHelicopter::Slot59()
+    bool cHelicopter::IsInAnyActivityVolume()
     {
-        if (m_nAVFlags || (m_b1A2C && m_b1D6E))
+        if (m_nAVCount || (m_b1A2C && m_b1D6E))
             return true;
         return false;
     }

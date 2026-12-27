@@ -73,6 +73,12 @@ namespace AI
         cPilotBase::OnExit();
     }
 
+    // CD2 0x824D5E58: resets the inherited state timer.
+    void cTrainingHeliPilot::vf120()
+    {
+        m_fCurrentTimer = 0.0f;
+    }
+
     // CD2 0x82F9CA28: runtime class inheritance registration.
     static Fun_Runtime::cInheritanceRegistrar cTrainingHeliPilotcPilotBaseInheritRegistrar(
         AI::cTrainingHeliPilot::StaticCreateClass(), AI::cPilotBase::StaticCreateClass());

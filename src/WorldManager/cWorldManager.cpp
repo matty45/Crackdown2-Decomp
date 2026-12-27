@@ -13,6 +13,9 @@
 #include "WorldManager/cWorldManager.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/static_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "GMan/cGameManager.h"
 #include "rws/logic.h"
 #include "WorldManager/cStaticEnvironment.h"
@@ -70,6 +73,21 @@ namespace WorldManager
     {
         return &cWorldManagerScriptRegistrar;
     }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<WorldManager::cWorldManager>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("IsCollisionLoadedAt", &WorldManager::cWorldManager::IsCollisionLoadedAt));
+        m_lStaticMethods.push_back(
+            CreateStaticScriptMethod("RetWorldManager", m_pName, &WorldManager::cWorldManager::RetInstance));
+    }
+}
+
+namespace WorldManager
+{
 
     cWorldManager::~cWorldManager()
     {

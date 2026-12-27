@@ -21,6 +21,18 @@ namespace GangManager
         return *descriptor;
     }
 
+    cGangInfo::cGangInfo(unsigned int nID) : m_nID(nID), m_bUseEnforcerLevelZero(false), m_pParentFaction(NULL)
+    {
+        ClearPopData();
+        m_bUseNightData = false;
+        m_bUseNightTrafficScalars = false;
+        m_bDaytime = true;
+        m_nCurrentNightScalar = 2;
+        m_fBeaconNightTrafficScalars[0] = 1.0f;
+        m_fBeaconNightTrafficScalars[1] = 0.5f;
+        m_fBeaconNightTrafficScalars[2] = 0.0f;
+    }
+
     const Fun_Runtime::cClass &cGangManager::RetClass() const
     {
         return *ms_pcGangManagerClass;

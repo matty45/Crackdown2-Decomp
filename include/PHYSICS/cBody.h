@@ -1,5 +1,5 @@
 ﻿// Hierarchy correction: CD2 debug subobject at 0x120, cBody size 0x250.
-// PHYSICS::cBody (Crackdown 2): STAND-IN with shared game/debug bases and selected own fields.
+// cBody (Crackdown 2): STAND-IN with shared game/debug bases and selected own fields.
 // StaticCreateClass (0x82683318) builds cClass(0x63C, "cBody", 0x250); 0x250 is the size its registrar gives.
 #ifndef PHYSICS_CBODY_H
 #define PHYSICS_CBODY_H
@@ -15,10 +15,27 @@
 
 class hkShape;
 class hkAabb;
+class hkCdBody;
+class hkCollidable;
+class hkContactPoint;
+class hkContactPointAddedEvent;
+class hkContactPointConfirmedEvent;
+class hkContactPointRemovedEvent;
+class hkContactProcessEvent;
+class hkRigidBody;
+class hkTransform;
 class hkVector4;
+
+namespace Fun_Runtime { class Mtx; class Vec3; struct Quat; }
+
+namespace CHARACTER { class cCharacterInterface; }
 
 namespace PHYSICS
 {
+    class cBodyCinfo;
+    class cColData;
+    class cCustomMaterial;
+    class cObjectModel;
     class cPhysicsWorld;
 
     class cBody : public cGameBase, public GDb::cDebugPageHandler
@@ -37,7 +54,7 @@ namespace PHYSICS
             // test it and the word at its +8. The first is CD2's own: it stores into 0x1E0 the result of a virtual
             // call on its argument's member at 0xE0, or 0 (name and parameter type ours).
             virtual void SetCollisionDataFrom(cBodyPrototype *pSource);  // 11
-            virtual class cColData *RetCollisionData();                  // 12
+            virtual cColData *RetCollisionData();                        // 12
             virtual bool IsValidCollisionData();                         // 13
             // CD2 table 0x82131CA4 (installed by the constructor) slot 1: 0x82684698.
             virtual void HandleAttributes(const RWS::CAttributePacket &);
@@ -63,49 +80,119 @@ namespace PHYSICS
         virtual void HandleAttributes(const RWS::CAttributePacket &);
         // Primary slot 6 (0x826836F8): calls cGameBase's and returns Ret_OK.
         virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);
         virtual Fun_Runtime::RetVal Term();
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);
         virtual Fun_Runtime::RetVal TermForReuse();
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         // Primary slots 141..226: cBody's own virtuals. CD2's cBody table (0x8200C938, stored by the constructor
-        // 0x82683400) has 227 slots. Names are not recovered yet; vfN is the slot index.
-        virtual void vf141(); virtual void vf142(); virtual void vf143(); virtual void vf144(); virtual void vf145(); virtual int vf146(int);
+        // 0x82683400) has 227 slots. Names from RuffKing, whose slots sit 27 or 28 higher,
+        // checked against the bodies in CD2's table; vfN (the slot index) marks the open ones.
+        virtual void vf141();
+        virtual void vf142();
+        virtual bool RejectThisCollision(const hkCdBody &CdBody, cBody *pOtherBody, hkContactPointAddedEvent &EventIn);
+        virtual bool IgnoresAgencySportsRamp();
+        virtual bool HandlePriorityCollision(cBody *pOtherBody);
+        // Slots 146/147: MSVC gives overloads their slots in reverse order of declaration. cTransformingCar's and
+        // cTransformingTruck's (0x826B1CF0, 0x826AB6C0) read one of the five collision data of cTransforming.
+        virtual cColData *RetCollisionData();
+        virtual cColData *RetCollisionData(int nIndex);
+        virtual void SetPtrCollisionData(cColData *pData);
+        virtual const cCustomMaterial &RetCustomMaterial(const hkCollidable *RootCollidable, unsigned int Key);
+        virtual bool IsValidCollisionData();
+        virtual void CustomiseShape(hkShape **ppCollisionShape);
         // Slot 152: RuffKing's CustomiseShapeReferenceFix (vtable_offset 500). CD2 0x826C79E0 inlines
         // hkReferencedObject::removeReference on the shape.
-        // CD2's body returns an int (cTransformingCar/cTransformingTruck slot 147, 0x826AB6C0 returns
-        // m_anField3C[m_b3606]); the base slot had no recovered signature.
-        virtual int vf147(); virtual void vf148(); virtual void vf149(); virtual bool vf150(); virtual void CustomiseShape(hkShape **ppCollisionShape); virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
+        virtual void CustomiseShapeReferenceFix(hkShape *pCollisionShape);
         // 153/154 are RuffKing's CreateHavokPhysics/DeleteHavokPhysics: cEquipment's (0x82604F98, 0x82604FA0) create
         // the body physics, and delete it only when there is a rigid body, as RuffKing's do; its ResetHavokPhysics
         // (0x82604FB8) calls 154 then 153. Slot 155: CD2 cStaticEnvironment override 0x82808D38 is named
         // FindCollisionResource(GOM::cObjectPrototype*) in IDA; cBody/cStaticBody hold nullsub (0x82580578).
         // Slot 157 is RuffKing's CollisionEvent, the slot after RetCollidableQuality there too: cVehicle's override
         // (0x826D4948) passes both arguments on to its controller's CollisionEvent, as RuffKing's does.
-        virtual void CreateHavokPhysics(); virtual void DeleteHavokPhysics(); virtual void FindCollisionResource(GOM::cObjectPrototype *); virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType); virtual void CollisionEvent(float fDamage, cBody *pOtherObject); virtual void vf158();
-        virtual void vf159(); virtual void vf160(); virtual void vf161(); virtual void vf162(); virtual void vf163(); virtual void vf164();
-        virtual void vf165(); virtual void vf166(); virtual bool vf167(); virtual void vf168(); virtual void vf169(); virtual void vf170();
+        virtual void CreateHavokPhysics();
+        virtual void DeleteHavokPhysics();
+        virtual void FindCollisionResource(GOM::cObjectPrototype *);
+        virtual hkCollidableQualityType RetCollidableQuality(hkMotion::MotionType);
+        virtual void CollisionEvent(float fDamage, cBody *pOtherObject);
+        virtual void EventCollision(cBody *pOtherBody, const hkContactPoint *pContactPoint);
+        // 159/160 are RuffKing's SetActivator and SetActivationType (consecutive there, after EventCollision):
+        // cDynamicBody's 159 (0x826865E0) assigns a safe pointer, 160 (0x82457848) stores m_nActivationType.
+        virtual void SetActivator(CHARACTER::cCharacterInterface *);
+        virtual void SetActivationType(unsigned char);
+        virtual void ClearActivator();
+        virtual CHARACTER::cCharacterInterface *RetActivator();
+        virtual CHARACTER::cCharacterInterface *RetSelfActivator();
+        virtual unsigned char RetSelfActivationType();
+        virtual unsigned char RetActivationType();
+        virtual bool CanChangeActivatorOnCollision();
+        virtual bool IsSelfActivated();
+        virtual bool IsSleeping();
+        virtual void ActivateBody();
+        virtual void DeactivateBody();
         // Ret_pRB is the reference name; CD2 slot 172 at 0x82457858 returns m_pRigidBody (+0x224).
-        virtual bool NeedsEnvironmentCollision(); virtual hkRigidBody *Ret_pRB(); virtual void vf173(); virtual void GetLocalAABB(hkAabb *) const; virtual void GetWorldAABB(hkAabb *) const; virtual void vf176();
+        virtual bool NeedsEnvironmentCollision();
+        virtual hkRigidBody *Ret_pRB();
+        virtual void SwitchBodyPointer(hkRigidBody *pNewPtr);
+        virtual void GetLocalAABB(hkAabb *) const;
+        virtual void GetWorldAABB(hkAabb *) const;
+        virtual void GetAILocalAABB(hkAabb *pAABBox);
         // Reference names; CD2 0x82683F50 forwards AI world bounds to primary slot 175.
-        virtual void GetAIWorldAABB(hkAabb *); virtual void vf178(); virtual void vf179(); virtual void vf180(); virtual void vf181(); virtual void vf182();
-        virtual void vf183(); virtual void vf184(); virtual void vf185(); virtual void ForcePosition(hkVector4 &); virtual void vf187(); virtual void vf188();
+        virtual void GetAIWorldAABB(hkAabb *);
+        virtual void ConvertToWorldAABB(hkAabb *pAABBox, Fun_Runtime::Mtx &Transform) const;
+        virtual bool RetUseAlternateAvoidanceAABB();
+        virtual void ForceQuat(const Fun_Runtime::Quat &Quaternion);
+        virtual void GetQuat(Fun_Runtime::Quat *pQuaternion);
+        virtual const Fun_Runtime::Quat &RetQuat() const;
+        virtual bool SetCollisionFilter(int nNewFilter, bool bUpdateWorld, bool bUpdateDamageManager);
+        virtual void ForceTransformHK(const hkTransform &Trans);
+        virtual const hkTransform &RetTransformHK() const;
+        virtual void ForcePosition(hkVector4 &);
+        virtual const hkVector4 &RetPositionHK() const;
+        virtual const float RetHeading() const;
         // 189/190 are RuffKing's RetSpeed/RetLastSpeed (inline there): CD2's cBody table holds 0x82562A78 and the
         // next function, which return m_fSpeed and m_fLastSpeed; cGrenade::PickUpRequested (0x8261EE50) calls 189 where
         // RuffKing's calls RetSpeed.
-        virtual float RetSpeed(); virtual float RetLastSpeed(); virtual void vf191(); virtual void vf192(); virtual void vf193(); virtual void vf194();
-        virtual void vf195(); virtual unsigned char RetCollisionLayer(); virtual unsigned short RetCollisionSystemGroup(); virtual void vf198(); virtual void vf199(); virtual void vf200();
-        virtual void vf201(); virtual void vf202(); virtual void vf203(); virtual void vf204(); virtual void vf205(); virtual void vf206();
-        virtual void vf207(); virtual void vf208(); virtual void vf209(); virtual void vf210(); virtual void SetRecentlyAffectedByExplosion(bool); virtual void vf212();
-        virtual void vf213(); virtual void vf214(); virtual void vf215(); virtual void vf216(); virtual void vf217(); virtual void vf218();
+        virtual float RetSpeed();
+        virtual float RetLastSpeed();
+        virtual void CalcSpeed();
+        virtual bool CanBeDamaged(cGameBase *pDamager);
+        virtual cCustomMaterial &RetLastMaterial();
+        virtual cCustomMaterial &RetLastHitMaterial();
+        virtual void vf195();
+        virtual unsigned char RetCollisionLayer();
+        virtual unsigned short RetCollisionSystemGroup();
+        virtual const hkVector4 RetFwdVec() const;
+        virtual void ProcessMaterials(cBody *pBodyA, cBody *pBodyB, float *pfDamageA, float *pfDamageB);
+        virtual bool RetRammingProcessed();
+        virtual void SetRammingProcessed(bool bProcessed);
+        virtual void SetRammingTimeout(float fTimeout);
+        virtual float RetRammingTimeout();
+        virtual int GetTOIthisframe();
+        virtual void SetTOIthisframe(int nTOI);
+        virtual int GetHitByCarthisframe();
+        virtual void SetHitByCarthisframe(int nHitByCar);
+        virtual int GetContactframe();
+        virtual void SetContactframe(bool bContact);
+        virtual bool WasRecentlyAffectedByExplosion();
+        virtual void SetRecentlyAffectedByExplosion(bool);
+        virtual void ContactPointAdded(hkContactPointAddedEvent &event, cCustomMaterial *pMaterial, float fVelocity, cBody *pOtherBody);
+        virtual void ContactPointRemoved(hkContactPointRemovedEvent &event);
+        virtual void ContactPointConfirmed(hkContactPointConfirmedEvent &event, cCustomMaterial *pMaterial, float fVelocity);
+        virtual void ContactProcess(hkContactProcessEvent &event);
+        virtual bool LaunchPadLaunch(const Fun_Runtime::Vec3 &vLaunch);
+        virtual bool LocateCollisionModel(cBodyCinfo *pConstructInfo, cColData *pData);
+        virtual bool FillConstruct(const cObjectModel *pObjModelData, cBodyCinfo *pConstructInfo);
         virtual void vf219(); virtual void vf220();
     protected:
         // CD2 primary slot 221; reference name and access, overridden by cBeaconProp at 0x8245C5C8.
         virtual void PreAddToPhysicsWorld();
     public:
-        virtual void vf222(); virtual void vf223(); virtual void FullySubmergedEvent();
-        virtual void vf225(); virtual void vf226();
+        virtual const hkVector4 &RetModelOffet() const;
+        virtual bool ProcessSpecialCollisionDamage(cBody *pBodyA, cBody *pBodyB, hkContactPointAddedEvent &event);
+        virtual void FullySubmergedEvent();
+        virtual unsigned char RetPartColReference(unsigned char nIndex); virtual void OnApproachedByLocalPlayer();
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
         // CD2 0x82684338: registered as the script method "IsUpsideDown" (name at 0x822F0B34); non-virtual, so
         // callers reach it directly (cCharacterEntityIF::IsVehicleOperable at 0x823F4458 does).
@@ -130,12 +217,12 @@ namespace PHYSICS
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
         virtual bool EnterPhysicalState(); // 7: 0x82683A48
-        virtual void Slot13(); // 13: 0x826838B8
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x826838B8
         virtual void UpdateRenderMatrix(); // 26: 0x82683DC0
         virtual void LeavePhysicalState(); // 27: 0x82683AF0
-        virtual void Slot41(); // 41: 0x82684070
-        virtual void Slot43(); // 43: 0x82683F70
-        virtual void vf114(); // 114: 0x82683838
+        virtual void ForcePosition(Fun_Runtime::Vec3 &Pos); // 41: 0x82684070
+        virtual void ForceTransform(const Fun_Runtime::Mtx &mTransform); // 43: 0x82683F70
+        virtual void UpdateSimDetails(); // 114: 0x82683838
         virtual Fun_Runtime::cScriptTypeRegistration const * RetScriptTypeRegistration() const; // cSafeDeletable 1: 0x8245AE28
     protected:
         CD2_LAYOUT_CHECKS(cBody,

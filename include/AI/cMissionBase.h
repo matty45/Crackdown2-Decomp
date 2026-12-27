@@ -11,6 +11,8 @@
 #include "rws/attributes.h"
 #include "rws/dynamicallocationpolicy.h"
 #include "SaveGame/cLoadSaveObject.h"
+#include "fun_runtime/allocator.h"
+#include <list>
 namespace Activity { class cSquadSpawnPoint; }
 namespace Damage { class cDamage; }
 namespace AI
@@ -44,6 +46,8 @@ namespace AI
         };
         // RuffKing's name; CD2 0x8245A9B8 (outside the scaffolded files).
         void SetSquadGroup(etSquadGroup eGroupToActivate);
+        // RuffKing's name; CD2 0x8245AA70 (outside the scaffolded files).
+        void ActivatePendingSquadGroup();
         cMissionBase();
         virtual ~cMissionBase();
         virtual const Fun_Runtime::cClass &RetClass() const;
@@ -86,7 +90,9 @@ namespace AI
     protected:
         // Fields in RuffKing's names and order (cMissionBase.h, 0x350 bytes); RuffKing's cMission ends at 0x3C0 like
         // CD2's, and its derived missions' fields fall at CD2's offsets (cFinalMission 0x3C5, cBeaconMission 0x3CA).
-        unsigned int m_lSquadGroups[12][3];     // RuffKing: cList<cSquadSpawnPoint *> m_lSquadGroups[12] (three words each); not modelled
+        // RuffKing's cList, here the std::list with the shared 4-byte allocator slot (12 bytes) it derives from.
+        typedef std::list<Activity::cSquadSpawnPoint *, Fun_Runtime::cAllocator<Activity::cSquadSpawnPoint *> > tSquadSpawnPointList;
+        tSquadSpawnPointList m_lSquadGroups[eSG_NumGroups];
         int m_eActiveSquadGroup;                // etSquadGroup
         int m_eSquadGroupToActivate;            // etSquadGroup
         bool m_bActive;

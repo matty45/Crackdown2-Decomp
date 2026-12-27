@@ -11,9 +11,11 @@
 #include "AI/aiconstants.h"
 #include <algorithm>
 #include "VEHICLE_CONTROL/cHelicopterController.h"
+#include "fun_runtime/vector.h"
 
 // CD2's range-fill helper takes float storage, an unsigned count and a value
 // reference; the standard template retains a load from that reference each time.
+template void std::vector<float, Fun_Runtime::cAllocator<float> >::resize(unsigned int);
 template float *std::copy<float *, float *>(float *, float *, float *);
 template float *std::copy_backward<float *, float *>(float *, float *, float *);
 template void std::fill_n<float *, unsigned int, float>(float *, unsigned int, const float &);

@@ -18,6 +18,11 @@
 #include "cd2/memory.h"
 #include "Network/SNetGlobalData.h"
 #include "AI/cGameDirectionManager.h"
+#include "GameManagement/cGameModeArena.h"
+#include "UI/HUD/Components/MissionHUD.h"
+#include "AI/cMissionManager.h"
+#include "network/SBitStream.h"
+#include "AI/Squad.h"
 
 namespace AI
 {
@@ -172,6 +177,43 @@ namespace AI
         }
     }
 
+    void cTacticalObjective::EnableSpawnItems(eDrivingLevel eLevel)
+    {
+        if (eLevel == m_eCurrentLevel)
+            return;
+        if (eLevel != eNumLevels)
+        {
+            const tSquadSpawnPointList::iterator itEnd = m_lLevelBasedSquads[eLevel].end();
+            for (tSquadSpawnPointList::iterator it = m_lLevelBasedSquads[eLevel].begin(); it != itEnd; ++it)
+                (*it)->SetSpawnPointDisabledByMission();
+        }
+        m_eCurrentLevel = eLevel;
+        if (eLevel != eNumLevels)
+        {
+            const tSquadSpawnPointList::iterator itEnd = m_lLevelBasedSquads[eLevel].end();
+            for (tSquadSpawnPointList::iterator it = m_lLevelBasedSquads[eLevel].begin(); it != itEnd; ++it)
+                (*it)->SetSpawnPointEnabledByMission();
+        }
+    }
+
+    void cTacticalObjective::EnableCriticalInitialSquads(bool bEnable)
+    {
+        for (tSquadSpawnPointList::iterator it = m_lCriticalGuySquads.begin(); it != m_lCriticalGuySquads.end(); ++it)
+        {
+            if (bEnable)
+            {
+                if (!(*it)->RetBlockInitialSpawn())
+                {
+                    (*it)->SetSpawnPointEnabledByMission();
+                    if ((*it)->RetSpawnedSquad())
+                        (*it)->RetSpawnedSquad()->ReGenerateSpawnList();
+                }
+            }
+            else if (!(*it)->RetBlockInitialSpawn())
+                (*it)->SetSpawnPointDisabledByMission();
+        }
+    }
+
     void cTacticalObjective::OnTransitionMissionState(unsigned char nMissionState)
     {
         if (m_eMissionState == eTOS_Complete && nMissionState == eTOS_Inactive)
@@ -234,6 +276,53 @@ namespace AI
         if (pA.m_fNextRespawnTime < pB.m_fNextRespawnTime)
             return true;
         return false;
+    }
+
+    inline void cTacticalObjective::ShowTOResetHUD()
+    {
+        if (!m_bResetFlag)
+        {
+            // The reset text's string ID (CD2 passes the constant).
+            UI::HUD::MissionStatusHUD::ShowMissionStatusHUD(false,
+                GameManagement::RetLocStringManager()->GetString(m_nLocNameID),
+                GameManagement::RetLocStringManager()->GetString(0x7B7FE91C), false, false);
+        }
+        else
+        {
+            m_bCompletionFlag = false;
+            m_bResetFlag = false;
+        }
+    }
+
+    void cTacticalObjective::NetReceiveTOMessageFromClient(SBitStream &stream, unsigned char)
+    {
+        unsigned short nMissionID = static_cast<unsigned short>(stream.ReadUInt32(16));
+        unsigned char nNumSquads = static_cast<unsigned char>(stream.ReadUInt32(5));
+        if (nNumSquads != 0)
+        {
+            cMissionBase *pMission = cMissionManager::ms_pMissionManager->RetMission(nMissionID);
+            cTacticalObjective *pTOMission =
+                pMission && pMission->IsA(*ms_pcTacticalObjectiveClass) ? static_cast<cTacticalObjective *>(pMission) : 0;
+            if (pTOMission)
+            {
+                for (unsigned char i = 0; i < nNumSquads; ++i)
+                {
+                    SquadNetData_t data;
+                    unsigned char nSquadIdx = static_cast<unsigned char>(stream.ReadUInt32(5));
+                    data.m_fNextRespawnTime = static_cast<float>(stream.ReadUInt32(10));
+                    data.m_nNextRespawnCount = static_cast<unsigned char>(stream.ReadUInt32(8));
+                    data.m_nFreeAISlotCount = static_cast<unsigned char>(stream.ReadUInt32(8));
+                    data.m_nActiveAICount = static_cast<unsigned char>(stream.ReadUInt32(8));
+                    pTOMission->NotifySquadDataReceived(nSquadIdx, data);
+                }
+            }
+        }
+    }
+
+    void cTacticalObjective::ResetMission()
+    {
+        SetMissionState(eTOS_Inactive, true);
+        ShowTOResetHUD();
     }
 
     bool cTacticalObjective::IsLocalPlayerNearby() const

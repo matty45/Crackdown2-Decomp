@@ -56,6 +56,9 @@ namespace GameManagement
                 id = id * mult + c;
             return id;
         }
+        // RuffKing's GetString(unsigned int ID); CD2's copy 0x8264E728 takes the manager and the ID and returns the
+        // string (cTacticalObjective::ResetMission, 0x82478868).
+        const wchar_t *GetString(unsigned int ID);
     };
     cLocStringManager *RetLocStringManager();
 
@@ -82,8 +85,6 @@ namespace GameManagement
     public:
         static cGameModeArena *GetArena(const Fun_Runtime::cString &);
     };
-    short RegisterGMM(cGMMResource *);
-    void UnregisterGMM(int);
 
     class cGameModeArena : public cGMMResource
     {

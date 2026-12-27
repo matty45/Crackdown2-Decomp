@@ -28,6 +28,17 @@ namespace GangManager
         }
         virtual ~cAgressiveResponseTurretVehicleSetup() {}
         virtual void HandleAttributes(const RWS::CAttributePacket &);
+        enum LoadParameterTypes
+        {
+            CMD_VEH_PROTOTYPE = 0,
+            CMD_DRIVER_PROTOTYPE,
+            CMD_TURRET_LIST,
+            CMD_WEAPON_LIST,
+            CMD_GUNNER_LIST,
+            CMD_LEVEL_MIN,
+            CMD_LEVEL_MAX,
+            CMD_APPEARANCE_PROBABILITY,
+        };
     protected:
         void ResetTemplateData()
         {

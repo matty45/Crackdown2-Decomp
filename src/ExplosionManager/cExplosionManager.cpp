@@ -25,6 +25,7 @@
 #include "cd2/memory.h"
 #include "ExplosionManager/tExplosionData.h"
 #include "ExplosionManager/cExplosionEffect.h"
+#include "ExplosionManager/cExplosive.h"
 #include "CHARACTER/cCharacterInterface.h"
 #include "PLAYER/cPlayer.h"
 #include "Trigger/cTriggerManager.h"
@@ -79,6 +80,13 @@ namespace ExplosionManager
         {
             Trigger::cTriggerManager::Instance().NotifyEvent(Trigger::eTriggerEvent_ChainReaction);
         }
+    }
+
+    void cExplosionManager::GetExplosive(cExplosive **pExplosive)
+    {
+        *pExplosive = m_ExplosivePool.GetOne();
+        if (*pExplosive)
+            m_lpExplosive.push_back(*pExplosive);
     }
 
     void cExplosionManager::ReturnExplosive(cExplosive **pExplosive)

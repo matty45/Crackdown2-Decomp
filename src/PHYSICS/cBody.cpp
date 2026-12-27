@@ -27,7 +27,9 @@
 #include "PHYSICS/cBody.h"
 #include "PHYSICS/cColData.h"
 #include "Havok/hkRigidBody.h"
+#include "Havok/hkAabb.h"
 #include "Havok/hkVector4.h"
+#include "PHYSICS/PhysicsConversions.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
 
@@ -80,9 +82,9 @@ namespace PHYSICS
         return new cBodyPrototype(packet);
     }
 
-    Fun_Runtime::RetVal cBody::Init(const GOM::cSpawner *pSpawnArgs)
+    Fun_Runtime::RetVal cBody::Init(GOM::cObjectPrototype *pPrototype)
     {
-        if (cGameBase::Init(pSpawnArgs) != Ret_OK)
+        if (cGameBase::Init(pPrototype) != Ret_OK)
             return Ret_FAIL;
         m_pRigidBody = 0;
         m_pMyWorld = 0;
@@ -114,13 +116,13 @@ namespace PHYSICS
         return Ret_OK;
     }
 
-    Fun_Runtime::RetVal cBody::Reinitialise(const GOM::cSpawner *pSpawnArgs)
+    Fun_Runtime::RetVal cBody::Reinitialise(const Fun_Runtime::Mtx &mTransform)
     {
         m_fSpeed = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
         m_fLastSpeed = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
         m_nActivationType = 0;
         m_bHasBeenNearLocalPlayer = false;
-        return cGameBase::Reinitialise(pSpawnArgs);
+        return cGameBase::Reinitialise(mTransform);
     }
 
     Fun_Runtime::RetVal cBody::TermForReuse()
@@ -133,6 +135,15 @@ namespace PHYSICS
     void cBody::HandleAttributes(const RWS::CAttributePacket &attr)
     {
         cGameBase::HandleAttributes(attr);
+    }
+
+    // CD2 0x82683EE8 converts the maximum first and stores both at the end: the two are arguments of one call.
+    void cBody::GetLocalAABB(hkAabb *pAABBox) const
+    {
+        const Fun_Runtime::tAABB &localAABB = m_pPrototype->m_LocalAABB;
+        hkVector4 vMin;
+        hkVector4 vMax;
+        *pAABBox = hkAabb(Vec3TohkVector4(localAABB.vecMin, vMin), Vec3TohkVector4(localAABB.vecMax, vMax));
     }
 
     void cBody::GetAIWorldAABB(hkAabb *bounds)
@@ -160,7 +171,7 @@ namespace PHYSICS
             return true;
         if (cNonGameBase::EnterPhysicalState())
         {
-            if (vf150())
+            if (IsValidCollisionData())
             {
                 CreateHavokPhysics();
                 return true;
@@ -172,8 +183,8 @@ namespace PHYSICS
 
     bool cBody::IsUpsideDown()
     {
-        Fun_Runtime::Vec4 up = RetTransform().GetUp();
-        if (up.Y() < 0.5f)
+        Fun_Runtime::Vec3 vUp = RetTransform().GetUp();
+        if (vUp.y < 0.5f)
             return true;
         return false;
     }
@@ -196,7 +207,7 @@ namespace PHYSICS
     {
         if (!m_pCollisionData)
             return false;
-        return m_pCollisionData->m_word8 != 0;
+        return m_pCollisionData->m_pEnvData != 0;
     }
 
     RWS::CAttributeHandler *cBody::SpawnFromPrototype(GOM::cObjectPrototype *, void *memory)

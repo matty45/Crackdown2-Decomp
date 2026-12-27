@@ -35,7 +35,7 @@ namespace Prop
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8226CB58
         virtual void Slot64(); // 63: 0x82743DB0
         virtual float TakeDamage(Damage::cDamage &Damage); // 76: 0x827439E0
-        virtual void vf127(); // 127: 0x82743988
+        virtual void SetUpPointsOfInterest(); // 127: 0x82743988
         virtual bool vf330(); // 330: 0x8288FB78
         virtual void vf331(); // 331: 0x8288FB78
         virtual Fun_Runtime::cClass const & RetClass() const; // cBody 0: 0x82744240
@@ -46,7 +46,7 @@ namespace Prop
         // CD2: cGasCanister's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
     private:
         CD2_LAYOUT_CHECKS(cGasCanister,
             CD2_SIZE(cGasCanister, 0xE40)

@@ -5,6 +5,10 @@
 #ifndef ACTIVITY_CACTIVITYMANAGER_H
 #define ACTIVITY_CACTIVITYMANAGER_H
 
+#include "Activity/cActivityVolumeManager.h"
+#include "Activity/cPersistenceManager.h"
+#include "cd2/layout.h"
+
 class cNonGameBase;
 namespace Activity
 {
@@ -22,6 +26,22 @@ namespace Activity
             return *g_pActivityManager;
         }
         bool RequestDelete(cNonGameBase *);
+        // CD2 0x823CCF90 (name ours): takes a terminating object out of the volumes its flags name (cNonGameBase::Term).
+        void RemoveFromActivityVolumes(cNonGameBase *pObject, unsigned char nAVFlags);
+        // RuffKing's accessor; cNonGameBase::IsInsideAnyActivityVolume (0x82653F38) forms the member's address.
+        cActivityVolumeManager &RetActivityVolumeManager() { return m_ActivityVolumeMgr; }
+        // RuffKing's accessor; cNonGameBase::Persist (0x82653E88) forms the member's address.
+        cPersistenceManager &RetPersistenceManager() { return m_PersistenceMgr; }
+
+    private:
+        unsigned char m_unknown0[0xA0];
+        cActivityVolumeManager m_ActivityVolumeMgr;             // 0xA0 (the size is not modelled)
+        unsigned char m_unknownA1[0x1D0 - 0xA1];
+        cPersistenceManager m_PersistenceMgr;                   // 0x1D0 (the size is not modelled)
+
+        CD2_LAYOUT_CHECKS(cActivityManager,
+            CD2_OFFSET(cActivityManager, m_ActivityVolumeMgr, 0xA0)
+            CD2_OFFSET(cActivityManager, m_PersistenceMgr, 0x1D0))
     };
 }
 

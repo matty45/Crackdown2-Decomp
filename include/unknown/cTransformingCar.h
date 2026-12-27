@@ -49,19 +49,19 @@ namespace unknown
         // The vehicle-side slots (table 0x8201B8D0) whose CD2 address is not cCar's (0x8201A950). Names and signatures are
         // the bases'. Several bodies are shared with cTransformingTruck by identical-code folding
         // (config/symbol_aliases.txt).
-        virtual void Slot14();                                  // 14: 0x826ABDB0
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x826ABDB0
         virtual bool HandleRenderableResources(GOM::cObjectPrototype *pPrototype); // 15: 0x826ABD08
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // 18: 0x826AB9F8
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // 18: 0x826AB9F8
         virtual void TickUpdate(float fDeltaTime);              // 23: 0x826ABED0
-        virtual void Slot24();                                  // 24: 0x826AD340
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x826AD340
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826ABB30
         virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826AF850
-        virtual void vf140();                                   // 140: 0x826AF6D8
-        virtual int vf146(int);                                 // 146: 0x826B1CF0
-        virtual int vf147();                                    // 147: 0x826AB6C0
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x826AF6D8
+        virtual PHYSICS::cColData *RetCollisionData(int nIndex);                                 // 146: 0x826B1CF0
+        virtual PHYSICS::cColData *RetCollisionData();                                    // 147: 0x826AB6C0
         virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x826B4768
         virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x826B0CE8
-        virtual void vf223();                                   // 223: 0x826B1568
+        virtual bool ProcessSpecialCollisionDamage(PHYSICS::cBody *pBodyA, PHYSICS::cBody *pBodyB, hkContactPointAddedEvent &event);                                   // 223: 0x826B1568
         virtual void ReleaseAttachedVFX(bool bReleaseNonCullable); // 296: 0x826AEDB8
         virtual void vf339(unsigned char);                      // 339: 0x826AB6B8
         virtual void vf340();                                   // 340: 0x826B1C40
@@ -104,7 +104,7 @@ namespace unknown
         virtual void HandleEvents(RWS::CMsg &);                 // CEventHandler 5: 0x826ABC28
         virtual bool CanHaveAttachedSatchelCharge(const Fun_Runtime::Vec3 &) const;// cSatchelChargeTarget 1: 0x826AB640
         // CD2 0x826ABC20: forwards to cCar's slot 13 (0x826B6940).
-        virtual void Slot13();
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);
         // CD2 0x826AB7C0; its deleting wrapper 0x826AB770 and the adjustor thunks that forward to it (0x826B1A40..)
         // are emitted with this out-of-line destructor.
         virtual ~cTransformingCar();

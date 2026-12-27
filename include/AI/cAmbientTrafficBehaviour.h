@@ -36,7 +36,7 @@ namespace AI
         // CD2's secondary tables (0x8210BA4C, 0x8210BA64) differ from NPCBehaviour's at these slots; RuffKing's class
         // overrides HandleEvents too.
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x824CCF08
-        virtual void Slot2(); // cSafeDeletable 2: 0x8222DBC8
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x8222DBC8
     private:
         // Descriptive name is ours: CD2 0x824CD248 releases seven event
         // subscriptions, then unlinks this behaviour's two message registrations.

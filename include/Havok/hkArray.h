@@ -8,6 +8,8 @@ public:
     T *m_data;
     int m_size;
     int m_capacityAndFlags;
+    int getSize() const { return m_size; }
+    const T &operator[](int i) const { return m_data[i]; }
     CD2_LAYOUT_CHECKS(hkArray, CD2_SIZE(hkArray, 12))
 };
 #endif

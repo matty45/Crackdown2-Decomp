@@ -19,6 +19,8 @@
 #include "fun_runtime/class.h"
 #include "fun_runtime/retval.h"
 
+namespace PHYSICS { class cColData; }
+
 namespace unknown
 {
     // Transform data reached through this+0x14. CD2's ramp getters read floats at 0xAC + level*0x24
@@ -92,7 +94,7 @@ namespace unknown
         unsigned char m_unmodelled4[0x14 - 0x4];
         cTransformData *m_pTransformData;               // 0x14
         unsigned char m_unmodelled18[0x3C - 0x18];
-        int m_anField3C[5];
+        PHYSICS::cColData *m_apColData[5];
         unsigned char m_unmodelled50[0x3600 - 0x50];
         unsigned char m_b3600;
         unsigned char m_b3601;
@@ -111,7 +113,7 @@ namespace unknown
         CD2_LAYOUT_CHECKS(cTransforming,
             CD2_SIZE(cTransforming, 0x3640)
             CD2_OFFSET(cTransforming, m_pTransformData, 0x14)
-            CD2_OFFSET(cTransforming, m_anField3C, 0x3C)
+            CD2_OFFSET(cTransforming, m_apColData, 0x3C)
             CD2_OFFSET(cTransforming, m_b3600, 0x3600)
             CD2_OFFSET(cTransforming, m_b3601, 0x3601)
             CD2_OFFSET(cTransforming, m_b3602, 0x3602)

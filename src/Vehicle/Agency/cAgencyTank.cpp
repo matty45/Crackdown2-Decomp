@@ -81,6 +81,11 @@ namespace Vehicle
         return Ret_OK;
     }
 
+    cAgencyTank::cAgencyTank()
+    {
+        m_bMarkerAdded = false;
+    }
+
     void cAgencyTank::vf392()
     {
         UpdateTurrets(false);
@@ -98,16 +103,16 @@ namespace Vehicle
         m_Turret.ReplicateFields(false);
     }
 
-    Fun_Runtime::RetVal cAgencyTank::Init(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyTank::Init(GOM::cObjectPrototype *pPrototype)
     {
-        cCar::Init(spawner);
+        cCar::Init(pPrototype);
         SetupTurret();
         return Ret_OK;
     }
 
-    Fun_Runtime::RetVal cAgencyTank::Reinitialise(const GOM::cSpawner *spawner)
+    Fun_Runtime::RetVal cAgencyTank::Reinitialise(const Fun_Runtime::Mtx &mTransform)
     {
-        cCar::Reinitialise(spawner);
+        cCar::Reinitialise(mTransform);
         SetupTurret();
         return Ret_OK;
     }

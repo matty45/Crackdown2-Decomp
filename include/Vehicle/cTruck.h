@@ -1,5 +1,5 @@
 // Vehicle::cTruck (Crackdown 2): base cCar (RuffKing; CD2 inheritance registrar 0x82FE9510), size 0x3290 (registrar and
-// StaticCreateClass). Fields not modelled.
+// StaticCreateClass). CD2's has a load bay (cLoadBay.h) that RuffKing's lacks.
 #ifndef VEHICLE_CTRUCK_H
 #define VEHICLE_CTRUCK_H
 
@@ -8,6 +8,7 @@
 #include "fun_runtime/class.h"
 #include "fun_runtime/retval.h"
 #include "Vehicle/cCar.h"
+#include "Vehicle/cLoadBay.h"
 #include "fun_runtime/mtx.h"
 
 class hkRigidBody;
@@ -33,8 +34,8 @@ namespace Vehicle
 
         cTruck();
         // CD2's table 0x8201C850 holds 0x8232EBA8 at slot 13, where cCar's holds 0x826B6940 (which it calls first).
-        virtual void Slot13();
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // CD2 primary slot 18, 0x826CB638
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // CD2 primary slot 18, 0x826CB638
         void RemoveWedge();
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *memory);
         static Fun_Runtime::cClass &StaticCreateClass();
@@ -74,10 +75,11 @@ namespace Vehicle
         // RuffKing field name and access; CD2 RemoveWedge and cTransformingTruck's LeavePhysicalState use it.
         hkRigidBody *m_pWedgeRigidBody;
     private:
-        unsigned char m_unmodelled3074[0x3290 - 0x3074];
+        cLoadBay m_LoadBay;                                     // 0x3080
 
         CD2_LAYOUT_CHECKS(cTruck,
             CD2_SIZE(cTruck, 0x3290)
+            CD2_OFFSET(cTruck, m_LoadBay, 0x3080)
             CD2_OFFSET(cTruck, m_pWedgeRigidBody, 0x3070))
     };
 }

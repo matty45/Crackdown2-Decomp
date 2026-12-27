@@ -30,7 +30,7 @@ namespace AI
     public:
         virtual void STATE_Enter_Alerted(); // 104: 0x824BE1D8
         virtual void STATE_Enter_Chasing(); // 108: 0x824BDF98
-        virtual void Slot2(); // cSafeDeletable 2: 0x824BE218
+        virtual void Notify(cAIEvent *pEvent); // cScriptHost slot 2: 0x824BE218
 
     public:
         // CD2 table 0x82109FF0 differs from Scrounger at these inherited slots.

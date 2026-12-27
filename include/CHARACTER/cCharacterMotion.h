@@ -36,27 +36,27 @@ namespace CHARACTER
         };
         // Inherited slots where CD2's table (0x8200FA90) holds an address cNetDynamicBody's (0x82131E80) does not; names
         // and signatures are the bases'.
-        virtual void Slot43();                                  // 43: 0x82551318
-        virtual void Slot47();                                  // 47: 0x82551AF0
-        virtual void vf101();                                   // 101: 0x82551498
-        virtual float vf107();                                   // 107: 0x823AC650
-        virtual void vf108();                                   // 108: 0x82551AC0
-        virtual void vf109(Fun_Runtime::OldVec3 const &);                                   // 109: 0x823B34F0
-        virtual void vf111();                                   // 111: 0x82551860
-        virtual void vf117();                                   // 117: 0x822D0380
-        virtual void vf118();                                   // 118: 0x82537D68
-        virtual void vf119();                                   // 119: 0x822160A8
-        virtual void vf120();                                   // 120: 0x82537F40
-        virtual void vf121();                                   // 121: 0x82537F58
+        virtual void ForceTransform(const Fun_Runtime::Mtx &mTransform);                                  // 43: 0x82551318
+        virtual const Fun_Runtime::Vec3 &RetLinearVelocityRef() const;                                  // 47: 0x82551AF0
+        virtual void GetCenterPosition(Fun_Runtime::Vec3 *pCenter) const;                                   // 101: 0x82551498
+        virtual float RetMass() const;                                   // 107: 0x823AC650
+        virtual void ZeroVelocities();                                   // 108: 0x82551AC0
+        virtual void ForceLinearVelocity(Fun_Runtime::OldVec3 const &);                                   // 109: 0x823B34F0
+        virtual void ForceAngularVelocity(Fun_Runtime::Vec3 const &AngVel);                                   // 111: 0x82551860
+        virtual void ApplyPointImpulse(Fun_Runtime::Vec3 const &vImpulse, Fun_Runtime::Vec3 const &vPoint);                                   // 117: 0x822D0380
+        virtual float RetHeight() const;                                   // 118: 0x82537D68
+        virtual float RetRadius() const;                                   // 119: 0x822160A8
+        virtual hkCollidable const *RetPtrCollidable() const;                                   // 120: 0x82537F40
+        virtual const bool HasCollidable() const;                                   // 121: 0x82537F58
         virtual hkRigidBody *Ret_pRB();                         // 172: 0x82537E08
         virtual void GetLocalAABB(hkAabb *) const;              // 174: 0x82551E20
         virtual void GetWorldAABB(hkAabb *) const;              // 175: 0x82551F50
-        virtual void vf188();                                   // 188: 0x82551520
+        virtual const float RetHeading() const;                                   // 188: 0x82551520
         virtual unsigned short RetCollisionSystemGroup();       // 197: 0x82537F70
-        virtual void vf228();                                   // 228: 0x82387FC0
-        virtual void vf231();                                   // 231: 0x82537CA8
-        virtual void vf238();                                   // 238: 0x82550670
-        virtual void vf270();                                   // 270: 0x82537E58
+        virtual void ApplyLinearImpulseHK(const hkVector4 &Force);                                   // 228: 0x82387FC0
+        virtual void ApplyForceHK(float dt, const hkVector4 &Force);                                   // 231: 0x82537CA8
+        virtual float RetGravity();                                   // 238: 0x82550670
+        virtual const hkShape *RetPtrShape() const;                                   // 270: 0x82537E58
         // Own slots 314..346. Names/signatures are unresolved; CD2's last six entries are pure.
         // RuffKing declares InitVariables first among them; cCharacter's table 0x821130C8 holds it at this slot.
         virtual void InitVariables();

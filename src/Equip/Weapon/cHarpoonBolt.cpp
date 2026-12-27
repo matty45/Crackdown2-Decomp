@@ -93,6 +93,30 @@ namespace Equip
         PHYSICS::cNetDynamicBody::Slot64();
     }
 
+    // CD2 0x82628228: each of the three conditions ends the request on its own (the compiler merges the three blocks at the
+    // first one's place). RuffKing's build tests them together.
+    bool cHarpoonBolt::CheckForReplicationActivation()
+    {
+        if (!m_bFlagForOwnershipChange)
+            return false;
+        if (m_eNetRole == eNR_Authority)
+        {
+            m_bFlagForOwnershipChange = false;
+            return false;
+        }
+        if (!m_bFixUpProcessed)
+        {
+            m_bFlagForOwnershipChange = false;
+            return false;
+        }
+        if (m_CharacterID == -1 && m_BodyID == -1)
+        {
+            m_bFlagForOwnershipChange = false;
+            return false;
+        }
+        return true;
+    }
+
     static RWS::CClassFactory::CRegistrar cHarpoonBoltRegistrar(
         "cHarpoonBolt", cHarpoonBolt::MakeNew, 0x910, false);
 

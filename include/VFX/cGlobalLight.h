@@ -2,12 +2,14 @@
 // VFX/cGlobalLightManager.h (size 0x80, virtual destructor at slot 0, m_nOcclusionIndex at 0x78, m_nFlags at 0x7B).
 // CD2 evidence: SetOccluded (0x827FB518) reads the short at 0x78 and the occluded-light add/remove helpers
 // (0x827FC2F0/0x827FC3B0) store it there; cVehicle::IsLightActive (0x826DE018) tests bit 1 (eLP_Damaged) of the byte
-// at 0x7B. The fields before 0x78 are not recovered yet.
+// at 0x7B. The matrix aligns the class to 16 bytes, so its first field is at 0x10.
 #ifndef VFX_CGLOBALLIGHT_H
 #define VFX_CGLOBALLIGHT_H
 
 #include "cd2/layout.h"
 #include "VFX/cAfterlightBase.h"
+#include "GameRenderer/cFrame.h"
+#include "fun_runtime/mtx.h"
 
 namespace VFX
 {
@@ -53,9 +55,30 @@ namespace VFX
         bool IsOn() const { return (m_nFlags & eLP_On) != 0; }
         // RuffKing declares it; inlined by CD2 into cLandVehicle::ResetDamagedLights (0x826C5770).
         void ResetDamage() { m_nFlags &= ~eLP_Damaged; }
+        // RuffKing's (the first out of line there); CD2 expands both into cProp's InitAttachedLights (0x8272C058).
+        void SetParentFrame(const cFrame &frame) { m_ParentFrame = frame; }
+        void SetTransform(const Fun_Runtime::Mtx &transform) { m_Transform = transform; }
+        // RuffKing's, out of line there and without the afterlight; CD2 expands both into cGlobalLightManager::GetLight
+        // (0x827FBFC8). The first one's name is ours, because CD2's Init (0x827FC5C0) builds the afterlight.
+        void Reset()
+        {
+            m_pAfterLightBase = 0;
+            m_nType = -1;
+            m_nOcclusionIndex = -1;
+            m_fScalePercent = 1.0f;
+            m_fAlphaPercent = 1.0f;
+            m_Transform = Fun_Runtime::IdentityMtx;
+            m_ParentFrame = cFrame_Invalid;
+            m_Colour = 0;
+            m_nFlags = 0;
+            m_nFadeDuration = 0;
+            m_nCurrentFadeTime = 0;
+        }
+        void SetType(char nType) { m_nType = nType; }
 
     protected:
-        unsigned char m_unmodelled04[0x60 - 4];
+        cFrame m_ParentFrame;                   // 0x10
+        Fun_Runtime::Mtx m_Transform;           // 0x20
         unsigned long m_Colour;                 // 0x60
         cAfterlightBase *m_pAfterLightBase;     // 0x64
         float m_fScalePercent;                  // 0x68
@@ -70,6 +93,8 @@ namespace VFX
 
         CD2_LAYOUT_CHECKS(cGlobalLight,
             CD2_SIZE(cGlobalLight, 0x80)
+            CD2_OFFSET(cGlobalLight, m_ParentFrame, 0x10)
+            CD2_OFFSET(cGlobalLight, m_Transform, 0x20)
             CD2_OFFSET(cGlobalLight, m_Colour, 0x60)
             CD2_OFFSET(cGlobalLight, m_pAfterLightBase, 0x64)
             CD2_OFFSET(cGlobalLight, m_fPulseScale, 0x70)

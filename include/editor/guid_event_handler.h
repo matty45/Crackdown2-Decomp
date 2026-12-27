@@ -29,9 +29,8 @@ namespace Editor
     class cGUIDLinker : public cGUIDLinkerBase
     {
     public:
-        static T *LinkToObject(const RWS::RWSGUID &id)
+        static T *LinkToObject(RWS::RWSGUID guid)
         {
-            RWS::RWSGUID guid = id;
             return (T *)FindEntityInMap(guid);
         }
     };

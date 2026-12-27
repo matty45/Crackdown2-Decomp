@@ -28,16 +28,16 @@ namespace unknown
         // CD2 0x826E5440: primary virtual slot 418; cVehicle's IsUpRight and IsDoorAngleOk gate it.
         virtual bool IsOkToInteract();
         // CD2 0x826E54A8 / 0x826E5508 / 0x826E5568: the cCar RetVal wrappers, slots 18 / 38 / 37.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *spawner);
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *spawner);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *pPrototype);
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &mTransform);
         virtual Fun_Runtime::RetVal Slot37();
         virtual ~cAgencyATV();
         // The other primary slots where CD2's table (0x821361E8) holds an address cAgencyCar's (0x8201C090) does not;
         // names and signatures are the bases'. Slot 14's body is shared with cAgencyTank's by identical-code folding.
-        virtual void Slot13();                                  // 13: 0x826E4F30
-        virtual void Slot14();                                  // 14: 0x826FD360
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype);                                  // 13: 0x826E4F30
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype);                                  // 14: 0x826FD360
         virtual void TickUpdate(float fDeltaTime);              // 23: 0x826E5B18
-        virtual void Slot24();                                  // 24: 0x826E7A28
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x826E7A28
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826E5218
         virtual float TakeDamage(Damage::cDamage &Damage);      // 76: 0x826E8DB8
         virtual void vf395();                                   // 395: 0x827E56A8

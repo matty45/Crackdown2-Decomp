@@ -58,3 +58,34 @@ src/Editor/cGUIDLinker.cpp   /Ob2   # cross-object expansion of AddEntityToMap
 # (config/expanded_functions.txt), which LTCG does with another object's function only when that object was
 # compiled /Ob2 (as for src/Editor/cGUIDLinker.cpp above).
 src/Network/NetBitstreamCD2.cpp   /Ob2   # cross-object expansion of WriteXMVECTOR3 and WriteUInt32
+
+# Game objects whose out-of-line functions CD2 expands in callers. Under /LTCG c2 expands a function not declared inline
+# only when its own object was compiled /Ob2 (the same lab). CD2's game code expands nearly all such small functions: 79
+# functions under 80 bytes are called by a bl in it, against 2,938 in RuffKing (built /Ob1), so the whole game was
+# probably /Ob2. Only these files need it, and in some others our /Ob2 expands a body of ours that is still a stub.
+src/SaveGame/cSaveGameManager.cpp   /Ob2   # GetSaveGameManager: expanded in every caller, no copy of its own in CD2
+src/SaveGame/SaveGame.cpp   /Ob2   # IsFlaggedForAutoSave, FlagForAutoSave, ClearAutoSaveFlag, IsSavingBlocked and SetSavingBlocked: expanded in every caller, no copies in CD2
+src/GameManagement/cGameModeManager.cpp   /Ob2   # RetGameModeManager: expanded in every caller, no copy of its own in CD2
+src/rws/extratime.cpp   /Ob2   # RetDeltaTime (0x82767190) is expanded in cScatter's Synchronise (0x827AEAB0)
+src/Fun_Runtime/memory.cpp   /Ob2   # XMemAlloc (0x8264DEF0) is expanded in the D3D library's CreateQueryTiled (0x82925E00)
+src/Fun_Runtime/dlmalloc.cpp   /Ob2   # dlmalloc_usable_size (0x8264D4C8) is expanded, within operator new, in ParseDefines (0x8224F3C8) and AddDataFile (0x8264DF90)
+src/Fun_Runtime/Platform.cpp   /Ob2   # RetDataFileCount and RetDataFileList: expanded in every caller, no copy of their own in CD2
+src/Fun_Runtime/cStateMachine.cpp   /Ob2   # GoTo_State (0x8264B3E0, 29 callers) is expanded with a null state in cSpinningProp::Term (0x8273EE70)
+src/VFX/cGlobalLightManager.cpp   /Ob2   # InitOccludedLight (0x827FC4A8) is expanded in cProp::InitAttachedLights (0x8272C058) and seven other functions that take a light, and called by three
+src/PHYSICS/cWave.cpp   /Ob2   # Setup: expanded in cWaterProfile::HandleAttributes, no copy of its own in CD2
+src/PHYSICS/cShapeHelper.cpp   /Ob2   # RetCustomMaterial_MOPP: expanded in every caller, no copy of its own in CD2
+src/Fun_Runtime/cClass.cpp   /Ob2   # cInheritanceRegistrar's constructor (0x8264AA18) is expanded in every registrar but the one in cGrappler.cpp's unoptimized half (0x82FD36A8)
+src/Anim/cCharacterAnimSetManager.cpp   /Ob2   # RetAnimMgr: expanded in every caller, no copy of its own in CD2
+src/AI/Agents/cFollowAgent.cpp   /Ob2   # its constructor: expanded in CreateAgent<cFollowAgent> (0x823F6E48), no copy of its own in CD2
+src/CHARACTER/cCharacter.cpp   /Ob2   # IsInGodMode (0x825430B0, no direct caller) is expanded in cCharacterInterface::IsInGodMode (0x8252C048) and cCameraManager.cpp's 0x8252C798
+src/Anim/cAnimationProfile.cpp   /Ob2   # the const RetSpecificAnimationProfile (0x824E1090) is expanded once in the mutable one (0x824E10D0), std::map's _Init in the sequence map's constructor (0x824E1288)
+src/VEHICLE_CONTROL/cVehicleTrainer.cpp   /Ob2   # Terminate (0x82783728) is expanded in the destructor (0x82783498)
+src/Activity/SquadSpawnPoint/cSquadSpawnPoint.cpp   /Ob2   # SetSpawnPointDisabledByMission (0x823DDF78, nine direct callers) is expanded in cTacticalObjective's EnableSpawnItems (0x82476A80) and EnableCriticalInitialSquads (0x82477EA8)
+src/Prop/cProp.cpp   /Ob2   # GetPropDirectFromID (0x82730510) is expanded in ProcessTermMsg (0x82729B58)
+src/PHYSICS/cPickupManager.cpp   /Ob2   # GetNetPickupID (RuffKing 0x828149B8, out of line) is expanded in AddNetAuthDynamicPickup (0x8270C9D8); CD2 keeps no copy of it
+src/Network/netcrackdown.cpp   /Ob2   # IsSinglePlayerGame (0x8281B2B0) is expanded in IsNetworkGame (0x8281B258), IsLocalNodeInGame (0x8281B3B0) and IsNetworkOnlyPlayerInGame (0x8281B2F8) in CanSendGameMessages (0x8281B400); none is inline
+src/Network/NetReplicationCD2.cpp   /Ob2   # WriteHeader without an object ID (RuffKing's overload) is expanded in cReplicationManager's senders (0x82814D20, 0x82815098, 0x82815260) and WriteAlwaysFlatOrientation in WriteFlatOrientation (0x8282CF28); CD2 keeps no copy of either
+src/Network/cNetworkLODManager.cpp   /Ob2   # UpdateDynamicLODForNode (Burn 0x82C71EA8, out of line) is expanded in Update (0x82812478); CD2 keeps no copy of it
+src/Network/cNetworkLODSubManager.cpp   /Ob2   # its constructor and Init (RuffKing 0x829A4650, 0x829A3D60, out of line) are expanded in cNetworkLODManager's constructor (0x82812338); CD2 keeps no copy of either
+src/Network/NetThrottler.cpp   /Ob2   # the constructor (RuffKing 0x829D6DB8, out of line) is expanded in It (0x82399748); CD2 keeps no copy of it
+src/Network/cReplicationManager.cpp   /Ob2   # SendTermPacket by object ID is expanded in BroadcastTermPacket (0x82815098), its one caller; CD2 keeps no copy of it

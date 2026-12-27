@@ -24,6 +24,10 @@
 #include "lua/lua.h"
 #include "fun_runtime/inheritance_registrar.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/const_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
+#include "GangManager/cGangInfo.h"
 
 namespace unknown
 {
@@ -82,6 +86,25 @@ namespace unknown
         static Fun_Runtime::cClass *cPopulationZoneClass = new Fun_Runtime::cClass(0x416, "cPopulationZone", 0x150);
         return *cPopulationZoneClass;
     }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<unknown::cPopulationZone>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateConstScriptMethod("RetGangInControl", &unknown::cPopulationZone::RetGangInControl));
+        m_lMethods.push_back(CreateScriptMethod("SetGangInControl", &unknown::cPopulationZone::SetGangInControl));
+        m_lMethods.push_back(CreateScriptMethod("SetInitialGangInControl", &unknown::cPopulationZone::SetInitialGangInControl));
+        m_lMethods.push_back(CreateScriptMethod("SetupCivVehicle", &unknown::cPopulationZone::SetupCivVehicle));
+        m_lMethods.push_back(CreateScriptMethod("SetupCivPedestrian", &unknown::cPopulationZone::SetupCivPedestrian));
+        m_lMethods.push_back(CreateScriptMethod("ClearPopData", &unknown::cPopulationZone::ClearPopData));
+        m_lMethods.push_back(CreateScriptMethod("SetCivilianGang", &unknown::cPopulationZone::SetCivilianGang));
+    }
+}
+
+namespace unknown
+{
 
     static RWS::CClassFactory::CRegistrar cPopulationZoneRegistrar(
         "cPopulationZone", cPopulationZone::MakeNew, 0x150, false);

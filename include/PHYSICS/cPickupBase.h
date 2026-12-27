@@ -8,6 +8,7 @@
 #define PHYSICS_CPICKUPBASE_H
 #include "gom/non_game_base.h"
 #include "rws/systemcommands.h"
+#include "rws/logic.h"
 #include "fun_runtime/vec3.h"
 #include "cd2/layout.h"
 #include "Audio/cPickupGameObject.h"
@@ -19,6 +20,13 @@ namespace Fun_Runtime { class cString; }
 namespace PLAYER { class cPlayer; }
 namespace PHYSICS
 {
+    // RuffKing's enum (0 to 3 there too, by its arrays of four per area); its enumerators' names are not in our evidence.
+    enum eArea
+    {
+        eArea_Invalid = -1,
+        eArea_Num = 4,
+    };
+
     class cPickupBase : public RWS::CSystemCommands, public cNonGameBase
     {
     public:
@@ -38,7 +46,7 @@ namespace PHYSICS
     protected:
         cPickupBase *m_pNextPickup;
         int m_ePickupType;
-        int m_ePickupArea; // RuffKing: PHYSICS::eArea
+        eArea m_ePickupArea;
         Fun_Runtime::Vec3 m_Position;
         bool m_bIsActive;
         VFX::cParticleEffectInstance *m_pPickUpVFX;
@@ -56,6 +64,33 @@ namespace PHYSICS
         virtual Fun_Runtime::Vec3 RetPosition() const; // 46: 0x827090F0
         // RuffKing's SetPosition; CD2 0x8270A460 (in this object's text) stores m_Position and updates its VFX.
         void SetPosition(Fun_Runtime::Vec3 const &Pos);
+        // RuffKing's names (inline there).
+        cPickupBase *RetNextPickup() { return m_pNextPickup; }
+        void SetNextPickup(cPickupBase *pNextPickup) { m_pNextPickup = pNextPickup; }
+        int GetType() { return m_ePickupType; }
+        void SetType(int nType) { m_ePickupType = nType; }
+        eArea GetArea() { return m_ePickupArea; }
+        // RuffKing's name (Vec3 &GetPosition() there). CD2's grid functions (0x8270C048, 0x8270C100) build a vector from
+        // the three components with w = 1.
+        Fun_Runtime::Vec3 GetPosition() const { return Fun_Runtime::Vec3(m_Position.x, m_Position.y, m_Position.z); }
+        // CD2 0x82709EC8: some types are active only in the front-end game mode's own session.
+        bool GetActive() const;
+        // RuffKing's names (out of line there); CD2 expands both in cPickupManager::DrawCoordContents (0x823447B8).
+        void SetAudible()
+        {
+            if (!IsLinked(RWS::iMsgRunningTick))
+                LinkMsg(RWS::iMsgRunningTick, 0, 0x8000);
+            m_bPickupAudible = true;
+        }
+        void SetRenderable()
+        {
+            if (!IsLinked(RWS::iMsgRunningTick))
+                LinkMsg(RWS::iMsgRunningTick, 0, 0x8000);
+            m_bDrawPickup = true;
+        }
+        // Names after RuffKing's fields; the second is out of line there (GetActiveInAnyGameMode).
+        int RetPickupType() const { return m_ePickupType; }
+        bool GetActiveInAnyGameMode() const { return m_bIsActive; }
         virtual int RetUniqueID(); // CEventHandler 1: 0x82604E70
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x82709930
         // CD2 0x82709000 / 0x82709010 (outside the scaffolded files): the registered-class pair of cPickupBase's table.

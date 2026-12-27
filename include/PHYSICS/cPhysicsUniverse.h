@@ -8,6 +8,7 @@
 #define PHYSICS_CPHYSICSUNIVERSE_H
 
 #include "gom/non_game_base.h"
+#include <vector>
 
 class hkAabbPhantom;
 class hkShape;
@@ -15,6 +16,8 @@ class hkShape;
 namespace PHYSICS
 {
     class cBody;
+    class cCustomGroupFilter;
+    class cDynamicBody;
     class cPhysicsWorld;
     class cPhysicsUniverse : public cNonGameBase
     {
@@ -27,8 +30,14 @@ namespace PHYSICS
         };
         // RuffKing's name and signature; CD2 0x821DA1E8, called by cPulse::Update (0x8260F378).
         static void FindBodiesInAabb(hkAabbPhantom *pPhantom, cFindBodiesCallback &CB);
+        // RuffKing's overload; CD2 0x8232DCE0 takes a centre, the half extents and the vector to fill.
+        static bool FindBodiesInAabb(const Fun_Runtime::Vec3 &vCentre, const Fun_Runtime::Vec3 &vHalfExtents,
+            std::vector<cDynamicBody *> &vBodies);
         // RuffKing static name; CD2 RemoveWedge (0x826CC448) loads it at 0x83800DD4.
         static cPhysicsWorld *m_pPrimaryWorld;
+        // RuffKing's static and accessor names; CD2 0x83800DD0, whose match mode 0x82693928 sets around a ray cast.
+        static cCustomGroupFilter *m_pGroupFilter;
+        static cCustomGroupFilter *RetGroupFilter() { return m_pGroupFilter; }
         // RuffKing's static name; this setter releases the previous wheel shape and stores the new one.
         // The setter's name is ours (RuffKing declares only RetPtrWheelShape).
         static void SetWheelShape(hkShape *pShape);

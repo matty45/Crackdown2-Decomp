@@ -103,6 +103,10 @@ namespace Sim
         bool RemoveTimeOfDayEvent(unsigned int in_ID); // CD2 0x82775580, script method "RemoveTimeOfDayEvent"
         void Pause(bool); // CD2 script method 0x82775600; reference signature
         void UnPause(); // CD2 script method 0x82775620; sets the reference m_bActive flag
+        // RuffKing's. The part of a day between two phases, 0 while the clock is paused; and the old phase moved to where it
+        // is as far behind the new phase as it was behind the current one.
+        float RetPhaseDelta(float fOld, float fNew);
+        void FixupPhase(float fCurrentPhase, float fNewPhase);
         // RuffKing's (out of line there); CD2 has no copy: cAmbientEventMission::Activate (0x8248DEE0) expands it.
         bool IsDayTime() { return m_fPhase > m_fDawn && m_fPhase < m_fDusk; }
         // RuffKing's private inline test; CD2's SetPhase (0x82774DF0) expands it for the old and new phase.

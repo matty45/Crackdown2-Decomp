@@ -15,7 +15,7 @@ symbol stands for, consistently across the whole repository (one name, one addre
 declared in config/symbol_aliases.txt; constants and strings by content). A function that calls the wrong function
 or reads the wrong global fails here even though its bytes match.
 """
-import atexit, hashlib, json, mmap, os, re, shutil, struct, sys, tempfile, threading
+import atexit, bisect, hashlib, json, mmap, os, re, shutil, struct, sys, tempfile, threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -94,7 +94,9 @@ def local_config():
 # the extracted XDK 9328 (its bin\win32 holds the pinned compiler): XDK_DIR, else local.json's "xdk"
 XDK = os.environ.get('XDK_DIR') or local_config().get('xdk') or ''
 BIN = os.path.join(XDK, 'bin', 'win32')
-FLAGS = ['/nologo', '/c', '/Ox', '/Ob1', '/Gy', '/GF', '/GR-', '/GS-', '/fp:fast', '/D_XBOX', '/DNDEBUG', '/W3']
+# /Zp16: RuffKing's and Burn's PDBs record it for every game object. CD2's cAgencyBuggy::MakeNew (0x826E98D0) clears a
+# 16-aligned member with a loop the compiler expands only when it knows that alignment; no other matched function changes
+FLAGS = ['/nologo', '/c', '/Ox', '/Ob1', '/Zp16', '/Gy', '/GF', '/GR-', '/GS-', '/fp:fast', '/D_XBOX', '/DNDEBUG', '/W3']
 EXPECTED_ENTRY = 0x823BF8C8  # title-update build
 # builds a tool runs at once: CD2_WORKERS, else half the processors (at least 2). `cd2.py verify`, which runs every
 # gate at the same time, sets CD2_WORKERS for them to their share (verify_workers)
@@ -169,16 +171,34 @@ def _repo_path(src):
     return None if r.startswith('..') else r.replace('\\', '/')
 
 
+_file_options_cache = {}
+
+
 def file_options(src, table=None):
     """The options config/file_flags.txt gives src (repository-relative or absolute): those of every directory entry
     that contains it, then its own entry. A file outside the repository (a self-test copy) has none."""
     r = _repo_path(src)
     if r is None:
         return []
+    key = None
+    if table is None:
+        try:
+            st = os.stat(FILE_FLAGS)
+            key = (r, st.st_mtime_ns, st.st_size)
+        except OSError:
+            return []
+        hit = _file_options_cache.get(key)
+        if hit is not None:
+            return list(hit)
+        table = load_file_flags()
     out = []
-    for p, opts in (load_file_flags() if table is None else table):
+    for p, opts in table:
         if r == p or (p.endswith('/') and r.startswith(p)):
             out += opts
+    if key:
+        if len(_file_options_cache) > 2048:
+            _file_options_cache.clear()
+        _file_options_cache[key] = tuple(out)
     return out
 
 
@@ -275,11 +295,41 @@ def symbol_matches(symbol, name):
     at `@@` (`?RetClass@cX@AI@@`) does not name the this-adjusting thunks of that function (`?RetClass@cX@AI@@WBA@...`),
     which a class with several vtables also compiles: a thunk is named only by a symbol that includes its code
     (`??_EcBloom@VFX@@WBI@`)."""
-    if not symbol.startswith('?'):
+    if symbol[:1] != '?':
         return symbol == name
     if not name.startswith(symbol):
         return False
-    return not (symbol.endswith('@@') and name[len(symbol):len(symbol) + 1] in THUNK_START and is_thunk(name))
+    return not (symbol[-2:] == '@@' and name[len(symbol):len(symbol) + 1] in THUNK_START and is_thunk(name))
+
+
+class SymbolIndex:
+    """Rows with a symbol column (or plain symbol strings) indexed for symbol_matches lookups, keeping their order"""
+
+    def __init__(self, rows, name_at=1):
+        self.by_name = {}
+        for i, row in enumerate(rows):
+            name = row if isinstance(row, str) else row[name_at]
+            self.by_name.setdefault(name, []).append((i, row))
+        self.names = sorted(self.by_name)
+        self.hits = {}
+
+    def matching(self, symbol):
+        hit = self.hits.get(symbol)
+        if hit is not None:
+            return hit
+        if symbol[:1] == '?':
+            lo = bisect.bisect_left(self.names, symbol)
+            hi = bisect.bisect_right(self.names, symbol + '\U0010ffff')
+            out = []
+            for name in self.names[lo:hi]:
+                if symbol_matches(symbol, name):
+                    out += self.by_name[name]
+            out.sort(key=lambda p: p[0])
+            hit = [row for _, row in out]
+        else:
+            hit = [row for _, row in self.by_name.get(symbol, ())]
+        self.hits[symbol] = hit
+        return hit
 
 
 class ManifestIndex:
@@ -294,10 +344,14 @@ class ManifestIndex:
             if e.get('matching', True):
                 self.by_symbol.setdefault(e['symbol'], []).append((i, f, e))
         self.lengths = sorted({len(s) for s in self.by_symbol})
+        self._cache = {}
 
     def naming(self, name):
         """[(file, entry)] of the matched entries whose symbol names the compiled name (symbol_matches), in manifest
         order"""
+        hit = self._cache.get(name)
+        if hit is not None:
+            return hit
         out = []
         for k in self.lengths:
             if k > len(name):
@@ -305,7 +359,8 @@ class ManifestIndex:
             hits = self.by_symbol.get(name[:k])
             if hits and symbol_matches(name[:k], name):
                 out += hits
-        return [(f, e) for _, f, e in sorted(out, key=lambda h: h[0])]
+        hit = self._cache[name] = [(f, e) for _, f, e in sorted(out, key=lambda h: h[0])]
+        return hit
 
 
 _indexes = []  # [(manifest, its ManifestIndex)], the most recent few
@@ -321,21 +376,20 @@ def manifest_index(manifest):
     return index
 
 
-_undname = None
+UNDECORATE_LOCK = threading.Lock()  # dbghelp is not thread-safe: every call of the process goes through undecorate()
 
 
 def undecorate(name):
     """The C++ declaration a mangled name stands for (`public: virtual void __cdecl NS::cFoo::Bar(int)`), by Windows'
-    own dbghelp.dll (the XDK ships no undname.exe; the project runs on Windows only)."""
-    global _undname
-    import ctypes, threading
-    if _undname is None:
+    own dbghelp.dll (the XDK ships no undname.exe; the project runs on Windows only). The only caller of
+    UnDecorateSymbolName: with a second one behind a lock of its own (verify_ltcg.undecorated, until 2026-12-27) two
+    threads could be in it at once, which gave a wrong name now and then (a virtual function taken for a plain one, so
+    that the reference plan changed from run to run) or an access violation."""
+    import ctypes
+    buf = ctypes.create_string_buffer(4096)
+    with UNDECORATE_LOCK:
         f = ctypes.windll.dbghelp.UnDecorateSymbolName
         f.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_uint32]
-        _undname = (f, threading.Lock())  # dbghelp is not thread-safe
-    f, lock = _undname
-    buf = ctypes.create_string_buffer(4096)
-    with lock:
         n = f(name.encode('latin-1'), buf, len(buf), 0)
     if not n:
         raise RuntimeError('dbghelp cannot undecorate %s' % name)
@@ -395,7 +449,7 @@ def run_compiler(cmd, **kw):
 
 
 def toolchain_problems():
-    """Files under BIN whose SHA1 differs from config/toolchain.txt (empty when the toolchain is the pinned one)."""
+    """The XDK's files (named from BIN) whose SHA1 differs from config/toolchain.txt: empty when they are the pinned ones."""
     import hashlib
     if not XDK:
         return ['the XDK location is not set: run `py -I tools/cd2.py config --xdk <XDK dir>` '
@@ -406,7 +460,7 @@ def toolchain_problems():
         if len(body) != 2:
             continue
         want, name = body[0].upper(), body[1]
-        path = os.path.join(BIN, name)
+        path = os.path.normpath(os.path.join(BIN, name))
         if not os.path.exists(path):
             problems.append('%s is missing' % path)
         elif hashlib.sha1(open(path, 'rb').read()).hexdigest().upper() != want:
@@ -682,7 +736,8 @@ def self_test(read, env):
     # 5. one file's internal datum at two addresses (relocs.identical_copies, only for relocs.LTCG_SHARED_COPIES):
     # CD2's g_GlobalConstants copies at 0x830ACBD8 (every IsA reads it, LTCG having inlined cClass::HasAncestor from
     # one object), 0x830B7F30 (the inlined StopEmitters reads it), 0x830B0910 (the inlined cFaceAgent constructor reads
-    # it), 0x830B1B30 (the inlined cRandGen::FRandx reads it) and 0x830ADF6C (cLongDistancePropManager's own) hold the
+    # it), 0x830B1B30 (the inlined cRandGen::FRandx reads it), 0x830AE8B0, 0x832063EC,
+    # 0x830AEA60 and 0x830AEEF0 (the script-method Invoke bodies read them) and 0x830ADF6C (cLongDistancePropManager's own) hold the
     # same 0x2C bytes, so the own copy with any of the
     # shared ones is one datum; a copy that differs, two
     # identical copies neither of them a shared one, a second unlisted copy, an unlisted name, a datum without an exact
@@ -707,6 +762,10 @@ def self_test(read, env):
             ('static, both shared copies', gc, _D(0x2C), (0x830ACBD8, 0x830B7F30, 0x830ADF6C), False),
             ('static, third shared copy', gc, _D(0x2C), (0x830ACBD8, 0x830B0910, 0x830ADF6C), False),
             ('static, fourth shared copy', gc, _D(0x2C), (0x830B1B30, 0x830ADF6C), False),
+            ('static, fifth shared copy', gc, _D(0x2C), (0x830AE8B0, 0x830ADF6C), False),
+            ('static, sixth shared copy', gc, _D(0x2C), (0x832063EC, 0x830ADF6C), False),
+            ('static, seventh shared copy', gc, _D(0x2C), (0x830AEA60, 0x830ADF6C), False),
+            ('static, eighth shared copy', gc, _D(0x2C), (0x830AEEF0, 0x830ADF6C), False),
             ('static, shared and two others', gc, _D(0x2C), (0x830B7F30, 0x830ADF6C, third), True),
             ('static, copies that differ', gc, _D(0x2C), (0x830ACBD8, 0x830ACBDC), True),
             ('static, not the shared copy', gc, _D(0x2C), (third, 0x830ADF6C), True),
@@ -877,11 +936,12 @@ def file_checks(src, path, read, env, d, splits=None):
     r = buildcache.compile(plain_command(src, obj, path), env)
     if r.returncode:
         return set(), ['compile error'], []
-    compiled = list(coff.functions(obj))
+    compiled = coff.functions(obj)
+    compiled_index = SymbolIndex(compiled, 0)
     robj = relocs.Obj(obj, compile_sizes(src, d, env, path))
     entries, known, exact = [], {}, set()
     for f in manifest['files'][src]:
-        found = [(n, c, rel) for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
+        found = compiled_index.matching(f['symbol'])
         if f.get('ltcg') or not f.get('matching', True) or not found:
             continue
         name, code, rel = found[0]
@@ -979,15 +1039,16 @@ def plain_gate(read, env, out=print):
             out('%s: COMPILE ERROR\n%s' % (src, sizes))
             total += len(funcs)
             continue
-        compiled = list(coff.functions(obj))
+        compiled = coff.functions(obj)
+        compiled_index = SymbolIndex(compiled, 0)
         robj = relocs.Obj(obj, sizes)
         file_objs.append((src, robj))
         out(src)
         for f in funcs:
             va, size = int(f['address'], 16), f['size']
-            named = [n for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
-            if named and f.get('matching', True):
-                known[relocs.known_key(src, named[0], robj)] = va
+            found = compiled_index.matching(f['symbol'])
+            if found and f.get('matching', True):
+                known[relocs.known_key(src, found[0][0], robj)] = va
             if f.get('ltcg') and not ltcg_built(src):  # a plain object has no LTCG build to be exact in
                 total += f.get('matching', True)
                 out('  %08X  %4d bytes  %-8s %s' % (va, size, 'INVALID', f['symbol'] + '   [marked "ltcg" in a plain '
@@ -999,7 +1060,6 @@ def plain_gate(read, env, out=print):
             tracked = f.get('matching', True)  # matching: false = work in progress, reported but not required
             if tracked:
                 total += 1
-            found = [(n, c, rel) for n, c, rel in compiled if symbol_matches(f['symbol'], n)]
             if not found:
                 out('  %08X  %4d bytes  symbol not found: %s' % (va, size, f['symbol']))
                 continue

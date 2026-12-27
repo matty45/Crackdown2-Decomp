@@ -46,6 +46,8 @@ namespace WorldManager
         virtual unsigned char RetResourceState();
         virtual void TermClump();
         virtual void ReCalculateResourceState();
+        // RuffKing name (not virtual there either); CD2 0x828094D8.
+        void SetInstancePriority(float nNewPriority, bool bRenderable);
         // RuffKing name (not virtual there either); CD2 0x82809550 has three direct callers.
         void SetVisibility(bool bVisibility);
         // CD2 0x82808970: primary virtual slot 11 returns the registered class name.

@@ -39,7 +39,7 @@ namespace RPG
         // 0x827572D0, SetSpawner 0x82757610, TickUpdate 0x8220FCD8, Enter/LeaveRenderableState 0x82758130/0x827581C8,
         // TakeDamage 0x82757498); its LeavePhysicalState slot holds cNonGameBase's body (0x82653BC8), which skipping
         // cBody's, as EnterPhysicalState does, folds into.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *pSpawnArgs);
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *pPrototype);
         virtual Fun_Runtime::RetVal Term();
         virtual void TickUpdate(float dt);
         virtual bool EnterRenderableState(eResourcesType eResources);

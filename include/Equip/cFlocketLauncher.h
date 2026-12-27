@@ -8,6 +8,7 @@
 #define EQUIP_CFLOCKETLAUNCHER_H
 
 #include "fun_runtime/class.h"
+#include <string.h>
 
 namespace Equip
 {
@@ -28,6 +29,42 @@ namespace Equip
         // CD2 spawning initializer 0x82FD33B0 names placement factory 0x82630e30.
         static RWS::CAttributeHandler *SpawnFromPrototype(GOM::cObjectPrototype *, void *);
         static RWS::CAttributeHandler *MakeNew(const RWS::CAttributePacket &, bool);
+        // Name, base and members from RuffKing, 0x30 higher in CD2 (its base ends at 0x410 here). CD2's MakeNew
+        // (0x82630D60) allocates 0x430, calls cCWHeavyWeaponPrototype's constructor (0x82630920) and expands this one.
+        class cFlocketLauncherPrototype : public cCWHeavyWeapon::cCWHeavyWeaponPrototype
+        {
+        public:
+            __forceinline cFlocketLauncherPrototype(const RWS::CAttributePacket &packet)
+                : cCWHeavyWeaponPrototype(packet)
+            {
+                m_fTansEndTime = 0.5f;
+                m_fTransScale = 1.0f;
+                m_fTransMax = -0.1f;
+                m_fRotScale = 1.0f;
+                m_nCentralID = 0xFF;
+                m_bAnimate = true;
+                memset(m_anBarrelID, 0xFF, sizeof(m_anBarrelID));
+                m_bScale = false;
+            }
+            // CD2's deleting destructor (0x826317A8) stores this class's tables and calls ~cCWHeavyWeaponPrototype.
+            virtual ~cFlocketLauncherPrototype() {}
+            virtual void HandleAttributes(const RWS::CAttributePacket &);   // 1: 0x82631810
+            virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &); // 5: 0x82631878
+
+            unsigned char m_anBarrelID[3];          // 0x410
+            unsigned char m_nCentralID;             // 0x413
+            float m_fTansEndTime;                   // 0x414
+            float m_fTransScale;                    // 0x418
+            float m_fTransMax;                      // 0x41C
+            float m_fRotScale;                      // 0x420
+            bool m_bAnimate;                        // 0x424
+
+            CD2_LAYOUT_CHECKS(cFlocketLauncherPrototype,
+                CD2_SIZE(cFlocketLauncherPrototype, 0x430)
+                CD2_OFFSET(cFlocketLauncherPrototype, m_anBarrelID, 0x410)
+                CD2_OFFSET(cFlocketLauncherPrototype, m_fTansEndTime, 0x414)
+                CD2_OFFSET(cFlocketLauncherPrototype, m_bAnimate, 0x424))
+        };
         static const Fun_Runtime::cClass *ms_pcFlocketLauncherClass;
         static Fun_Runtime::cClass &StaticCreateClass();
 

@@ -1,6 +1,16 @@
-import struct
+import collections, os, struct
 
 ADDR32, REL24, REFHI, REFLO, PAIR = 0x02, 0x06, 0x10, 0x11, 0x12
+_PARSED = collections.OrderedDict()  # file identity -> (sections, symbols), a small parse cache
+_PARSED_MAX = 32
+_FUNCTIONS = collections.OrderedDict()  # the same identity -> [(name, code, Relocations)], bounded LRU
+_FUNCTIONS_MAX = 1200
+
+
+def _file_key(path):
+    """A file version's identity: hard links to one cache entry share it, so every gate's copy shares its parse"""
+    st = os.stat(path)
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 # the bits of an instruction each relocation type patches; everything else in the word (opcode, registers, a branch's
 # AA and LK bits) must match. A type not listed may change all but the opcode.
 FIELDS = {REFHI: 0x0000FFFF, REFLO: 0x0000FFFF, REL24: 0x03FFFFFC}
@@ -23,6 +33,11 @@ class Relocations(set):
 
 
 def parse(path):
+    key = _file_key(path)
+    hit = _PARSED.get(key)
+    if hit is not None:
+        _PARSED.move_to_end(key)
+        return hit
     d = open(path, 'rb').read()
     mach, nsec, _, symptr, nsym, opt, _ = struct.unpack('<HHIIIHH', d[:20])
     if mach == 0 and nsec == 0xFFFF:
@@ -49,24 +64,31 @@ def parse(path):
             nm = raw.rstrip(b'\0')
         syms.append(dict(name=nm.decode('latin-1'), value=val, sec=secno, type=typ, cls=cls))
         i += 1 + naux
+    _PARSED[key] = (secs, syms)
+    if len(_PARSED) > _PARSED_MAX:
+        _PARSED.popitem(last=False)
     return secs, syms
 
 def functions(path):
-    """yield (name, code_bytes, Relocations word offsets)"""
-    secs, syms = parse(path)
-    bysec = {}
-    for s in syms:
-        if s['sec'] > 0 and s['cls'] in (2, 3) and (s['type'] & 0x20 or secs[s['sec'] - 1]['ch'] & 0x20):
-            if secs[s['sec'] - 1]['ch'] & 0x20 and not s['name'].startswith('.') and not s['name'].startswith('$'):
-                bysec.setdefault(s['sec'], []).append(s)
-    for secno, lst in bysec.items():
-        sec = secs[secno - 1]
-        lst.sort(key=lambda s: s['value'])
-        for j, s in enumerate(lst):
-            end = lst[j + 1]['value'] if j + 1 < len(lst) else len(sec['data'])
-            rel = Relocations((off - s['value'], typ) for off, _, typ in sec['relocs']
-                              if s['value'] <= off < end)
-            yield s['name'], sec['data'][s['value']:end], rel
+    """[(name, code_bytes, Relocations word offsets)] (worked out once per file version)"""
+    key = _file_key(path)
+    hit = _FUNCTIONS.get(key)
+    if hit is not None:
+        _FUNCTIONS.move_to_end(key)
+        return hit
+    import relocs  # the shared object parser and its per-file cache
+    o = relocs.Obj(path)
+    secs = o.sections
+    out = []
+    for name, (sec, start, size) in o.functions().items():
+        secdata = secs[sec - 1]
+        rel = Relocations((off - start, typ) for off, _, typ in secdata['relocs']
+                          if start <= off < start + size)
+        out.append((name, secdata['data'][start:start + size], rel))
+    _FUNCTIONS[key] = out
+    if len(_FUNCTIONS) > _FUNCTIONS_MAX:
+        _FUNCTIONS.popitem(last=False)
+    return out
 
 def compare(a, b, rel):
     """Compare code; a relocated word may differ only in the field its relocation patches (rel.fields; a plain set

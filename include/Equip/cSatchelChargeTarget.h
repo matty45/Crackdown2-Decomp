@@ -16,6 +16,8 @@ namespace Equip
         // the table store, then DetachAllSatchelCharges (0x82621968, RuffKing's name).
         virtual ~cSatchelChargeTarget() { DetachAllSatchelCharges(); }
         void DetachAllSatchelCharges();
+        // Ours: cSucknBlowGun::SetTarget (0x82636588) tests the list before it detaches the charges.
+        bool HasSatchelCharges() const { return m_pFirstSatchel != 0; }
         // RuffKing's name; CD2 0x826218A8 unlinks the charge and notifies it (slot 435) and the target (slot 6).
         void DetachSatchelCharge(cCWSatchelCharge *pSatchel);
         // RuffKing's (out of line there, 0x826FAF58). CD2 has no copy: cVehicle's UpdateRenderMatrix (0x826DA5B8) and

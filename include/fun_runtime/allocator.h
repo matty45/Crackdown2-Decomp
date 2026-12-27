@@ -28,7 +28,7 @@ namespace Fun_Runtime
         void destroy(pointer p) { p->~T(); }
         pointer address(reference r) const { return &r; }
         const_pointer address(const_reference r) const { return &r; }
-        size_type max_size() const { return 0x3FFFFFFF; }
+        size_type max_size() const { return static_cast<size_type>(-1) / sizeof(T); }
     };
 }
 #endif

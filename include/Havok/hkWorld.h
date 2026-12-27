@@ -6,6 +6,8 @@
 class hkEntity;
 class hkAction;
 class hkPhantom;
+struct hkWorldRayCastInput;
+struct hkWorldRayCastOutput;
 class hkWorld
 {
 public:
@@ -15,5 +17,7 @@ public:
     void removePhantom(hkPhantom *);
     // CD2 0x82BCCE20; cStaticEnvironment::EnterPhysicalState (0x82808EB8) adds its collector phantom.
     hkPhantom *addPhantom(hkPhantom *);
+    // Havok's (RuffKing's) name and signature; CD2 0x82368DB8, called by cRayCast::CastRayObject (0x82693928).
+    void castRay(const hkWorldRayCastInput &input, hkWorldRayCastOutput &output);
 };
 #endif

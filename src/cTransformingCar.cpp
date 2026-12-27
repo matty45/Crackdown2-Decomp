@@ -113,9 +113,9 @@ namespace unknown
         return Ret_OK;
     }
 
-    void cTransformingCar::Slot13()
+    void cTransformingCar::HandleAttributes(GOM::cObjectPrototype *pPrototype)
     {
-        cCar::Slot13();
+        cCar::HandleAttributes(pPrototype);
     }
 
     void cTransformingCar::LeavePhysicalState()
@@ -186,9 +186,9 @@ namespace unknown
             cLandVehicle::CanHaveAttachedSatchelCharge(position);
     }
 
-    int cTransformingCar::vf147()
+    PHYSICS::cColData *cTransformingCar::RetCollisionData()
     {
-        return m_anField3C[m_b3606];
+        return m_apColData[m_b3606];
     }
 
     bool cTransformingCar::IsLightActive(VFX::cGlobalLight *pLight, unsigned char nLightType, unsigned char nIndex)

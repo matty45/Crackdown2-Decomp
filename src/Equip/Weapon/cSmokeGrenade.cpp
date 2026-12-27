@@ -107,7 +107,7 @@ namespace Equip
         }
     }
 
-    void cSmokeGrenade::vf421()
+    void cSmokeGrenade::EndDetonation()
     {
         vf416(0);
         m_bDeleteOnDetonationEnd = true;

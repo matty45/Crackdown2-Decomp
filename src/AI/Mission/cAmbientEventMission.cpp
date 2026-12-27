@@ -180,7 +180,7 @@ namespace AI
 
     void cAmbientEventMission::ReplicateInitialFields()
     {
-        _AllocateUInt8(static_cast<unsigned char>(m_eDayState), eRF_GlobalEventState, sReplicatedField::WriteReliable);
+        g_pActiveReplicationClass->_AllocateUInt8(static_cast<unsigned char>(m_eDayState), eRF_GlobalEventState, sReplicatedField::WriteReliable);
     }
 
     void cAmbientEventMission::ReplicateFields()

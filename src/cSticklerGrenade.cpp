@@ -86,7 +86,7 @@ namespace unknown
     void cSticklerGrenade::TickUpdate(float fDeltaTime)
     {
         if (!m_pCharacterLauncher.m_pPtr)
-            vf108();
+            ZeroVelocities();
         cGrenade::TickUpdate(fDeltaTime);
     }
 }

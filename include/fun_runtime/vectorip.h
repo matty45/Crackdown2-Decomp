@@ -3,6 +3,7 @@
 // CD2 cVehicle::RetNumberOfSeats (0x826D5008) confirms the pointer difference.
 #ifndef FUN_RUNTIME_VECTORIP_H
 #define FUN_RUNTIME_VECTORIP_H
+#include <algorithm>
 #include <new>
 #include <string.h>
 #include "cd2/layout.h"
@@ -105,14 +106,14 @@ namespace Fun_Runtime
             return pos;
         }
     protected:
+        // RuffKing's static capacity_check(unsigned int): there a call, whose body reports a failed assertion. In CD2 it
+        // leaves no instructions, but erase_n's count keeps a register of its own, as the retail form of an assertion,
+        // __assume, gives (cOwningVectorip's destructor, 0x82772780); an empty body or none does not.
+        static void capacity_check(unsigned int n) { __assume(n <= N); }
         void erase_n(T **pos, unsigned int n)
         {
-            T **src = pos + n;
-            int count = last_ - src;
-            T **newLast = pos + count;
-            if (count > 0)
-                memmove_s(pos, count * sizeof(T *), src, count * sizeof(T *));
-            last_ = newLast;
+            capacity_check(size() - n);
+            last_ = std::copy(pos + n, last_, pos);
         }
     private:
         T **last_;

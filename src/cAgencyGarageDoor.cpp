@@ -55,12 +55,10 @@ namespace unknown
     cAgencyGarageDoor *cAgencyGarageDoor::ms_pInstance;
     bool cAgencyGarageDoor::ms_bUnknown;
 
-    // CD2 stores the first three fields before the instance pointer and the others after it.
     cAgencyGarageDoor::cAgencyGarageDoor(GOM::cObjectPrototype *pPrototype)
-        : cSlidingDoor(pPrototype), m_pParticleEffect(0), m_fUnknownF10(0.0f), m_fUnknownF14(0.0f)
+        : cSlidingDoor(pPrototype), m_pParticleEffect(0)
     {
         ms_pInstance = this;
-        m_fUnknownF18 = 0.0f;
         m_nUnknownF00 = 0;
         m_fUnknownF24 = 0.0f;
         m_bUnknownF21 = false;
@@ -73,7 +71,7 @@ namespace unknown
         ms_pInstance = 0;
     }
 
-    void cAgencyGarageDoor::vf158()
+    void cAgencyGarageDoor::EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint)
     {
         if (m_nUnknownF00 == 3)
             m_nUnknownF00 = 2;

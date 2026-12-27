@@ -31,11 +31,11 @@ namespace Vehicle
         // CD2: cAgencyBuggy's own virtuals. Each slot below holds, in this class's CD2 vtable 0x8201B110, an address its
         // base's table does not hold there, so the class overrides it; names and signatures are the bases'. The
         // destructor slot holds cCar's folded copy: the class declares no destructor.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *);    // 18: 0x826EA150
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *);    // 18: 0x826EA150
         virtual void TickUpdate(float fDeltaTime);                                  // 23: 0x826EA020
-        virtual void Slot24();                                  // 24: 0x826EA098
+        virtual void PostTickUpdate(float fDeltaTime);                                  // 24: 0x826EA098
         virtual Fun_Runtime::RetVal Slot37();                                  // 37: 0x826EA200
-        virtual Fun_Runtime::RetVal Reinitialise(const GOM::cSpawner *);    // 38: 0x826EA1A8
+        virtual Fun_Runtime::RetVal Reinitialise(const Fun_Runtime::Mtx &);    // 38: 0x826EA1A8
         virtual Fun_Runtime::RetVal TermForReuse();             // 39: 0x826EA258
         virtual void vf488();                                   // 488: 0x826EA2B8
         // RuffKing's name; CD2 0x826EBF38 (ReplicateInitialFields calls it).

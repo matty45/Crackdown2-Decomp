@@ -30,6 +30,8 @@ namespace Equip
                 m_fRandomLaunchRot = 1.0f;
                 m_pNadePrototype = 0;
             }
+            // CD2's deleting destructor (0x82635278) stores this class's tables and calls ~cCWHeavyWeaponPrototype.
+            virtual ~cRealNadeLauncherPrototype() {}
             virtual Fun_Runtime::RetVal Init(const RWS::CAttributePacket &);
             virtual void HandleAttributes(const RWS::CAttributePacket &);
             GOM::cObjectPrototype *m_pNadePrototype;

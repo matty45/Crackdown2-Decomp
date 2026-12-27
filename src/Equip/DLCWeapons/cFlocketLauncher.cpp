@@ -54,6 +54,11 @@ namespace Equip
     static Fun_Runtime::cInheritanceRegistrar cFlocketLaunchercCWHeavyWeaponInheritRegistrar(
         Equip::cFlocketLauncher::StaticCreateClass(), Equip::cCWHeavyWeapon::StaticCreateClass());
 
+    RWS::CAttributeHandler *cFlocketLauncher::MakeNew(const RWS::CAttributePacket &packet, bool)
+    {
+        return new cFlocketLauncherPrototype(packet);
+    }
+
     const char *cFlocketLauncher::RetClassName() const
     {
         return "cFlocketLauncher";
@@ -72,5 +77,13 @@ namespace Equip
     // CD2 0x82630FF0 has no derived cleanup beyond vtable restoration.
     cFlocketLauncher::~cFlocketLauncher()
     {
+    }
+
+    void cFlocketLauncher::cFlocketLauncherPrototype::HandleAttributes(const RWS::CAttributePacket &packet)
+    {
+        cCWHeavyWeaponPrototype::HandleAttributes(packet);
+        m_fTansEndTime = m_fAttackDuration * 0.25f;
+        m_fTransScale = 1.0f / m_fTansEndTime;
+        m_fRotScale = 1.0f / (m_fAttackDuration * 0.75f);
     }
 }

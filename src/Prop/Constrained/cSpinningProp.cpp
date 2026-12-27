@@ -29,6 +29,7 @@
 #include "Havok/hkHingeConstraintData.h"
 #include "Havok/hkMotorAction.h"
 #include "Havok/hkWorld.h"
+#include "fun_runtime/maths.h"
 
 namespace Prop
 {
@@ -155,12 +156,18 @@ namespace Prop
     {
     }
 
-    Fun_Runtime::RetVal cSpinningProp::Init(const GOM::cSpawner *pSpawnArgs)
+    Fun_Runtime::RetVal cSpinningProp::Init(GOM::cObjectPrototype *pPrototype)
     {
-        Fun_Runtime::RetVal ret = cProp::Init(pSpawnArgs);
+        Fun_Runtime::RetVal ret = cProp::Init(pPrototype);
         if (CanGoToInitialState())
             GoToInitialState();
         return ret;
+    }
+
+    Fun_Runtime::RetVal cSpinningProp::Term()
+    {
+        GoTo_State(0);
+        return cProp::Term();
     }
 
     void cSpinningProp::GoToInitialState()
@@ -227,6 +234,12 @@ namespace Prop
         }
     }
 
+    void cSpinningProp::STATE_Spinning_ClockWise::BeginState(Fun_Runtime::cStateMachine *machine)
+    {
+        static_cast<cSpinningProp *>(machine)->SetMotion(eMT_DYNAMIC);
+        STATE_Base::BeginState(machine);
+    }
+
     void cSpinningProp::STATE_Spinning_ClockWise::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)
     {
         cSpinningProp *prop = static_cast<cSpinningProp *>(machine);
@@ -272,6 +285,23 @@ namespace Prop
     Fun_Runtime::RetVal cSpinningProp::cSpinningPropPrototype::Init(const RWS::CAttributePacket &)
     {
         return Ret_OK;
+    }
+
+    void cSpinningProp::cSpinningPropPrototype::HandleAttributes(const RWS::CAttributePacket &attr)
+    {
+        cPropPrototype::HandleAttributes(attr);
+        for (RWS::CAttributeCommandIterator it(attr, "cSpinningProp"); !it.IsFinished(); ++it)
+        {
+            switch (it->GetCommandId())
+            {
+            case 1:
+                m_fSpinSpeed = Pi2 * it->GetAs_Real();
+                break;
+            case 2:
+                m_fSpinAccel = Pi2 * it->GetAs_Real();
+                break;
+            }
+        }
     }
 
     void cSpinningProp::STATE_Spinning_Free::EnterPhysicalState(Fun_Runtime::cStateMachine *machine)

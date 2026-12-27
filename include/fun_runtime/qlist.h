@@ -38,16 +38,73 @@ namespace Fun_Runtime
             m_Count = 0;
             m_pPool = 0;
         }
-        ~cQList();
+        // RuffKing's Term, expanded (CD2 0x8270CB28).
+        ~cQList()
+        {
+            if (m_pPool)
+            {
+                Clear();
+                m_pPool->SetOwner(0);
+            }
+            if (m_pPool)
+            {
+                delete m_pPool;
+                m_pPool = 0;
+            }
+            m_pTail = 0;
+            m_pHead = 0;
+            m_Count = 0;
+            m_pPool = 0;
+        }
         virtual void PoolBeingDestroyed();
         QLNode *GetHead() { return m_pHead; }
+        // RuffKing's RemoveAll (CD2 0x821E8A78).
+        void Clear()
+        {
+            QLNode *pNode = m_pHead;
+            while (pNode)
+            {
+                QLNode *pNext = pNode->m_pNext;
+                m_pPool->ReturnOne(pNode);
+                pNode = pNext;
+            }
+            m_Count = 0;
+            m_pTail = 0;
+            m_pHead = 0;
+        }
         // RuffKing's name (inline there; its debug build asserts the list is empty first).
         void Init(PoolType *pPool)
         {
             m_pPool = pPool;
             pPool->SetOwner(this);
         }
-        T *AddHead();
+        // CD2 0x82206E50; RuffKing's LinkNodeHead is expanded in it.
+        T *AddHead()
+        {
+            QLNode *pNode = m_pPool->GetOne();
+            if (!pNode)
+                return 0;
+            LinkNodeHead(pNode);
+            return &pNode->m_Data;
+        }
+        void LinkNodeHead(QLNode *pNode)
+        {
+            if (m_pHead)
+            {
+                pNode->m_pPrev = 0;
+                pNode->m_pNext = m_pHead;
+                m_pHead->m_pPrev = pNode;
+                m_pHead = pNode;
+            }
+            else
+            {
+                m_pHead = pNode;
+                m_pHead->m_pPrev = 0;
+                m_pHead->m_pNext = 0;
+                m_pTail = m_pHead;
+            }
+            ++m_Count;
+        }
         void UnLink(QLNode *pNode)
         {
             if (m_pTail == pNode)

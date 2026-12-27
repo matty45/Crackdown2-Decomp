@@ -30,7 +30,7 @@ src/GDb/ConsoleOutput.cpp
   text 0x825D0CF0 0x825D0D4C   # user-authorized extension: IDA function bounds; GDb::ConsoleOutput identified from reference PDBs and matching retail formatting body
 
 src/Damage/cDamageMorphManager.cpp
-  text 0x825FC0E0 0x825FC870   # 2026-12-04: Damage::cDamageMorphManager's table 0x8211EB08 holds its deleting destructor 0x825FC0E0 (the first function here; it stores the table and calls ClearMorphSections 0x825FC728) and ForceDamagedFraction 0x825FC7F8 (the last; ends at 0x825FC870), and ClearDamage 0x825FC4B8 between; outside the order-list region an object's functions are contiguous, so everything between is this object's. CalcHitMaterial 0x825FC378 is the body cVehicle::CalcHitMaterial (0x826D1748) calls, as in RuffKing's cDamageMorphManager.obj. Init 0x825FC0D8 (two instructions, possibly a folded copy) is left out.
+  text 0x825FC0E0 0x825FCA6C   # 2026-12-04: Damage::cDamageMorphManager's table 0x8211EB08 holds its deleting destructor 0x825FC0E0 (the first function here; it stores the table and calls ClearMorphSections 0x825FC728) and ForceDamagedFraction 0x825FC7F8 (the last; ends at 0x825FC870), and ClearDamage 0x825FC4B8 between; outside the order-list region an object's functions are contiguous, so everything between is this object's. CalcHitMaterial 0x825FC378 is the body cVehicle::CalcHitMaterial (0x826D1748) calls, as in RuffKing's cDamageMorphManager.obj. Init 0x825FC0D8 (two instructions, possibly a folded copy) is left out. Extended 2026-12-26 over the two functions that follow: SphereAABBCheck 0x825FC870 and cMorphSection::IsValidHitLocation 0x825FC970, both in RuffKing's cDamageMorphManager.obj; the first is called only by the second, and the second by CalcHitMaterial, by 0x825FC130 (also in the range) and once from the order-list region.
 
 src/Activity/Persistence/cPersistenceProfile.cpp
   text 0x823D93B8 0x823D9718   # auto: cPersistenceProfile; RuffKing cPersistenceProfile.obj; 3 markers (RetClassName, MakeNew, own vtable slots)
@@ -129,6 +129,7 @@ src/AI/cCharacterEntityIF.cpp
   atexit 0x83039868   # script registrar for cCharacterEntityIF; registration table 0x820FBF20
   init 0x82F60E58   # script registrar for cCharacterEntityIF; registration table 0x820FBF20
   text 0x823EBE20 0x823FCC08   # auto: cCharacterEntityIF; RuffKing cCharacterEntityIF.obj; 6 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-14 to its adjustor thunks (the last ends at 0x823FCC08): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x823EBE20 (they read the class pointer this object's initializer sets)
+  folded 0x826CC7C0   # the deleting destructor of the events with one safe pointer (cEjectedFromVehicleEvent 0x823EC468 and cDiedEvent 0x823EC790 are built here): the kept copy lies in cVehicle.cpp's text, from its carrier events (table 0x82135564, 0x826D4A40)
   init 0x82F60DC0
   atexit 0x83039840
   init 0x82F60D30   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -529,6 +530,7 @@ src/AI/Mission/cSupplyValve.cpp
 # RuffKing module 1316 (cMission.obj, Libraries/Shared/AI/Mission/cMission.cpp): this run (from 0x82F86A90), between cSupplyValveSpawnPoint.cpp's and cMissionCriticalProp.cpp's, has initializers that use strings only that object's initializers use
 src/AI/Mission/cMission.cpp
   text 0x82458CC0 0x8245A5F0   # 17 function(s) between cSupplyValveSpawnPoint.cpp and cMissionCriticalProp.cpp: 2 reached only from this run's initializers; 5 using strings only cMission.obj's code uses; extended 2026-11-14 to its adjustor thunks (the last ends at 0x8245A5F0): an object's thunks close its code, so the functions between belong to it too
+  folded 0x824575E0   # std::list<T *>::_Insert, one body for every element type: AddChildMission (0x8245A470) calls it on m_lChildMissions; the linker kept the copy inside cRefineryMission.cpp's text, and its 7 callers are in seven other functions
   init 0x82F86A90   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F86AB8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F86AE0   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -668,7 +670,7 @@ src/AI/Mission/AU/cAUMission.cpp
   init 0x82F88340   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830B8000)
 
 src/AI/Mission/AU/cBeaconMission.cpp
-  text 0x824611B8 0x824685FC   # auto: cBeaconMission; RuffKing cBeaconMission.obj; 17 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x82460CB8 0x824685FC   # auto: cBeaconMission; RuffKing cBeaconMission.obj; 17 markers (RetClassName, MakeNew, own vtable slots); 0x82460CB8-0x824611B8: header inlines ahead of its first own function, two of which (0x82460CE0, 0x82460D88) read this file's g_GlobalConstants copy 0x830B81D8
   init 0x82F88C88
   atexit 0x8303B010
   init 0x82F88BF8   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -872,7 +874,7 @@ src/AI/Mission/cDocksMission.cpp
   init 0x82F8A3A8   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830B8734)
 
 src/AI/Mission/cCellStrongholdMission.cpp
-  text 0x82474E10 0x82475548   # auto: cCellStrongholdMission; RuffKing cCellStrongholdMission.obj; 10 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x82474E10 0x82475628   # auto: cCellStrongholdMission; RuffKing cCellStrongholdMission.obj; 10 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-20 to 0x82475628: 0x82475600-0x82475627 are this class's adjustor thunks (to its ??_G 0x82475000, RetClass 0x82474E10 and IsA 0x82474E20, in its tables 0x82104398/0x821043F8/0x82104410), which close its object, and 0x82475548 lies before them; cTacticalObjective.cpp's code starts with cHeliDropPoint::RetClass (0x82475628)
   init 0x82F8A8D8
   atexit 0x8303B0C0
   init 0x82F8A848   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -1071,7 +1073,7 @@ src/AI/Mission/AchievementMissions/cBaseJumperMission.cpp
   init 0x82F8DD10   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830B9544)
 
 src/AI/Mission/AchievementMissions/cCityGliderMission.cpp
-  text 0x82489730 0x8248988C   # auto: cCityGliderMission; RuffKing cCityGliderMission.obj; 4 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x824895A0 0x82489C38   # auto: cCityGliderMission; RuffKing cCityGliderMission.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-20 both ways: 0x824895A0-0x8248972C is cCityGliderWaypoint's registered-class code (RetClassName 0x82489720 returns "cCityGliderWaypoint"; its MakeNew 0x82489610 installs the tables 0x821054E4/0x82105520), which RuffKing defines in ccityglidermission.cpp, and 0x8248988C-0x82489C37 holds both classes' deleting destructors (0x82489890 in 0x821054E4, 0x824898F8), cCityGliderMission's HandleAttributes and their adjustor thunks, which close the object (0x82489C08/0x82489C10 reach cCityGliderMission's RetClass/IsA)
   init 0x82F8E398
   atexit 0x8303B238
   init 0x82F8DF48   # header static (characterconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -1090,6 +1092,10 @@ src/AI/Mission/AchievementMissions/cCityGliderMission.cpp
   init 0x82F8E188   # header static (aiconstants.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x82F8E1C0   # header static (aiconstants.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   atexit 0x8303B220   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
+  init 0x82F8E1D8   # class pointer: cCityGliderWaypoint::ms_pcCityGliderWaypointClass = StaticCreateClass() (its descriptor "cCityGliderWaypoint"), between this object's header constants and cCityGliderMission's class pointer
+  init 0x82F8E290   # cCityGliderWaypoint's registrar (it passes MakeNew 0x82489610), before cCityGliderMission's class pointer 0x82F8E2E0
+  atexit 0x8303B228   # cCityGliderWaypoint's registrar: its destructor, registered by the initializer 0x82F8E290
+  hot 0x8239CFA8   # cCityGliderWaypoint::HandleAttributes: slot 1 of the table 0x821054E4 that this file's MakeNew installs; it reads the attributes of the class "cCityGliderWaypoint"
   init 0x82F8E2E0   # class pointer: cCityGliderMission::ms_pcCityGliderMissionClass = StaticCreateClass(), which CD2 inlines here (its descriptor "cCityGliderMission")
   init 0x82F8DEC8   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830B9610)
   init 0x82F8DEF0   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830B9610)
@@ -1370,7 +1376,7 @@ src/AI/Behaviour/NPC/NPCArmoury.cpp
   atexit 0x8303B6A0   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by 0x82F91740
 
 src/AI/Behaviour/NPC/NPCBehaviour.cpp
-  text 0x824A8608 0x824A8844   # RuffKing NPCBehaviour.obj: NPCBehaviourPrototype's constructor and destructor, NPCBehaviour's placement factory, registered-class pair and StaticCreateClass (0x824A87A0), which its class-pointer initializer names; split from NPCBehaviour.cpp 2026-11-26
+  text 0x824A8608 0x824A8B2C   # RuffKing NPCBehaviour.obj: NPCBehaviourPrototype's constructor and destructor, NPCBehaviour's placement factory, registered-class pair and StaticCreateClass (0x824A87A0), which its class-pointer initializer names; split from NPCBehaviour.cpp 2026-11-26; extended 2026-12-27 over the class's own code that follows: its constructor 0x824A89C8 (installs table 0x82108C08), SetReactResupplyPoint 0x824A8A90 (slot 85 of that table) and GetReactResupplyPoint 0x824A8AB8, which reads the two fields SetReactResupplyPoint sets
   init 0x82F919D0   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
   init 0x82F919F8   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
   init 0x82F91A20   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -2508,6 +2514,12 @@ src/AI/cAnimParams.cpp
 # RuffKing module 1179 (cAnimationProfile.obj, Libraries/Shared/Animation/cAnimationProfile.cpp): this run (from 0x82F9F310), between cAnimationParams.cpp's and cCharacterAnimSetManager.cpp's, has initializers that use strings only that object's initializers use
 src/Anim/cAnimationProfile.cpp
   text 0x824DFF18 0x824E23F4   # 40 function(s) between cAnimationParams.cpp and cCharacterAnimSetManager.cpp: 3 reached only from this run's initializers; 5 using strings only cAnimationProfile.obj's code uses
+  hot 0x821DA160   # the animation-data map's find (order-list region): called by RetAnimDataRaw (0x824E0EE8) and 0x824E0F98 of this file on m_AnimDataList, whose nodes keep _Isnil at +0x1D
+  folded 0x8280B220   # cAllocator<_Tree_nod<...>::_Node>::allocate for 0x20-byte map nodes, one body for every map with such nodes: the animation-data map's constructor (0x824E1410) calls it; the linker kept the copy inside cWorldManager.cpp's text
+  folded 0x82479368   # std::_Tree::_Erase of the sequence map, one body for every map with 0x1C-byte nodes and no destructor for the value; the kept copy lies in cTacticalObjective.cpp's text (m_SquadData's tree), and this file's 0x824E0128 calls it
+  folded 0x824794F8   # std::_Tree::_Insert of the sequence map, one body for every map with 0x1C-byte nodes; the kept copy lies in cTacticalObjective.cpp's text (m_SquadData's tree), and this file's 0x824E1568 calls it
+  folded 0x82479768   # std::_Tree::_Lrotate of the sequence map, one body for every map with 0x1C-byte nodes; the kept copy lies in cTacticalObjective.cpp's text (m_SquadData's tree), and this file's 0x824E1E68 calls it
+  folded 0x824797E0   # std::_Tree::_Rrotate of the sequence map, one body for every map with 0x1C-byte nodes; the kept copy lies in cTacticalObjective.cpp's text (m_SquadData's tree), and this file's 0x824E1E68 calls it
   init 0x82F9F310   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F9F338   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F9F360   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -2803,7 +2815,7 @@ src/Anim/cRappelAnimationProfile.cpp
   atexit 0x8303C538   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
 src/Anim/cGenericFullBodyAnimationProfile.cpp
-  text 0x824EF418 0x824EF4B4   # auto: cGenericFullBodyAnimationProfile; RuffKing cAnimHandlerGenericFullBody.obj; 2 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x824EF418 0x824EF4BC   # auto: cGenericFullBodyAnimationProfile; RuffKing cAnimHandlerGenericFullBody.obj; 2 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-20 over the unassigned 4-byte 0x824EF4B8: slot 1 (HandleAttributes, a tail call to cSpecificAnimationProfile::HandleAttributes) of this class's table 0x82110150 and, folded, of cGenericUpperBodyAnimationProfile's 0x821101C4
   init 0x82FA2918
   atexit 0x8303C558
   init 0x82FA2690   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -3398,7 +3410,7 @@ src/Anim/cEquipmentCarryAnimationProfile.cpp
   atexit 0x8303C778   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
 src/Anim/cEquipmentDetonatorAnimationProfile.cpp
-  text 0x82512CC0 0x82512DA0   # auto: cEquipmentDetonatorAnimationProfile; RuffKing cAnimHandlerEquipmentDetonator.obj; 3 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x82512CC0 0x82512DD0   # auto: cEquipmentDetonatorAnimationProfile; RuffKing cAnimHandlerEquipmentDetonator.obj; 3 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-20 over the unassigned 0x82512DA0 (up to cEquipmentPickUpAnimationProfile.cpp's start): slot 0 of the profile-data table 0x82110C48 that this file's MakeNew (0x82512CC0) installs at +0x3C
   init 0x82FA7218
   atexit 0x8303C798
   init 0x82FA6F90   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -3821,6 +3833,7 @@ src/cVirtualCamera.cpp
   init 0x82FAB7C8   # script registrar for cVirtualCamera; registration table 0x82112494
   text 0x8252CD08 0x82537B48   # auto: cVirtualCamera; not in RuffKing; 5 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-14 to its adjustor thunks (the last ends at 0x82537B48): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x8252CD08 (they read the class pointer this object's initializer sets)
   init 0x82FAB778
+  hot 0x82358D68   # Fun_Runtime::TransVector (order-list region; RuffKing's name): the header's inline, whose one copy eleven files call; this file emits it for CalcMatrixAngles (0x8252E160)
   atexit 0x8303CC10
   init 0x82FAB680   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
   init 0x82FAB6A8   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -4258,6 +4271,11 @@ src/CHARACTER/cRagdollProfile.cpp
   init 0x82FB1B28   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830C3C68)
   init 0x82FB1C78   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x830C3C68)
 
+# RuffKing's crowdzoneruntime.obj (Libraries/Shared/Crowd/Crowd/crowdzoneruntime.cpp), from the first to the last of the
+# two functions cBeaconMission::SetBeaconZones (0x82467D80) calls; CD2 keeps registers across both calls, so its compiler
+# knew them. The range is not all of the object: it starts and ends inside it.
+src/Crowd/Crowd/crowdzoneruntime.cpp
+  text 0x825F39F0 0x825F4A70   # CrowdZoneFindZone by GUID (searches gCrowdZonesVector 0x8382F6BC, as RuffKing's 0x8269EA08) to cCrowdZoneRuntime::SetZoneNextDensity (0x825F48C8, RuffKing's 0x8269E4D0)
 src/cCrowdManager.cpp
   text 0x825EC290 0x825ECF18   # auto: cCrowdManager; RuffKing CrowdManager.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x825ECF18): an object's thunks close its code, so the functions between belong to it too
   init 0x82FC5D18
@@ -4317,6 +4335,7 @@ src/Equip/cEquipment.cpp
   atexit 0x8303F2F0   # at-exit destructor of cEquipmentSpawningRegistrar, registered by its initializer 0x82FCB2A0
 
 src/Equip/Weapon/cCWWeapon.cpp
+  hot 0x823AF810   # slot 278 of cCWWeapon's table and its derived weapons'; reads m_fAIPathClearCone (+0x8C8)
   init 0x82FCB930   # ms_Randomiser: reference named static; default zero generator, registers cleanup 0x8303F358 after the script registrar
   atexit 0x8303F358   # same randomizer's empty default destructor
   hot 0x821F0720   # own slot 409, NotifyAttackComplete, transitions to the idle singleton
@@ -4679,6 +4698,7 @@ src/Equip/Weapon/cCWSatchelCharge.cpp
   init 0x82FCF4D8   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x831F5068)
 
 src/Equip/Weapon/cExplosiveGrenade.cpp
+  hot 0x82380B90   # slot 276 of cExplosiveGrenade's table 0x82015480 and nine derived grenades'; cWeapon's override (0x82609FA8) first, then the explosion level info as in cCWHeavyWeapon's 0x82630658
   init 0x82FCFA18   # cExplosiveGrenade class descriptor pointer initialization
   atexit 0x8303F6D8   # script registrar for cExplosiveGrenade; table 0x82100494
   init 0x82FCFB40   # script registrar for cExplosiveGrenade; table 0x82100494
@@ -5129,7 +5149,8 @@ src/cGrappler.cpp
   init 0x82FD3658   # header static (cRagdollProfile.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   atexit 0x8303FA08   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
   data   0x831F5D4C 0x831F5E00   # cd2.py datasplits: 4 located, g_GlobalConstants .. fWALK_VELOCITY_THRESHOLD_DOUBLED
-  bss    0x83839F00 0x83839F94   # cd2.py datasplits: 17 located, fPhysicsSimulationTick .. the cGrappler class-descriptor pointer (initializer 0x82FD3680 stores it; RetClass 0x82631A38 loads it)
+  folded 0x830ACBD8   # IsA (0x82631A48) reads the shared header constant table (also used by cRopes and cAmbientVFXSpawner)
+  bss    0x83839F00 0x83839F9C   # cd2.py datasplits: 17 located, fPhysicsSimulationTick .. the cGrappler class-descriptor pointer (initializer 0x82FD3680 stores it; RetClass 0x82631A38 loads it); extended by hand 2026-12-24 over the three registrars after it (0x83839F94, 0x83839F95 and 0x83839F98: this file's initializers 0x82FD36A8, 0x82FD36F0 and 0x82FD3740 pass their addresses); 0x83839F9C is the next object's fPhysicsSimulationTick
 
 src/Equip/Gadget/cRealNadeLauncher.cpp
   text 0x82634928 0x82635480   # auto: cRealNadeLauncher; RuffKing cRealNadeLauncher.obj; 5 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 15 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 2 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs)
@@ -5162,6 +5183,9 @@ src/Equip/Gadget/cRealNadeLauncher.cpp
   atexit 0x8303FA78   # at-exit destructor of cRealNadeLauncherSpawningRegistrar, registered by its initializer 0x82FD3B80
 
 src/cSucknBlowGun.cpp
+  hot 0x8226D990   # Vec3ToRotMtx, an inline of the matrix header (RuffKing's Matrix.h defines it inline): this file emits and calls it (0x82638A00 through CreateOrthonormal)
+  folded 0x82537B50   # Fun_Runtime::CreateOrthonormal, an inline of the matrix header with 8 callers: this file emits it and calls it at 0x82638ADC; the linker kept the copy that follows cVirtualCamera.cpp's thunks (that object's own caller, 0x82531960, is not written yet)
+  folded 0x824610F8   # cParticleEffectInstance::SetMatrix, a class-body inline with 65 callers: this file emits it and calls it four times (0x82638BB0 ..); the linker kept cBeaconMission.cpp's copy
   text 0x82635480 0x8263A6A0   # auto: cSucknBlowGun; not in RuffKing; 10 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 9 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x8263A6A0): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x82635480 (they read the class pointer this object's initializer sets)
   init 0x82FD3F68
   atexit 0x8303FA98
@@ -5276,7 +5300,7 @@ src/Equip/Weapon/cUVTurret.cpp
   atexit 0x8303FB38   # at-exit destructor of cUVTurretSpawningRegistrar, registered by its initializer 0x82FD4B50
 
 src/ExplosionManager/cExplosionLevelInfo.cpp
-  text 0x8263E5E0 0x8263E73C   # auto: cExplosionLevelInfo; RuffKing cExplosionLevelInfo.obj; 3 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x8263E5E0 0x8263EADC   # auto: cExplosionLevelInfo; RuffKing cExplosionLevelInfo.obj; 3 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-23 to the start of cExplosionManager's code (RetClass 0x8263EAE0): the four functions between (RetClearRadius 0x8263E740, IsTargetAreaClear, IsTargetTooClose, 0x8263E998) are contiguous and read m_fDamageRadius (+0x3C) of a cExplosionLevelInfo
   init 0x82FD5440
   atexit 0x8303FB68
   init 0x82FD5130   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -5441,6 +5465,7 @@ src/GangManager/cAgressiveResponseTurretVehicleSetup.cpp
   init 0x82FDBE50   # header static (physicsproject.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
 
 src/GangManager/cFactionConfigData.cpp
+  folded 0x830ACBD8   # cFactionInfo::IsA (0x82676298) reads the shared header constant table, as every IsA does
   data   0x831FCE50 0x831FCF28   # cd2.py datasplits: 5 located, g_GlobalConstants .. fPOINT_LOCK_RADIUS
   bss    0x838403F8 0x8384049C   # cd2.py datasplits: 20 located, fPhysicsSimulationTick .. the cFactionInfo class pointer (initialized by 0x82FDCB50, read by RetClass 0x82676288)
   text 0x826761B0 0x82676D60   # contains F09-F12, tiny accessors of other classes (pool, globals): inline functions; extended 2026-11-14 to its adjustor thunks (the last ends at 0x82676D60): an object's thunks close its code, so the functions between belong to it too
@@ -5569,6 +5594,7 @@ src/GangManager/cVehicleDataPrototype.cpp
   init 0x82FDDE98   # header static (physicsproject.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
 
 src/PHYSICS/cBody.cpp
+  folded 0x824CDC40   # cGameBase::RetClass, a class-body inline: this file emits it with cGameBase's table (0x8212CC84), which its destructor (0x826837D8) stores; the linker kept the copy after cAmbientTrafficBehaviour.cpp's code
   atexit 0x83040380   # script registrar for cBody; registration table 0x82131CDC
   text 0x82683228 0x82684AE0   # auto: cBody; RuffKing cBody.obj; 5 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-14 to its adjustor thunks (the last ends at 0x82684AE0): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x82683228 (they read the class pointer this object's initializer sets)
   init 0x82FDF6E0
@@ -5717,6 +5743,14 @@ src/PHYSICS/cWaterProfile.cpp
   init 0x82FE24B8   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x831FEC60)
   init 0x82FE24E0   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x831FEC60)
   init 0x82FE24F8   # header static (physicsconsts.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x831FEC60)
+
+# RuffKing cStateMachine.obj (Libraries/Shared/Fundamental/cStateMachine.cpp).
+src/Fun_Runtime/cStateMachine.cpp
+  text 0x8264B3E0 0x8264B46C   # cStateMachine::GoTo_State (29 callers), the only one of RuffKing's three functions that CD2 keeps out of line here: it compares and stores the current state, and calls the old state's EndState and the new one's BeginState
+
+# RuffKing cWave.obj (Libraries/Shared/Physics/cWave.cpp), after its cWaterProfile.obj.
+src/PHYSICS/cWave.cpp
+  text 0x82697AC8 0x82697AC8   # empty: only cWave::Setup is written, which CD2 expands in cWaterProfile::HandleAttributes (0x82697740) and keeps no copy of; that code reads this object's g_GlobalConstants copy (0x831FED58) and the Pi2 behind it (0x831FED84), not cWaterProfile.cpp's (0x831FEC60). The place is the end of cWaterProfile.cpp's text
 
 src/Vehicle/cCarProfile.cpp
   text 0x8269BEF0 0x8269C250   # auto: cCarProfile; RuffKing cCarProfile.obj; 6 markers (RetClassName, MakeNew, own vtable slots)
@@ -6300,8 +6334,12 @@ src/Vehicle/Agency/cAgencyTank.cpp
   atexit 0x83040B20   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
   atexit 0x83040B38   # at-exit destructor of cAgencyTankSpawningRegistrar, registered by its initializer 0x82FEC660
 
+src/Vehicle/cLoadBay.cpp
+  text 0x82707700 0x82707E38   # cTruck's load bay (file name ours): the constructor 0x822FD6B0 that cTruck's (0x826CB508) calls stores table 0x821394A0, whose own entries are 0x82707700, 0x82707750, 0x827077D0, 0x82707888 and 0x82707D70; 0x82707C00 is called only by 0x827077D0, and 0x827079F8 takes the same object from cTruck's action update 0x826CB668
+
 src/PHYSICS/cWaterZone.cpp
   text 0x82708140 0x82708438   # auto: cWaterZone; RuffKing cWaterZone.obj; 5 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-14 to its adjustor thunks (the last ends at 0x82708438): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x82708140 (they read the class pointer this object's initializer sets)
+  hot 0x82283450   # cWaterZone's constructor (order-list region): MakeNew (0x827081B0) is its only caller, and it stores the class's tables 0x82009BD0, 0x820016B0, 0x820017E0, 0x8213952C and 0x82139534, as the deleting destructor 0x827082A0 does
   init 0x82FEFB58
   atexit 0x83040C08
   init 0x82FEFBA8   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -6530,6 +6568,7 @@ src/PLAYER/cPlayer.cpp
   atexit 0x83041340   # at-exit destructor of cPlayerSpawningRegistrar, registered by its initializer 0x82FF3D80
 
 src/Prop/cProp.cpp
+  hot 0x822C33E8   # cProp::AttachVFX (order-list region): RuffKing defines it in cprop.cpp; it works on m_vAttachedEffects (0xB00) and SpawnH2HVFX (0x8272C490) calls it
   init 0x82FF5208   # cProp class descriptor pointer initialization
   atexit 0x83041418   # script registrar for cProp; table 0x8213D898
   init 0x82FF5330   # script registrar for cProp; table 0x8213D898
@@ -7597,9 +7636,8 @@ src/Vehicle/cVehicleController.cpp
   atexit 0x83042380   # at-exit destructor of cVehicleControllerSpawningRegistrar, registered by its initializer 0x83005340
 
 src/VEHICLE_CONTROL/cHelicopterController.cpp
-  text 0x82781FB0 0x82783604   # start: the prototype's MakeNew; end: start of a function judged to be another class's; extended 2026-10-31 by 2 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs)
-                               # (vptr 0x8214C264). Contains F49-F51 (VMX helpers, not yet analysed). The true end may
-                               # lie further on; extend only with evidence.
+  text 0x82781FB0 0x827832E0   # start: the prototype's MakeNew; end: cVehicleTrainer's constructor, the first function of the next object (src/VEHICLE_CONTROL/cVehicleTrainer.cpp); extended 2026-10-31 by 2 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs)
+                               # Contains F49-F51 (VMX helpers, not yet analysed).
   init 0x83005770
   atexit 0x830423B0
   init 0x830056E0   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -7700,7 +7738,7 @@ src/VFX/cDeityRay.cpp
   atexit 0x83042480
 
 src/VFX/cDepthOfField.cpp
-  text 0x82795510 0x82795BFC   # auto: cDepthOfField; RuffKing cDepthOfField.obj; 4 markers (RetClassName, MakeNew, own vtable slots)
+  text 0x82795510 0x82796384   # auto: cDepthOfField; RuffKing cDepthOfField.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-12-24 to ToggleDOF (0x82796370), the callback the constructor registers for its command; cGodRaysControl's code follows
   init 0x83007698
   atexit 0x83042490
 
@@ -7739,7 +7777,8 @@ src/VFX/cPostProcessEffectsControl.cpp
   atexit 0x83042560
 
 src/VFX/cProjectedDecal.cpp
-  text 0x827A55D0 0x827A9AA8   # auto: cProjectedDecal; RuffKing cProjectedDecal.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x827A9AA8): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x827A55D0 (they read the class pointer this object's initializer sets)
+  text 0x827A5538 0x827A9AA8   # auto: cProjectedDecal; RuffKing cProjectedDecal.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x827A9AA8): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x827A55D0 (they read the class pointer this object's initializer sets); extended 2026-12-24 back to 0x827A5538, the inline cShader::CompileShaders, whose first caller in link order is this class's RebuildDecal (0x821E8528, passed by the constructor to the command "rebuilddecal"); the object before it ends with its thunks
+  hot 0x821E8528   # RebuildDecal (order-list region): the constructor registers it as the command "rebuilddecal"; it reloads the eight shaders at 0x9C to 0xB8
   init 0x83007C60
   atexit 0x83042570
   init 0x83007BD0   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -7763,7 +7802,10 @@ src/cRenderToTextureManager.cpp
   init 0x83007F20   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
 
 src/VFX/cScatterMeshResources.cpp
-  text 0x827AA250 0x827AB1DC   # auto: cScatterMeshResources; RuffKing cScatter.obj; 3 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-07 down to cScatter (cScatter::MakeNew 0x827AA250, cScatter::RetClassName 0x827AA298): RuffKing defines it in the same object
+  text 0x827AA250 0x827B0030   # auto: cScatterMeshResources; RuffKing cScatter.obj; 3 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-07 down to cScatter (cScatter::MakeNew 0x827AA250, cScatter::RetClassName 0x827AA298): RuffKing defines it in the same object; extended 2026-12-24 to cScatter's own functions (RuffKing's cScatter.obj has them all): the constructor 0x827AB490 stores cScatter's tables 0x8214E414 and 0x8214E448 and registers the seven console functions 0x827AEE68 to 0x827AEFE8; the template functions after them end with its destructor thunk 0x827B0028 (slot 2 of 0x8214E448)
+  hot 0x8224C280   # cScatterMeshResources::HandleAttributes (order-list region): slot 1 of the class's table, whose slot 11 is RetClassName 0x827AA310; calls 0x827AB1E0 and 0x827AC280
+  hot 0x823AAC60   # cScatter::LoadScatter (order-list region): its only caller is cScatter's level load 0x827AEC00; calls 0x827AB000, 0x827AA320 and 0x827AC280
+  hot 0x822B3950   # cShader_Scatter_Unpack's constructor: installs table 0x8214E4AC, whose slots 0 and 1 are this file's 0x827AA648 and 0x827AA638; its only caller is cScatter::InitShaders (0x827AC388)
   init 0x830082E8   # class-factory registrar for "cScatter" (MakeNew 0x827AA250, size 0x550)
   atexit 0x83042600   # destroys the class-factory registrar for "cScatter", registered by its initializer
   init 0x83008338
@@ -7789,9 +7831,32 @@ src/VFX/cScatterMeshResources.cpp
   init 0x83008298   # header static (aiconstants.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x830082D0   # header static (aiconstants.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   atexit 0x830425F8   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
+  init 0x83008388   # cScatterMeshResources::ms_MeshMap (0x838F6624): its initializer follows this object's registrars; its tree functions 0x827AF020 to 0x827AFFxx end the text range
+  atexit 0x83042620   # destroys ms_MeshMap, registered by its initializer
+  init 0x83008418   # the scatter mesh resource handler (0x838F6630): stores table 0x8214E488, whose functions are this file's
+  atexit 0x83042628   # destroys the resource handler, registered by its initializer
+  init 0x83008460   # console command 1 of cScatter (0x838F6634); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042698   # destroys that console command, registered by its initializer
+  init 0x83008470   # console command 2 of cScatter (0x838F6654); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042688   # destroys that console command, registered by its initializer
+  init 0x83008480   # console command 3 of cScatter (0x838F6674); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042678   # destroys that console command, registered by its initializer
+  init 0x83008490   # console command 4 of cScatter (0x838F6694); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042668   # destroys that console command, registered by its initializer
+  init 0x830084A0   # console command 5 of cScatter (0x838F66B4); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042658   # destroys that console command, registered by its initializer
+  init 0x830084B0   # console command 6 of cScatter (0x838F66D4); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042648   # destroys that console command, registered by its initializer
+  init 0x830084C0   # console command 7 of cScatter (0x838F66F4); the constructor 0x827AB490 adds its function to it
+  atexit 0x83042638   # destroys that console command, registered by its initializer
+
+src/VFX/cShader.cpp
+  text 0x827B0030 0x827B0530   # 2026-12-24: VFX::cShader (Burn's and RuffKing's cShader.obj): its destructor (0x827B0030, which stores the class's table 0x8214E548 and unlinks the object from the list 0x838011CC), Initialise (0x827B0080, called by all 209 shader constructors), DestroyDefines (0x827B01D8) and Compile (0x827B0230, the only caller of both shader creators for "COMPILE_VS"/"COMPILE_PS" with the class's defines); the functions before (0x827AFF20) and after (0x827B0440) belong to other classes; then ReloadShader (0x827B0440, which prints and compiles a cShader again) and the sprintf_s<2048> that only it calls (0x827B04E0)
+  hot 0x8224F3C8   # ParseDefines (order-list region; Burn's cShader.obj): fills the D3DXMACRO array DestroyDefines releases; called by Compile
 
 src/VFX/cSkidMarks.cpp
   text 0x827B7A20 0x827B8978   # auto: cSkidMarks; RuffKing cSkidMarks.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x827B8978): an object's thunks close its code, so the functions between belong to it too; extended 2026-11-14 back to its RetClass/IsA pair at 0x827B7A20 (they read the class pointer this object's initializer sets)
+  hot 0x821D6308   # cShader_SkidMarks' constructor: installs table 0x8214ED74, whose slots 0 and 1 are this file's 0x827B7B60 and 0x827B7B50; its only caller is InitShaders (0x827B8288)
   hot 0x821EA450   # cSkidMarks::StaticCreateClass (order-list region), named by this object's class-pointer initializer
   init 0x83008560
   atexit 0x830426A8
@@ -7864,7 +7929,12 @@ src/VFX/cPostProcessControl.cpp
   atexit 0x83042890
 
 src/VFX/ParticleSystem/cParticleEffectManager.cpp
-  text 0x827DED40 0x827DEEA0   # auto: cParticleEffectManager; RuffKing cParticleEffectManager.obj; 2 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-07 to the end of cParticleEffectManager::StaticCreateClass (0x827DEE08), which its class-pointer initializer names; extended 2026-11-14 back to its RetClass/IsA pair at 0x827DED40 (they read the class pointer this object's initializer sets)
+  text 0x827DED40 0x827EB9A8   # auto: cParticleEffectManager; RuffKing cParticleEffectManager.obj; 2 markers (RetClassName, MakeNew, own vtable slots); extended 2026-11-07 to the end of cParticleEffectManager::StaticCreateClass (0x827DEE08), which its class-pointer initializer names; extended 2026-11-14 back to its RetClass/IsA pair at 0x827DED40 (they read the class pointer this object's initializer sets); extended 2026-12-23: RegisterParticleEffectResource (0x827EA6E0) to TerminateParticleEffect (0x827EB918; names from RuffKing's and Burn's cParticleEffectManager.obj): methods on this class's fields, between its template instances (0x827DEEA0-0x827EA400) and its adjustor thunks (0x827EDAE8-0x827EDB18)
+  hot 0x822B9328   # InitShaders (order-list region; RuffKing's name): called only by this class's constructor (0x82358780); it creates the shaders whose template instances are this file's range 0x827DEEA0-0x827EA400
+  hot 0x822A4110   # constructor of the BlitParticles shader (order-list region): called only by InitShaders; its table (0x821549EC) holds the other functions of the instance, in this file's range
+  hot 0x822C4E60   # constructor of one Particles shader (order-list region): called only by InitShaders; its table (0x8215402C) holds the other functions of the instance, in this file's range
+  hot 0x82216A60   # dispatch callback of the BlitDepth shader (order-list region): returned by the getter 0x827EA1E8 in this file's range
+  hot 0x822BA670   # TerminateLowestPriorityInstance (order-list region; RuffKing's and Burn's cParticleEffectManager.obj): private method on this class's fields, called only by SpawnParticleEffect and tail-calling TerminateParticleEffect
   init 0x83009850
   atexit 0x83042958
   init 0x830094B0   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -7957,6 +8027,7 @@ src/VFX/cLinkedVFXPrototype.cpp
 
 src/VFX/cGlobalLightManager.cpp
   text 0x827FAFE0 0x82800708   # auto: cGlobalLightManager; RuffKing cGlobalLightManager.obj; 3 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 2 after: used only by this file (calls, addresses, vtables it installs); extended 2026-11-14 to its adjustor thunks (the last ends at 0x82800708): an object's thunks close its code, so the functions between belong to it too
+  hot 0x82274520   # cShader_GlobalLights' dispatch callback, which this file's getter 0x827FB038 returns
   init 0x8300B500
   atexit 0x83042F58
   init 0x8300B470   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -7968,7 +8039,8 @@ src/VFX/cLightData.cpp
   atexit 0x83043018
 
 src/VFX/cBeamData.cpp
-  text 0x82802190 0x82802B64   # auto: cBeamData; RuffKing cBeam.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 1 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 1 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs)
+  text 0x82802190 0x828050C4   # auto: cBeamData; RuffKing cBeam.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 1 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 1 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs); extended 2026-12-24 to cBeam's and cBeamManager's functions, which RuffKing's cBeam.obj has too: they use this file's statics (the manager 0x8380152C, the beam data map and vector 0x838FF81C..0x838FF83C) and end where cBeaconExplosionEffect's shader begins
+  hot 0x821F0640   # cBeamManager's constructor: installs table 0x82155350 (cBeamManager's RetClass 0x82802398, IsA 0x828023A8) and creates this file's shader 0x82802408
   init 0x8300BA90
   atexit 0x830430F8
   init 0x8300B6F8   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -7995,7 +8067,7 @@ src/VFX/cBeamData.cpp
 
 # RuffKing module 455 (cBeaconExplosionEffect.obj, Libraries/Shared/VFX/cBeaconExplosionEffect.cpp): CD2 runs initializers in the reverse of RuffKing's module order, and this run (from 0x8300BB98) lies alone between cBeamData.cpp's and cRopes.cpp's runs, at this module's place: RuffKing links no other object between those two
 src/VFX/cBeaconExplosionEffect.cpp
-  text 0x82802B64 0x82805F50   # the unassigned text between cBeamData.cpp and cRopes.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 456 and 454
+  text 0x828050C4 0x82805F50   # the unassigned text between cBeamData.cpp and cRopes.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 456 and 454; start moved 2026-12-24: the functions before 0x828050C8 are cBeam.obj's
   init 0x8300BB98   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x8300BBC0   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x8300BBE8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -8019,7 +8091,7 @@ src/VFX/cBeaconExplosionEffect.cpp
   atexit 0x83043108   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
 src/VFX/cRopes.cpp
-  text 0x82805F50 0x8280740C   # end: end of the last known function (ReloadShader); the true end may lie further on
+  text 0x82805F50 0x82807548   # end: end of the last known function (ReloadShader); the true end may lie further on; extended 2026-12-24 to the rest of the rope shader: its dispatch callback (0x828073A8) is followed by its getter, constructor and destructor
   init 0x8300C0E0
   atexit 0x83043158
   init 0x8300C050   # 2026-10-31: initializer-region function whose code references only this file's functions, or lies between two of its entries
@@ -8243,7 +8315,9 @@ src/ZoneManager/cAmbienceZone.cpp
   atexit 0x83043280   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
 src/Network/NetBitstreamCD2.cpp
-  text 0x82817FD0 0x82818B50   # RuffKing NetBitstreamCD2.obj (SBitStream): from the four-word WriteXMVECTOR (0x82817FD0, on the global stream at 0x832A6D90, one caller) through the bit writers and readers that split the bit offset into a word index and a bit position (0x828180E8..0x828188C0) to ReadGlobalPosition (0x82818A58, network/SBitStream.h); 0x82818B50 starts another class's code
+  hot 0x821E6BE8   # SBitStream::OverWriteUInt32 (order-list region): masks bits into the stream's words at a given offset, as RuffKing's (0x829B1A48); cReplicatedClass::ReplicateWrite (0x82829EB0) calls it on the packet's header
+  hot 0x8220D7A0   # SBitStream::ReadOrientation (order-list region): five ReadUInt32 calls of 10, 10, 10, 1 and 2 bits, as RuffKing's (0x829B2C30); called by cReplicatedClass::ReplicateOrientation
+  text 0x82817F80 0x82818B50   # RuffKing NetBitstreamCD2.obj (SBitStream): from RoundUp (0x82817F80, RuffKing 0x829B1848; the code before it is a Havok reference user's) and the four-word WriteXMVECTOR (0x82817FD0, on the global stream at 0x832A6D90, one caller) through the bit writers and readers that split the bit offset into a word index and a bit position (0x828180E8..0x828188C0) to ReadGlobalPosition (0x82818A58, network/SBitStream.h); 0x82818B50 starts another class's code
 
 src/Audio/cVOALine.cpp
   text 0x82835DF8 0x82836B30   # auto: cVOALine; RuffKing cVOALine.obj; 6 markers (RetClassName, MakeNew, own vtable slots)
@@ -8273,7 +8347,7 @@ src/Audio/cVOALine.cpp
   init 0x83012AE8   # header static (cRagdollProfile.h): inside this object's initializer run, which reads one g_GlobalConstants copy (0x832A9DD4)
 
 src/Audio/cVOAScheduler.cpp
-  text 0x82836DF0 0x828371C4   # auto: cVOAScheduler; RuffKing cVOAScheduler.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 2 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs)
+  text 0x82836DF0 0x828373B0   # auto: cVOAScheduler; RuffKing cVOAScheduler.obj; 4 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 2 function(s) before and 0 after: used only by this file (calls, addresses, vtables it installs); extended 2026-12-20 to 0x828373B0: 0x828373A0/0x828373A8 are this class's adjustor thunks to its deleting destructor (0x82837000, slots 0 and 2 of its tables 0x8215A454/0x8215A46C), which close its object, and 0x828371C8 lies before them
   init 0x83013058
   atexit 0x83043820
   init 0x83012FA8   # class pointer: cVOAScheduler::ms_pcVOASchedulerClass = StaticCreateClass(), which CD2 inlines here (its descriptor "cVOAScheduler")
@@ -8804,7 +8878,7 @@ src/GameManagement/cTeamDeathMatchParticipant.cpp
   atexit 0x83043DB8   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
 src/GameManagement/cTagGameModePrototype.cpp
-  text 0x82851F98 0x82852954   # auto: cTagGameModePrototype; RuffKing cTagGameMode.obj; 6 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs)
+  text 0x82851F98 0x82853B10   # auto: cTagGameModePrototype; RuffKing cTagGameMode.obj; 6 markers (RetClassName, MakeNew, own vtable slots); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); extended 2026-10-31 by 0 function(s) before and 1 after: used only by this file (calls, addresses, vtables it installs); moved 2026-12-20 from 0x82852954 to 0x82853B10: 0x82852958-0x82853B08 are cTagGameMode's virtuals (slots 11, 13, 22, 26, 28, 30-32, 38, 39, 61-64 of its table 0x8215C658, installed by its constructor 0x828520F0 in this object) with their helpers, ending in this object's -0x18 thunk to ??_GcTagGameModePrototype (0x82853B08); cTagParticipant's code starts at its deleting destructor 0x82853B10, the target of its -0x230 thunk 0x82854900
   init 0x83018DD8
   atexit 0x83043DF0
   init 0x83018AC8   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -8831,7 +8905,7 @@ src/GameManagement/cTagGameModePrototype.cpp
 
 # RuffKing module 327 (cTagParticipant.obj, Libraries/Shared/GameManagement/cTagParticipant.cpp): CD2 runs initializers in the reverse of RuffKing's module order, and this run (from 0x83018E28) lies alone between cTagGameModePrototype.cpp's and cRooftopRaceGameModePrototype.cpp's runs, at this module's place: RuffKing links no other object between those two
 src/GameManagement/cTagParticipant.cpp
-  text 0x82852954 0x82854908   # the unassigned text between cTagGameModePrototype.cpp and cRooftopRaceGameModePrototype.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 328 and 326
+  text 0x82853B10 0x82854908   # the unassigned text between cTagGameModePrototype.cpp and cRooftopRaceGameModePrototype.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 328 and 326
   init 0x83018E28   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x83018E50   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x83018E78   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -9615,6 +9689,7 @@ src/Billboard/BillboardData.cpp
 
 src/Billboard/BillboardProfile.cpp
   text 0x829128E0 0x82912EE8   # auto: BillboardProfile; RuffKing BillboardProfile.obj; 4 markers (RetClassName, MakeNew, own vtable slots)
+  folded 0x826104B8   # reserve of a vector of pointers (4-byte elements), called by the factory for the two video vectors; one of 26 callers of the copy the link kept, which lies in cPulseRifle.cpp's text
   init 0x8302BF20
   atexit 0x83045B98
   init 0x8302BC10   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -9841,6 +9916,7 @@ src/Equip/Weapon/cWeapon.cpp
 
 src/gom/cGameBase.cpp
   text 0x82650268 0x82650300   # constructor/descriptor or registered-method evidence; contiguous cold code
+  hot 0x823C04A0   # cGameBase::FindPartialNamedFrame (RuffKing cGameBase.obj, 0x8274B670): the same search of the object's own clump (+0xF4) or the given one, by strstr on each node's name; 109 callers
   init 0x82FD67C0   # cGameBase class descriptor pointer initialization
   init 0x82FD68E8   # names cGameBase under cNonGameBase; registrar table 0x8212CCD0
   atexit 0x8303FD60   # destroys the same script registrar
@@ -9873,7 +9949,20 @@ src/gom/cGameBase.cpp
 
 src/gom/cNonGameBase.cpp
   hot 0x823CBEA8   # cNonGameBase primary slot 46: forwards through cScriptHost subobject +0x1C, slot 3; reference primary name RetPosition
-  text 0x82652E90 0x826536C8   # cNonGameBase descriptor/registration code; eGameImportance getter 0x82652E90 and writer 0x82653498, table 0x8212CF1C installed immediately after this object's named script registrar; extended 2026-11-29 to the constructor 0x82653588..0x826536C8, which installs this class's primary table 0x8212CDC0 and follows the range's last function with no other split between
+  text 0x82652E90 0x82654598   # cNonGameBase descriptor/registration code; eGameImportance getter 0x82652E90 and writer 0x82653498, table 0x8212CF1C installed immediately after this object's named script registrar; extended 2026-11-29 to the constructor 0x82653588..0x826536C8, which installs this class's primary table 0x8212CDC0 and follows the range's last function with no other split between; extended 2026-12-21 to 0x82654598: the destructor 0x826536C8, the class's own slots in table 0x8212CDC0 (17, 18, 5, 6, 39, 38, 37, 64, 7, 27..33, 20, 21, 36, 59, 60), its prototype's constructor 0x82654118 (table 0x8212CEE8) and Init, then the factories, invokes and vcall thunks 0x826541B8..0x82654598 that this class's RegisterMethods (0x82653078) uses; GOM::cObjectPrototype's functions start at 0x82654598
+  hot 0x8227F388   # cNonGameBase::SetOwner (RuffKing name): calls RemoveChild 0x82653D20 and holds the inlined AddChild
+  hot 0x822339E0   # cNonGameBase own table 0x8212CDC0 slot 34, inherited by every game class
+  hot 0x823CBE80   # cNonGameBase own table 0x8212CDC0 slot 19
+  hot 0x823CBE90   # cNonGameBase own table 0x8212CDC0 slot 45 (GetPosition)
+  hot 0x823CBEE8   # cNonGameBase own table 0x8212CDC0 slot 47 (RetLinearVelocity)
+  hot 0x823CBEF8   # cNonGameBase own table 0x8212CDC0 slot 48 (RetSpeedSquared)
+  hot 0x823CBF38   # cNonGameBase own table 0x8212CDC0 slot 51 (SetGameImportance)
+  hot 0x823CBF40   # cNonGameBase own table 0x8212CDC0 slot 52 (RetGameImportance)
+  hot 0x823CBF58   # cNonGameBase own table 0x8212CDC0 slot 56
+  hot 0x823CBF60   # cNonGameBase own table 0x8212CDC0 slot 57
+  hot 0x823CBF78   # cNonGameBase own table 0x8212CDC0 slot 58
+  hot 0x823CDD98   # Mtx's copy constructor (RuffKing/Burn: inline in Shared/Fundamental/Matrix.h), 368 direct callers: the copy lies between this file's 0x823CBF78 and 0x823CF348, and this file's matrix script method (0x82654450) calls it
+  hot 0x823CF348   # cNonGameBase::IsInPhysicalState: the function RegisterMethods (0x82653078) registers under that name
   hot 0x823CBE60   # cNonGameBase class descriptor virtual getter
   init 0x82FD6C50   # cNonGameBase class descriptor pointer initialization
   init 0x82FD6D78   # names cNonGameBase under cScriptHost; registrar table 0x8212CF14
@@ -9948,7 +10037,8 @@ src/PHYSICS/cNetDynamicBody.cpp
   init 0x82FDFC88   # inheritance registrar: cNetDynamicBody under cDynamicBody (StaticCreateClass 0x82684C80)
 
 src/Fun_Runtime/cScriptHost.cpp
-  text 0x8276ED30 0x8276EDC8   # constructor/descriptor or registered-method evidence; contiguous cold code
+  folded 0x823E5800   # cScriptHost::RetClass, a class-body inline: this file emits it with the class's table (0x820FC01C), which its destructor (0x8276F0C0) stores; the linker kept the copy among the AI event objects, folded with cAIEvent's
+  text 0x8276ECE0 0x82770140   # from the script method RetPosition (0x8276ECE0, which only this object's registrar names) and cCustomEvent's RetScriptTypeRegistration (0x8276ED20, in the table only NotifyCustomEvent installs) through StaticCreateClass to the start of cScriptManager's code (its RetClass, 0x82770140): the type registrar's RegisterMethods (0x8276EDC8), cScriptHost's deleting destructor, destructor (0x8276F0C0) and script methods, the Lua instance and call helpers that read its flag at +0x18, and the script-method invokes its registrar's descriptor tables hold
   init 0x830009D8   # cScriptHost class descriptor pointer initialization
   init 0x83000A00   # names cScriptHost under Host; registrar table 0x82146F40
   atexit 0x83041F30   # destroys the same script registrar
@@ -9976,7 +10066,8 @@ src/Fun_Runtime/cScriptHost.cpp
 
 # RuffKing module 1297 (cTacticalObjective.obj, Libraries/Shared/AI/Mission/cTacticalObjective.cpp): CD2 runs initializers in the reverse of RuffKing's module order, and this run (from 0x82F8A928) falls between two scaffolded files' runs at this module's place; its own initializers register "cTacticalObjective"
 src/AI/Mission/cTacticalObjective.cpp
-  text 0x82475548 0x82479B10   # the unassigned text between cCellStrongholdMission.cpp and cAgencyGarage.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 1298 and 1296
+  text 0x82475628 0x82479B10   # the unassigned text between cCellStrongholdMission.cpp and cAgencyGarage.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 1298 and 1296
+  hot 0x82311D00   # std::map::operator[] of m_SquadData (order-list region): NetReceiveTOMessageFromClient (0x82478640) and 0x82476B48, 0x824781D8 and 0x82478420 of this file are its callers; it creates RuffKing's SquadNetData_t (a zero float and four zero bytes) under a byte key
   init 0x82F8A928   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x82F8A950   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x82F8A978   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -10007,7 +10098,7 @@ src/AI/Mission/cTacticalObjective.cpp
 
 # RuffKing module 1270 (cPebbleDashMission.obj, Libraries/Shared/AI/Mission/AchievementMissions/cPebbleDashMission.cpp): CD2 runs initializers in the reverse of RuffKing's module order, and this run (from 0x82F8E3E8) falls between two scaffolded files' runs at this module's place; its own initializers register "cPebbleDashMission"
 src/AI/Mission/AchievementMissions/cPebbleDashMission.cpp
-  text 0x8248988C 0x8248A2E0   # the unassigned text between cCityGliderMission.cpp and cTopOfTheWorldTrigger.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 1271 and 1269
+  text 0x82489C38 0x8248A2E0   # the unassigned text between cCityGliderMission.cpp and cTopOfTheWorldTrigger.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 1271 and 1269
   init 0x82F8E3E8   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x82F8E410   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
   init 0x82F8E438   # header static (physicsconsts.h, RuffKing PDB line info): this object's initializer sequence, from its first header constant to its own initializers
@@ -10513,7 +10604,7 @@ src/Activity/SquadSpawnPoint/cSquadMemberSpawnPointBase.cpp
 # RuffKing cSquadSpawnPoint.obj (Libraries/Shared/ActivityManager/SquadSpawnPoint/cSquadSpawnPoint.cpp): CD2's initializer run from 0x82F5DDC8 carries the class registrars of cSquadSpawnPoint at 0x82F5E0D8;
 # the text range runs from the first to the last function those registrars name (the class markers).
 src/Activity/SquadSpawnPoint/cSquadSpawnPoint.cpp
-  text 0x823DD7A0 0x823DD90C   # class markers: cSquadSpawnPoint::StaticCreateClass 0x823DD810, cSquadSpawnPoint::MakeNew 0x823DD8B0; extended 2026-11-14 back to its RetClass/IsA pair at 0x823DD7A0 (they read the class pointer this object's initializer sets)
+  text 0x823DD7A0 0x823DE0CC   # class markers: cSquadSpawnPoint::StaticCreateClass 0x823DD810, cSquadSpawnPoint::MakeNew 0x823DD8B0; extended 2026-11-14 back to its RetClass/IsA pair at 0x823DD7A0 (they read the class pointer this object's initializer sets); extended 2026-12-27 over the class's own code that follows: its constructor 0x823DD910 (called by MakeNew), destructor 0x823DDA78 and HandleAttributes 0x823DDAE0 (its table 0x820027E4), and the functions that set its mission-disabled flag at +0x1BB: 0x823DDF78, 0x823DDFC8 and SetSpawnPointEnabledByMission 0x823DE070
   init 0x82F5DDC8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F5DDF0   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F5DE18   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -11072,6 +11163,43 @@ src/PHYSICS/cPickup.cpp
   init 0x82FF0550   # header static (aiconstants.h): this object's initializer run, from its first header constant to its own initializers
   atexit 0x83040C28   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
 
+# RuffKing cPickupManager.obj (Libraries/Shared/Physics/cPickupManager.cpp), linked between cPickup.cpp and cPickupProfile.cpp: the text between
+# their ranges holds the class's functions (table 0x82139938, constructor 0x8270B448, RuffKing's order), and the initializer run between
+# theirs (from 0x82FF07B8) ends with the pickup ID constants only this text reads (0x838495D8, 0x838495DC)
+src/PHYSICS/cPickupManager.cpp
+  text 0x8270B320 0x8270CD10   # from InitialisePickupManager to the class's adjustor thunk; the next function is cPickupProfile::MakeNew
+  hot 0x821E8A78   # cQList<cDynamicPickup>::RemoveAll, called only from this text (order-list region)
+  hot 0x821E9BC0   # cPoolBase<cQNode<cDynamicPickup>>::ReturnOne, called only from this text and RemoveAll (order-list region)
+  hot 0x82206E50   # cQList<cDynamicPickup>::AddHead, called only from this text (order-list region)
+  hot 0x8226B2F0   # cPickupManager::Load, slot 0 of the class's table 0x82139950 (order-list region)
+  hot 0x822708A8   # cPickupManager::Save, slot 1 of the class's table 0x82139950 (order-list region)
+  hot 0x823447B8   # cPickupManager::DrawCoordContents, called only from DrawClosePickups (order-list region)
+  hot 0x823925F8   # cPickupManager::DrawClosePickups, called only from HandleEvents (order-list region)
+  hot 0x8239F9B8   # cPickupManager::GetGridSpaceFromWorldCoords, called only from this object's functions (order-list region)
+  init 0x82FF07B8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF07E0   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0808   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0820   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0838   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0858   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0878   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0898   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF08B8   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0910   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0930   # header static (characterconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0940   # header static (characterconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0958   # header static (characterconsts.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0970   # header static (cCharacterController.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF09A8   # header static (cCharacterController.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF09E0   # header static (cCharacterController.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0A18   # header static (cRagdollProfile.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0A40   # header static (aiconstants.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0A78   # header static (aiconstants.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0AB0   # header static (aiconstants.h): this object's initializer run, from its first header constant to its own initializers
+  init 0x82FF0AC8   # the pickup ID's index bits (0x838495D8 = 15 - 0x83202860), read only by this text
+  init 0x82FF0AE0   # the index mask (0x838495DC), read only by this text
+  atexit 0x83040C50   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
+
 # RuffKing cPickupProfile.obj (Libraries/Shared/Physics/cPickupProfile.cpp): CD2's initializer run from 0x82FF0B00 carries the class registrars of cPickupProfile at 0x82FF0C78;
 # the text range runs from the first to the last function those registrars name (the class markers).
 src/PHYSICS/cPickupProfile.cpp
@@ -11351,7 +11479,7 @@ src/VFX/cPlaceableLight.cpp
 
 # RuffKing module 384 (cLightGameObject.obj, Libraries/Shared/Audio/cLightGameObject.cpp): CD2 runs initializers in the reverse of RuffKing's module order, and this run (from 0x830130A8) lies alone between cVOAScheduler.cpp's and cWorldGameObject.cpp's runs, at this module's place: RuffKing links no other object between those two
 src/Audio/cLightGameObject.cpp
-  text 0x828371C4 0x82837608   # the unassigned text between cVOAScheduler.cpp and cWorldGameObject.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 385 and 383
+  text 0x828373B0 0x82837608   # the unassigned text between cVOAScheduler.cpp and cWorldGameObject.cpp, which CD2 links on either side of this object (their initializer runs enclose this one) and RuffKing has as its neighbouring modules 385 and 383
   init 0x830130A8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x830130D0   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
   init 0x830130F8   # header static (physicsconsts.h): this object's initializer run, from its first header constant to its own initializers
@@ -11572,13 +11700,38 @@ src/middleware/libjpeg/jfdctflt.c
   text 0x82F57738 0x82F5790C   # libjpeg.lib(jfdctflt.obj): 1 functions
 
 
+# RuffKing txtresource.obj, extratime.obj and cLoadStream.obj, in this order in both builds: CTextResource's Load and
+# IsHandled (table 0x82145FF0), the time functions (their own g_GlobalConstants copy at 0x83205EE0), the load stream.
+src/rws/txtresource.cpp
+  text 0x82767080 0x82767190
+  init 0x82FFF9F8   # gCTextResource (stores the table 0x82145FF0 in 0x8384CEFC)
+  atexit 0x83041E68   # gCTextResource, registered by that initializer
+
+src/rws/extratime.cpp
+  text 0x82767190 0x827672B8   # RetDeltaTime, RetDeltaTimeSecs, RetGameTimeSecs
+
+src/SaveGame/cLoadStream.cpp
+  text 0x827672B8 0x82767518   # constructor, Read, ReadUInt8's two copies with constant ranges
+  hot 0x822325E8   # StartChunk (RuffKing cLoadStream.cpp); its callers are Load 0x82767A58 and the level loader's copy
+
 src/SaveGame/cSaveStream.cpp
-  text 0x82767710 0x827677B0   # Write and WriteUInt16: CD2 validity +0x3C, chunk size +0x34 and shared Write_Direct 0x8231E3C8; RuffKing cSaveStream.cpp lists both methods
+  hot 0x822AFE78   # EndChunk (RuffKing cSaveStream.cpp; called by Save 0x827678A0)
+  hot 0x8231E3C8   # Write_Direct (RuffKing cSaveStream.cpp)
+  text 0x82767518 0x827677B0   # destructor (Save deletes the stream with it) and StartChunk, then Write and WriteUInt16: CD2 validity +0x3C, chunk size +0x34 and shared Write_Direct 0x8231E3C8; RuffKing cSaveStream.cpp lists both methods
+
+# RuffKing SaveGame.obj (Libraries/Shared/SaveGame/SaveGame.cpp): its functions follow cSaveStream's, as here.
+src/SaveGame/SaveGame.cpp
+  text 0x827677B0 0x82767D28   # from the end of cSaveStream.cpp's text: CanAutoSave 0x827677B0, Save 0x827678A0, 0x82767A58, the save stream's cleanup Save shares (0x82767C38) and AutoSave 0x82767CA0; the first three and AutoSave share the static flags at 0x83800FBA/0x83800FBB
+
+# RuffKing and Burn cSaveGameManager.obj (Libraries/Shared/SaveGame/cSaveGameManager.cpp), after their SaveGame.obj.
+src/SaveGame/cSaveGameManager.cpp
+  text 0x82767D28 0x82767D28   # empty: CD2 expands every function of the object where it is called (the manager's creation in 0x82917058, its release in 0x82359510, Save and Load in SaveGame.cpp's, Load for one chunk in 0x828FEFC8) and keeps only its pointer 0x83800FF0; the place is the end of SaveGame.cpp's text, where the next object begins with the functions that load the legacy shaders
 
 src/ZoneManager/cPlayerTriggerZone.cpp
   hot 0x821D1D20   # cPlayerTriggerBase table 0x82155B28 slot 13; gets vehicle position through primary slot 46 and dispatches point containment through slot 12
   hot 0x823B8A90   # cPlayerTriggerBase primary table 0x82155B28 slot 0; compiler deleting wrapper calls its normal destructor at 0x8280DCC0
   hot 0x823709D8   # reference IsInTriggerZone: iterates the owned safe-character-pointer vector at +0x20; DoCollision calls this membership test
+  folded 0x8271EBD0   # reserve of the vector of safe character pointers (16-byte elements, table 0x82155680): the base constructor calls it for m_vContainedPlayers; the kept copy lies before cPlayer.cpp's text, with another caller of its own (0x8271EA80)
   text 0x8280DB80 0x8280E1E0   # RuffKing cPlayerTriggerZone.cpp owns base and box-zone methods: known base constructor 0x8280DB80, destructor 0x8280DCC0, primary slot 11 DoCollision 0x8280DE40, TermTriggerZone 0x8280DFF0 and box IsWithin 0x8280E1D8
 
 # RuffKing module 1466 (cCharacterAction.obj, Libraries/Shared/Ai/Action/cCharacterAction.cpp): this run (from 0x82F62AA8), between cInfo.cpp's and cMoveToAndEnterVehicleAgent.cpp's, has initializers that use strings only that object's initializers use
@@ -11709,6 +11862,9 @@ src/AI/Entity/cPathObject.cpp
   init 0x82F64740   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
   init 0x82F64798   # header static (physicsproject.h): this object's initializer run, from its first header constant to its own initializers
 
+src/AI/Agents/cFollowAgent.cpp
+  text 0x8240D9C8 0x8240DA68   # the first functions of cFollowAgent's table 0x820FD4C8: RetAgentClassID (slot 14), RetAgentName (1, returns "FollowAgent") and OnEnter (6); helpers and Think (5, 0x8240DC90) follow. CreateAgent<cFollowAgent> (0x823F6E48) expands the constructor, which reads this object's g_GlobalConstants copy (0x830B0BA0), not cCharacterEntityIF.cpp's
+
 src/AI/Agents/cMoveToAndEnterVehicleAgent.cpp
   text 0x82411158 0x82411164   # eDoorSelection getter; enum names/order agree with RuffKing cMoveToAndEnterVehicleAgent.h
   init 0x82F6A5E8   # header constant: ??__EfPhysicsSimulationTick@@
@@ -11796,4 +11952,225 @@ src/AI/Event/DamageEvents.cpp
 
 # RuffKing NetReplicationCD2.obj (Libraries/Shared/Network/NetReplicationCD2.cpp): cReplicatedClass's replication code.
 src/Network/NetReplicationCD2.cpp
-  text 0x82829E20 0x8282C458   # from cReplicatedClass::InitReplicatedClass (0x82829E20; RuffKing NetReplicationCD2.obj 0x829D19C8) to the end of ReplicateBool (0x8282C3C0), the members network/cReplicatedClass.h already places in CD2 (_AllocateUInt8 0x8282AF40, _AllocateUInt32Bits 0x8282B490, _AllocateFloat 0x8282B588, _AllocateBool 0x8282BBE8, ReplicateUInt8 0x8282BCC8, ReplicateUInt32 0x8282BFA8, ReplicateFloat 0x8282C0D0, ReplicateGlobalPosition 0x8282C328 ...) in RuffKing's order; outside the order-list region an object's functions are contiguous, so everything between them is this object's. Functions on either side stay unassigned
+  text 0x82829B60 0x8282DFC0   # from cPositionalProxy::ResetProxy (0x82829B60, the slot of the positional-proxy tables; RuffKing NetReplicationCD2.obj has it at 0x829D0608, from its NetProxyCD2.h) through cReplicatedClass's constructor (0x82829C08), destructor (0x82829CA8), InitReplicatedClass (0x82829E20), ReplicateWrite, ProcessReadData, the _Allocate*, Replicate*, Write* and WriteAlways* members and SNetworkHeader::WriteHeader (0x8282DC48; RuffKing 0x829D2628) to the end of 0x8282DDB0; the functions of network/cReplicatedClass.h lie at both ends and an object's functions are contiguous outside the order-list region. From 0x8282DFC0 on: another object's lazily built send options
+
+# The script console functions' object (name ours): initializer run 0x83000F48..0x830013A8 with its own constants copy 0x83206310.
+src/Fun_Runtime/ScriptConsole.cpp
+  text 0x82771EB0 0x82771F70   # from "ConsoleCommand" (0x82771EB0, registered by this object's initializer 0x83001258; the first function after cScriptManager's adjustor thunks) to the end of "ConsoleOutput" (0x82771F40, registered by 0x830013A8)
+  init 0x83000F48   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000F70   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000F98   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000FB0   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000FC8   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000FD8   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83000FF0   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001008   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001028   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001048   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001068   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001088   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830010E0   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001100   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001138   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001170   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830011A8   # header static (cRagdollProfile.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830011D0   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001208   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001240   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001258   # registers the script function "ConsoleCommand" (0x82771EB0)
+  init 0x830012C8   # registers "WarnMsg"
+  init 0x83001338   # registers "Emit"
+  init 0x830013A8   # registers "ConsoleOutput" (0x82771F40)
+  atexit 0x83041F98   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
+
+# The script type registry, value readers and profiler (file name ours): initializer run 0x83001418..0x83001728 with its own constants copy 0x832063EC.
+src/Fun_Runtime/cScriptTypeRegistration.cpp
+  text 0x82771F70 0x82773AA8   # from the registry's deleting destructor (0x82771F70, table 0x8214732C, after ScriptConsole.cpp's last function) to the next object's RetClass (0x82773AA8 reads the class pointer 0x83851870); PushVec3 (0x82772070), PushMtx (0x82772138) and 0x82772350 read this object's constants copy 0x832063EC, the profiler functions from 0x82772A08 on the object its last initializer constructs
+  init 0x83001418   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001440   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001468   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001480   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001498   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830014A8   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830014C0   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830014D8   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830014F8   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001518   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001538   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001558   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830015B0   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830015D0   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001608   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001640   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001678   # header static (cRagdollProfile.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830016A0   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830016D8   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001710   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83001728   # constructs the script profiler (0x83851690), read by 0x82772A08..0x82772D10
+  atexit 0x83041FA0   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer
+  atexit 0x83041FA8   # destroys the script profiler (0x83851690), registered by 0x83001728
+
+src/GameManagement/cGameModeManager.cpp
+  text 0x8283ED08 0x82841D58   # from the constructor 0x8283ED08 (tables 0x8215B664/0x8215B670/0x8215B688) through the console commands (category L"GameManagement", 0x82841550..0x82841818) to the end of UnregisterGameModePrototype (0x82841C68), all naming the holders 0x8392D444 and 0x8392D460 that 0x830151F0 and 0x83015228 construct; order as in RuffKing's cgamemodemanager.cpp
+  hot 0x823B3EC8   # cGameModeManager::FindGameModePrototype(int nGUID) (Burn name): walks the prototype holder 0x8392D460
+  hot 0x82274588   # cGameModeManager::DeactivateMiniGames (RuffKing name): called by the toggleminigames command 0x82841550, clears m_bMiniGamesActive
+  hot 0x822CA300   # cGameModeManager::RetCurrentGameModeSession (RuffKing name): walks the session list at +0xC of the object the constructor 0x8283ED08 builds
+  init 0x83014EE0   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014F08   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014F30   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014F48   # header static (physicsconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014F60   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014F80   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014FA0   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014FC0   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83014FE0   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015038   # header static (physicsproject.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015058   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015068   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015080   # header static (characterconsts.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015098   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830150D0   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015108   # header static (cCharacterController.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015140   # header static (cRagdollProfile.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x83015168   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830151A0   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830151D8   # header static (aiconstants.h): this object's initializer sequence, from its first header constant to its own initializers
+  init 0x830151F0   # constructs the arena holder m_Arenas (0x8392D444)
+  init 0x83015228   # constructs the prototype holder m_GameModePrototypes (0x8392D460)
+  init 0x83015260   # registers the destructor of the console command 0x8392D47C, which InitDebug (0x828416B8) adds
+  init 0x83015270   # registers the destructor of the console command 0x8392D49C, which InitDebug (0x828416B8) adds
+  init 0x83015280   # registers the destructor of the console command 0x8392D4BC, which InitDebug (0x828416B8) adds
+  init 0x83015290   # registers the destructor of the console command 0x8392D4DC, which InitDebug (0x828416B8) adds
+  init 0x830152A0   # registers the destructor of the console command 0x8392D4FC, which InitDebug (0x828416B8) adds
+  init 0x830152B0   # registers the destructor of the console command 0x8392D51C, which InitDebug (0x828416B8) adds
+  atexit 0x830439F0   # header static CHARACTER::gRandGen (characterconsts.h): its at-exit destructor, registered by the initializer 0x83015058
+  atexit 0x830439F8   # destroys m_Arenas (0x8392D444)
+  atexit 0x83043A58   # destroys m_GameModePrototypes (0x8392D460)
+  atexit 0x83043AB8   # destroys the console command 0x8392D47C
+  atexit 0x83043AC8   # destroys the console command 0x8392D49C
+  atexit 0x83043AD8   # destroys the console command 0x8392D4BC
+  atexit 0x83043AE8   # destroys the console command 0x8392D4DC
+  atexit 0x83043AF8   # destroys the console command 0x8392D4FC
+  atexit 0x83043B08   # destroys the console command 0x8392D51C
+
+# RuffKing cNetworkLODManager.obj, cNetworkLODSubManager.obj, cReplicationManager.obj, netcrackdown.obj and
+# NETWORK_SEND_QUEUE_OPTIONS.obj (Libraries/Shared/Network), identified function by function from RuffKing's bodies.
+src/Network/cNetworkLODManager.cpp
+  text 0x82812338 0x828127A0   # RuffKing cNetworkLODManager.obj: constructor (0x82812338, called by the initializer of g_LODManager, 0x8300F8A0), Update (0x82812478), UpdateLOD (0x82812630); cLODList's constructor follows
+
+src/Network/cNetworkLODSubManager.cpp
+  text 0x828127A0 0x82812B44   # RuffKing cNetworkLODSubManager.obj: cLODList's constructor (0x828127A0, whose address cNetworkLODManager's constructor passes to the vector constructor), ProcessNextItem (0x828127B0), AddToList (0x82812948), RemoveFromList (0x82812A30), then the copy of NetP2P::RetLocalNodeID's inline (0x82812AF8, called by ProcessNextItem)
+  hot 0x823C2270   # cNetworkLODSubManager::Update: called only by cNetworkLODManager::Update (0x82812478), RuffKing 0x829A47D0
+  hot 0x821FCD98   # cNetworkLODSubManager::PreUpdate: called only by cNetworkLODManager::Update (0x82812478), RuffKing 0x829A4B70
+
+src/Network/cReplicationManager.cpp
+  text 0x82814A60 0x82815360   # RuffKing cReplicationManager.obj: HandleEvents (0x82814A60), UnRegisterReplicatedClass (0x82814AB0), SendReplicationData (0x82814BE8), SendTermPacket (0x82814D20), BroadcastTermPacket (0x82814FB0, 0x82815098), SendInitPacket (0x828151B8), SendInitRequestPacket (0x82815260); the object goes on before and after
+  hot 0x821EB070   # cReplicationManager::TickWriteNoLOD: called only by HandleEvents (0x82814A60), RuffKing 0x829AAB18
+
+src/Network/netcrackdown.cpp
+  text 0x82818C70 0x8281BAA0   # RuffKing netcrackdown.obj: from DelaySend (0x82818C70, the first function of its object) through the network thread (0x828190A0), the session functions, SendMessageData (0x8281AC40), IsHost (0x8281B230) to FindReplicatedObjectType (0x8281B9A8), in RuffKing's order; the object goes on after it
+  folded 0x82812AF8   # Network::RetLocalNodeID: its 109 callers get no object and netcrackdown.obj has RetHostNodeID (0x8281B4B8) but no copy of this function, since the linker folded it into the identical body of NetP2P's inline of the same name, which cNetworkLODSubManager.obj emitted
+
+# RuffKing NetP2P.obj (Libraries/Shared/Network/NetP2P.cpp), where both functions stand together too (0x829C45B8, 0x829C24D8).
+src/Network/NetP2P.cpp
+  text 0x828244F0 0x82824988   # IsNodeInGame (0x828244F0) and RetNumConnectedNodes (0x82824578), the two members netcrackdown.cpp's session functions call (0x8281B3B0, 0x8281B2F8, 0x8281B590), and RetQueueSizeBytes (0x82824788) and RetAvgRTT (0x828248D0), which the LOD managers' updates call (0x823C2270, 0x82812478), always on g_NetP2P: LTCG dropped their object. The rest of the object is not written
+  folded 0x82820648   # vector<unsigned long>'s constructor of N elements: RetQueueSizeBytes builds its list of channels with it (0x82824848); earlier objects do too (0x8236F8EC, 0x8281FB84, 0x8281FEDC), so the copy that stayed is theirs
+
+# RuffKing NetThrottler.obj (Libraries/Shared/Network/NetThrottler.cpp).
+src/Network/NetThrottler.cpp
+  text 0x82399748 0x82399798   # Throttler::It (RuffKing 0x829D6FA0): its static object (0x83A065E8) is built with the throttler on, a counter of 0 and sixteen nodes that are let through; cNetworkLODManager::Update (0x82812478) calls it twice and reads the node's flag at +0x10. CD2 expands the object's other functions
+
+src/Network/NETWORK_SEND_QUEUE_OPTIONS.cpp
+  text 0x8282DFC0 0x8282E100   # RuffKing NETWORK_SEND_QUEUE_OPTIONS.obj: LowPriority, DefaultPriority, HighPriority and CriticalPriority, its only functions, each building its static options (priority 0, 7, 14, 15)
+
+# RuffKing memory.obj (Libraries/Shared/Fundamental/memory.cpp), after its dlmalloc.obj, whose allocator CD2 has unchanged.
+src/Fun_Runtime/memory.cpp
+  text 0x8264D680 0x8264DF90   # user-approved new file, 2026-12-25: from cAllocationTypeSize::Instance (0x8264D680: the constructor stores RuffKing's layout, member for member) through Add (0x8264D770), UpdateAverage (0x8264D7F0), FunMalloc (0x8264D988), FunMalloc_Contiguous (0x8264DA90), FunMalloc_XTL (0x8264DAF0), FunRealloc (0x8264DBE0), operator delete (0x8264DCF8) and operator new (0x8264DDA0), the statistics' getter (0x8264DE08) and XMemAlloc (0x8264DEF0) to the end of XMemFree (0x8264DEF8), RuffKing's order; every one uses the statistics. Before it: the dirty-disc message (0x8264D530); after it: Platform.obj (0x8264DF90)
+  hot 0x82273648   # cAllocationTypeSize::Subtract (RuffKing 0x82740CB0): the same members as Add; its callers are this file's frees
+
+# User-approved new files, 2026-12-25: each holds only the functions that code in other files needs in its link.
+# RuffKing and Burn cClass.obj (Libraries/Shared/Fundamental/cClass.cpp).
+src/Fun_Runtime/cClass.cpp
+  text 0x8264AA18 0x8264AA68   # cInheritanceRegistrar's constructor: two list insertions and a call of cClass::RecursivelyAddParent (0x8264A958), the function before it, as in RuffKing (0x827398C8, 0x8273AE78); its one caller is a registrar in cGrappler.cpp's unoptimized half, every other registrar has it expanded
+
+# RuffKing cstring.obj (Libraries/Shared/Fundamental/cstring.cpp), after its Platform.obj.
+src/Fun_Runtime/cstring.cpp
+  text 0x8264EC40 0x8264ECB4   # StringPrintf for narrow strings: _vsnprintf_s with truncation, the last character cleared and the buffer returned, as RuffKing's (0x82746950); the wide one lies before it (0x8264EBC8), as there
+
+# RuffKing dlmalloc.obj (Libraries/Shared/Fundamental/dlmalloc.cpp): Doug Lea's allocator.
+src/Fun_Runtime/dlmalloc.cpp
+  text 0x8264D4C8 0x8264D518   # dlmalloc_usable_size: the published function, called by every allocation (0x8264DDA0) and release (0x8264DCF8) with the block, for the statistics; right before memory.obj, as in RuffKing
+
+# RuffKing and Burn Platform.obj (Libraries/Shared/Fundamental/Platform.cpp), after memory.obj.
+src/Fun_Runtime/Platform.cpp
+  text 0x8264DF90 0x8264E2B0   # AddDataFile (0x8264DF90) and ResetDataFiles (0x8264E1E8): they alone write Burn's sDataFileList (0x8309E028: "update:\\", "game:\\"), sDataFileListL (0x8309E0A8) and nDataFileCount (0x8309DF54), and the second clears bDataFileListComplete (0x83800C26)
+
+# RuffKing matrix.obj (Libraries/Shared/Fundamental/matrix.cpp).
+src/Fun_Runtime/matrix.cpp
+  text 0x82646460 0x82646460   # empty: outside the order-list region the object keeps no function. RuffKing links it between the interpolation object, whose last functions here are InterpolateInterp (0x826460F0: a switch over the interpolation type) and the pulse it calls (0x826463B8, to 0x82646460), and the mutex and thread object, whose first are the critical-section wrappers from 0x82646460
+  hot 0x822FA8B8   # Mtx::TranslatePre (order-list region), RuffKing 0x8272D2B8: moves the position by a vector in the matrix's own axes
+
+# RuffKing and Burn VFXShader.obj (Libraries/Shared/VFX/VFXShader.cpp).
+src/VFX/VFXShader.cpp
+  text 0x827DD878 0x827DDDA0   # GetShaderHash (0x827DD878) and the message's define list (0x827DDA00), called by the two functions named next and by nothing else; CreateVFXVertexShader (0x827DDAD0: "vs:%s,%s,%s,%s,%d", D3DXCompileShaderFromFile, CreateVertexShader) and the copy of _snprintf_s<2048> it and the pixel version call (0x827DDD50)
+  hot 0x823A10F8   # CreateVFXPixelShader (order-list region): the same function with "ps:" and CreatePixelShader; both read the shader packs 0x8377D230 and their count 0x838012E4
+
+# RuffKing cLaunchPad.obj (Libraries/Shared/Physics/LaunchPad/cLaunchPad.cpp).
+src/PHYSICS/LaunchPad/cLaunchPad.cpp
+  text 0x82713380 0x82713DC0   # from the deleting destructor (table 0x82139E5C slot 0) and the destructor (0x827133D0, stores that table) through Activate (0x82713460), HandleEvents (0x82713720, slot 5), what it alone reaches (0x82713740 to 0x82713BE8) and the setters of the launch and target positions (0x82713BE8, 0x82713D28: +0x10 and +0x20, RuffKing's order) to cLaunchPadConfig.cpp's text
+  hot 0x8232C168   # cLaunchPad's constructor (order-list region): stores its table (0x82139E5C) and sets RuffKing's members in order; called by cPortableLaunchPad's constructor (0x8260DF18) and cLaunchPadLocation's factory (0x82714020)
+
+# RuffKing and Burn cAgressiveResponseManager.obj (Libraries/Shared/GangManager/cAgressiveResponseManager.cpp).
+src/GangManager/cAgressiveResponseManager.cpp
+  text 0x82671040 0x8267111C   # RetZoneDataForGuid: called with the manager (0x83800D80) and a GUID by cMission::SetAssociatedZonesEnabled (0x8245A390)
+
+# RuffKing and Burn cCollisionFilter.obj (Libraries/Shared/Physics/cCollisionFilter.cpp).
+src/PHYSICS/cCollisionFilter.cpp
+  text 0x8268BEE8 0x8268BFE8   # the two functions that forget the filter's ignored collidable and body (0x8268BEE8: +0xA4, +0xA8) and its matched ones (0x8268BF68: +0xBC, +0xC0); called with the filter 0x83800DD0 by the ray and shape casts
+  hot 0x822B1E18   # cCustomGroupFilter::SetMatchBody (order-list region): assigns the safe pointer at +0xC0 of the filter 0x83800DD0; called by cRayCast::CastRayObject (0x82693928) and cShapeCast's counterpart (0x826954E8), as in RuffKing
+
+# RuffKing and Burn cRaycast.obj (Libraries/Shared/Physics/cRaycast.cpp).
+src/PHYSICS/cRaycast.cpp
+  hot 0x82274678   # cRayCast::FillInResults (order-list region): its timer string is "TtcRayCast::FillInResults"; called by CastRayObject and five other ray casts
+  hot 0x82298B28   # hkWorldObject::getProperty (order-list region): Havok's inline (RuffKing 0x822D8D18), which this file emits and FillInResults calls
+  hot 0x822EE790   # cRayCast::CastRayFilterInfo (order-list region): RuffKing's seven parameters; calls the two CastThatRay functions and FillInResults as RuffKing's does
+  text 0x82693928 0x82693B90   # cRayCast::CastRayObject: its timer string is "TtcRayCast::CastRayObject" (0x82132CC0)
+
+# RuffKing and Burn cShapeHelper.obj (Libraries/Shared/Physics/cShapeHelper.cpp).
+src/PHYSICS/cShapeHelper.cpp
+  text 0x82703838 0x827038C0   # cShapeHelper::GetMoppSubPartNumber: RuffKing's two shape type tests (24, 16) and shift of the key; called in seven places that index an environment's materials with the result
+
+# RuffKing and Burn cPlayerTargeting.obj (Libraries/Shared/Targeting/cPlayerTargeting.cpp).
+src/TGT/cPlayerTargeting.cpp
+  text 0x827796B8 0x82779AE4   # cPlayerTargeting::DoTargetingTrace: called with a character's targeting (+0x2E00) and three pointers by cSucknBlowGun (0x82636868, 0x82639738); the same calls in the same order as RuffKing's 0x828B0968
+  folded 0x8252CDE0   # cVirtualCamera::CalcCameraPoint, an inline of cVirtualCamera.h: this file emits a copy, but the one the link kept is in cVirtualCamera.cpp's text
+
+# RuffKing and Burn cOBBox.obj (Libraries/Shared/Physics/cOBBox.cpp). This object's functions start with the constructor
+# 0x827050F8, but only the one below, which the link order list moved, is written.
+src/PHYSICS/cOBBox.cpp
+  text 0x8230F908 0x8230FA7C   # cOBBox::IsPenetratingPoint (order-list region): moves the point into the box's space (transform at +0x10) and compares it with the scale (+0); called with a trigger zone's box by cPlayerTriggerZone::IsWithin (0x8280E1D8) and with the load bay's by its contact callbacks
+
+# RuffKing and Burn cFixedVehicleTurret.obj (Libraries/Shared/Vehicle/cFixedVehicleTurret.cpp).
+src/Vehicle/cFixedVehicleTurret.cpp
+  text 0x826B7D50 0x826B7DFC   # cFixedVehicleTurret's constructor: stores the class's table (0x82001104) and RuffKing's defaults; called for the turret members of cAgencyTank (0x826FCD08), cAgencySquadChopper (0x826EEEF8) and one more vehicle (0x826E33A0). The class's other functions follow it up to 0x826B8840
+
+# RuffKing cVehicleTrainer.obj (Libraries/Shared/VehicleController/cVehicleTrainer.cpp), Burn cVehicleTrainer.obj.
+src/VEHICLE_CONTROL/cVehicleTrainer.cpp
+  text 0x827832E0 0x827867BC   # cVehicleTrainer's constructor 0x827832E0 (table 0x8214C264; the game's start-up code 0x825D21AC allocates its 0x3C0 bytes), deleting destructor 0x82783448, destructor 0x82783498, 0x82783608 (sets the stage), Terminate 0x82783728 and HandleEvents 0x82783780 (the table's slot 5); each touches this class's fields at the offsets RuffKing's and Burn's layouts give. The last function, the vehicle names' clear() at 0x82786750, is called only from 0x82783498, 0x82783728, 0x82783858 and 0x82783AF8 of this range, and cVehicleCollectionZone.cpp starts right after it
+  folded 0x82645B30   # std::_Destroy_range over cStrings: the vehicle names' vector calls it from the destructor (0x82783498) and from clear() (0x82786750); 16 callers in other objects
+
+# RuffKing cShapePhantomBody.obj (Libraries/Shared/Physics/cShapePhantomBody.cpp).
+src/PHYSICS/cShapePhantomBody.cpp
+  text 0x82706228 0x827062C4   # cShapePhantomBody's deleting destructor 0x82706228 (slot 0 of its table 0x821393F8) and destructor 0x82706268, which stores that table and unlinks the 32 safe pointers at 0x70..0x270, RuffKing's m_aBodyPointer[2][16]. The class's other functions (0x827061D0, 0x827062C8, 0x82706400, ...) lie around them
+
+# RuffKing and Burn cVehicleSeat.obj (Libraries/Shared/Vehicle/cVehicleSeat.cpp).
+src/Vehicle/cVehicleSeat.cpp
+  text 0x826DFBE8 0x826DFC40   # cVehicleSeat::RetStatus: called with cVehicle's seats (0x826DEA30 and seven more); reads the two safe pointers and the flag at +0x58 as RuffKing's does. The class's destructor is 0x826DF8C0
+
+# RuffKing cReplaySystemCD2.obj (Libraries/Shared/Replay/cReplaySystemCD2.cpp).
+src/Replay/cReplaySystemCD2.cpp
+  text 0x828FB348 0x828FB398   # cReplaySystemCD2::IsRecording: whether one of the three streams at +0x4 of the object at 0x83A05414 records (RuffKing 0x82AE4BF8). Its four callers (0x821EB094, 0x828236B0, 0x828238BC, 0x82829EF4) all ask that object: LTCG dropped it. The rest of the object is not written
+
+# RuffKing and Burn gamesession.obj (Libraries/Shared/Session/gamesession.cpp).
+src/Session/gamesession.cpp
+  text 0x823AF860 0x823AF8C4   # Session::IsSignedInGold (RuffKing 0x824DF340): whether the state of the player who started the game (0x83092604) in the console's list (+0x100 of the object at 0x8380195C) is the last of the five, eUserState_SignedInOnlineGold. IsNetworkGame (0x8281B258) and 25 more calls. The rest of the object is not written

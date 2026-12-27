@@ -22,8 +22,10 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "Prop/cHingedProp.h"
 #include "rws/classfactory.h"
+#include "PLAYER/cPlayer.h"
 #include "unknown/cSpawnPortal.h"
 #include "cd2/memory.h"
+#include <new>
 
 namespace unknown
 {
@@ -56,6 +58,13 @@ namespace unknown
         return "cSpawnPortal";
     }
 
+    RWS::CAttributeHandler *cSpawnPortal::SpawnFromPrototype(GOM::cObjectPrototype *pPrototype, void *pMem)
+    {
+        if (pMem)
+            return new (pMem) cSpawnPortal(pPrototype);
+        return 0;
+    }
+
     const Fun_Runtime::cClass &cSpawnPortal::RetClass() const
     {
         return *ms_pcSpawnPortalClass;
@@ -69,6 +78,64 @@ namespace unknown
     // CD2 0x8273E238 has no derived cleanup beyond vtable restoration.
     cSpawnPortal::~cSpawnPortal()
     {
+    }
+
+    // CD2 0x8273E2F0: keeps the portal active while a nearby player is present.
+    bool cSpawnPortal::TryActivate()
+    {
+        if (m_iActiveCounter > 0)
+        {
+            if (IsInMinState())
+            {
+                m_iActiveCounter--;
+                RetScriptPosition();
+                return false;
+            }
+            return true;
+        }
+        if (!IsLocalPlayerNearby())
+            return false;
+        if (m_iActiveCounter < 1)
+        {
+            m_iActiveCounter++;
+            return true;
+        }
+        return false;
+    }
+
+    // CD2 0x8273E3C0: alternates rotation direction with the proximity counter.
+    void cSpawnPortal::TickUpdate(float fDeltaTime)
+    {
+        Prop::cHingedProp::TickUpdate(fDeltaTime);
+        if (m_iActiveCounter > 0)
+            RotToMin();
+        else
+            RotToMax();
+    }
+
+    // CD2 0x8273E418: squared distance from the local player, with vertical distance halved.
+    bool cSpawnPortal::IsLocalPlayerNearby() const
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            if (i == 0 && PLAYER::cPlayer::g_pLocalPlayer != 0)
+            {
+                Fun_Runtime::Vec3 vPlayerPos = PLAYER::cPlayer::g_pLocalPlayer->RetScriptPosition();
+                Fun_Runtime::Vec3 vPortalPos = RetScriptPosition();
+                Fun_Runtime::Vec4 vDiff;
+                vDiff = __vsubfp(vPlayerPos, vPortalPos);
+                vDiff.Y() *= 0.5f;
+                if (__vmsum3fp(vDiff, vDiff).x < 16.0f)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // CD2 0x8273E528: forwards to cHingedProp's slot 13.
+    void cSpawnPortal::HandleAttributes(GOM::cObjectPrototype *pPrototype)
+    {
+        Prop::cHingedProp::HandleAttributes(pPrototype);
     }
 
     void cSpawnPortal::cSpawnPortalPrototype::HandleAttributes(const RWS::CAttributePacket &packet)

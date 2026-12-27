@@ -15,6 +15,7 @@
 #include "AI/BehaviourClassID.h"
 #include "AI/cAiPlayer.h"
 #include "AI/cAiTargetInfo.h"
+#include "rws/time.h"
 
 namespace AI
 {
@@ -122,6 +123,12 @@ namespace AI
         }
         else
             ChangeMainState(eMAIN_Idle);
+    }
+
+    void CellMinigun::OnAmbient()
+    {
+        if (m_fInActivityTimer > 0.0f)
+            m_fInActivityTimer -= RWS::Time::RetDeltaTimeSecs();
     }
 
     void CellMinigun::SetReactResupplyPoint(const Fun_Runtime::Vec3 &vMoveTo, const Fun_Runtime::Vec3 &)

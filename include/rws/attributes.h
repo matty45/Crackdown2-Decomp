@@ -135,6 +135,15 @@ namespace RWS
             CD2_SIZE(CAttributeDataChunkIterator, 0x4))
     };
 
+    // Converts one 32-bit value of a payload to the machine's byte order. The name is ours; that the accessors reach
+    // RwMemNative32 through one more inline is CD2's: c2 stops expanding once the caller has grown past 9000 counted
+    // instructions, and with this level cStrengthSkillProfile::HandleAttributes (0x8255A788) keeps its last 140 calls of
+    // RwMemNative32, as CD2 does. Without it 91 stay, with GetAs_Real through a second accessor 142.
+    template <class T> inline void ToNative(T &value)
+    {
+        RwMemNative32(&value, sizeof(value));
+    }
+
     class CAttributeCommand
     {
     private:
@@ -152,18 +161,42 @@ namespace RWS
         const long GetAs_long() const;
         const float GetAs_float() const { return *(const float *)&chunk_.data_; } // inline in CD2
         const double GetAs_double() const;
-        const float GetAs_Real() const;
-        const unsigned char GetAs_UInt8() const;
+        // The accessors convert the payload to the machine's byte order themselves (RuffKing's out-of-line copies do).
+        const float GetAs_Real() const // RuffKing 0x822DF200
+        {
+            float value = *(const float *)&chunk_.data_;
+            ToNative(value);
+            return value;
+        }
+        // inline in CD2: cCWHeavyWeaponPrototype::HandleAttributes (0x82630A78) reads the payload's first byte. Like
+        // the others it passes a local by reference: cSupplyEntryPointPrototype::HandleAttributes (0x82740710)
+        // computes with a value c2 kept as a memory variable, which a plain return of the byte does not give.
+        const unsigned char GetAs_UInt8() const
+        {
+            unsigned char value = *(const unsigned char *)&chunk_.data_;
+            ToNative(value);
+            return value;
+        }
         const unsigned short GetAs_UInt16() const;
         const unsigned int GetAs_UInt32() const { return chunk_.data_; } // inline in CD2
         const unsigned long long GetAs_UInt64() const;
         const char GetAs_Int8() const;
         const short GetAs_Int16() const;
-        const int GetAs_Int32() const;
+        const int GetAs_Int32() const // RuffKing 0x82325718
+        {
+            int value = *(const int *)&chunk_.data_;
+            ToNative(value);
+            return value;
+        }
         const Fun_Runtime::RGBA GetAs_RGBA() const;
         const Fun_Runtime::Mtx GetAs_Mtx() const;
         const Fun_Runtime::Vec3 GetAs_Vec3() const;
-        const bool GetAs_bool() const;
+        const bool GetAs_bool() const // RuffKing 0x822E25D0
+        {
+            unsigned int value = chunk_.data_;
+            ToNative(value);
+            return value != 0;
+        }
         // RuffKing marks it inline; CD2 keeps one out-of-line copy (0x823D0010, 230 callers): the GUID's four
         // little-endian words, swapped in place.
         const RWSGUID GetAs_RWSGUID() const

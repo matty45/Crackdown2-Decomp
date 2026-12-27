@@ -25,6 +25,12 @@
 #include "rws/logic.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/static_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
+#include "unknown/cPopulationZone.h"
+#include "GangManager/cGangInfo.h"
+#include <string.h>
 
 namespace unknown
 {
@@ -46,6 +52,19 @@ namespace unknown
 
     cZoneManager *cZoneManager::ms_pInstance;
 
+    cPopulationZone *cZoneManager::RetNamedPopulationZone(const char *sZoneName)
+    {
+        cPopulationZone *pZone = m_pPopulationZonePool->m_aZones;
+        cPopulationZone *pEnd = pZone + m_pPopulationZonePool->m_nNumZones;
+        for (; pZone != pEnd; ++pZone)
+        {
+            const char *sName = pZone->RetName();
+            if (strcmp(sName, sZoneName) == 0)
+                return pZone;
+        }
+        return 0;
+    }
+
     cZoneManager *cZoneManager::RetInstance()
     {
         return ms_pInstance;
@@ -58,6 +77,22 @@ namespace unknown
         static Fun_Runtime::cClass *cZoneManagerClass = new Fun_Runtime::cClass(0x60E, "cZoneManager", 0x84);
         return *cZoneManagerClass;
     }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<unknown::cZoneManager>::RegisterMethods()
+    {
+        m_lStaticMethods.push_back(CreateStaticScriptMethod("RetZoneManager", m_pName, &unknown::cZoneManager::RetInstance));
+        m_lStaticMethods.push_back(
+            CreateStaticScriptMethod("SetPopZoneControl", m_pName, &unknown::cZoneManager::SetPopZoneControl));
+        m_lMethods.push_back(CreateScriptMethod("RetNamedPopulationZone", &unknown::cZoneManager::RetNamedPopulationZone));
+    }
+}
+
+namespace unknown
+{
 
     static RWS::CClassFactory::CRegistrar cZoneManagerRegistrar(
         "cZoneManager", cZoneManager::MakeNew, 0x84, false);

@@ -16,6 +16,8 @@
 namespace AI
 {
     class cMissionBase;
+    class cMission;
+    class cMissionTier;
 
     class cMissionManager : public SaveGame::cLoadSaveObject, public GDb::cDebugPageHandler
     {
@@ -29,13 +31,44 @@ namespace AI
             m_vAmbientMissions.push_back(pMission);
             return m_vAmbientMissions.size() - 1;
         }
+        // RuffKing's names and signatures. CD2 0x8248C140 counts the mission's kind, appends it to m_vMissions and
+        // returns its index (cMission::HandleAttributes, 0x824596C8, stores it as the mission index); 0x8248C758 is
+        // called by cMission::SetGlobalMissionState (0x82459A60) for a completed mission and reads its tier.
+        unsigned short RegisterMission(cMission *pMission);
+        void OnMissionComplete(cMission *pMission);
+        // RuffKing's name; CD2 0x8248C708: the ambient missions' IDs follow those of m_vMissions.
+        cMissionBase *RetMission(unsigned int nMissionID) const;
+        // RuffKing's name. CD2 0x8248CA00 takes only the mission and the flag; RuffKing's is a member that never uses
+        // the manager. Static is ours.
+        static void NetSendSquadGroupBlockedMesage(cMissionBase *pMission, bool bGroupBlocked);
+        // RuffKing's name (private there, 404 bytes); CD2 0x8248CC68 (400 bytes) takes only the manager, recomputes the
+        // current mission from the tiers' missions, and is also called by 0x8248C758 and cMissionTier::HandleAttributes.
+        void UpdateMissionProgressionStatus();
+        // RuffKing's name.
+        const cMissionTier *RetCurrentMissionTier() const { return m_pCurrentMissionTier; }
         Fun_Runtime::cVector<cMissionBase *> m_vMissions;
     private:
         Fun_Runtime::cVector<cMissionBase *> m_vAmbientMissions;
+        // RuffKing's members and order, 0x28 below its offsets: CD2's RegisterMission (0x8248C140) counts at +0x28 and
+        // cTrainingMission::IsInTraining (0x824852C8) reads the current tier at +0x44.
+        unsigned char m_nTotalAUMissions;
+        unsigned char m_nTotalBreachMissions;
+        unsigned char m_nTotalTacticalObjectiveMissions;
+        unsigned char m_nTotalBeaconMissions;
+        unsigned char m_nTotalBeaconMissionsHopeSprings;
+        unsigned char m_nTotalBeaconMissionsGreenBay;
+        unsigned char m_nTotalBeaconMissionsUnityHeights;
+        bool m_bRaceTriggersUnlocked;
+        bool m_bRoadRaceTriggersUnlocked;
+        Fun_Runtime::cVector<cMissionTier *> m_vMissionTiers;
+        cMissionTier *m_pCurrentMissionTier;
 
         CD2_LAYOUT_CHECKS(cMissionManager,
             CD2_OFFSET(cMissionManager, m_vMissions, 8)
-            CD2_OFFSET(cMissionManager, m_vAmbientMissions, 0x18))
+            CD2_OFFSET(cMissionManager, m_vAmbientMissions, 0x18)
+            CD2_OFFSET(cMissionManager, m_nTotalAUMissions, 0x28)
+            CD2_OFFSET(cMissionManager, m_vMissionTiers, 0x34)
+            CD2_OFFSET(cMissionManager, m_pCurrentMissionTier, 0x44))
     };
 }
 

@@ -19,7 +19,7 @@ namespace VFX
         static Fun_Runtime::cClass &StaticCreateClass();
         static const Fun_Runtime::cClass *ms_pcPlaceableLightClass;
         // CD2 0x82801E18 calls cSpawnPoint() and initializes these two own fields.
-        cPlaceableLight();
+        cPlaceableLight() : m_nLightType(-1), m_pLight(0) {}
         virtual const Fun_Runtime::cClass &RetClass() const;
         virtual bool IsA(const Fun_Runtime::cClass &) const;
         virtual ~cPlaceableLight();

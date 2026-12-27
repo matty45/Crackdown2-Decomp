@@ -16,16 +16,19 @@ class hkVector4
 {
 public:
     // CD2's build of the Havok headers marks a default-constructed vector as uninitialised: every component is
-    // (hkReal)0xffffffff (0x4F800000). Evidence: one 16-byte constant of four such words at 0x8216E870, loaded with
-    // lvx128 and stored to each default-constructed vector by 127 functions (four stores for a local hkTransform);
-    // and IDENTITY_TRANSFORM's rotation, which its constructor default-constructs before hkRotation::set, holds these
-    // words in CD2's initialised data in all 994 copies while its initializer stores only the translation. A constant
-    // vector assigned whole reproduces both (the compiler folds the stores into the static's initial data); four
-    // scalar stores give the same data but stfs instructions at run time, which CD2 does not have.
+    // (hkReal)0xffffffff (0x4F800000). Evidence: one 16-byte constant of four such words at 0x8216E870 (among the
+    // compiler's own vector constants), loaded with lvx128 and stored to each default-constructed vector by 127
+    // functions, from a register of its own for each further vector; and IDENTITY_TRANSFORM's rotation, which its
+    // constructor default-constructs before hkRotation::set, holds these words in CD2's initialised data in all 994
+    // copies while its initializer stores only the translation. The compiler merges the four stores into that constant
+    // only in a function that also reads the vector whole; elsewhere they stay four float stores, as for the normal of
+    // the ray's result in cRayCast::CastRayObject (0x82693928). A constant assigned whole gives neither form.
     hkVector4()
     {
-        static const hkQuadReal uninitialised = { (hkReal)0xffffffff, (hkReal)0xffffffff, (hkReal)0xffffffff, (hkReal)0xffffffff };
-        m_quad = uninitialised;
+        m_quad.v[0] = (hkReal)0xffffffff;
+        m_quad.v[1] = (hkReal)0xffffffff;
+        m_quad.v[2] = (hkReal)0xffffffff;
+        m_quad.v[3] = (hkReal)0xffffffff;
     }
     hkVector4(hkReal x, hkReal y, hkReal z, hkReal w = 0.0f)
     {
@@ -35,6 +38,17 @@ public:
     hkVector4(const hkVector4 &v) { m_quad = v.m_quad; }
     void operator=(const hkVector4 &v) { m_quad = v.m_quad; }
     const hkQuadReal &getQuad() const { return m_quad; }
+    // RuffKing's (Havok's) inline operations. CD2 expands these in cLoadBay::Update (0x827079F8), the cross product as
+    // two products and a subtraction.
+    hkReal &operator()(int a) { return m_quad.v[a]; }
+    const hkReal &operator()(int a) const { return m_quad.v[a]; }
+    void setSub4(const hkVector4 &v0, const hkVector4 &v1) { m_quad = __vsubfp(v0.m_quad, v1.m_quad); }
+    void add4(const hkVector4 &v) { m_quad = __vaddfp(m_quad, v.m_quad); }
+    void setCross(const hkVector4 &v1, const hkVector4 &v2)
+    {
+        const hkQuadReal tmp = __vmulfp(__vpermwi(v1.m_quad, 0x87), __vpermwi(v2.m_quad, 0x63));
+        m_quad = __vsubfp(__vmulfp(__vpermwi(v1.m_quad, 0x63), __vpermwi(v2.m_quad, 0x87)), tmp);
+    }
     hkSimdReal dot3(const hkVector4 &other) const { return hkSimdReal(__vmsum3fp(m_quad, other.m_quad)); }
     hkSimdReal length3() const { return hkSimdReal(sqrtf(__vmsum3fp(m_quad, m_quad).x)); }
 

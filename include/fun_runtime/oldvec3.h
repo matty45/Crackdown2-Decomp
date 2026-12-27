@@ -8,8 +8,12 @@
 #ifndef FUN_RUNTIME_OLDVEC3_H
 #define FUN_RUNTIME_OLDVEC3_H
 
+#include "fun_runtime/vec4.h"
+
 namespace Fun_Runtime
 {
+    class Vec3;
+
     // NOTE: an 8-byte alignment reproduces cBody::IsUpsideDown's ld/std row copy but moves cCameraSphere's radius
     // and breaks 9 matched functions (verify, 2026-12-07). Kept 4-aligned.
     class OldVec3
@@ -25,8 +29,14 @@ namespace Fun_Runtime
         // initializers store three floats, and Mtx builds its rows with the second (mtx.h).
         OldVec3() : x(0.0f), y(0.0f), z(0.0f) {}
         OldVec3(float xx, float yy, float zz) : x(xx), y(yy), z(zz) {}
+        // Ours, as Vec3's: Mtx::SetIdentity (mtx.h) sets its rows through it.
+        void Set(float xx, float yy, float zz) { x = xx; y = yy; z = zz; }
         // Burn's inline copy constructor from a vector (its out-of-line copy 0x82C35AB0).
         OldVec3(__vector4 const other) { __stvx(other, this, 0); }
+        // Ours: Mtx's copy constructor (0x823CDD98) copies the Vec3 a row accessor returns to the new row as four words.
+        OldVec3(const Vec3 &other) { *this = reinterpret_cast<const OldVec3 &>(other); }
+        // Burn also has conversion operators to Vec3. CD2 converts through Vec3(const OldVec3 &) instead: returning a
+        // member as a Vec3 stores each component before loading the next (GetLastGroundNormal, 0x82564758).
     };
 
     extern const OldVec3 ZeroVec;

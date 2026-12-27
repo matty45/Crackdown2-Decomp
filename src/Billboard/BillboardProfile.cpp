@@ -11,9 +11,27 @@
 
 namespace Billboard
 {
+    inline BillboardProfile::BillboardProfile() : m_nNumBulletinPlays(0), m_nNumPSAPlays(0)
+    {
+        m_vBeaconNumberVideos.reserve(9);
+        m_vAgentAppreciationVideos.reserve(9);
+        XMemSet(m_pAgentAppreciationStrengthLevel, 0, sizeof(m_pAgentAppreciationStrengthLevel));
+        g_pBillboardProfile = this;
+    }
+
+    RWS::CAttributeHandler *BillboardProfile::MakeNew(const RWS::CAttributePacket &, bool)
+    {
+        return new BillboardProfile;
+    }
+
     const char *BillboardProfile::RetClassName() const
     {
         return "BillboardProfile";
+    }
+
+    BillboardProfile::~BillboardProfile()
+    {
+        g_pBillboardProfile = NULL;
     }
 
     static RWS::CClassFactory::CRegistrar BillboardProfileRegistrar(

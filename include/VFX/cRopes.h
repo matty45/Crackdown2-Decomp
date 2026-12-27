@@ -24,36 +24,10 @@
 #include "gom/non_game_base.h"
 #include "VFX/cShader.h"
 #include "fun_runtime/pool.h"
-
-namespace Cmd
-{
-    class cConsoleCommand
-    {
-    public:
-        cConsoleCommand()
-        {
-            m_a = 0; m_d = 0; m_e = 0; m_b = 0; m_c = 0; m_f = 0; m_i = false; m_g = 0;
-        }
-        ~cConsoleCommand();
-        void Add(const wchar_t *name, void (*fn)(void *, wchar_t *), void *obj, const wchar_t *blank,
-                 const wchar_t *category, bool b, void *extra);
-    private:
-        unsigned int m_a, m_b, m_c, m_d, m_e, m_f, m_g;
-        bool m_h;
-        bool m_i;
-        char m_pad[2];
-    };
-}
+#include "Cmd/cConsoleCommand.h"
 
 namespace VFX
 {
-    // cDefinedShader<cShader_Rope_Traits>: only the out-of-line constructor matters here.
-    class cDefinedRopeShader : public cShader
-    {
-    public:
-        cDefinedRopeShader();
-    };
-
     struct RopeSegmentData
     {
         float x0, y0, z0, w0;

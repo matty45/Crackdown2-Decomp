@@ -42,10 +42,22 @@ namespace Equip
         return m_bLive;
     }
 
+    bool cGrenade::Trigger(unsigned char nOrdinal)
+    {
+        InitiateOrdinalDetonation(nOrdinal);
+        return true;
+    }
+
     // Slot 415: zero, from this object's g_GlobalConstants copy (0x831F4520).
     float cGrenade::RetDamageRadius() const
     {
         return Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+    }
+
+    // Slot 331: RuffKing's inline IsDetonating compares the state machine's current state with STATE_Detonating.
+    bool cGrenade::IsDetonating()
+    {
+        return IsIn_State(RetSTATE_Detonating());
     }
 }
 

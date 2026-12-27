@@ -15,6 +15,26 @@
 #include "rws/classfactory.h"
 #include "gom/proto_registrar.h"
 #include "cd2/memory.h"
+#include "GameRenderer/cLODClump.h"
+#include <string.h>
+
+    cFrame cGameBase::FindPartialNamedFrame(const char *sFrameName, GameRenderer::cLODClump *pClump)
+    {
+        GameRenderer::cLODClump *pLODClump = pClump ? pClump : m_pClump;
+        if (!pLODClump || !pLODClump->m_LODClumps[GameRenderer::g_nGameIndex].RetPtrClumpInfo())
+            return cFrame_Invalid;
+        for (unsigned char i = pLODClump->m_LODClumps[GameRenderer::g_nGameIndex].m_nRootNode;
+             i < pLODClump->m_LODClumps[GameRenderer::g_nGameIndex].m_nNumFrames
+                 + pLODClump->m_LODClumps[GameRenderer::g_nGameIndex].m_nRootNode;
+             ++i)
+        {
+            const char *sName = pLODClump->m_LODClumps[GameRenderer::g_nGameIndex]
+                .RetPtrFrame(i - pLODClump->m_LODClumps[GameRenderer::g_nGameIndex].m_nRootNode)->RetPtrNodeInfo()->name;
+            if (sName && strstr(sName, sFrameName))
+                return cFrame(pLODClump, i);
+        }
+        return cFrame_Invalid;
+    }
 
     static Fun_Runtime::cScriptTypeRegistrar<cGameBase> cGameBaseScriptRegistrar(
         "cGameBase", "cNonGameBase");

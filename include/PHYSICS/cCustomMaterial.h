@@ -19,11 +19,23 @@ namespace PHYSICS
         unsigned char pad2;                     // 0xA
         unsigned char pad3;                     // 0xB
 
+        // Inline in both reference builds; CD2's copy (0x82460CB8) clears every field.
+        cCustomMaterial()
+            : m_PhysicsCollisionRef(0), m_AudioCollisionRef(0), m_nCollisionFilterIndex(0), pad1(0), pad2(0), pad3(0)
+        {
+            m_filterInfo = 0;
+        }
+
         CD2_LAYOUT_CHECKS(cCustomMaterial,
             CD2_SIZE(cCustomMaterial, 0xC)
             CD2_OFFSET(cCustomMaterial, m_PhysicsCollisionRef, 4)
             CD2_OFFSET(cCustomMaterial, m_nCollisionFilterIndex, 8))
     };
+
+    // RuffKing's and Burn's names. cRayCast::FillInResults gives the first for an entity without a body and the second for a
+    // phantom, as RuffKing's does; CD2 0x832B73A8 and 0x83065580.
+    extern cCustomMaterial DEFAULT_MATERIAL;
+    extern cCustomMaterial TORSO_MATERIAL;
 }
 
 #endif // PHYSICS_CCUSTOMMATERIAL_H

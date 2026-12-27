@@ -41,6 +41,10 @@ namespace Activity
         return 0;
     }
 
+    cSpawnPoint::cSpawnPoint() : m_nGameImportance(2), m_nInitialDamageFraction(0)
+    {
+    }
+
     const Fun_Runtime::cClass *cSpawnPoint::ms_pcSpawnPointClass = &cSpawnPoint::StaticCreateClass();
 
     static Fun_Runtime::cInheritanceRegistrar cSpawnPointcSpawnPointBaseInheritRegistrar(

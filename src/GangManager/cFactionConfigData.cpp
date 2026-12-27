@@ -45,6 +45,11 @@ namespace GangManager
         return *ms_pcFactionInfoClass;
     }
 
+    bool cFactionInfo::IsA(const Fun_Runtime::cClass &c) const
+    {
+        return ms_pcFactionInfoClass->IsA(c);
+    }
+
     const char *cFactionInfo::RetName() const
     {
         return m_sName.c_str();

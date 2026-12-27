@@ -11,6 +11,7 @@
 #include "network/cReplicatedClass.h"
 #include "network/netrole.h"
 #include "GameManagement/cGameModeSession.h"
+#include "GameManagement/game_types.h"
 #include "cd2/layout.h"
 
 namespace CHARACTER { class cCharacter; }
@@ -34,8 +35,10 @@ namespace GameManagement
         virtual void vf28();                                    // 28
         virtual void vf29();                                    // 29
         virtual void TickUpdate(float dT);                      // 30
-        virtual void vf31();                                    // 31
-        virtual void vf32();                                    // 32
+        // RuffKing's slots 31/32: CD2's base table 0x8215B1C8 holds 0x827E56A8 (returns 0) and _purecall here, and
+        // cTagParticipant's returns its points and the constant 3.
+        virtual int RetScore() const;                           // 31
+        virtual etGameModeType RetGameModeType() const = 0;     // 32
         virtual unsigned int RetParticipantColour() const;      // 33
         virtual void vf34(); virtual void vf35(); virtual void vf36(); virtual void vf37(); // 34..37
         virtual void vf38(); virtual void vf39(); virtual void vf40(); virtual void vf41(); // 38..41
@@ -44,13 +47,29 @@ namespace GameManagement
         // Reference override; CD2's table 0x8215B1C8 slot 9 is 0x8283DF48 (replicates the team field). Slot 47 is the
         // shared empty virtual 0x82580578, which CD2's table holds before cDeathMatchParticipant's new slot 48.
         virtual void ReplicateFields();                         // 9
+        // RuffKing's cReplicatedClass overrides; CD2's table 0x8215B1C8 (stored by ~cGameModeParticipant, 0x8283D748)
+        // holds them in these slots, where cTimeOfDay's replicated table 0x82147968 holds other addresses.
+        virtual void CalculateLOD(int nNodeID);                 // 3: 0x8283DDE0
+        virtual bool IsSequential() const;                      // 6: 0x8288FB78 (returns true)
+        virtual void ReplicateInitialFields();                  // 8: 0x8283DEF8
+        virtual void ReplicateHeaderData();                     // 10: 0x8283DE38
+        virtual bool IsOwnedLocally();                          // 14: 0x8283D658
+        virtual unsigned int GetNumObjectIDBits() const;        // 16: 0x8288CA00
+        virtual void SetPingedFieldStatesForNode(unsigned char); // 20: 0x82580578 (empty)
+        virtual SNetworkHeader::etNetworkDataType GetReplicatedObjectType() const; // 22: 0x825CCEB0 (returns 6)
+        virtual unsigned int GetMaxReplicatedFields() const;    // 23: 0x8288FB78 (returns 1, RuffKing's eGMP_Max)
         virtual void vf47();                                    // 47
+        // CD2 0x8283D748 (outside the scaffolded files): cTagParticipant's destructor (0x82853B60) calls it after
+        // restoring its own tables.
+        virtual ~cGameModeParticipant();
 
     public:
         // Reference name; CD2 inlines it into cTagParticipant::RetParticipantColour (0x82854720).
         cGameMode *RetGameMode() const { return m_pGameModeSession ? m_pGameModeSession->m_pGameMode : 0; }
         // RuffKing's name; CD2 0x821E9848 maps this participant's id to its character.
         CHARACTER::cCharacter *RetCharacter() const;
+        // Name after RuffKing's field.
+        unsigned char RetParticipantID() const { return m_nParticipantID; }
 
     protected:
         cGameModeSession *m_pGameModeSession;                   // 0x238

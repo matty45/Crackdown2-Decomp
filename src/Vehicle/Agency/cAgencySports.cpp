@@ -70,6 +70,11 @@ namespace Vehicle
     }
 
     // RuffKing's LeavePhysicalState (0x82B69AF0): remove the wedge, then the car's.
+    void cAgencySports::PostTickUpdate(float fDeltaTime)
+    {
+        Vehicle::cCar::PostTickUpdate(fDeltaTime);
+    }
+
     void cAgencySports::LeavePhysicalState()
     {
         m_Wedge.RemoveWedge();

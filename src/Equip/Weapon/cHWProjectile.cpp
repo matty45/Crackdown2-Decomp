@@ -29,7 +29,7 @@
 #include "Equip/cFlocket.h"
 #include "Equip/cWeaponProjectile.h"
 #include "rws/classfactory.h"
-#include "Prop/cTurretBase.h"
+#include "UI/Map.h"
 
 namespace Equip
 {
@@ -86,9 +86,9 @@ namespace Equip
         ReleaseEffect();
     }
 
-    Fun_Runtime::RetVal cHWProjectile::Init(const GOM::cSpawner *pSpawner)
+    Fun_Runtime::RetVal cHWProjectile::Init(GOM::cObjectPrototype *pPrototype)
     {
-        Fun_Runtime::RetVal result = cEquipment::Init(pSpawner);
+        Fun_Runtime::RetVal result = cEquipment::Init(pPrototype);
         m_nGameImportance = eGI_Critical;
         ExplosionManager::cExplosionManager::RetExplosionManager()->GetExplosive(&m_pExplosive);
         if (m_pExplosive)
@@ -98,7 +98,7 @@ namespace Equip
 
     Fun_Runtime::RetVal cHWProjectile::Term()
     {
-        RemoveObjectTypeRegistration(35, this);
+        UI::Map::RemoveMarker(UI::Map::eMarkerType_HWProjectile, this);
         ReleaseEffect();
         ExplosionManager::cExplosionManager::RetExplosionManager()->ReturnExplosive(&m_pExplosive);
         cEquipment::LeavePhysicalState();
@@ -136,6 +136,22 @@ namespace Equip
             m_pEffectInstance->Release();
             m_pEffectInstance = 0;
         }
+    }
+
+    bool cHWProjectile::IsTargetTooClose(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (m_pExplosive)
+            return m_pExplosive->IsTargetTooClose(pOwner, pTarget, vecPos, vecTargetFocusPoint);
+        return false;
+    }
+
+    bool cHWProjectile::IsTargetAreaClear(CHARACTER::cCharacter *pOwner, cGameBase *pTarget, const Fun_Runtime::Vec3 &vecPos,
+        const Fun_Runtime::Vec3 &vecTargetFocusPoint) const
+    {
+        if (m_pExplosive)
+            return m_pExplosive->IsTargetAreaClear(pOwner, pTarget, vecTargetFocusPoint);
+        return true;
     }
 
     float cHWProjectile::RetDamageRadius() const

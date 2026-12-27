@@ -19,6 +19,8 @@
 #include "unknown/cVirtualCamera.h"
 #include "cd2/memory.h"
 #include "fun_runtime/script_type_registrar.h"
+#include "fun_runtime/member_script_method.h"
+#include "fun_runtime/pointer_list_impl.h"
 #include "GDb/console.h"
 #include "AI/cCameraAnimationEvent.h"
 #include "AI/cAIEventManager.h"
@@ -66,6 +68,19 @@ namespace unknown
         static Fun_Runtime::cClass *cVirtualCameraClass = new Fun_Runtime::cClass(0x637, "cVirtualCamera", 0xF10);
         return *cVirtualCameraClass;
     }
+}
+
+namespace Fun_Runtime
+{
+    template <>
+    void cScriptTypeRegistrar<unknown::cVirtualCamera>::RegisterMethods()
+    {
+        m_lMethods.push_back(CreateScriptMethod("WarpToLookAt", &unknown::cVirtualCamera::WarpToLookAt));
+    }
+}
+
+namespace unknown
+{
 
     static RWS::CClassFactory::CRegistrar cVirtualCameraRegistrar(
         "cVirtualCamera", cVirtualCamera::MakeNew, 0xF10, false);
@@ -106,8 +121,8 @@ namespace unknown
         if (mode == static_cast<eCameraMode>(0x18))
         {
             GameManagement::cGameModeSession *session =
-                GameManagement::g_pGameModeManager->RetCurrentGameModeSession();
-            if (session && session->m_word2D0 == 3)
+                GameManagement::RetGameModeManager()->RetCurrentGameModeSession();
+            if (session && session->m_eGameModeStatus == GameManagement::eGMMS_PostGame)
                 return;
             m_BodyPointer = 0;
             m_f340 = 0.0f;
@@ -132,10 +147,25 @@ namespace unknown
         *yaw = static_cast<float>(atan2(static_cast<double>(delta.x), static_cast<double>(delta.z)));
         *pitch = static_cast<float>(atan2(static_cast<double>(delta.y),
             static_cast<double>(sqrtf(delta.x * delta.x + delta.z * delta.z))));
-        *yaw *= 57.29578f;
+        *yaw = XMConvertToDegrees(*yaw);
         *yaw = static_cast<float>(fmod(static_cast<double>(*yaw), 360.0));
-        *pitch *= 57.29578f;
+        *pitch = XMConvertToDegrees(*pitch);
         *pitch = static_cast<float>(fmod(static_cast<double>(*pitch), 360.0));
+    }
+
+    // CD2 0x8252E160: the pitch and yaw in degrees of the direction a matrix faces. The names are ours.
+    void CalcMatrixAngles(const Fun_Runtime::Mtx &matrix, float *pitch, float *yaw)
+    {
+        Fun_Runtime::Vec3 direction;
+        direction.Set(0.0f, 0.0f, 1.0f);
+        Fun_Runtime::TransVector(direction, matrix);
+        const float fDistance = sqrtf(direction.x * direction.x + direction.z * direction.z);
+        *yaw = XMConvertToDegrees(
+            static_cast<float>(atan2(static_cast<double>(direction.x), static_cast<double>(direction.z))));
+        *yaw = static_cast<float>(fmod(static_cast<double>(*yaw), 180.0));
+        *pitch = XMConvertToDegrees(
+            static_cast<float>(atan2(static_cast<double>(direction.y), static_cast<double>(fDistance))));
+        *pitch = static_cast<float>(fmod(static_cast<double>(*pitch), 180.0));
     }
 
     // CD2 0x8252E910: applies the stored camera mode, then flags the local player's camera state. Name ours.
@@ -256,10 +286,54 @@ namespace unknown
             GDb::ConsoleOutput(L"Fly camera deactivated.");
     }
 
-    bool g_bFlyCameraActive = false;
+    // CD2 0x83800A7E, whether the fly camera is on (name ours). Static: ToggleFlyCameraMode returns the value it stored
+    // although a store through a pointer follows, so the compiler knew that no pointer reaches the flag.
+    static bool g_bFlyCameraActive = false;
     bool g_bCameraControlActive = false;
 
+    static inline cVirtualCamera *FindFlyCamera(Cam::cCameraManager *manager)
+    {
+        GameManagement::cList &cameras = manager->RetCameras();
+        for (Fun_Runtime::cListNode *node = cameras.begin(); node != cameras.end(); node = node->m_pNext)
+        {
+            cVirtualCamera *camera = static_cast<cVirtualCamera *>(node->m_pValue);
+            if (camera->RetCameraMode() == 0x15)
+                return camera;
+        }
+        return 0;
+    }
 
+    // CD2 0x82534458: puts the fly camera on the first player's place, or back, and returns whether it is on.
+    bool ToggleFlyCameraMode()
+    {
+        Cam::cCameraManager *manager = Cam::cCameraManager::RetInstanceInline();
+        cVirtualCamera *active = manager->Ret1stPlayerCamera();
+        cVirtualCamera *fly = FindFlyCamera(manager);
+        if (active && fly)
+        {
+            fly->m_byte124 = 0;
+            if (!g_bFlyCameraActive && active->RetTargetPlayer())
+            {
+                Ext_82388AC0();
+                SetCameraFromMatrix(fly, &active->m_Transform, false);
+                g_bFlyCameraActive = true;
+                PLAYER::cPlayer *followed = active->m_pTarget370;
+                fly->m_pTarget370 = followed;
+                if (followed)
+                    followed->SetCamera(fly);
+            }
+            else
+            {
+                Cam::cCameraManager::ActivateLocalPlayerCamera();
+                fly->ApplyCameraMode();
+                g_bFlyCameraActive = false;
+                PLAYER::cPlayer *followed = active->m_pTarget370;
+                if (followed)
+                    followed->SetCamera(active);
+            }
+        }
+        return g_bFlyCameraActive;
+    }
 
     // CD2 0x82534550: console handler that switches the fly camera onto the local player's second control.
     // The function and field names are ours (the class is not in either reference build).
@@ -511,6 +585,20 @@ namespace unknown
         m_f860 = rand.FRandx() * m_f82C;
         m_f864 = rand.FRandx() * m_f830;
         m_f868 = rand.FRandx() * m_f834;
+    }
+
+    // CD2 0x82537360: the screen position of a point in the world. A point in the camera's plane goes to the middle.
+    void cVirtualCamera::ProjectPoint(Fun_Runtime::Vec2 &vScreen, const Fun_Runtime::Vec3 &vPoint) const
+    {
+        // The point is copied as a whole vector; Vec3's copy constructor would take its three floats.
+        const Fun_Runtime::Vec3 vView = Fun_Runtime::TransPoint(vPoint.v, m_ViewMatrix);
+        float fInverseDepth = Fun_Runtime::g_GlobalConstants.CONST_FLOAT_0;
+        if (fabsf(vView.z) > 0.0001f)
+            fInverseDepth = 1.0f / vView.z;
+        const float x = vView.x * fInverseDepth;
+        const float y = vView.y * fInverseDepth;
+        vScreen.x = x * g_fScreenWidth + m_f874;
+        vScreen.y = y * 720.0f + m_f878;
     }
 }
 

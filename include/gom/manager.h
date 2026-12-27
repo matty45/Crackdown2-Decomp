@@ -7,7 +7,7 @@
 
 #include "rws/attributes.h"
 
-namespace Fun_Runtime { class cClass; }
+namespace Fun_Runtime { class cClass; class Mtx; }
 class cNonGameBase;
 
 namespace GOM
@@ -20,6 +20,19 @@ namespace GOM
     // CD2 0x82656550 handles activity deletion, then queues the object with the global manager.
     // Reference manager-member name; like the lookups above, CD2 takes no explicit manager argument.
     void DeleteGameObject(cNonGameBase *);
+    // RuffKing's manager members; again CD2 passes only the object: 0x82656078, 0x82656300 and 0x82656388.
+    void RegisterPrototype(cObjectPrototype *pPrototype);
+    void RegisterGameObject(cNonGameBase *pNGB);
+    void UnRegisterGameObject(cNonGameBase *pNGB);
+
+    // RuffKing's name; CD2 0x83800C58. The class is not modelled.
+    class cGameObjectManager;
+    extern cGameObjectManager *g_pGameObjectManager;
+
+    // CD2 0x8309DA3C, initially -1: the IDs given to objects without one count down (cNonGameBase::AutoAssignUniqueID,
+    // 0x82653B10). The function's name is RuffKing's (out of line there); the variable's is ours.
+    extern int g_nNextUniqueID;
+    inline int RetNextUniqueID() { return g_nNextUniqueID--; }
 }
 
 #endif

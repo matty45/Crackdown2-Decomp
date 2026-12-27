@@ -127,18 +127,35 @@ def link_or_copy(src, dst):
         shutil.copy2(src, dst)
 
 
+def link_include_tree(src, dst):
+    """The include tree for a linked workspace: one NTFS junction on Windows (read only through it, as the hard links
+    the self-test used are), else hard links file by file, or copies."""
+    if os.name == 'nt':
+        try:
+            import _winapi
+            _winapi.CreateJunction(src, dst)
+            return
+        except (ImportError, OSError):
+            pass
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns('ref'), copy_function=link_or_copy)
+
+
 def prepare(file, entry, brief, model=None, linked=False):
     """Create the workspace; returns its path. brief: dict from `cd2 show` (assembly, hints, tier, ...). linked: the
-    headers and notes are hard links to the repository's, not copies: only for the self-test's scripted agents, which
-    write nothing but the task's source file (an agent that edited a linked header would edit the repository's)."""
+    headers and notes are linked to the repository's, not copies (one NTFS junction for the include tree on Windows,
+    hard links otherwise): only for the self-test's scripted agents, which write nothing but the task's source file
+    (an agent that edited a linked header would edit the repository's)."""
     addr = int(entry['address'], 16)
     d = workspace(addr, model)
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     os.makedirs(os.path.dirname(result_path(addr, model)), exist_ok=True)
     put = link_or_copy if linked else shutil.copy2
-    shutil.copytree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'), ignore=shutil.ignore_patterns('ref'),
-                    copy_function=put)
+    if linked:
+        link_include_tree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'))
+    else:
+        shutil.copytree(os.path.join(ROOT, 'include'), os.path.join(d, 'include'),
+                        ignore=shutil.ignore_patterns('ref'), copy_function=put)
     os.makedirs(os.path.join(d, 'docs'))
     put(os.path.join(ROOT, 'docs', 'matching-notes.md'), os.path.join(d, 'docs', 'matching-notes.md'))
     text = open(os.path.join(ROOT, file), newline='').read()

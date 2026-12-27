@@ -23,6 +23,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "CHARACTER/cCharacter.h"
 #include "CHARACTER/cCwTransCharacter.h"
+#include "Anim/cCharacterAnimSetManager.h"
 #include "rws/classfactory.h"
 #include "rws/eventid.h"
 #include "rws/msg.h"
@@ -151,10 +152,10 @@ namespace CHARACTER
         return *cCwTransCharacterClass;
     }
 
-    Fun_Runtime::RetVal cCwTransCharacter::Init(GOM::cSpawner const *pSpawner)
+    Fun_Runtime::RetVal cCwTransCharacter::Init(GOM::cObjectPrototype *pPrototype)
     {
         m_nGameImportance = 0;
-        return cCharacter::Init(pSpawner);
+        return cCharacter::Init(pPrototype);
     }
 
     void cCwTransCharacter::InitVariables()
@@ -303,6 +304,11 @@ namespace CHARACTER
         RWS::CEventHandler::UnRegisterMsg(id);
     }
 
+    void cCwTransCharacter::cCwTransCharacterPrototype::SetAnimationProfile(unsigned char nLevel, const char *szProfileName)
+    {
+        m_pAnimationProfileArray[nLevel] = Anim::RetAnimMgr()->RetrieveAnimProfile(szProfileName);
+    }
+
     const Anim::cAnimationProfile *cCwTransCharacter::cCwTransCharacterPrototype::RetAnimationProfile(unsigned char nLevel) const
     {
         return m_pAnimationProfileArray[nLevel];
@@ -352,9 +358,9 @@ namespace CHARACTER
         return false;
     }
 
-    float cCwTransCharacter::vf132()
+    float cCwTransCharacter::RetHardLockTargetDelay() const
     {
-        return g_8373BB20;
+        return g_fTransCharacterHardLockTargetDelay;
     }
 
     Fun_Runtime::Vec3 cCwTransCharacter::RetGroundPositionForMoveTo() const

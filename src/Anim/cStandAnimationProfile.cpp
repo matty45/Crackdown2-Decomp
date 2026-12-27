@@ -10,6 +10,11 @@
 
 namespace Anim
 {
+    RWS::CAttributeHandler *cStandAnimationProfile::MakeNew(const RWS::CAttributePacket &attr, bool)
+    {
+        return new cStandAnimationProfile(attr);
+    }
+
     const char *cStandAnimationProfile::RetClassName() const
     {
         return "cStandAnimationProfile";

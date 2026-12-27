@@ -3,10 +3,14 @@
 #define HAVOK_HKCDBODY_H
 #include "cd2/layout.h"
 class hkShape;
+class hkCollidable;
 class hkCdBody
 {
 public:
     const hkShape *getShape() const { return m_shape; }
+    const hkCdBody *getParent() const { return m_parent; }
+    // Havok's: the outermost body of the chain is always the collidable. CD2 0x82707D70 expands the walk.
+    const hkCollidable *getRootCollidable() const;
 protected:
     const hkShape *m_shape;
     unsigned int m_shapeKey;

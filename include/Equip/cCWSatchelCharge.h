@@ -73,13 +73,15 @@ namespace Equip
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8261B0E8
         virtual bool EnterPhysicalState(); // 7: 0x8261C198
-        virtual void Slot14(); // 14: 0x8261A610
+        virtual bool HandlePhysicalResources(GOM::cObjectPrototype *pPrototype); // 14: 0x8261A610
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8261A7A0
-        virtual void Slot24(); // 24: 0x8261A8A8
+        virtual void PostTickUpdate(float fDeltaTime); // 24: 0x8261A8A8
         virtual void UpdateRenderMatrix(); // 26: 0x8261A988
         virtual void LeavePhysicalState(); // 27: 0x8261C240
-        virtual void vf158(); // 158: 0x8261BAB8
-        virtual void vf168(); // 168: 0x8261A688
+        // RuffKing declares the override; its body is cGrenade's, and the linker kept this object's copy.
+        virtual void SetAttachedVFXAlpha(float fAlpha); // 140: 0x8261C148
+        virtual void EventCollision(PHYSICS::cBody *pOtherBody, const hkContactPoint *pContactPoint); // 158: 0x8261BAB8
+        virtual bool IsSleeping(); // 168: 0x8261A688
         virtual void SetStatus(Equip::cEquipment::EQUIP_STATUS); // 316: 0x8261AA20
         virtual void ReplicateInitialFields(); // cReplicatedClass 8: 0x8261C388
         virtual void ReplicateFields(); // cReplicatedClass 9: 0x8261C5A8
@@ -109,7 +111,7 @@ namespace Equip
         virtual void vf412(); // slot 412: 0x8288FB78
         virtual void vf414(); // slot 414: 0x8288FB78
         virtual void vf416(int); // slot 416: 0x8261B028
-        virtual void vf420(); // slot 420: 0x8261C2A0
+        virtual void ProcessDetonation(); // slot 420: 0x8261C2A0
         virtual void vf422(); // slot 422: 0x827E56A8
         virtual void vf426(); // slot 426: 0x8260BB00
         virtual unsigned short RetExplosionSurfaceID() const; // slot 429: 0x8261C130

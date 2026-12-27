@@ -10,6 +10,7 @@
 #include "fun_runtime/inheritance_registrar.h"
 #include "AI/FreakBase.h"
 #include "AI/cAiPlayer.h"
+#include "GameManagement/cGameModeManager.h"
 #include "AI/cAiTargetInfo.h"
 #include "AI/cAIEventManager.h"
 #include "AI/Reaper.h"
@@ -25,11 +26,6 @@ namespace AI
 {
     // Reaper.obj's own constant (Burn's MIN_RUSH_ATTACK_SPEED); CD2 0x824B6490 compares the target's 2D speed with it.
     static const float MIN_RUSH_ATTACK_SPEED = 4.0f;
-
-    // The global state query TryBarge checks against 8; CD2 0x82528920 has 225 callers and no reference name.
-    int Ext_82528920();
-    // CD2 0x82295DC0: the character's controller when it IsA PLAYER::cPlayer (outside the scaffolded range).
-    void *Ext_82295DC0(CHARACTER::cCharacter *pCharacter);
 
     const Fun_Runtime::cClass *Reaper::ms_pReaperClass = &Reaper::StaticCreateClass();
 
@@ -97,18 +93,7 @@ namespace AI
         m_bDoingSpawnJump = false;
         m_bSniper = false;
         m_bPlayAlertedLookUp = false;
-        m_mtxForceTransformOnLanding.m_Right.x = 1.0f;
-        m_mtxForceTransformOnLanding.m_Right.y = 0.0f;
-        m_mtxForceTransformOnLanding.m_Right.z = 0.0f;
-        m_mtxForceTransformOnLanding.m_Up.x = 0.0f;
-        m_mtxForceTransformOnLanding.m_Up.y = 1.0f;
-        m_mtxForceTransformOnLanding.m_Up.z = 0.0f;
-        m_mtxForceTransformOnLanding.m_At.x = 0.0f;
-        m_mtxForceTransformOnLanding.m_At.y = 0.0f;
-        m_mtxForceTransformOnLanding.m_At.z = 1.0f;
-        m_mtxForceTransformOnLanding.m_Pos.x = 0.0f;
-        m_mtxForceTransformOnLanding.m_Pos.y = 0.0f;
-        m_mtxForceTransformOnLanding.m_Pos.z = 0.0f;
+        m_mtxForceTransformOnLanding.SetIdentity();
     }
 
     // CD2 0x824B2C30: the base's exit, then Reaper's own subscriptions, enemy and target.
@@ -206,7 +191,7 @@ namespace AI
         AI::cAiPlayer *pController = pAttacker->RetAiPlayer();
         if (pController && pController->RetGangIndex() == 1)
             return;
-        if (!Ext_82295DC0(pAttacker))
+        if (!pAttacker->RetPlayer())
             return;
         SetHostileTarget(pAttacker);
         ChangeState(eState_Chasing);
@@ -252,6 +237,14 @@ namespace AI
 
     // CD2 0x824B3620: follow the target; without one, chase or fall back to idle. A reached target with both flags
     // starts the acid fire, otherwise the freak keeps facing it.
+    void Reaper::STATE_Enter_Tracking()
+    {
+    }
+
+    void Reaper::STATE_Enter_MovingNearTarget()
+    {
+    }
+
     void Reaper::STATE_Update_Tracking(float)
     {
         // Both failed tests share the continuation, so the source keeps them as one condition.
@@ -362,6 +355,30 @@ namespace AI
     }
 
     // CD2 0x824B5518: clear the state timeout, then the base state machine's change.
+    IBehaviourState *Reaper::GetState(unsigned char stateIdx)
+    {
+        // CD2 0x824B4D38: one state per own eReaperState; JumpLand and PropAttack have no callbacks.
+        static ReaperState s_States[eState_ReaperTotal - eState_FirstReaperState] =
+        {
+            ReaperState(&Reaper::STATE_Enter_Tracking, &Reaper::STATE_Update_Tracking, 0, 0, 0, 0, eFlags_CanChangeTarget | eFlags_CanReact),
+            ReaperState(&Reaper::STATE_Enter_MovingNearTarget, 0, 0, 0, 0, 0, eFlags_CanChangeTarget | eFlags_CanReact),
+            ReaperState(&Reaper::STATE_Enter_FiringAcid, &Reaper::STATE_Update_FiringAcid, 0, &Reaper::STATE_AnimEvent_FiringAcid, 0, 0, 0),
+            ReaperState(&Reaper::STATE_Enter_LobbingAcid, 0, 0, 0, 0, 0, 0),
+            ReaperState(0, &Reaper::STATE_Update_JumpLaunch, 0, 0, 0, 0, 0),
+            ReaperState(0, &Reaper::STATE_Update_JumpInAir, 0, &Reaper::STATE_AnimEvent_JumpInAir, 0, 0, 0),
+            ReaperState(0, 0, 0, 0, 0, 0, 0),
+            ReaperState(&Reaper::STATE_Enter_Barge, 0, 0, 0, 0, 0, 0),
+            ReaperState(&Reaper::STATE_Enter_PropPickup, &Reaper::STATE_Update_PropPickup, &Reaper::STATE_Exit_PropPickup, 0, 0, 0, 0),
+            ReaperState(&Reaper::STATE_Enter_PropThrow, 0, 0, 0, 0, 0, 0),
+            ReaperState(0, 0, 0, 0, 0, 0, 0)
+        };
+        if (stateIdx >= eState_ReaperTotal)
+            return 0;
+        if (stateIdx < eState_FirstReaperState)
+            return FreakBase::GetState(stateIdx);
+        return &s_States[stateIdx - eState_FirstReaperState];
+    }
+
     void Reaper::ChangeState(unsigned char nState)
     {
         m_nStateTimeout = 0;
@@ -434,7 +451,7 @@ namespace AI
     {
         if (m_fDistToTarget2DSq > m_fLastDistToTarget2DSq)
             return false;
-        if (Ext_82528920() == 8)
+        if (GameManagement::cGameModeManager::RetCurrentGameModeType() == GameManagement::eGM_CHorde)
             return false;
         FaceTargetAndChangeState(eState_Barge);
         return true;

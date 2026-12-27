@@ -16,7 +16,7 @@ Rules (check_consistency):
   - names with internal linkage (header statics, their initializers) are one name, one address per file, and within a
     file an address one of them resolves to has no other name. One exception, listed by name in LTCG_SHARED_COPIES
     and checked by CONTENT (identical_copies): g_GlobalConstants may resolve to the file's own copy and to 0x830ACBD8,
-    0x830B7F30, 0x830B0910 and 0x830B1B30, the copies LTCG's inlined code reads in other objects, when all hold
+    0x830B7F30, 0x830B0910, 0x830B1B30 and 0x830AE8B0, the copies LTCG's inlined code reads in other objects, when all hold
     identical, not all-zero bytes;
   - local (per-object) symbols ('$...', '.rdata' section symbols) are only checked for content where possible.
 Data (check_data, check_extents): the data a matched function references and our object defines (a vtable, an
@@ -24,7 +24,7 @@ initialized global, a constant table) must equal CD2's at the resolved address, 
 each address it holds (a vtable slot) resolves to CD2's word there and joins the checks above as a 'data pointer'; a
 COMDAT's extent (a vtable's length) must not run over another referenced symbol.
 """
-import bisect, collections, re, struct, sys
+import bisect, collections, os, re, struct, sys
 
 ADDR32, REL24, REFHI, REFLO, PAIR = 0x02, 0x06, 0x10, 0x11, 0x12
 CODE, UNINITIALIZED, COMDAT = 0x20, 0x80, 0x1000
@@ -58,69 +58,109 @@ class Symbol:
         return self[k] if k in self else default
 
 
+_RAW_OBJECTS = collections.OrderedDict()  # file identity -> parsed object, bounded LRU
+_RAW_OBJECTS_MAX = 1200
+
+
+def _raw_object(path):
+    st = os.stat(path)
+    key = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+    hit = _RAW_OBJECTS.get(key)
+    if hit is not None:
+        _RAW_OBJECTS.move_to_end(key)
+        return hit
+    with open(path, 'rb') as fh:
+        d = fh.read()  # each section keeps its own bytes; the file's are dropped after parsing
+    mach, nsec, _, symptr, nsym, opt, _ = struct.unpack('<HHIIIHH', d[:20])
+    sections = []
+    for i in range(nsec):
+        o = 20 + opt + i * 40
+        name, vs, va, size, praw, preloc, plin, nrel, nlin, ch = struct.unpack('<8sIIIIIIHHI', d[o:o + 40])
+        relocs_ = [struct.unpack_from('<IIH', d, preloc + r * 10) for r in range(nrel)]
+        sections.append(dict(name=name.rstrip(b'\0').decode('latin-1'), data=d[praw:praw + size] if praw else b'',
+                             relocs=relocs_, ch=ch, size=size))
+    strtab = symptr + nsym * 18
+    symbols, i, weak = {}, 0, {}
+    while i < nsym:
+        o = symptr + i * 18
+        raw, val, sec, typ, cls, naux = struct.unpack_from('<8sIhHBB', d, o)
+        if raw[:4] == b'\0\0\0\0':
+            at = strtab + struct.unpack('<I', raw[4:])[0]
+            name = d[at:d.index(b'\0', at)].decode('latin-1')
+        else:
+            name = raw.rstrip(b'\0').decode('latin-1')
+        symbols[i] = Symbol(sys.intern(name), val, sec, typ, cls)
+        if cls == WEAK_EXTERNAL and naux:
+            weak[i] = struct.unpack_from('<I', d, o + 18)[0]  # its auxiliary record's TagIndex: the default
+        i += 1 + naux
+    # a weak external stands for its default unless another object defines the name: MSVC makes a class's vector
+    # deleting destructor (??_E) a weak alias of its scalar one (??_G) when nothing needs the vector form, so a
+    # vtable slot or an adjustor thunk naming ??_E reaches ??_G. CD2's own words decide if a strong one existed.
+    for i, tag in weak.items():
+        if tag in symbols:
+            symbols[i].weak = symbols[i].name
+            symbols[i].name = symbols[tag].name
+    # names this object defines with internal linkage (STATIC storage class): every file has its own copy
+    internal = {s.name for s in symbols.values() if s.cls == 3 and s.sec > 0}
+    raw = dict(sections=sections, symbols=symbols, internal=internal, functions=None)
+    _RAW_OBJECTS[key] = raw
+    if len(_RAW_OBJECTS) > _RAW_OBJECTS_MAX:
+        _RAW_OBJECTS.popitem(last=False)
+    return raw
+
+
 class Obj:
     """COFF object with the full symbol table (indices as stored) and per-section relocations. sizes: {symbol: size}
     of its data (tools/cvtypes.py, from a /Z7 build of the same source), which gives data_symbol exact extents."""
 
     def __init__(self, path, sizes=None):
         self.sizes = sizes or {}
-        with open(path, 'rb') as fh:
-            d = fh.read()  # each section keeps its own bytes; the file's are dropped after parsing
-        mach, nsec, _, symptr, nsym, opt, _ = struct.unpack('<HHIIIHH', d[:20])
-        self.sections = []
-        for i in range(nsec):
-            o = 20 + opt + i * 40
-            name, vs, va, size, praw, preloc, plin, nrel, nlin, ch = struct.unpack('<8sIIIIIIHHI', d[o:o + 40])
-            relocs = [struct.unpack_from('<IIH', d, preloc + r * 10) for r in range(nrel)]
-            self.sections.append(dict(name=name.rstrip(b'\0').decode('latin-1'), data=d[praw:praw + size] if praw else b'',
-                                      relocs=relocs, ch=ch, size=size))
-        strtab = symptr + nsym * 18
-        self.symbols, i, weak = {}, 0, {}
-        while i < nsym:
-            o = symptr + i * 18
-            raw, val, sec, typ, cls, naux = struct.unpack_from('<8sIhHBB', d, o)
-            if raw[:4] == b'\0\0\0\0':
-                at = strtab + struct.unpack('<I', raw[4:])[0]
-                name = d[at:d.index(b'\0', at)].decode('latin-1')
-            else:
-                name = raw.rstrip(b'\0').decode('latin-1')
-            self.symbols[i] = Symbol(sys.intern(name), val, sec, typ, cls)
-            if cls == WEAK_EXTERNAL and naux:
-                weak[i] = struct.unpack_from('<I', d, o + 18)[0]  # its auxiliary record's TagIndex: the default
-            i += 1 + naux
-        # a weak external stands for its default unless another object defines the name: MSVC makes a class's vector
-        # deleting destructor (??_E) a weak alias of its scalar one (??_G) when nothing needs the vector form, so a
-        # vtable slot or an adjustor thunk naming ??_E reaches ??_G. CD2's own words decide if a strong one existed.
-        for i, tag in weak.items():
-            if tag in self.symbols:
-                self.symbols[i]['weak'] = self.symbols[i]['name']
-                self.symbols[i]['name'] = self.symbols[tag]['name']
-        # names this object defines with internal linkage (STATIC storage class): every file has its own copy
-        self.internal = {s['name'] for s in self.symbols.values() if s['cls'] == 3 and s['sec'] > 0}
+        raw = _raw_object(path)
+        self._raw = raw
+        self.sections = raw['sections']
+        self.symbols = raw['symbols']
+        self.internal = raw['internal']
+        self._symbols_normalized = True
+
+    def _normalize_symbols(self):
+        """A test may hand-build an Obj with plain dict symbols; convert them to Symbol once for the fast paths"""
+        if not getattr(self, '_symbols_normalized', False):
+            if self.symbols and isinstance(next(iter(self.symbols.values())), dict):
+                self.symbols = {i: Symbol(v['name'], v.get('value', 0), v.get('sec', 0), v.get('type', 0),
+                                          v.get('cls', 0)) for i, v in self.symbols.items()}
+            self._symbols_normalized = True
 
     def functions(self):
         """{name: (section index, offset, size)} for function symbols defined in code sections (worked out once: every
         relocation lookup asks for it)"""
         if getattr(self, '_functions', None) is None:
-            self._functions = self._find_functions()
+            self._normalize_symbols()
+            raw = getattr(self, '_raw', None)
+            if raw is not None and raw.get('functions') is not None:
+                self._functions = raw['functions']
+            else:
+                self._functions = self._find_functions()
+                if raw is not None:
+                    raw['functions'] = self._functions
         return self._functions
 
     def _find_functions(self):
         out, by_sec = {}, collections.defaultdict(list)
         for s in self.symbols.values():
-            if s['sec'] > 0 and s['cls'] in (2, 3) and self.sections[s['sec'] - 1]['ch'] & 0x20 \
-                    and not s['name'].startswith(('.', '$')):
-                by_sec[s['sec']].append(s)
+            if s.sec > 0 and s.cls in (2, 3) and self.sections[s.sec - 1]['ch'] & 0x20 \
+                    and not s.name.startswith(('.', '$')):
+                by_sec[s.sec].append(s)
         for sec, lst in by_sec.items():
-            lst.sort(key=lambda s: s['value'])
+            lst.sort(key=lambda s: s.value)
             data = self.sections[sec - 1]['data']
             for j, s in enumerate(lst):
-                end = lst[j + 1]['value'] if j + 1 < len(lst) else len(data)
-                out[s['name']] = (sec, s['value'], end - s['value'])
+                end = lst[j + 1].value if j + 1 < len(lst) else len(data)
+                out[s.name] = (sec, s.value, end - s.value)
         return out
 
     def relocations(self, fname):
         """[(offset in function, type, symbol name, addend)] for one function"""
+        self._normalize_symbols()
         sec, start, size = self.functions()[fname]
         out, rel = [], self.sections[sec - 1]['relocs']
         for k, (off, si, t) in enumerate(rel):
@@ -130,23 +170,25 @@ class Obj:
             if k + 1 < len(rel) and rel[k + 1][2] == PAIR:
                 addend = rel[k + 1][1]
                 addend = addend - (1 << 32) if addend & 0x80000000 else addend
-            out.append((off - start, t, self.symbols[si]['name'], addend))
+            out.append((off - start, t, self.symbols[si].name, addend))
         return out
 
     def symbol_bytes(self, name, n):
         """first n bytes of a data symbol defined in this object (for content checks), or None"""
+        self._normalize_symbols()
         for s in self.symbols.values():
-            if s['name'] == name and s['sec'] > 0:
-                data = self.sections[s['sec'] - 1]['data']
-                return data[s['value']:s['value'] + n]
+            if s.name == name and s.sec > 0:
+                data = self.sections[s.sec - 1]['data']
+                return data[s.value:s.value + n]
         return None
 
     def data_names(self, with_pointers=False):
         """The names of the data this object defines (not code, section symbols or labels); with_pointers: only those
         in a section with relocations"""
-        return [s['name'] for s in self.symbols.values() if s['sec'] > 0 and not s['name'].startswith(('.', '$'))
-                and not self.sections[s['sec'] - 1]['ch'] & CODE
-                and (not with_pointers or self.sections[s['sec'] - 1]['relocs'])]
+        self._normalize_symbols()
+        return [s.name for s in self.symbols.values() if s.sec > 0 and not s.name.startswith(('.', '$'))
+                and not self.sections[s.sec - 1]['ch'] & CODE
+                and (not with_pointers or self.sections[s.sec - 1]['relocs'])]
 
     def data_symbol(self, name):
         """The data of a symbol this object defines outside code: dict(data (None if uninitialized), size, comdat,
@@ -155,12 +197,13 @@ class Obj:
         end; `exact` says whether that is its size (a COMDAT holds one symbol). An ADDR32's addend is the word it
         patches."""
         if not hasattr(self, '_defined'):
+            self._normalize_symbols()
             self._defined, self._data, self._starts = collections.defaultdict(list), {}, collections.defaultdict(set)
             for s in self.symbols.values():
-                if s['sec'] > 0:
-                    self._defined[s['name']].append(s)
-                    if not s['name'].startswith('.'):
-                        self._starts[s['sec']].add(s['value'])
+                if s.sec > 0:
+                    self._defined[s.name].append(s)
+                    if not s.name.startswith('.'):
+                        self._starts[s.sec].add(s.value)
             self._starts = {k: sorted(v) for k, v in self._starts.items()}
         if name not in self._data:
             self._data[name] = self._data_symbol(name)
@@ -171,14 +214,14 @@ class Obj:
         if len(hits) != 1 or name.startswith('.'):
             return None
         s = hits[0]
-        sec = self.sections[s['sec'] - 1]
+        sec = self.sections[s.sec - 1]
         if sec['ch'] & CODE:
             return None
-        start, sizes = s['value'], getattr(self, 'sizes', {})
+        start, sizes = s.value, getattr(self, 'sizes', {})
         if name in sizes:
             end, exact = start + sizes[name], True
         else:
-            starts = self._starts.get(s['sec'], [])
+            starts = self._starts.get(s.sec, [])
             k = bisect.bisect_right(starts, start)
             end, exact = (starts[k] if k < len(starts) else sec['size']), bool(sec['ch'] & COMDAT)
         data = sec['data'][start:end] if sec['data'] and not sec['ch'] & UNINITIALIZED else None
@@ -190,22 +233,23 @@ class Obj:
                 addend = struct.unpack_from('>i', data, off - start)[0]
             else:
                 addend = 0
-            rels.append((off - start, t, self.symbols[si]['name'], addend))
+            rels.append((off - start, t, self.symbols[si].name, addend))
         return dict(data=data, size=end - start, comdat=bool(sec['ch'] & COMDAT), exact=exact, relocations=rels)
 
     def local_address_offset(self, fname, off, symbol, addend=0):
         """Resolve an ADDR32 to a label inside this function; reject other uses for now."""
+        self._normalize_symbols()
         sec, start, size = self.functions()[fname]
         if off < 0 or off % 4 or off + 4 > size:
             raise ValueError('unaligned or out-of-range ADDR32 site')
         # the symbol the relocation itself names (by index): label names such as $LN5 repeat in every function of an
         # object that has a jump table, so a lookup by name could pick another function's label
         hit = [self.symbols.get(si) for o, si, t in self.sections[sec - 1]['relocs'] if o == start + off and t == ADDR32]
-        if len(hit) != 1 or hit[0] is None or hit[0]['name'] != symbol or hit[0]['sec'] != sec:
+        if len(hit) != 1 or hit[0] is None or hit[0].name != symbol or hit[0].sec != sec:
             raise ValueError('ADDR32 must reference a label in the same function section')
         data = self.sections[sec - 1]['data']
         embedded_addend = struct.unpack_from('>i', data, start + off)[0]
-        dest = hit[0]['value'] + embedded_addend + addend - start
+        dest = hit[0].value + embedded_addend + addend - start
         if dest % 4 or not 0 <= dest < size:
             raise ValueError('ADDR32 destination is not an aligned label inside the function')
         return dest
@@ -570,9 +614,25 @@ def known_key(src, name, obj):
 # wherever LTCG expanded it: about 25 functions in different objects (cVirtualCamera::InitCameraBasis 0x825371F0,
 # cFlocket::Launch 0x826265F4, 0x821FEE10, 0x82417830, ...); the owning object's header constants' initializers
 # (0x82F6BEB0, 0x82F6BED8, 0x82F6BF00, 0x82F6BF18, 0x82F6C198) read the same copy.
+# The script-method Invoke bodies (cConstScriptMethod / cMemberScriptMethod instances, e.g. 0x82745018, 0x8254FB20)
+# return CONST_INT_1 from 0x830AE8B0: the linker kept one object's COMDAT for each signature,
+# and 75 functions read that object's copy (2026-12-14, IDA xrefs; its 0x2C bytes equal 0x830ACBD8's).
+# The other Invoke signatures return CONST_INT_1 the same way from the copy of the object whose COMDAT the linker kept:
+# 0x832063EC (cScriptTypeRegistration's object, 44 readers), 0x830AEA60 (cAiPlayer's, 11 readers) and 0x830AEEF0
+# (cInfo's, 14 readers); their 0x2C bytes equal 0x830ACBD8's (2026-12-24).
+# Four more objects whose function LTCG expanded elsewhere; each copy's 0x2C bytes equal 0x830ACBD8's, and the owner's
+# header constants' initializers read it (2026-12-27):
+# 0x83200650 is cHelicopter's (initializers 0x82FE81B0..0x82FE8418; 14 readers): the linker kept that object's copies of
+# cVehicle.h's inline virtuals (0x826B8918, 0x826B8928) and expanded the second into cLandVehicle::RetSteeringMaxAngle
+# (0x826C4900). 0x830B81D8 is cBeaconMission's (0x82F888E8..0x82F88B48; 31 readers): cGameBase::RetHealthFraction, whose
+# kept copy is in that object, expanded into cVehicle::UpdateVFXDamage (0x826D16C8). 0x830B0BA0 is cFollowAgent's
+# (0x82F68748..0x82F68A38; 9 readers): its constructor, expanded into CreateAgent<cFollowAgent> (0x823F6E48). 0x831FED58
+# is that of the object after cWaterProfile's (0x82FE2790..0x82FE29F8; 32 readers): cWave::Setup, expanded into
+# cWaterProfile::HandleAttributes (0x82697740).
 # Add a name or an address only with that evidence: anything not listed here keeps the rule one name, one address
 # per file.
-_GLOBAL_CONSTANTS_COPIES = (0x830ACBD8, 0x830B7F30, 0x830B0910, 0x830B1B30)
+_GLOBAL_CONSTANTS_COPIES = (0x830ACBD8, 0x830B7F30, 0x830B0910, 0x830B1B30, 0x830AE8B0, 0x832063EC, 0x830AEA60,
+                            0x830AEEF0, 0x83200650, 0x830B81D8, 0x830B0BA0, 0x831FED58)
 LTCG_SHARED_COPIES = {'g_GlobalConstants': _GLOBAL_CONSTANTS_COPIES,
                       '?g_GlobalConstants@Fun_Runtime@@3UtGlobalConstants@1@A': _GLOBAL_CONSTANTS_COPIES}
 

@@ -31,7 +31,7 @@ namespace Prop
     public:
         virtual Fun_Runtime::RetVal Term(); // 6: 0x8273ACC8
         virtual bool EnterPhysicalState(); // 7: 0x8273AD28
-        virtual void Slot13(); // 13: 0x82732350
+        virtual void HandleAttributes(GOM::cObjectPrototype *pPrototype); // 13: 0x82732350
         virtual void TickUpdate(float fDeltaTime); // 23: 0x8273AD20
         virtual void LeavePhysicalState(); // 27: 0x8273AD98
         virtual void HandleEvents(RWS::CMsg &); // CEventHandler 5: 0x8273AAE8
@@ -40,11 +40,11 @@ namespace Prop
         // CD2: cMovingPlatform's own virtuals. Each slot below holds, in this class's CD2 vtable (and its derived classes'), an
         // address its base's table does not hold there, so the class overrides it; names and signatures are the bases'.
     public:
-        virtual void vf272(); // 272: 0x82686318
+        virtual void LeaveGhostState(); // 272: 0x82686318
 
     public:
         // CD2 table 0x8213F800 differs from cProp at these inherited slots.
-        virtual Fun_Runtime::RetVal Init(const GOM::cSpawner *); // slot 18: 0x8273AC78
+        virtual Fun_Runtime::RetVal Init(GOM::cObjectPrototype *); // slot 18: 0x8273AC78
     };
 }
 
